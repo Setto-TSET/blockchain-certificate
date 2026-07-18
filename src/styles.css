@@ -1,0 +1,20 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans Thai',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(30,74,148,.18)}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.lift{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.lift:hover{transform:translateY(-3px)}
+.cardh:hover{border-color:var(--primary)!important;box-shadow:0 12px 30px var(--card-shadow)!important}
+.btnp{transition:filter .15s ease,transform .1s ease}
+.btnp:hover{filter:brightness(1.07)}
+.btnp:active{transform:translateY(1px)}
+.row{transition:background .13s ease}
+.row:hover{background:var(--surface-alt)!important}
+.dropz:hover{border-color:var(--primary)!important}
+a{color:inherit}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(31,122,84,.4)}70%{box-shadow:0 0 0 12px rgba(31,122,84,0)}100%{box-shadow:0 0 0 0 rgba(31,122,84,0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadeUp .35s ease both}
+input,button,textarea,select{font-family:inherit}
+input:focus,textarea:focus{outline:none;border-color:var(--primary)!important;box-shadow:0 0 0 3px var(--primary-soft)!important}
