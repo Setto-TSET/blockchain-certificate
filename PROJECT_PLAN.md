@@ -1032,14 +1032,14 @@ ETHERSCAN_API_KEY=
 
 ### 10.3 ป้องกันข้อมูลและ API
 - RLS ทุกตาราง (ตามหัวข้อ 5); ตารางอ่อนไหว (`wallets`, `login_events`) ไม่มี policy ให้ client
-- Private key ของ wallet เข้ารหัส AES-256-GCM ด้วย `WALLET_ENC_KEY` ที่อยู่ใน Supabase secrets เท่านั้น ไม่มีวันถูกส่งไป client
+- Private key ของ wallet เข้ารหัส AES-256-GCM ด้วย `WALLET_ENC_KEY` ที่อยู่ใน Vercel Environment Variables ของ `certchain-api` เท่านั้น ไม่มีวันถูกส่งไป client
 - API routes: ตรวจ JWT + role ทุกครั้ง, validate input ด้วย zod, จำกัดขนาดไฟล์ ≤ 10 MB และ MIME (`image/png, image/jpeg, application/pdf`), ตอบ CORS เฉพาะโดเมนของแอป
 - Storage: bucket `certificates` และ `portfolio` ตั้ง policy ให้เขียนได้เฉพาะเจ้าของ/service; ตรวจ MIME ที่ Storage policy อีกชั้น
 - ตรวจ hash ซ้ำก่อนออกใบ (กันออกใบซ้ำ) และ contract บังคับ `hashToCertUid` ไม่ซ้ำ
 - Audit log ทุก action ที่เปลี่ยนสถานะ (issue/revoke/approve/suspend/delete) พร้อม actor, IP, เวลา — admin ดูได้ในหน้า `/admin/audit`
 - ไม่เก็บข้อมูลส่วนตัวบน chain: เก็บเฉพาะ `keccak256(student uuid)`; ชื่อ/อีเมลอยู่ใน DB เท่านั้น
 - ตั้ง `verify-certificate` เป็น public แต่จำกัด rate (เช่น 30 req/นาที/IP) กันสแปม
-- Secrets ทั้งหมดผ่าน `supabase secrets set` / `.env` ที่อยู่ใน `.gitignore`
+- Secrets ทั้งหมดผ่าน Vercel Environment Variables ของ project `certchain-api` / `.env` ที่อยู่ใน `.gitignore`
 
 ---
 
