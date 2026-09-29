@@ -46,7 +46,7 @@ export function AdminRequests({ V }) {
   return (
     <div className="fade">
       <div style={s('display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;flex-wrap:wrap;gap:12px')}>
-        <div><h1 style={s(`margin:0;font-size:24px;font-weight:700;color:${t.ink}`)}>คำขอยืนยันสถานะ</h1><p style={s(`margin:4px 0 0;font-size:13.5px;color:${t.muted}`)}>ตรวจสอบตัวตนของสถาบันและสมาชิก</p></div>
+        <div><h1 style={s(`margin:0;font-size:24px;font-weight:700;color:${t.ink}`)}>คำขออนุมัติ</h1><p style={s(`margin:4px 0 0;font-size:13.5px;color:${t.muted}`)}>ตรวจสอบตัวตนของสถาบันและสมาชิก</p></div>
         <div onClick={V.approveSelected} className="btnp" style={s(`padding:10px 20px;border-radius:10px;background:${V.approveBtnBg};color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;opacity:${V.approveOpacity}`)}>อนุมัติที่เลือก ({V.reqCount})</div>
       </div>
       <div style={s(`background:${t.surface};border:1px solid ${t.border};border-radius:15px;overflow:hidden;box-shadow:0 1px 3px ${t.cardShadow}`)}>

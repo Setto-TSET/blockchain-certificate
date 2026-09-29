@@ -33,7 +33,7 @@ export default function CertDetail({ V }) {
           </div>
         </div>
         <div style={s(`background:${t.surface};border:1px solid ${t.border};border-radius:15px;padding:22px;box-shadow:0 1px 3px ${t.cardShadow};text-align:center`)}>
-          <div style={s(`font-size:13px;font-weight:700;color:${t.ink};margin-bottom:14px`)}>แชร์ & ตรวจสอบ</div>
+          <div style={s(`font-size:13px;font-weight:700;color:${t.ink};margin-bottom:14px`)}>ลิงก์และการตรวจสอบ</div>
           <div style={s(`width:130px;height:130px;margin:0 auto 14px;background:#fff;border:1px solid ${t.border};border-radius:11px;padding:9px;display:grid;grid-template-columns:repeat(21,1fr);grid-template-rows:repeat(21,1fr)`)}>
             {V.dQr.map((c, i) => (<div key={i} style={{ background: c.bg }}></div>))}
           </div>

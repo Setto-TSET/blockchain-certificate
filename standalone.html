@@ -82,10 +82,10 @@ class CertChain extends React.Component {
 
   data(t){
     const stat={
-      verified:{label:'ผ่านการรับรอง',short:'รับรอง',bg:t.goodSoft,color:t.good,icon:'✓'},
-      pending:{label:'รอยืนยัน',short:'รอยืนยัน',bg:t.amberSoft,color:t.amber,icon:'◐'},
-      unverified:{label:'รอตรวจสอบ',short:'ตรวจสอบ',bg:t.amberSoft,color:t.amber,icon:'?'},
-      revoked:{label:'ถูกเพิกถอน',short:'เพิกถอน',bg:t.redSoft,color:t.red,icon:'✕'},
+      verified:{label:'ตรวจสอบแล้ว',short:'ตรวจสอบแล้ว',bg:t.goodSoft,color:t.good,icon:'✓'},
+      pending:{label:'รออนุมัติ',short:'รออนุมัติ',bg:t.amberSoft,color:t.amber,icon:'◐'},
+      unverified:{label:'ไม่พบข้อมูล',short:'ไม่พบข้อมูล',bg:t.amberSoft,color:t.amber,icon:'?'},
+      revoked:{label:'ถูกเพิกถอน',short:'ถูกเพิกถอน',bg:t.redSoft,color:t.red,icon:'✕'},
     };
     const accents=[t.primary,'#1f7a54','#a9772a','#4b3aa0','#0d6d70','#b23b4e'];
     const members=[
@@ -108,9 +108,9 @@ class CertChain extends React.Component {
     ];
     const certs=[
       {title:'การแข่งขันพัฒนาโปรแกรมคอมพิวเตอร์',issuer:'มทร.ล้านนา ตาก',holder:'ธนกร ศรีวัฒน์',date:'2569-06-12',status:'verified',icon:'🏆'},
-      {title:'ประกาศนียบัตร AWS Solutions Architect',issuer:'Amazon',holder:'ธนกร ศรีวัฒน์',date:'2569-03-04',status:'verified',icon:'☁'},
+      {title:'ใบรับรอง AWS Solutions Architect',issuer:'Amazon',holder:'ธนกร ศรีวัฒน์',date:'2569-03-04',status:'verified',icon:'☁'},
       {title:'อบรมความปลอดภัยข้อมูล PDPA',issuer:'บ.ตัวอย่าง จำกัด',holder:'ธนกร ศรีวัฒน์',date:'2568-11-20',status:'unverified',icon:'🛡'},
-      {title:'เกียรติบัตรอาสาสมัครพัฒนาชุมชน',issuer:'มูลนิธิตัวอย่าง',holder:'ธนกร ศรีวัฒน์',date:'2568-09-08',status:'revoked',icon:'🌱',reason:'ออกเอกสารซ้ำซ้อน'},
+      {title:'ใบรับรองอาสาสมัครพัฒนาชุมชน',issuer:'มูลนิธิตัวอย่าง',holder:'ธนกร ศรีวัฒน์',date:'2568-09-08',status:'revoked',icon:'🌱',reason:'ออกเอกสารซ้ำซ้อน'},
       {title:'หลักสูตรระยะสั้น Fintech & Blockchain',issuer:'มทร.ล้านนา ตาก',holder:'ธนกร ศรีวัฒน์',date:'2568-05-30',status:'verified',icon:'📜'},
       {title:'การแข่งขันหุ่นยนต์ระดับประเทศ',issuer:'สสวท.',holder:'ธนกร ศรีวัฒน์',date:'2568-02-14',status:'verified',icon:'🤖'},
     ].map((c,i)=>({...c,accent:accents[i%accents.length]}));
@@ -157,8 +157,8 @@ class CertChain extends React.Component {
     // ---------- auth ----------
     const authTitle=S.authMode==='register'?'สมัครสมาชิก':'เข้าสู่ระบบ';
     const rc=[
-      {id:'student',icon:'🎓',title:'นักเรียน / นักศึกษา',desc:'สร้างแฟ้มสะสมผลงานและเก็บใบเกียรติบัตร'},
-      {id:'institution',icon:'🏛',title:'สถาบันการศึกษา',desc:'ออกและรับรองเกียรติบัตรบนบล็อกเชน'},
+      {id:'student',icon:'🎓',title:'นักเรียน / นักศึกษา',desc:'สร้างแฟ้มสะสมผลงานและเก็บใบรับรอง'},
+      {id:'institution',icon:'🏛',title:'สถาบันการศึกษา',desc:'ออกใบรับรองและบันทึกบนบล็อกเชน'},
     ];
     if(S.authMode==='login')rc.push({id:'officer',icon:'🛡',title:'เจ้าหน้าที่',desc:'ดูแลและตรวจสอบระบบ (สำหรับผู้ดูแล)'});
     const roleCards=rc.map(r=>({...r,go:()=>{this.setState({authRole:r.id,screen:'authForm'});window.scrollTo(0,0);}}));
@@ -168,7 +168,7 @@ class CertChain extends React.Component {
     const fIcon={student:'🎓',institution:'🏛',officer:'🛡'}[ar];
     let formFields=[];
     if(S.authMode==='register'&&ar==='student')formFields=[{label:'ชื่อ',type:'text',ph:'ธนกร',value:''},{label:'นามสกุล',type:'text',ph:'ศรีวัฒน์',value:''},{label:'อีเมล',type:'email',ph:'you@example.com',value:''},{label:'มหาวิทยาลัย (ไม่บังคับ)',type:'text',ph:'ระบุภายหลังได้',value:''},{label:'รหัสผ่าน',type:'password',ph:'',value:'password'}];
-    else if(S.authMode==='register'&&ar==='institution')formFields=[{label:'ชื่อสถาบัน',type:'text',ph:'มหาวิทยาลัย…',value:''},{label:'ที่ตั้งของสถาบัน',type:'text',ph:'จังหวัด (ใช้ยืนยันสถาบัน)',value:''},{label:'อีเมลติดต่อ',type:'email',ph:'contact@…',value:''},{label:'รหัสผ่าน',type:'password',ph:'',value:'password'}];
+    else if(S.authMode==='register'&&ar==='institution')formFields=[{label:'ชื่อสถาบัน',type:'text',ph:'มหาวิทยาลัย…',value:''},{label:'ที่ตั้งของสถาบัน',type:'text',ph:'จังหวัด (ใช้ประกอบการอนุมัติสถาบัน)',value:''},{label:'อีเมลติดต่อ',type:'email',ph:'contact@…',value:''},{label:'รหัสผ่าน',type:'password',ph:'',value:'password'}];
     else if(ar==='institution')formFields=[{label:'ชื่อสถาบัน หรืออีเมล',type:'text',ph:'มหาวิทยาลัย…',value:''},{label:'รหัสผ่าน',type:'password',ph:'',value:'password'}];
     else formFields=[{label:'อีเมล',type:'email',ph:'you@example.com',value:''},{label:'รหัสผ่าน',type:'password',ph:'',value:'password'}];
     const formTitle=(S.authMode==='register'?'สมัคร':'เข้าสู่ระบบ')+' · '+roleLabels[ar==='officer'?'admin':ar];
@@ -176,9 +176,9 @@ class CertChain extends React.Component {
 
     // ---------- app menus ----------
     const menuDefs={
-      student:[['home','หน้าหลัก','⌂'],['profile','ข้อมูลส่วนตัว','👤'],['upload','อัปโหลดเกียรติบัตร','⬆'],['docs','เอกสารที่อัปโหลด','▤'],['verify','ตรวจสอบเอกสาร','✓']],
-      institution:[['home','หน้าหลัก','⌂'],['info','ข้อมูลสถาบัน','🏛'],['upload','อัปโหลดเกียรติบัตร','⬆'],['docs','เอกสารที่อัปโหลด','▤'],['revoke','เพิกถอนเกียรติบัตร','⊘']],
-      admin:[['home','หน้าหลัก','⌂'],['institutions','รายชื่อสถาบัน','🏛'],['members','รายชื่อสมาชิก','👥'],['requests','คำขอยืนยันสถานะ','✚']],
+      student:[['home','หน้าหลัก','⌂'],['profile','ข้อมูลส่วนตัว','👤'],['upload','อัปโหลดผลงาน','⬆'],['docs','เอกสารที่อัปโหลด','▤'],['verify','ตรวจสอบเอกสาร','✓']],
+      institution:[['home','หน้าหลัก','⌂'],['info','ข้อมูลสถาบัน','🏛'],['upload','ออกใบรับรอง','⬆'],['docs','เอกสารที่อัปโหลด','▤'],['revoke','เพิกถอนใบรับรอง','⊘']],
+      admin:[['home','หน้าหลัก','⌂'],['institutions','รายชื่อสถาบัน','🏛'],['members','รายชื่อสมาชิก','👥'],['requests','คำขออนุมัติ','✚']],
     };
     const role=S.role||'student';
     const menu=(menuDefs[role]||[]).map(([id,label,icon])=>{const on=S.page===id&&!S.detail;return{label,icon,go:()=>this.setPage(id),weight:on?600:500,color:on?t.primary:t.ink,bg:on?t.primarySoft:'transparent'};});
@@ -190,21 +190,21 @@ class CertChain extends React.Component {
 
     // student data
     const myCerts=D.certs.map((c,i)=>({...c,...badge(c.status),date:this.thDate(c.date),open:openCert(i)}));
-    const stuStats=[{label:'เอกสารทั้งหมด',value:'12',icon:'▤',tint:t.primarySoft,color:t.primary},{label:'รับรองแล้ว',value:'9',icon:'✓',tint:t.goodSoft,color:t.good},{label:'รอตรวจสอบ',value:'2',icon:'?',tint:t.amberSoft,color:t.amber},{label:'ถูกเพิกถอน',value:'1',icon:'✕',tint:t.redSoft,color:t.red}];
+    const stuStats=[{label:'เอกสารทั้งหมด',value:'12',icon:'▤',tint:t.primarySoft,color:t.primary},{label:'ตรวจสอบแล้ว',value:'9',icon:'✓',tint:t.goodSoft,color:t.good},{label:'ไม่พบข้อมูล',value:'2',icon:'?',tint:t.amberSoft,color:t.amber},{label:'ถูกเพิกถอน',value:'1',icon:'✕',tint:t.redSoft,color:t.red}];
 
     // privacy
     const privacyRows=[
       {key:'profile',label:'เปิดเผยโปรไฟล์สาธารณะ',desc:'ให้ทุกคนค้นหาและดูโปรไฟล์ได้'},
       {key:'email',label:'แสดงอีเมล',desc:'แสดงอีเมลในหน้าโปรไฟล์สาธารณะ'},
-      {key:'certs',label:'เปิดเผยใบเกียรติบัตร',desc:'แสดงรายการเอกสารที่รับรองแล้ว'},
+      {key:'certs',label:'เปิดเผยใบรับรอง',desc:'แสดงรายการใบรับรองที่ตรวจสอบแล้ว'},
     ].map(r=>{const on=S.privacy[r.key];return{...r,trackBg:on?t.primary:t.border,knobX:on?'20px':'2px',toggle:()=>this.setState(st=>({privacy:{...st.privacy,[r.key]:!st.privacy[r.key]}}))};});
 
     // upload (shared)
     const upKind=role==='institution'?'institution':'student';
     const upInstChain=upKind==='institution';
     const up=S.upStep;
-    const upSteps=['รายละเอียด','บันทึกบนเชน','สำเร็จ'].map((label,i)=>{const done=i<up,active=i===up;return{label,flex:i<2?1:'none',hasLine:i<2,mark:done?'✓':String(i+1),circleBg:(done||active)?t.primary:t.surface,circleColor:(done||active)?'#fff':t.muted,circleBorder:(done||active)?t.primary:t.border,labelColor:active?t.ink:t.muted,lineColor:i<up?t.primary:t.border};});
-    const chainLog=[{text:'อัปโหลดไฟล์ขึ้น IPFS สำเร็จ',done:true},{text:'สร้าง hash SHA-256 ของเอกสาร',done:true},{text:'ส่งธุรกรรมไปยัง Smart Contract…',done:false}].map(l=>({text:l.text,bg:l.done?t.goodSoft:t.surfaceAlt,dotBg:l.done?t.good:t.primarySoft,dotColor:l.done?'#fff':t.primary,mark:l.done?'✓':React.createElement('span',{style:{display:'inline-block',width:'10px',height:'10px',borderRadius:'50%',border:`2px solid ${t.primary}`,borderTopColor:'transparent',animation:'spin .8s linear infinite'}})}));
+    const upSteps=['รายละเอียด','บันทึกบนบล็อกเชน','สำเร็จ'].map((label,i)=>{const done=i<up,active=i===up;return{label,flex:i<2?1:'none',hasLine:i<2,mark:done?'✓':String(i+1),circleBg:(done||active)?t.primary:t.surface,circleColor:(done||active)?'#fff':t.muted,circleBorder:(done||active)?t.primary:t.border,labelColor:active?t.ink:t.muted,lineColor:i<up?t.primary:t.border};});
+    const chainLog=[{text:'อัปโหลดไฟล์ขึ้นที่จัดเก็บไฟล์แบบกระจายสำเร็จ',done:true},{text:'คำนวณลายนิ้วมือไฟล์',done:true},{text:'ส่งรายการบันทึกไปยังโปรแกรมบนบล็อกเชน…',done:false}].map(l=>({text:l.text,bg:l.done?t.goodSoft:t.surfaceAlt,dotBg:l.done?t.good:t.primarySoft,dotColor:l.done?'#fff':t.primary,mark:l.done?'✓':React.createElement('span',{style:{display:'inline-block',width:'10px',height:'10px',borderRadius:'50%',border:`2px solid ${t.primary}`,borderTopColor:'transparent',animation:'spin .8s linear infinite'}})}));
     const upFiles=upKind==='institution'?[{name:'certificate_activity.pdf',meta:'1.4 MB · sha256 a3f9…c1d2'}]:[{name:'workshop_ux.pdf',meta:'0.9 MB'},{name:'award_robotics.jpg',meta:'2.1 MB'}];
 
     // docs / verify list
@@ -213,7 +213,7 @@ class CertChain extends React.Component {
     const docRows=docList.filter(c=>!q||(c.title+c.issuer).toLowerCase().includes(q)).map(c=>({...c,cid:'bafybeih4x…'+(c.title.length)+'f2c'}));
 
     // institution
-    const instStats=[{label:'ใบรับรองที่ออก',value:'342',icon:'▤',tint:t.primarySoft,color:t.primary},{label:'รับรองแล้ว',value:'338',icon:'✓',tint:t.goodSoft,color:t.good},{label:'เพิกถอน',value:'4',icon:'✕',tint:t.redSoft,color:t.red},{label:'นักศึกษา',value:'128',icon:'👥',tint:t.primarySoft,color:t.primary}];
+    const instStats=[{label:'ใบรับรองที่ออก',value:'342',icon:'▤',tint:t.primarySoft,color:t.primary},{label:'ตรวจสอบแล้ว',value:'338',icon:'✓',tint:t.goodSoft,color:t.good},{label:'เพิกถอน',value:'4',icon:'✕',tint:t.redSoft,color:t.red},{label:'นักศึกษา',value:'128',icon:'👥',tint:t.primarySoft,color:t.primary}];
     const instMembers=D.members.slice(0,5).map((m,i)=>({...m,...badge(m.status),open:()=>{}}));
 
     // revoke
@@ -226,7 +226,7 @@ class CertChain extends React.Component {
     const admStats=[{label:'ผู้ใช้ทั้งหมด',value:'1,342',icon:'👥',tint:t.primarySoft,color:t.primary},{label:'สถาบัน',value:'48',icon:'🏛',tint:t.primarySoft,color:t.primary},{label:'นักศึกษา',value:'1,294',icon:'🎓',tint:t.goodSoft,color:t.good},{label:'รออนุมัติ',value:'12',icon:'◐',tint:t.amberSoft,color:t.amber}];
     const admBars=[{label:'สถาบันการศึกษา',value:'48 (3.6%)',w:'20%',color:t.primary},{label:'นักเรียน / นักศึกษา',value:'1,294 (96.4%)',w:'96%',color:t.good}];
     const admIsInst=page('institutions');
-    const admRows=(admIsInst?D.insts:D.members).filter(r=>!q||r.name.toLowerCase().includes(q)).map((r,i)=>({initials:r.initials,name:r.name,sub:admIsInst?r.loc:r.email,...badge(r.status),avatarRadius:admIsInst?'11px':'50%',avatarBg:admIsInst?t.primary:t.primarySoft,avatarColor:admIsInst?'#fff':t.primary,actLabel:admIsInst?'ยกเลิกสถานะ':'ลบบัญชี',act:()=>this.toast(admIsInst?'เปลี่ยนสถานะเรียบร้อย':'ลบบัญชีเรียบร้อย')}));
+    const admRows=(admIsInst?D.insts:D.members).filter(r=>!q||r.name.toLowerCase().includes(q)).map((r,i)=>({initials:r.initials,name:r.name,sub:admIsInst?r.loc:r.email,...badge(r.status),avatarRadius:admIsInst?'11px':'50%',avatarBg:admIsInst?t.primary:t.primarySoft,avatarColor:admIsInst?'#fff':t.primary,actLabel:admIsInst?'ระงับสถาบัน':'ลบบัญชี',act:()=>this.toast(admIsInst?'ระงับสถาบันแล้ว':'ลบบัญชีเรียบร้อย')}));
     const admListTitle=admIsInst?'รายชื่อสถาบัน':'รายชื่อสมาชิก';
 
     // requests
@@ -244,7 +244,7 @@ class CertChain extends React.Component {
       langLabel:en?'TH':'EN', toggleLang:()=>this.setState({lang:en?'th':'en'}),
       goHome:()=>{this.setState({role:null,detail:null});this.go('landing');},
       goLogin:()=>{this.setState({authMode:'login',authRole:null});this.go('authRole');},
-      tx:{signin:'เข้าสู่ระบบ',badge:'ป้องกันการปลอมแปลง · IPFS + Blockchain',heroTitle:'แฟ้มสะสมผลงานและใบรับรองที่ปลอมแปลงไม่ได้',heroSub:'จัดเก็บเอกสารบน IPFS รับรองด้วยบล็อกเชน ค้นหาและตรวจสอบความถูกต้องของผลงานได้ในไม่กี่วินาที'},
+      tx:{signin:'เข้าสู่ระบบ',badge:'ป้องกันการปลอมแปลง · บันทึกบนบล็อกเชน',heroTitle:'แฟ้มสะสมผลงานและใบรับรองที่ปลอมแปลงไม่ได้',heroSub:'จัดเก็บไฟล์แบบกระจาย รับรองด้วยบล็อกเชน ค้นหาและตรวจสอบความถูกต้องของผลงานได้ในไม่กี่วินาที'},
       search:S.search, onSearch:(e)=>this.setState({search:e.target.value}),
 
       isLanding:screen==='landing', dirMembers:S.dir==='members', dirInsts:S.dir==='institutions', dirTabs, visMembers, visInsts, dirCount:S.dir==='members'?visMembers.length:visInsts.length,
@@ -266,14 +266,14 @@ class CertChain extends React.Component {
       sStuProfile:page('profile'), privacyOpen:S.privacyOpen, togglePrivacy:()=>this.setState({privacyOpen:!S.privacyOpen}), privacyRows,
       shareProfile:()=>this.toast('คัดลอกลิงก์โปรไฟล์สำเร็จ'), saveToast:()=>this.toast('บันทึกข้อมูลเรียบร้อย'),
 
-      sUpload:page('upload'), uploadTitle:role==='institution'?'อัปโหลดเกียรติบัตร':'อัปโหลดเกียรติบัตร',
-      uploadSub:role==='institution'?'ระบุชื่อกิจกรรมและอัปโหลดไฟล์ ระบบจะสร้างธุรกรรมและบันทึกลงบล็อกเชน':'นำเข้าผลงานหรือเกียรติบัตรจากภายนอกเพื่อเก็บในแฟ้มสะสมงาน',
+      sUpload:page('upload'), uploadTitle:role==='institution'?'ออกใบรับรอง':'อัปโหลดผลงาน',
+      uploadSub:role==='institution'?'ระบุชื่อกิจกรรมและอัปโหลดไฟล์ ระบบจะบันทึกหลักฐานลงบล็อกเชนให้':'นำเข้าผลงานหรือใบรับรองจากภายนอกเพื่อเก็บในแฟ้มสะสมผลงาน',
       uploadHint:role==='institution'?'รองรับ PDF, PNG, JPG · จะถูกรับรองบนบล็อกเชน':'รองรับ PDF, PNG, JPG · อัปโหลดพร้อมกันได้หลายไฟล์',
       upInstChain, upNeedActivity:role==='institution', upSteps,
       upDrop:up===0, upList:up===1, upRegistering:up===2, upDone:up===3,
-      upFiles, chainLog, upConfirmLabel:role==='institution'?'บันทึก & รับรองบนเชน':'บันทึกลงแฟ้มสะสมงาน',
+      upFiles, chainLog, upConfirmLabel:role==='institution'?'ออกใบรับรอง':'บันทึกลงแฟ้มสะสมผลงาน',
       pickFile:()=>this.setState({upStep:1}), resetUp:()=>this.setState({upStep:0}),
-      confirmUpload:()=>{ if(role==='institution'){this.setState({upStep:2});this._t=setTimeout(()=>this.setState({upStep:3}),2600);} else {this.toast('บันทึกลงแฟ้มสะสมงานแล้ว');this.setPage('docs');} },
+      confirmUpload:()=>{ if(role==='institution'){this.setState({upStep:2});this._t=setTimeout(()=>this.setState({upStep:3}),2600);} else {this.toast('บันทึกลงแฟ้มสะสมผลงานแล้ว');this.setPage('docs');} },
       afterUpload:()=>this.setPage('docs'),
 
       sDocs:(page('docs')||page('verify')), docsTitle:isVerifyPage?'ตรวจสอบเอกสาร':'เอกสารที่อัปโหลด', sVerifyLegend:isVerifyPage, docRows,
@@ -284,7 +284,7 @@ class CertChain extends React.Component {
 
       sAdmHome:page('home')&&role==='admin', admStats, admBars,
       sAdmList:page('institutions')||page('members'), admRows, admListTitle,
-      sAdmRequests:page('requests'), reqRows, reqCount, approveBtnBg:reqCount>0?t.primary:t.muted, approveOpacity:reqCount>0?'1':'.55', approveSelected:()=>{ if(reqCount>0){this.setState({reqSel:{}});this.toast('ยืนยันสถานะเรียบร้อย');} },
+      sAdmRequests:page('requests'), reqRows, reqCount, approveBtnBg:reqCount>0?t.primary:t.muted, approveOpacity:reqCount>0?'1':'.55', approveSelected:()=>{ if(reqCount>0){this.setState({reqSel:{}});this.toast('อนุมัติเรียบร้อย');} },
 
       toastShow:!!S.toast, toastMsg:S.toast,
     };
@@ -402,7 +402,7 @@ class CertChain extends React.Component {
               <div style={s('display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 26px')}>
                 {V.pub.skills.map((sk,i)=>(<div key={i} style={s(`padding:6px 13px;border-radius:999px;background:${t.surfaceAlt};font-size:12.5px;font-weight:500;color:${t.ink}`)}>{sk}</div>))}
               </div>
-              <div style={s(`font-size:15px;font-weight:700;color:${t.ink};margin-bottom:14px`)}>ใบเกียรติบัตร ({V.pub.certN})</div>
+              <div style={s(`font-size:15px;font-weight:700;color:${t.ink};margin-bottom:14px`)}>ใบรับรอง ({V.pub.certN})</div>
               <div style={s('display:grid;grid-template-columns:1fr 1fr;gap:12px')}>
                 {V.pubCerts.map((c,i)=>(
                   <div key={i} onClick={c.open} className="lift cardh" style={s(`cursor:pointer;display:flex;align-items:center;gap:13px;padding:14px 16px;border:1px solid ${t.border};border-radius:12px`)}>
@@ -535,7 +535,7 @@ class CertChain extends React.Component {
                     </div>
                   </div>
                   <div style={s(`background:${t.surface};border:1px solid ${t.border};border-radius:15px;padding:22px;box-shadow:0 1px 3px ${t.cardShadow};text-align:center`)}>
-                    <div style={s(`font-size:13px;font-weight:700;color:${t.ink};margin-bottom:14px`)}>แชร์ & ตรวจสอบ</div>
+                    <div style={s(`font-size:13px;font-weight:700;color:${t.ink};margin-bottom:14px`)}>ลิงก์และการตรวจสอบ</div>
                     <div style={s(`width:130px;height:130px;margin:0 auto 14px;background:#fff;border:1px solid ${t.border};border-radius:11px;padding:9px;display:grid;grid-template-columns:repeat(21,1fr);grid-template-rows:repeat(21,1fr)`)}>
                       {V.dQr.map((c,i)=>(<div key={i} style={{background:c.bg}}></div>))}
                     </div>
@@ -568,7 +568,7 @@ class CertChain extends React.Component {
                   <h1 style={s(`margin:0;font-size:24px;font-weight:700;color:${t.ink}`)}>ข้อมูลส่วนตัว</h1>
                   <div style={s('display:flex;gap:9px')}>
                     <div onClick={V.togglePrivacy} className="btnp" style={s(`padding:9px 16px;border-radius:9px;border:1px solid ${t.border};font-size:13px;font-weight:600;cursor:pointer;color:${t.ink}`)}>⚙ ความเป็นส่วนตัว</div>
-                    <div onClick={V.shareProfile} className="btnp" style={s(`padding:9px 16px;border-radius:9px;background:${t.primary};color:#fff;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 3px 12px ${t.primaryShadow}`)}>↗ แชร์โปรไฟล์</div>
+                    <div onClick={V.shareProfile} className="btnp" style={s(`padding:9px 16px;border-radius:9px;background:${t.primary};color:#fff;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 3px 12px ${t.primaryShadow}`)}>↗ คัดลอกลิงก์</div>
                   </div>
                 </div>
                 {V.privacyOpen && (
@@ -627,7 +627,7 @@ class CertChain extends React.Component {
                   {V.upRegistering && (
                     <div style={s('text-align:center;padding:14px 10px')}>
                       <div style={s(`width:60px;height:60px;border-radius:50%;border:4px solid ${t.border};border-top-color:${t.primary};margin:0 auto 20px;animation:spin 1s linear infinite`)}></div>
-                      <div style={s(`font-size:16px;font-weight:600;color:${t.ink};margin-bottom:22px`)}>กำลังบันทึกลง Smart Contract…</div>
+                      <div style={s(`font-size:16px;font-weight:600;color:${t.ink};margin-bottom:22px`)}>กำลังบันทึกลงบล็อกเชน…</div>
                       <div style={s('max-width:400px;margin:0 auto;text-align:left')}>
                         {V.chainLog.map((l,i)=>(<div key={i} style={s(`display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:10px;background:${l.bg};margin-bottom:8px`)}><span style={s(`width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;background:${l.dotBg};color:${l.dotColor};flex:none`)}>{l.mark}</span><span style={s(`font-size:13px;color:${t.ink}`)}>{l.text}</span></div>))}
                       </div>
@@ -659,7 +659,7 @@ class CertChain extends React.Component {
                 </div>
                 {V.sVerifyLegend && (
                   <div style={s(`display:flex;gap:22px;margin-top:18px;flex-wrap:wrap;font-size:12.5px;color:${t.muted}`)}>
-                    <div style={s('display:flex;align-items:center;gap:7px')}><span style={s(`width:18px;height:18px;border-radius:50%;background:${t.goodSoft};color:${t.good};display:flex;align-items:center;justify-content:center;font-size:11px`)}>✓</span>ผ่านการรับรองจากสถาบัน</div>
+                    <div style={s('display:flex;align-items:center;gap:7px')}><span style={s(`width:18px;height:18px;border-radius:50%;background:${t.goodSoft};color:${t.good};display:flex;align-items:center;justify-content:center;font-size:11px`)}>✓</span>ตรวจสอบแล้ว</div>
                     <div style={s('display:flex;align-items:center;gap:7px')}><span style={s(`width:18px;height:18px;border-radius:50%;background:${t.amberSoft};color:${t.amber};display:flex;align-items:center;justify-content:center;font-size:11px`)}>?</span>ยังไม่ผ่านการตรวจสอบ</div>
                     <div style={s('display:flex;align-items:center;gap:7px')}><span style={s(`width:18px;height:18px;border-radius:50%;background:${t.redSoft};color:${t.red};display:flex;align-items:center;justify-content:center;font-size:11px`)}>✕</span>ถูกเพิกถอน</div>
                   </div>
@@ -705,7 +705,7 @@ class CertChain extends React.Component {
             {/* ============ INSTITUTION: REVOKE ============ */}
             {V.sInstRevoke && (
               <div className="fade">
-                <h1 style={s(`margin:0 0 6px;font-size:24px;font-weight:700;color:${t.ink}`)}>เพิกถอนเกียรติบัตร</h1>
+                <h1 style={s(`margin:0 0 6px;font-size:24px;font-weight:700;color:${t.ink}`)}>เพิกถอนใบรับรอง</h1>
                 <p style={s(`margin:0 0 22px;font-size:14px;color:${t.muted}`)}>เลือกเอกสารที่ต้องการเพิกถอน แล้วระบุเหตุผล · เลือกได้หลายรายการ</p>
                 <div style={s('display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start')}>
                   <div style={s(`background:${t.surface};border:1px solid ${t.border};border-radius:15px;overflow:hidden;box-shadow:0 1px 3px ${t.cardShadow}`)}>
@@ -719,7 +719,7 @@ class CertChain extends React.Component {
                     <div style={s('display:flex;flex-direction:column;gap:7px;margin-bottom:16px')}>
                       {V.revokeReasons.map((r,i)=>(<div key={i} onClick={r.go} style={s(`display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid ${r.border};border-radius:9px;cursor:pointer;font-size:13px;color:${t.ink};background:${r.bg}`)}><span style={s(`width:15px;height:15px;border-radius:50%;border:2px solid ${r.dotBorder};background:${r.dotBg};flex:none`)}></span>{r.label}</div>))}
                     </div>
-                    <div onClick={V.confirmRevoke} className="btnp" style={s(`width:100%;padding:12px;border-radius:11px;background:${V.revokeBtnBg};color:#fff;font-weight:600;font-size:14px;cursor:pointer;text-align:center;opacity:${V.revokeBtnOpacity}`)}>ยืนยันการเพิกถอน</div>
+                    <div onClick={V.confirmRevoke} className="btnp" style={s(`width:100%;padding:12px;border-radius:11px;background:${V.revokeBtnBg};color:#fff;font-weight:600;font-size:14px;cursor:pointer;text-align:center;opacity:${V.revokeBtnOpacity}`)}>เพิกถอนใบรับรอง</div>
                     <div style={s(`font-size:11px;color:${t.muted};text-align:center;margin-top:10px`)}>ระบบจะบันทึกวันที่เพิกถอน และอัปเดตสถานะบนบล็อกเชนอัตโนมัติ</div>
                   </div>
                 </div>
@@ -767,7 +767,7 @@ class CertChain extends React.Component {
             {V.sAdmRequests && (
               <div className="fade">
                 <div style={s('display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;flex-wrap:wrap;gap:12px')}>
-                  <div><h1 style={s(`margin:0;font-size:24px;font-weight:700;color:${t.ink}`)}>คำขอยืนยันสถานะ</h1><p style={s(`margin:4px 0 0;font-size:13.5px;color:${t.muted}`)}>ตรวจสอบตัวตนของสถาบันและสมาชิก</p></div>
+                  <div><h1 style={s(`margin:0;font-size:24px;font-weight:700;color:${t.ink}`)}>คำขออนุมัติ</h1><p style={s(`margin:4px 0 0;font-size:13.5px;color:${t.muted}`)}>ตรวจสอบตัวตนของสถาบันและสมาชิก</p></div>
                   <div onClick={V.approveSelected} className="btnp" style={s(`padding:10px 20px;border-radius:10px;background:${V.approveBtnBg};color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;opacity:${V.approveOpacity}`)}>อนุมัติที่เลือก ({V.reqCount})</div>
                 </div>
                 <div style={s(`background:${t.surface};border:1px solid ${t.border};border-radius:15px;overflow:hidden;box-shadow:0 1px 3px ${t.cardShadow}`)}>

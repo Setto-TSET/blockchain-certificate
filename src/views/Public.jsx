@@ -17,7 +17,7 @@ export function PublicProfile({ V }) {
           <div style={s('display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 26px')}>
             {V.pub.skills.map((sk, i) => (<div key={i} style={s(`padding:6px 13px;border-radius:999px;background:${t.surfaceAlt};font-size:12.5px;font-weight:500;color:${t.ink}`)}>{sk}</div>))}
           </div>
-          <div style={s(`font-size:15px;font-weight:700;color:${t.ink};margin-bottom:14px`)}>ใบเกียรติบัตร ({V.pub.certN})</div>
+          <div style={s(`font-size:15px;font-weight:700;color:${t.ink};margin-bottom:14px`)}>ใบรับรอง ({V.pub.certN})</div>
           <div style={s('display:grid;grid-template-columns:1fr 1fr;gap:12px')}>
             {V.pubCerts.map((c, i) => (
               <div key={i} onClick={c.open} className="lift cardh" style={s(`cursor:pointer;display:flex;align-items:center;gap:13px;padding:14px 16px;border:1px solid ${t.border};border-radius:12px`)}>

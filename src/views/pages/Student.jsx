@@ -25,7 +25,7 @@ export function StudentProfile({ V }) {
         <h1 style={s(`margin:0;font-size:24px;font-weight:700;color:${t.ink}`)}>ข้อมูลส่วนตัว</h1>
         <div style={s('display:flex;gap:9px')}>
           <div onClick={V.togglePrivacy} className="btnp" style={s(`padding:9px 16px;border-radius:9px;border:1px solid ${t.border};font-size:13px;font-weight:600;cursor:pointer;color:${t.ink}`)}>⚙ ความเป็นส่วนตัว</div>
-          <div onClick={V.shareProfile} className="btnp" style={s(`padding:9px 16px;border-radius:9px;background:${t.primary};color:#fff;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 3px 12px ${t.primaryShadow}`)}>↗ แชร์โปรไฟล์</div>
+          <div onClick={V.shareProfile} className="btnp" style={s(`padding:9px 16px;border-radius:9px;background:${t.primary};color:#fff;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 3px 12px ${t.primaryShadow}`)}>↗ คัดลอกลิงก์</div>
         </div>
       </div>
       {V.privacyOpen && (

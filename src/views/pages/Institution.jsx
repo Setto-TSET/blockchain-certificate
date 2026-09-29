@@ -43,7 +43,7 @@ export function InstitutionRevoke({ V }) {
   const t = V.t;
   return (
     <div className="fade">
-      <h1 style={s(`margin:0 0 6px;font-size:24px;font-weight:700;color:${t.ink}`)}>เพิกถอนเกียรติบัตร</h1>
+      <h1 style={s(`margin:0 0 6px;font-size:24px;font-weight:700;color:${t.ink}`)}>เพิกถอนใบรับรอง</h1>
       <p style={s(`margin:0 0 22px;font-size:14px;color:${t.muted}`)}>เลือกเอกสารที่ต้องการเพิกถอน แล้วระบุเหตุผล · เลือกได้หลายรายการ</p>
       <div style={s('display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start')}>
         <div style={s(`background:${t.surface};border:1px solid ${t.border};border-radius:15px;overflow:hidden;box-shadow:0 1px 3px ${t.cardShadow}`)}>
@@ -57,7 +57,7 @@ export function InstitutionRevoke({ V }) {
           <div style={s('display:flex;flex-direction:column;gap:7px;margin-bottom:16px')}>
             {V.revokeReasons.map((r, i) => (<div key={i} onClick={r.go} style={s(`display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid ${r.border};border-radius:9px;cursor:pointer;font-size:13px;color:${t.ink};background:${r.bg}`)}><span style={s(`width:15px;height:15px;border-radius:50%;border:2px solid ${r.dotBorder};background:${r.dotBg};flex:none`)}></span>{r.label}</div>))}
           </div>
-          <div onClick={V.confirmRevoke} className="btnp" style={s(`width:100%;padding:12px;border-radius:11px;background:${V.revokeBtnBg};color:#fff;font-weight:600;font-size:14px;cursor:pointer;text-align:center;opacity:${V.revokeBtnOpacity}`)}>ยืนยันการเพิกถอน</div>
+          <div onClick={V.confirmRevoke} className="btnp" style={s(`width:100%;padding:12px;border-radius:11px;background:${V.revokeBtnBg};color:#fff;font-weight:600;font-size:14px;cursor:pointer;text-align:center;opacity:${V.revokeBtnOpacity}`)}>เพิกถอนใบรับรอง</div>
           <div style={s(`font-size:11px;color:${t.muted};text-align:center;margin-top:10px`)}>ระบบจะบันทึกวันที่เพิกถอน และอัปเดตสถานะบนบล็อกเชนอัตโนมัติ</div>
         </div>
       </div>

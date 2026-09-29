@@ -71,8 +71,8 @@ export default class App extends React.Component {
     // ---------- auth ----------
     const authTitle = S.authMode === 'register' ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
     const rc = [
-      { id: 'student', icon: '🎓', title: 'นักเรียน / นักศึกษา', desc: 'สร้างแฟ้มสะสมผลงานและเก็บใบเกียรติบัตร' },
-      { id: 'institution', icon: '🏛', title: 'สถาบันการศึกษา', desc: 'ออกและรับรองเกียรติบัตรบนบล็อกเชน' },
+      { id: 'student', icon: '🎓', title: 'นักเรียน / นักศึกษา', desc: 'สร้างแฟ้มสะสมผลงานและเก็บใบรับรอง' },
+      { id: 'institution', icon: '🏛', title: 'สถาบันการศึกษา', desc: 'ออกใบรับรองและบันทึกบนบล็อกเชน' },
     ];
     if (S.authMode === 'login') rc.push({ id: 'officer', icon: '🛡', title: 'เจ้าหน้าที่', desc: 'ดูแลและตรวจสอบระบบ (สำหรับผู้ดูแล)' });
     const roleCards = rc.map(r => ({ ...r, go: () => { this.setState({ authRole: r.id, screen: 'authForm' }); window.scrollTo(0, 0); } }));
@@ -82,7 +82,7 @@ export default class App extends React.Component {
     const fIcon = { student: '🎓', institution: '🏛', officer: '🛡' }[ar];
     let formFields = [];
     if (S.authMode === 'register' && ar === 'student') formFields = [{ label: 'ชื่อ', type: 'text', ph: 'ธนกร', value: '' }, { label: 'นามสกุล', type: 'text', ph: 'ศรีวัฒน์', value: '' }, { label: 'อีเมล', type: 'email', ph: 'you@example.com', value: '' }, { label: 'มหาวิทยาลัย (ไม่บังคับ)', type: 'text', ph: 'ระบุภายหลังได้', value: '' }, { label: 'รหัสผ่าน', type: 'password', ph: '', value: 'password' }];
-    else if (S.authMode === 'register' && ar === 'institution') formFields = [{ label: 'ชื่อสถาบัน', type: 'text', ph: 'มหาวิทยาลัย…', value: '' }, { label: 'ที่ตั้งของสถาบัน', type: 'text', ph: 'จังหวัด (ใช้ยืนยันสถาบัน)', value: '' }, { label: 'อีเมลติดต่อ', type: 'email', ph: 'contact@…', value: '' }, { label: 'รหัสผ่าน', type: 'password', ph: '', value: 'password' }];
+    else if (S.authMode === 'register' && ar === 'institution') formFields = [{ label: 'ชื่อสถาบัน', type: 'text', ph: 'มหาวิทยาลัย…', value: '' }, { label: 'ที่ตั้งของสถาบัน', type: 'text', ph: 'จังหวัด (ใช้ประกอบการอนุมัติสถาบัน)', value: '' }, { label: 'อีเมลติดต่อ', type: 'email', ph: 'contact@…', value: '' }, { label: 'รหัสผ่าน', type: 'password', ph: '', value: 'password' }];
     else if (ar === 'institution') formFields = [{ label: 'ชื่อสถาบัน หรืออีเมล', type: 'text', ph: 'มหาวิทยาลัย…', value: '' }, { label: 'รหัสผ่าน', type: 'password', ph: '', value: 'password' }];
     else formFields = [{ label: 'อีเมล', type: 'email', ph: 'you@example.com', value: '' }, { label: 'รหัสผ่าน', type: 'password', ph: '', value: 'password' }];
     const formTitle = (S.authMode === 'register' ? 'สมัคร' : 'เข้าสู่ระบบ') + ' · ' + roleLabels[ar === 'officer' ? 'admin' : ar];
@@ -90,9 +90,9 @@ export default class App extends React.Component {
 
     // ---------- app menus ----------
     const menuDefs = {
-      student: [['home', 'หน้าหลัก', '⌂'], ['profile', 'ข้อมูลส่วนตัว', '👤'], ['upload', 'อัปโหลดเกียรติบัตร', '⬆'], ['docs', 'เอกสารที่อัปโหลด', '▤'], ['verify', 'ตรวจสอบเอกสาร', '✓']],
-      institution: [['home', 'หน้าหลัก', '⌂'], ['info', 'ข้อมูลสถาบัน', '🏛'], ['upload', 'อัปโหลดเกียรติบัตร', '⬆'], ['docs', 'เอกสารที่อัปโหลด', '▤'], ['revoke', 'เพิกถอนเกียรติบัตร', '⊘']],
-      admin: [['home', 'หน้าหลัก', '⌂'], ['institutions', 'รายชื่อสถาบัน', '🏛'], ['members', 'รายชื่อสมาชิก', '👥'], ['requests', 'คำขอยืนยันสถานะ', '✚']],
+      student: [['home', 'หน้าหลัก', '⌂'], ['profile', 'ข้อมูลส่วนตัว', '👤'], ['upload', 'อัปโหลดผลงาน', '⬆'], ['docs', 'เอกสารที่อัปโหลด', '▤'], ['verify', 'ตรวจสอบเอกสาร', '✓']],
+      institution: [['home', 'หน้าหลัก', '⌂'], ['info', 'ข้อมูลสถาบัน', '🏛'], ['upload', 'ออกใบรับรอง', '⬆'], ['docs', 'เอกสารที่อัปโหลด', '▤'], ['revoke', 'เพิกถอนใบรับรอง', '⊘']],
+      admin: [['home', 'หน้าหลัก', '⌂'], ['institutions', 'รายชื่อสถาบัน', '🏛'], ['members', 'รายชื่อสมาชิก', '👥'], ['requests', 'คำขออนุมัติ', '✚']],
     };
     const role = S.role || 'student';
     const menu = (menuDefs[role] || []).map(([id, label, icon]) => { const on = S.page === id && !S.detail; return { label, icon, go: () => this.setPage(id), weight: on ? 600 : 500, color: on ? t.primary : t.ink, bg: on ? t.primarySoft : 'transparent' }; });
@@ -104,21 +104,21 @@ export default class App extends React.Component {
 
     // student data
     const myCerts = D.certs.map((c, i) => ({ ...c, ...badge(c.status), date: thDate(c.date), open: openCert(i) }));
-    const stuStats = [{ label: 'เอกสารทั้งหมด', value: '12', icon: '▤', tint: t.primarySoft, color: t.primary }, { label: 'รับรองแล้ว', value: '9', icon: '✓', tint: t.goodSoft, color: t.good }, { label: 'รอตรวจสอบ', value: '2', icon: '?', tint: t.amberSoft, color: t.amber }, { label: 'ถูกเพิกถอน', value: '1', icon: '✕', tint: t.redSoft, color: t.red }];
+    const stuStats = [{ label: 'เอกสารทั้งหมด', value: '12', icon: '▤', tint: t.primarySoft, color: t.primary }, { label: 'ตรวจสอบแล้ว', value: '9', icon: '✓', tint: t.goodSoft, color: t.good }, { label: 'ไม่พบข้อมูล', value: '2', icon: '?', tint: t.amberSoft, color: t.amber }, { label: 'ถูกเพิกถอน', value: '1', icon: '✕', tint: t.redSoft, color: t.red }];
 
     // privacy
     const privacyRows = [
       { key: 'profile', label: 'เปิดเผยโปรไฟล์สาธารณะ', desc: 'ให้ทุกคนค้นหาและดูโปรไฟล์ได้' },
       { key: 'email', label: 'แสดงอีเมล', desc: 'แสดงอีเมลในหน้าโปรไฟล์สาธารณะ' },
-      { key: 'certs', label: 'เปิดเผยใบเกียรติบัตร', desc: 'แสดงรายการเอกสารที่รับรองแล้ว' },
+      { key: 'certs', label: 'เปิดเผยใบรับรอง', desc: 'แสดงรายการใบรับรองที่ตรวจสอบแล้ว' },
     ].map(r => { const on = S.privacy[r.key]; return { ...r, trackBg: on ? t.primary : t.border, knobX: on ? '20px' : '2px', toggle: () => this.setState(st => ({ privacy: { ...st.privacy, [r.key]: !st.privacy[r.key] } })) }; });
 
     // upload (shared)
     const upKind = role === 'institution' ? 'institution' : 'student';
     const upInstChain = upKind === 'institution';
     const up = S.upStep;
-    const upSteps = ['รายละเอียด', 'บันทึกบนเชน', 'สำเร็จ'].map((label, i) => { const done = i < up, active = i === up; return { label, flex: i < 2 ? 1 : 'none', hasLine: i < 2, mark: done ? '✓' : String(i + 1), circleBg: (done || active) ? t.primary : t.surface, circleColor: (done || active) ? '#fff' : t.muted, circleBorder: (done || active) ? t.primary : t.border, labelColor: active ? t.ink : t.muted, lineColor: i < up ? t.primary : t.border }; });
-    const chainLog = [{ text: 'อัปโหลดไฟล์ขึ้น IPFS สำเร็จ', done: true }, { text: 'สร้าง hash SHA-256 ของเอกสาร', done: true }, { text: 'ส่งธุรกรรมไปยัง Smart Contract…', done: false }].map(l => ({ text: l.text, bg: l.done ? t.goodSoft : t.surfaceAlt, dotBg: l.done ? t.good : t.primarySoft, dotColor: l.done ? '#fff' : t.primary, mark: l.done ? '✓' : React.createElement('span', { style: { display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%', border: `2px solid ${t.primary}`, borderTopColor: 'transparent', animation: 'spin .8s linear infinite' } }) }));
+    const upSteps = ['รายละเอียด', 'บันทึกบนบล็อกเชน', 'สำเร็จ'].map((label, i) => { const done = i < up, active = i === up; return { label, flex: i < 2 ? 1 : 'none', hasLine: i < 2, mark: done ? '✓' : String(i + 1), circleBg: (done || active) ? t.primary : t.surface, circleColor: (done || active) ? '#fff' : t.muted, circleBorder: (done || active) ? t.primary : t.border, labelColor: active ? t.ink : t.muted, lineColor: i < up ? t.primary : t.border }; });
+    const chainLog = [{ text: 'อัปโหลดไฟล์ขึ้นที่จัดเก็บไฟล์แบบกระจายสำเร็จ', done: true }, { text: 'คำนวณลายนิ้วมือไฟล์', done: true }, { text: 'ส่งรายการบันทึกไปยังโปรแกรมบนบล็อกเชน…', done: false }].map(l => ({ text: l.text, bg: l.done ? t.goodSoft : t.surfaceAlt, dotBg: l.done ? t.good : t.primarySoft, dotColor: l.done ? '#fff' : t.primary, mark: l.done ? '✓' : React.createElement('span', { style: { display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%', border: `2px solid ${t.primary}`, borderTopColor: 'transparent', animation: 'spin .8s linear infinite' } }) }));
     const upFiles = upKind === 'institution' ? [{ name: 'certificate_activity.pdf', meta: '1.4 MB · sha256 a3f9…c1d2' }] : [{ name: 'workshop_ux.pdf', meta: '0.9 MB' }, { name: 'award_robotics.jpg', meta: '2.1 MB' }];
 
     // docs / verify list
@@ -127,7 +127,7 @@ export default class App extends React.Component {
     const docRows = docList.filter(c => !q || (c.title + c.issuer).toLowerCase().includes(q)).map(c => ({ ...c, cid: 'bafybeih4x…' + (c.title.length) + 'f2c' }));
 
     // institution
-    const instStats = [{ label: 'ใบรับรองที่ออก', value: '342', icon: '▤', tint: t.primarySoft, color: t.primary }, { label: 'รับรองแล้ว', value: '338', icon: '✓', tint: t.goodSoft, color: t.good }, { label: 'เพิกถอน', value: '4', icon: '✕', tint: t.redSoft, color: t.red }, { label: 'นักศึกษา', value: '128', icon: '👥', tint: t.primarySoft, color: t.primary }];
+    const instStats = [{ label: 'ใบรับรองที่ออก', value: '342', icon: '▤', tint: t.primarySoft, color: t.primary }, { label: 'ตรวจสอบแล้ว', value: '338', icon: '✓', tint: t.goodSoft, color: t.good }, { label: 'เพิกถอน', value: '4', icon: '✕', tint: t.redSoft, color: t.red }, { label: 'นักศึกษา', value: '128', icon: '👥', tint: t.primarySoft, color: t.primary }];
     const instMembers = D.members.slice(0, 5).map((m, i) => ({ ...m, ...badge(m.status), open: () => { } }));
 
     // revoke
@@ -140,7 +140,7 @@ export default class App extends React.Component {
     const admStats = [{ label: 'ผู้ใช้ทั้งหมด', value: '1,342', icon: '👥', tint: t.primarySoft, color: t.primary }, { label: 'สถาบัน', value: '48', icon: '🏛', tint: t.primarySoft, color: t.primary }, { label: 'นักศึกษา', value: '1,294', icon: '🎓', tint: t.goodSoft, color: t.good }, { label: 'รออนุมัติ', value: '12', icon: '◐', tint: t.amberSoft, color: t.amber }];
     const admBars = [{ label: 'สถาบันการศึกษา', value: '48 (3.6%)', w: '20%', color: t.primary }, { label: 'นักเรียน / นักศึกษา', value: '1,294 (96.4%)', w: '96%', color: t.good }];
     const admIsInst = page('institutions');
-    const admRows = (admIsInst ? D.insts : D.members).filter(r => !q || r.name.toLowerCase().includes(q)).map((r, i) => ({ initials: r.initials, name: r.name, sub: admIsInst ? r.loc : r.email, ...badge(r.status), avatarRadius: admIsInst ? '11px' : '50%', avatarBg: admIsInst ? t.primary : t.primarySoft, avatarColor: admIsInst ? '#fff' : t.primary, actLabel: admIsInst ? 'ยกเลิกสถานะ' : 'ลบบัญชี', act: () => this.toast(admIsInst ? 'เปลี่ยนสถานะเรียบร้อย' : 'ลบบัญชีเรียบร้อย') }));
+    const admRows = (admIsInst ? D.insts : D.members).filter(r => !q || r.name.toLowerCase().includes(q)).map((r, i) => ({ initials: r.initials, name: r.name, sub: admIsInst ? r.loc : r.email, ...badge(r.status), avatarRadius: admIsInst ? '11px' : '50%', avatarBg: admIsInst ? t.primary : t.primarySoft, avatarColor: admIsInst ? '#fff' : t.primary, actLabel: admIsInst ? 'ระงับสถาบัน' : 'ลบบัญชี', act: () => this.toast(admIsInst ? 'ระงับสถาบันแล้ว' : 'ลบบัญชีเรียบร้อย') }));
     const admListTitle = admIsInst ? 'รายชื่อสถาบัน' : 'รายชื่อสมาชิก';
 
     // requests
@@ -158,7 +158,7 @@ export default class App extends React.Component {
       langLabel: en ? 'TH' : 'EN', toggleLang: () => this.setState({ lang: en ? 'th' : 'en' }),
       goHome: () => { this.setState({ role: null, detail: null }); this.go('landing'); },
       goLogin: () => { this.setState({ authMode: 'login', authRole: null }); this.go('authRole'); },
-      tx: { signin: 'เข้าสู่ระบบ', badge: 'ป้องกันการปลอมแปลง · IPFS + Blockchain', heroTitle: 'แฟ้มสะสมผลงานและใบรับรองที่ปลอมแปลงไม่ได้', heroSub: 'จัดเก็บเอกสารบน IPFS รับรองด้วยบล็อกเชน ค้นหาและตรวจสอบความถูกต้องของผลงานได้ในไม่กี่วินาที' },
+      tx: { signin: 'เข้าสู่ระบบ', badge: 'ป้องกันการปลอมแปลง · บันทึกบนบล็อกเชน', heroTitle: 'แฟ้มสะสมผลงานและใบรับรองที่ปลอมแปลงไม่ได้', heroSub: 'จัดเก็บไฟล์แบบกระจาย รับรองด้วยบล็อกเชน ค้นหาและตรวจสอบความถูกต้องของผลงานได้ในไม่กี่วินาที' },
       search: S.search, onSearch: (e) => this.setState({ search: e.target.value }),
 
       isLanding: screen === 'landing', dirMembers: S.dir === 'members', dirInsts: S.dir === 'institutions', dirTabs, visMembers, visInsts, dirCount: S.dir === 'members' ? visMembers.length : visInsts.length,
@@ -180,14 +180,14 @@ export default class App extends React.Component {
       sStuProfile: page('profile'), privacyOpen: S.privacyOpen, togglePrivacy: () => this.setState({ privacyOpen: !S.privacyOpen }), privacyRows,
       shareProfile: () => this.toast('คัดลอกลิงก์โปรไฟล์สำเร็จ'), saveToast: () => this.toast('บันทึกข้อมูลเรียบร้อย'),
 
-      sUpload: page('upload'), uploadTitle: role === 'institution' ? 'อัปโหลดเกียรติบัตร' : 'อัปโหลดเกียรติบัตร',
-      uploadSub: role === 'institution' ? 'ระบุชื่อกิจกรรมและอัปโหลดไฟล์ ระบบจะสร้างธุรกรรมและบันทึกลงบล็อกเชน' : 'นำเข้าผลงานหรือเกียรติบัตรจากภายนอกเพื่อเก็บในแฟ้มสะสมงาน',
+      sUpload: page('upload'), uploadTitle: role === 'institution' ? 'ออกใบรับรอง' : 'อัปโหลดผลงาน',
+      uploadSub: role === 'institution' ? 'ระบุชื่อกิจกรรมและอัปโหลดไฟล์ ระบบจะบันทึกหลักฐานลงบล็อกเชนให้' : 'นำเข้าผลงานหรือใบรับรองจากภายนอกเพื่อเก็บในแฟ้มสะสมผลงาน',
       uploadHint: role === 'institution' ? 'รองรับ PDF, PNG, JPG · จะถูกรับรองบนบล็อกเชน' : 'รองรับ PDF, PNG, JPG · อัปโหลดพร้อมกันได้หลายไฟล์',
       upInstChain, upNeedActivity: role === 'institution', upSteps,
       upDrop: up === 0, upList: up === 1, upRegistering: up === 2, upDone: up === 3,
-      upFiles, chainLog, upConfirmLabel: role === 'institution' ? 'บันทึก & รับรองบนเชน' : 'บันทึกลงแฟ้มสะสมงาน',
+      upFiles, chainLog, upConfirmLabel: role === 'institution' ? 'ออกใบรับรอง' : 'บันทึกลงแฟ้มสะสมผลงาน',
       pickFile: () => this.setState({ upStep: 1 }), resetUp: () => this.setState({ upStep: 0 }),
-      confirmUpload: () => { if (role === 'institution') { this.setState({ upStep: 2 }); this._t = setTimeout(() => this.setState({ upStep: 3 }), 2600); } else { this.toast('บันทึกลงแฟ้มสะสมงานแล้ว'); this.setPage('docs'); } },
+      confirmUpload: () => { if (role === 'institution') { this.setState({ upStep: 2 }); this._t = setTimeout(() => this.setState({ upStep: 3 }), 2600); } else { this.toast('บันทึกลงแฟ้มสะสมผลงานแล้ว'); this.setPage('docs'); } },
       afterUpload: () => this.setPage('docs'),
 
       sDocs: (page('docs') || page('verify')), docsTitle: isVerifyPage ? 'ตรวจสอบเอกสาร' : 'เอกสารที่อัปโหลด', sVerifyLegend: isVerifyPage, docRows,
@@ -198,7 +198,7 @@ export default class App extends React.Component {
 
       sAdmHome: page('home') && role === 'admin', admStats, admBars,
       sAdmList: page('institutions') || page('members'), admRows, admListTitle,
-      sAdmRequests: page('requests'), reqRows, reqCount, approveBtnBg: reqCount > 0 ? t.primary : t.muted, approveOpacity: reqCount > 0 ? '1' : '.55', approveSelected: () => { if (reqCount > 0) { this.setState({ reqSel: {} }); this.toast('ยืนยันสถานะเรียบร้อย'); } },
+      sAdmRequests: page('requests'), reqRows, reqCount, approveBtnBg: reqCount > 0 ? t.primary : t.muted, approveOpacity: reqCount > 0 ? '1' : '.55', approveSelected: () => { if (reqCount > 0) { this.setState({ reqSel: {} }); this.toast('อนุมัติเรียบร้อย'); } },
 
       toastShow: !!S.toast, toastMsg: S.toast,
     };

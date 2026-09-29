@@ -2,10 +2,10 @@
 // styles from the active theme; the raw records are theme-independent.
 export function buildData(t) {
   const stat = {
-    verified: { label: 'ผ่านการรับรอง', short: 'รับรอง', bg: t.goodSoft, color: t.good, icon: '✓' },
-    pending: { label: 'รอยืนยัน', short: 'รอยืนยัน', bg: t.amberSoft, color: t.amber, icon: '◐' },
-    unverified: { label: 'รอตรวจสอบ', short: 'ตรวจสอบ', bg: t.amberSoft, color: t.amber, icon: '?' },
-    revoked: { label: 'ถูกเพิกถอน', short: 'เพิกถอน', bg: t.redSoft, color: t.red, icon: '✕' },
+    verified: { label: 'ตรวจสอบแล้ว', short: 'ตรวจสอบแล้ว', bg: t.goodSoft, color: t.good, icon: '✓' },
+    pending: { label: 'รออนุมัติ', short: 'รออนุมัติ', bg: t.amberSoft, color: t.amber, icon: '◐' },
+    unverified: { label: 'ไม่พบข้อมูล', short: 'ไม่พบข้อมูล', bg: t.amberSoft, color: t.amber, icon: '?' },
+    revoked: { label: 'ถูกเพิกถอน', short: 'ถูกเพิกถอน', bg: t.redSoft, color: t.red, icon: '✕' },
   };
   const accents = [t.primary, '#1f7a54', '#a9772a', '#4b3aa0', '#0d6d70', '#b23b4e'];
   const members = [
@@ -28,9 +28,9 @@ export function buildData(t) {
   ];
   const certs = [
     { title: 'การแข่งขันพัฒนาโปรแกรมคอมพิวเตอร์', issuer: 'มทร.ล้านนา ตาก', holder: 'ธนกร ศรีวัฒน์', date: '2569-06-12', status: 'verified', icon: '🏆' },
-    { title: 'ประกาศนียบัตร AWS Solutions Architect', issuer: 'Amazon', holder: 'ธนกร ศรีวัฒน์', date: '2569-03-04', status: 'verified', icon: '☁' },
+    { title: 'ใบรับรอง AWS Solutions Architect', issuer: 'Amazon', holder: 'ธนกร ศรีวัฒน์', date: '2569-03-04', status: 'verified', icon: '☁' },
     { title: 'อบรมความปลอดภัยข้อมูล PDPA', issuer: 'บ.ตัวอย่าง จำกัด', holder: 'ธนกร ศรีวัฒน์', date: '2568-11-20', status: 'unverified', icon: '🛡' },
-    { title: 'เกียรติบัตรอาสาสมัครพัฒนาชุมชน', issuer: 'มูลนิธิตัวอย่าง', holder: 'ธนกร ศรีวัฒน์', date: '2568-09-08', status: 'revoked', icon: '🌱', reason: 'ออกเอกสารซ้ำซ้อน' },
+    { title: 'ใบรับรองอาสาสมัครพัฒนาชุมชน', issuer: 'มูลนิธิตัวอย่าง', holder: 'ธนกร ศรีวัฒน์', date: '2568-09-08', status: 'revoked', icon: '🌱', reason: 'ออกเอกสารซ้ำซ้อน' },
     { title: 'หลักสูตรระยะสั้น Fintech & Blockchain', issuer: 'มทร.ล้านนา ตาก', holder: 'ธนกร ศรีวัฒน์', date: '2568-05-30', status: 'verified', icon: '📜' },
     { title: 'การแข่งขันหุ่นยนต์ระดับประเทศ', issuer: 'สสวท.', holder: 'ธนกร ศรีวัฒน์', date: '2568-02-14', status: 'verified', icon: '🤖' },
   ].map((c, i) => ({ ...c, accent: accents[i % accents.length] }));

@@ -34,7 +34,7 @@ export default function Upload({ V }) {
         {V.upRegistering && (
           <div style={s('text-align:center;padding:14px 10px')}>
             <div style={s(`width:60px;height:60px;border-radius:50%;border:4px solid ${t.border};border-top-color:${t.primary};margin:0 auto 20px;animation:spin 1s linear infinite`)}></div>
-            <div style={s(`font-size:16px;font-weight:600;color:${t.ink};margin-bottom:22px`)}>กำลังบันทึกลง Smart Contract…</div>
+            <div style={s(`font-size:16px;font-weight:600;color:${t.ink};margin-bottom:22px`)}>กำลังบันทึกลงบล็อกเชน…</div>
             <div style={s('max-width:400px;margin:0 auto;text-align:left')}>
               {V.chainLog.map((l, i) => (<div key={i} style={s(`display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:10px;background:${l.bg};margin-bottom:8px`)}><span style={s(`width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;background:${l.dotBg};color:${l.dotColor};flex:none`)}>{l.mark}</span><span style={s(`font-size:13px;color:${t.ink}`)}>{l.text}</span></div>))}
             </div>

@@ -14,7 +14,7 @@ export default function Docs({ V }) {
       </div>
       {V.sVerifyLegend && (
         <div style={s(`display:flex;gap:22px;margin-top:18px;flex-wrap:wrap;font-size:12.5px;color:${t.muted}`)}>
-          <div style={s('display:flex;align-items:center;gap:7px')}><span style={s(`width:18px;height:18px;border-radius:50%;background:${t.goodSoft};color:${t.good};display:flex;align-items:center;justify-content:center;font-size:11px`)}>✓</span>ผ่านการรับรองจากสถาบัน</div>
+          <div style={s('display:flex;align-items:center;gap:7px')}><span style={s(`width:18px;height:18px;border-radius:50%;background:${t.goodSoft};color:${t.good};display:flex;align-items:center;justify-content:center;font-size:11px`)}>✓</span>ตรวจสอบแล้ว</div>
           <div style={s('display:flex;align-items:center;gap:7px')}><span style={s(`width:18px;height:18px;border-radius:50%;background:${t.amberSoft};color:${t.amber};display:flex;align-items:center;justify-content:center;font-size:11px`)}>?</span>ยังไม่ผ่านการตรวจสอบ</div>
           <div style={s('display:flex;align-items:center;gap:7px')}><span style={s(`width:18px;height:18px;border-radius:50%;background:${t.redSoft};color:${t.red};display:flex;align-items:center;justify-content:center;font-size:11px`)}>✕</span>ถูกเพิกถอน</div>
         </div>
