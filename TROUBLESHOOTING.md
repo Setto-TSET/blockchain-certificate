@@ -43,12 +43,12 @@
 **สาเหตุ:** free tier pause หลังไม่มี activity 7 วัน
 **วิธีแก้:** Dashboard → Restore project; ป้องกันด้วย GitHub Actions keepalive (WORKFLOW §0.4)
 
-### [Edge] CORS error ในเบราว์เซอร์
+### [API] CORS error ในเบราว์เซอร์
 **เช็ก:** ตอบ `OPTIONS` ก่อนเสมอ, `Access-Control-Allow-Origin` ตรงกับ `APP_URL` (dev = `http://localhost:5173`), ส่ง header ครบทั้งเคส error
 
-### [Edge] Function timeout ตอนทำ batch
-**สาเหตุ:** Edge Function มีเพดานเวลา (~150 วิ)
-**วิธีแก้:** ใช้ `EdgeRuntime.waitUntil()` + chunk + ให้ cron `reconcile-txs` เก็บงานค้าง — ไม่ใช่เพิ่ม timeout
+### [API] Function timeout ตอนทำ batch
+**สาเหตุ:** Vercel Function มีเพดานเวลา (ค่าจริงดู DECISIONS.md หลัง Phase 0 Task 8)
+**วิธีแก้:** ใช้ `waitUntil()` จาก `@vercel/functions` + chunk + ให้ cron `reconcile-txs` เก็บงานค้าง — ไม่ใช่เพิ่ม timeout
 
 ### [Upload] ไฟล์ที่ปกติดันโดนปฏิเสธ
 **เช็ก:** magic bytes ตรงนามสกุลไหม (ไฟล์ที่ export จากบางโปรแกรมอาจมี BOM/preamble), PDF มี `/EmbeddedFile` จากการแนบไฟล์ไหม → ให้ผู้ใช้ Print to PDF ใหม่; ปรับ allowlist ที่ §12.13 ถ้าพบเคสสมเหตุสมผลที่ตกหล่น

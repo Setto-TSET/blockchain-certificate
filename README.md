@@ -13,7 +13,7 @@
 
 ## เทคโนโลยี
 
-React + TypeScript (Vite) · Supabase (PostgreSQL, Auth, Storage, Edge Functions) · Solidity + Hardhat · Ethereum Sepolia · Pinata (IPFS) · Tailwind + shadcn/ui
+React + TypeScript (Vite) · Node.js API (Vercel Functions) · Supabase (PostgreSQL, Auth, Storage) · Solidity + Hardhat · Ethereum Sepolia · Pinata (IPFS) · Tailwind
 
 ทุกบริการที่ใช้อยู่ในระดับ free tier ถาวร (ดูรายละเอียดและแผนอัปเกรดใน `PROJECT_PLAN.md` §2.1–2.5)
 
@@ -21,7 +21,9 @@ React + TypeScript (Vite) · Supabase (PostgreSQL, Auth, Storage, Edge Functions
 
 ```
 apps/web/        React + TypeScript
-supabase/        migrations + Edge Functions
+apps/api/        Node.js API (Vercel Functions)
+supabase/        migrations + seed
+prototype/       UI prototype เดิม (อ้างอิง)
 contracts/       Solidity + Hardhat
 docs/            เอกสารประกอบเล่ม (diagrams, API, ผลทดสอบ)
 scripts/         seed, benchmark, ทดสอบ
@@ -33,8 +35,8 @@ scripts/         seed, benchmark, ทดสอบ
 pnpm install
 cp .env.example .env          # กรอกค่าตามคู่มือใน WORKFLOW.md §0.2
 pnpm -C apps/web dev          # เปิด http://localhost:5173
-supabase functions serve      # รัน Edge Functions ในเครื่อง
-pnpm -C contracts hardhat test
+pnpm -C apps/api dev          # รัน API ในเครื่อง (vercel dev)
+pnpm -C contracts test
 ```
 
 ขั้นตอนติดตั้งแบบละเอียด: `WORKFLOW.md` Phase 0–1

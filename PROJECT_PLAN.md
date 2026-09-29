@@ -1,5 +1,19 @@
 # CertChain — Web Application for Digital Portfolios and Electronic Certificates on Blockchain
 
+> **⚠️ อัปเดต 2026-09-30 (DECISIONS D-001):** หลังบ้านเปลี่ยนจาก Supabase Edge Functions (Deno) เป็น **Node.js API บน Vercel (`apps/api`)** — ถ้าเจอคำเดิมในเอกสาร ให้แปลงตามตารางนี้
+>
+> | คำเดิม | ใช้จริง |
+> |---|---|
+> | Edge Function `xxx` | ⇒ route `POST /api/xxx` ใน `apps/api/api/xxx.ts` |
+> | `supabase/functions/_shared/*` | ⇒ `apps/api/src/lib/*` |
+> | `Deno.env.get("X")` | ⇒ `process.env.X` |
+> | `Deno.readFile(...)` | ⇒ `fs.promises.readFile(...)` |
+> | `supabase functions serve` | ⇒ `pnpm -C apps/api dev` (`vercel dev`) |
+> | `supabase functions deploy` / `supabase secrets set` | ⇒ deploy Vercel project `certchain-api` / Vercel Environment Variables |
+> | `EdgeRuntime.waitUntil(p)` | ⇒ `waitUntil(p)` จาก `@vercel/functions` |
+> | `supabase.functions.invoke("xxx", …)` | ⇒ `apiFetch("/api/xxx", …)` ใน `apps/web/src/lib/api.ts` |
+> | pg_cron เรียก Edge Function | ⇒ pg_cron + `net.http_post` เรียก `/api/cron/xxx` พร้อม header `X-Cron-Secret` |
+
 > **สถานะเอกสาร: แนวทางคร่าว ๆ (living document) — ไม่ใช่ข้อบังคับตายตัว** ปรับเปลี่ยนได้ตามหน้างานจริง ทั้ง schema, โค้ดตัวอย่าง, ไลบรารี, ลำดับงาน หากพบวิธีที่ดีกว่าหรือของจริงไม่ตรงกับที่เขียนไว้ ให้ยึดหลักการ (สถาปัตยกรรมแยกชั้น, ความปลอดภัย, ตรวจสอบได้บนเชน) มากกว่ายึดรายละเอียดตามตัวอักษร — เงื่อนไขเดียวคือ เมื่อเบี่ยงจากเอกสาร ให้แจ้งผู้ใช้ + อัปเดตไฟล์นี้ให้ตรงกับของจริง (ตามกติกาหัวข้อ 14) เพราะไฟล์นี้ใช้เขียนเล่มปริญญานิพนธ์
 > เอกสารนี้เป็น spec สำหรับให้ Claude Code สร้างระบบต่อ อ่านทั้งไฟล์ก่อนเริ่มเขียนโค้ด
 > **สวมบทบาทตามหัวข้อ 14 (Senior Full-stack / Blockchain Engineer) ตลอดการทำงาน**
@@ -87,11 +101,12 @@
 | ส่วน | เทคโนโลยี |
 |---|---|
 | Frontend | React 18 + TypeScript + Vite, React Router v6, TanStack Query, Tailwind CSS, shadcn/ui, react-hook-form + zod |
-| Backend / DB | Supabase (PostgreSQL + Auth + Storage + Edge Functions บน Deno) |
+| Backend / API | Node.js + TypeScript (`apps/api`) รันเป็น Vercel Functions — ตรวจ JWT ของ Supabase, เขียน DB ด้วย service role |
+| DB / Auth / Storage | Supabase (PostgreSQL + Auth + Storage), cron ด้วย pg_cron + pg_net |
 | Blockchain | Solidity ^0.8.20, Hardhat, ethers.js v6, เครือข่าย **Sepolia** (fallback: Polygon Amoy) |
 | IPFS | Pinata (pinFileToIPFS API) — gateway: `https://gateway.pinata.cloud/ipfs/<CID>` |
 | Wallet | ระบบสร้าง wallet ให้ผู้ใช้ทุกคนอัตโนมัติ (custodial) แต่ **transaction ทั้งหมดถูกส่งโดย system wallet** (backend เป็นคนจ่าย gas) — ผู้ใช้ไม่ต้องมี MetaMask |
-| Hash | SHA-256 ของไฟล์ต้นฉบับ (คำนวณใน Edge Function) |
+| Hash | SHA-256 ของไฟล์ต้นฉบับ (คำนวณใน `apps/api`) |
 | Export | jsPDF + html2canvas สำหรับดาวน์โหลด PDF/PNG/JPG |
 
 
@@ -100,7 +115,7 @@
 | Service | เงื่อนไขฟรี | ข้อจำกัด/ข้อควรระวัง |
 |---|---|---|
 | Sepolia testnet | ฟรีตลอดไป (testnet ETH ไม่มีมูลค่า ขอจาก faucet) | faucet ให้จำกัดต่อวัน — ตุน ETH ล่วงหน้าก่อนวันเดโม |
-| Supabase | Free tier ถาวร: DB 500MB, Storage 1GB, Edge Functions 500K/เดือน, Auth ไม่จำกัด user | ⚠️ **project pause อัตโนมัติหากไม่มี activity 7 วัน** — ตั้ง cron ภายนอก (เช่น GitHub Actions ping รายวัน) หรือกด restore ใน dashboard; สัปดาห์ก่อนสอบเข้าไปเช็กเสมอ |
+| Supabase | Free tier ถาวร: DB 500MB, Storage 1GB, Auth ไม่จำกัด user | ⚠️ **project pause อัตโนมัติหากไม่มี activity 7 วัน** — ตั้ง cron ภายนอก (เช่น GitHub Actions ping รายวัน) หรือกด restore ใน dashboard; สัปดาห์ก่อนสอบเข้าไปเช็กเสมอ |
 | Pinata | ฟรีถาวร 500 pins / 1GB | เกินค่อยย้าย web3.storage หรือ unpin ของทดสอบ |
 | Alchemy RPC | ฟรีถาวร (300M compute units/เดือน) | เหลือเฟือสำหรับงานนี้ |
 | Resend | ฟรีถาวร 3,000 ฉบับ/เดือน (100/วัน) | ยังไม่มีโดเมน → ส่งได้เฉพาะอีเมลผู้สมัครเอง (พอสำหรับ dev) |
@@ -115,8 +130,8 @@ Frontend คือ React + TypeScript **ยืนยันแล้วไม่�
 1. **ห้าม component เรียก `supabase` ตรง ๆ** — ทุกการอ่าน/เขียนข้อมูลผ่านชั้น `apps/web/src/services/` เท่านั้น (เช่น `services/certificates.ts` มี `listMyCertificates()`, `issueCertificate()`) โดย component/hook รู้จักแค่ interface ของ service ไม่รู้ว่าเบื้องหลังคือ supabase-js หรือ REST — วันหลังเปลี่ยนหลังบ้านแก้แค่โฟลเดอร์นี้
 2. **Type กลางไม่ผูกกับ Supabase** — สร้าง domain types ใน `src/types/domain.ts` (Certificate, Institution, Profile ฯลฯ) แล้ว map จาก generated DB types ในชั้น service; ห้าม import `Database` type เข้าไปใน component
 3. **Auth ผ่าน `useAuth()` เท่านั้น** — เปลี่ยน auth provider = เขียน `useAuth` ใหม่ตัวเดียว
-4. **Chain logic รวมที่เดียว** — ฝั่ง server อยู่ใน `_shared/chain.ts`, ฝั่ง client มีแค่การแสดง tx link; เปลี่ยนเชน (เช่น Sepolia → Polygon Amoy → เชนอื่นที่ EVM-compatible) = เปลี่ยน RPC URL + deploy ใหม่ + อัปเดต `contract_address` ใน config ไม่ต้องแก้โค้ดส่วนอื่น (contract เป็น Solidity มาตรฐาน ใช้ได้ทุก EVM chain)
-5. **Business rules อยู่ฝั่ง server** — Edge Functions เป็น plain TypeScript ที่แยก logic ออกจาก Deno-specific API ให้มากที่สุด (รับ input → เรียกฟังก์ชัน pure → ตอบ) เพื่อย้ายไป Node.js/Express/NestJS ได้โดย copy logic ไปครอบ router ใหม่
+4. **Chain logic รวมที่เดียว** — ฝั่ง server อยู่ใน `apps/api/src/lib/chain.ts`, ฝั่ง client มีแค่การแสดง tx link; เปลี่ยนเชน (เช่น Sepolia → Polygon Amoy → เชนอื่นที่ EVM-compatible) = เปลี่ยน RPC URL + deploy ใหม่ + อัปเดต `contract_address` ใน config ไม่ต้องแก้โค้ดส่วนอื่น (contract เป็น Solidity มาตรฐาน ใช้ได้ทุก EVM chain)
+5. **Business rules อยู่ฝั่ง server** — `apps/api` แยก logic เป็นฟังก์ชัน pure (`src/logic/`) ออกจาก HTTP layer (`api/*.ts` + `src/lib/handler.ts`) เพื่อ test ได้และย้าย framework ได้โดยไม่แตะ logic
 6. **SQL เป็น PostgreSQL มาตรฐาน** — migration ไม่ใช้ feature เฉพาะ Supabase เกินจำเป็น (ยกเว้น RLS + auth.uid() ซึ่งถ้าย้ายออกจะแทนด้วย middleware ตรวจสิทธิ์ใน API แทน — ระบุไว้ใน docs/architecture.md ว่าจุดไหนต้องแทนด้วยอะไร)
 7. บันทึกทุกจุดที่ผูกกับ vendor ไว้ใน `docs/architecture.md` หัวข้อ "Vendor coupling map" เพื่อให้การประเมินค่าใช้จ่ายการย้ายทำได้ทันที (และใช้ตอบกรรมการได้ว่าออกแบบเผื่ออนาคต)
 
@@ -169,13 +184,13 @@ Frontend คือ React + TypeScript **ยืนยันแล้วไม่�
 กติกา:
 - ตาราง `wallets` เพิ่มคอลัมน์ `provider` และ `external_ref` (ดู migration 0003 ใน 15.12)
 - `system_config.wallet_provider` กำหนดโหมดสำหรับ **wallet ใหม่**; wallet เดิมใช้ provider ที่บันทึกไว้ของตัวเองเสมอ
-- มี Edge Function `migrate-wallet` (super_admin) ย้าย wallet รายตัวจาก `local_aes` → `local_kms` (re-encrypt) ได้
+- มี API route `migrate-wallet` (super_admin) ย้าย wallet รายตัวจาก `local_aes` → `local_kms` (re-encrypt) ได้
 - system wallet (ตัวจ่าย gas) ใช้โหมดเดียวกับที่ config — production แนะนำ `local_kms` เป็นอย่างน้อย
 - ทุก provider ต้องผ่านชุดทดสอบเดียวกัน (`scripts/test-wallet-provider.ts`): create → address ถูก format → sign message → verify signature ตรง
 
 ในเล่ม: หัวข้อนี้ใช้เขียนเป็น "การออกแบบเพื่อความยืดหยุ่นด้านการจัดการกุญแจ" พร้อมตารางเปรียบเทียบ security/cost ทั้ง 3 โหมด — เป็นผลงานเชิงสถาปัตยกรรมที่ชัดเจน
 
-หมายเหตุสำหรับเล่มปริญญานิพนธ์: โครงร่างเดิมเขียน Node.js + MySQL → เปลี่ยนเป็น Supabase (PostgreSQL) + Edge Functions (TypeScript/Deno) แนวคิดเดียวกัน ต้องอัปเดตรูปที่ 1 และบทที่ 3
+หมายเหตุสำหรับเล่มปริญญานิพนธ์: โครงร่างเดิมเขียน Node.js + MySQL → เปลี่ยนเป็น Supabase (PostgreSQL) + Node.js API (`apps/api` บน Vercel) แนวคิดเดียวกัน ต้องอัปเดตรูปที่ 1 และบทที่ 3
 
 ---
 
@@ -183,21 +198,21 @@ Frontend คือ React + TypeScript **ยืนยันแล้วไม่�
 
 ```
 [Browser: React+TS]
-      │ supabase-js (Auth, DB via RLS, Storage)
+      │ supabase-js: Auth, อ่านข้อมูลผ่าน RLS, Storage (อ่าน)
+      │ apiFetch (Bearer JWT): ทุก mutation สำคัญ
       ▼
-[Supabase]
-  ├─ Auth (email/password, role ใน app_metadata)
-  ├─ PostgreSQL (profiles, institutions, certificates, portfolio_items, ...)
-  ├─ Storage (bucket: avatars, logos, portfolio, certificates-cache)
-  └─ Edge Functions (Deno)
-        ├─ issue-certificate   → hash → Pinata → contract.issue() → บันทึก tx
-        ├─ revoke-certificate  → contract.revoke() → อัปเดตสถานะ
-        ├─ verify-certificate  → อ่านจาก contract (public, ไม่ต้อง auth)
-        ├─ approve-institution → contract.registerIssuer() + อัปเดต DB
-        └─ create-wallet       → สร้าง wallet, เข้ารหัส private key, บันทึก
-                │                    │
-                ▼                    ▼
-        [Pinata / IPFS]     [Sepolia: CertificateRegistry.sol]
+[apps/api: Node.js + TS บน Vercel Functions]
+  ├─ lib/handler.ts  → CORS, ตรวจ JWT + role, zod, { error: code }
+  ├─ issue-certificate   → render PDF → hash → Pinata → contract.issue() → บันทึก tx
+  ├─ revoke-certificate  → contract.revoke() → อัปเดตสถานะ
+  ├─ verify-certificate  → อ่านจาก contract (public, ไม่ต้อง auth)
+  ├─ approve-institution → contract.approveIssuer() + อัปเดต DB
+  └─ create-wallet       → สร้าง wallet, เข้ารหัส private key, บันทึก
+        │                 │                     │
+        ▼                 ▼                     ▼
+[Supabase: Postgres/Auth/Storage]  [Pinata / IPFS]  [Sepolia: CertificateRegistry.sol]
+        ▲
+   pg_cron + pg_net ──► /api/cron/* (X-Cron-Secret)
 ```
 
 หลักการแยกข้อมูล
@@ -217,7 +232,7 @@ certchain/
 │   ├── src/
 │   │   ├── app/router.tsx
 │   │   ├── lib/supabase.ts
-│   │   ├── lib/api.ts         ← wrapper เรียก Edge Functions
+│   │   ├── lib/api.ts         ← apiFetch() เรียก apps/api
 │   │   ├── features/
 │   │   │   ├── auth/          (login/register แยก role)
 │   │   │   ├── public/        (home, search, verify, shared profile)
@@ -228,29 +243,16 @@ certchain/
 │   │   └── types/database.ts  ← generate จาก supabase gen types
 ├── docs/                      ← Mermaid diagrams, api.md, contract.md, test-results.md
 ├── .github/workflows/ci.yml
+├── apps/api/                  ← Node.js + TS (Vercel Functions)
+│   ├── api/                   ← 1 ไฟล์ = 1 route (health.ts, issue-certificate.ts, cron/reconcile-txs.ts, …)
+│   └── src/
+│       ├── lib/               (handler.ts, supabaseAdmin.ts, chain.ts, pinata.ts, crypto.ts, notify.ts, wallets/, scan/)
+│       └── logic/             (business rules แบบ pure function + test)
 ├── supabase/
-│   ├── migrations/            ← 0001_init.sql, 0002_extensions.sql
-│   ├── functions/
-│   │   ├── _shared/           (supabaseAdmin.ts, chain.ts, pinata.ts, crypto.ts)
-│   │   ├── issue-certificate/
-│   │   ├── revoke-certificate/
-│   │   ├── verify-certificate/
-│   │   ├── register-institution/
-│   │   ├── approve-institution/
-│   │   ├── create-invitation/
-│   │   ├── accept-invitation/
-│   │   ├── manage-member/
-│   │   ├── manage-platform-admin/
-│   │   ├── create-wallet/
-│   │   ├── render-certificate/   (internal)
-│   │   ├── issue-batch/
-│   │   ├── reconcile-txs/        (cron)
-│   │   ├── check-wallet-balance/ (cron)
-│   │   ├── claim-certificates/
-│   │   ├── update-recipient/
-│   │   ├── delete-account/ export-data/ admin-delete-user/
-│   │   └── cleanup/              (cron)
+│   ├── migrations/            ← 0001_init.sql, 0002_extensions.sql, …
+│   ├── seed.sql
 │   └── config.toml
+├── prototype/                 ← UI prototype JSX เดิม (อ้างอิงหน้าตา — ลบใน Phase 7)
 ├── contracts/                 ← Hardhat
 │   ├── contracts/CertificateRegistry.sol
 │   ├── test/CertificateRegistry.test.ts
@@ -292,6 +294,7 @@ create table profiles (
   visibility profile_visibility not null default 'link_only',
   share_slug text unique,        -- ใช้ทำลิงก์แชร์ /p/:slug
   is_active boolean not null default true,
+  last_seen_at timestamptz,      -- อัปเดตโดย apps/api (throttle 5 นาที) ใช้แสดงออนไลน์/ออฟไลน์ใน admin dashboard
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
@@ -488,7 +491,7 @@ create policy "public read approved" on institutions for select using (status='a
 create policy "member read" on institutions for select using (my_member_role(id) is not null);
 create policy "inst admin update" on institutions for update using (is_inst_admin(id));
 create policy "staff all" on institutions for all using (is_platform_staff());
--- insert ทำผ่าน Edge Function register-institution (สร้าง institution + owner membership + verification_request)
+-- insert ทำผ่าน API route register-institution (สร้าง institution + owner membership + verification_request)
 
 -- institution_members
 create policy "self read" on institution_members for select using (user_id = auth.uid());
@@ -499,9 +502,9 @@ create policy "staff all" on institution_members for all using (is_platform_staf
 
 -- invitations
 create policy "inst admin rw" on invitations for all using (is_inst_admin(institution_id));
--- การใช้รหัสเชิญทำผ่าน Edge Function accept-invitation (service role)
+-- การใช้รหัสเชิญทำผ่าน API route accept-invitation (service role)
 
--- wallets: ไม่ให้ client อ่าน/เขียนเลย (ใช้ service role ใน Edge Function เท่านั้น)
+-- wallets: ไม่ให้ client อ่าน/เขียนเลย (ใช้ service role ใน API route เท่านั้น)
 -- (ไม่สร้าง policy = ปิดหมด)
 
 -- certificates
@@ -509,7 +512,7 @@ create policy "student read own" on certificates for select using (student_id = 
 create policy "issuer read own issued" on certificates for select using (issued_by = auth.uid());
 create policy "inst admin read all" on certificates for select using (is_inst_admin(institution_id));
 create policy "staff all" on certificates for all using (is_platform_staff());
--- insert/update ทำผ่าน Edge Function (service role) เท่านั้น
+-- insert/update ทำผ่าน API route (service role) เท่านั้น
 
 -- portfolio_items
 create policy "student own" on portfolio_items for all using (student_id = auth.uid());
@@ -536,7 +539,7 @@ create policy "inst admin read own" on audit_logs for select
 ```
 
 Trigger: เมื่อ auth.users ถูกสร้าง → insert profiles จาก `raw_user_meta_data` (role, first_name, ...) และเรียก create-wallet
-(สร้าง wallet ใน trigger ไม่ได้ ให้ frontend เรียก Edge Function `create-wallet` หลัง signup สำเร็จ หรือใช้ Database Webhook)
+(สร้าง wallet ใน trigger ไม่ได้ ให้ frontend เรียก API route `create-wallet` หลัง signup สำเร็จ หรือใช้ Database Webhook)
 
 Storage buckets: `avatars` (public), `logos` (public), `portfolio` (public read, owner write), `certificates` (public read, service write), `institution-docs` (private: inst admin เขียน, staff อ่าน), `templates` (public read, inst admin write)
 
@@ -746,18 +749,18 @@ contract CertificateRegistry is Ownable {
 }
 ```
 
-หมายเหตุ: ถ้าอาจารย์ต้องการให้ issuer เซ็นเองจริง ๆ (ไม่ผ่าน owner) → เปลี่ยน `issueCertificate/revokeCertificate` เป็น `onlyIssuer` และให้ Edge Function ถอดรหัส private key ของสถาบันมาเซ็น `ASK USER` ตอนทำ Phase 2
+หมายเหตุ: ถ้าอาจารย์ต้องการให้ issuer เซ็นเองจริง ๆ (ไม่ผ่าน owner) → เปลี่ยน `issueCertificate/revokeCertificate` เป็น `onlyIssuer` และให้ API route ถอดรหัส private key ของสถาบันมาเซ็น `ASK USER` ตอนทำ Phase 2
 
 Hardhat: ติดตั้ง `@openzeppelin/contracts`, `@nomicfoundation/hardhat-toolbox`; network sepolia ใช้ `SEPOLIA_RPC_URL` + `DEPLOYER_PRIVATE_KEY`; เขียน test ครอบคลุม issue / duplicate hash / revoke / verify ทั้ง 3 สถานะ / non-approved issuer
 
 ---
 
-## 7. Edge Functions (Deno + TypeScript)
+## 7. API Routes (`apps/api`, Node.js + TypeScript)
 
 ทุกฟังก์ชันตรวจ JWT ด้วย `supabaseClient.auth.getUser()` ยกเว้น `verify-certificate`
 ใช้ `SUPABASE_SERVICE_ROLE_KEY` เขียนตารางที่ RLS ปิดไว้
 
-### `_shared/`
+### `src/lib/`
 - `chain.ts` — `getContract()` คืน ethers Contract ที่ต่อกับ `SEPOLIA_RPC_URL` และ signer จาก `SYSTEM_WALLET_PRIVATE_KEY`
 - `pinata.ts` — `pinFile(bytes, filename)` → คืน `{ cid }` (POST `https://api.pinata.cloud/pinning/pinFileToIPFS`, header `Authorization: Bearer PINATA_JWT`)
 - `crypto.ts` — `sha256Hex(bytes)`, `encryptPK(pk)`, `decryptPK(enc)` (AES-256-GCM ด้วย `WALLET_ENC_KEY`)
@@ -878,7 +881,7 @@ soft delete: `profiles.deleted_at`, ปิด login (ban ผ่าน `auth.admi
 - `/institution/register` — **wizard 4 ขั้นตาม 8.2** (ข้อมูล → หลักฐาน → ตรวจทาน → ส่งคำขอ) → เรียก `register-institution`
 
 ### เจ้าหน้าที่ระบบ (`/admin/*`) — platform_admin และ super_admin
-- `dashboard` — ผู้ใช้แยก role, สถาบัน pending/approved/suspended, ใบที่ออกทั้งหมด, กราฟรายเดือน
+- `dashboard` — ผู้ใช้แยก role, สถาบัน pending/approved/suspended, ใบที่ออกทั้งหมด, กราฟรายเดือน, ผู้ใช้ออนไลน์/ออฟไลน์ (ออนไลน์ = `last_seen_at` ภายใน 5 นาที, ตามรูปที่ 36 ในโครงร่าง)
 - `requests` — คำขอยืนยันสถาบัน, เลือกหลายรายการ → modal สรุป → ยืนยัน → `approve-institution` → toast
 - `institutions` — ตาราง → รายละเอียด (สมาชิก, ใบที่ออก) → ระงับ/คืนสถานะ (confirm)
 - `users` — ตารางผู้ใช้ทุก role → รายละเอียด → ระงับ/ลบบัญชี (confirm + reauth)
@@ -910,7 +913,7 @@ soft delete: `profiles.deleted_at`, ปิด login (ban ผ่าน `auth.admi
 **action ที่บังคับมี Modal แจ้งผลเสมอ:** อัปโหลดไฟล์ (ทุกบริบท), ออกใบ (เดี่ยว/batch), เพิกถอน, แชร์/เปลี่ยนความเป็นส่วนตัว, เข้าร่วม/ออกจากสถาบัน, อนุมัติ/ปฏิเสธ/ระงับ, เปิด-ปิด 2FA, ลบบัญชี, ส่งออกข้อมูล, migrate wallet
 
 **สถาปัตยกรรมข้อความ:**
-- Edge Functions ตอบ **machine code** เสมอ (`{ error: 'scan_failed', reason: 'pdf_active_content' }`) — ห้ามส่งข้อความ error ดิบของไลบรารีไปหน้าบ้าน
+- API routes ตอบ **machine code** เสมอ (`{ error: 'scan_failed', reason: 'pdf_active_content' }`) — ห้ามส่งข้อความ error ดิบของไลบรารีไปหน้าบ้าน
 - Frontend มี **แคตตาล็อกกลางไฟล์เดียว** `src/lib/messages.ts` แปลง code → ภาษาไทยที่คนทั่วไปอ่านเข้าใจ + คำแนะนำว่าทำอะไรต่อ (ดูตัวอย่าง 15.14) — เพิ่ม error ใหม่ที่ไหนต้องเพิ่มข้อความที่นี่ (มี type บังคับ ให้ลืมไม่ได้)
 - code ที่ไม่รู้จัก → ข้อความกลาง "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง หากยังไม่ได้ให้ติดต่อผู้ดูแลระบบ (รหัส: <code>)" — แสดง code ไว้ท้ายเพื่อให้แจ้งปัญหาได้ แต่ไม่โชว์ stack trace เด็ดขาด
 - ห้ามใช้คำ: hash, CID, nonce, RLS, JWT, token, 422 ฯลฯ ในข้อความหลัก (ใส่ได้ในส่วน "รายละเอียดเชิงเทคนิค" ที่พับไว้สำหรับผู้ใช้ระดับสถาบัน/แอดมินเท่านั้น)
@@ -952,8 +955,9 @@ VITE_CHAIN_EXPLORER=https://sepolia.etherscan.io
 VITE_IPFS_GATEWAY=https://gateway.pinata.cloud/ipfs
 VITE_TURNSTILE_SITE_KEY=
 VITE_SENTRY_DSN=
+VITE_API_URL=http://localhost:3000
 
-# supabase functions (set ด้วย `supabase secrets set`)
+# apps/api (ตั้งใน Vercel Environment Variables ของ project certchain-api)
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
 SEPOLIA_RPC_URL=
@@ -978,6 +982,8 @@ CLOUDMERSIVE_KEY=         # โหมด cloudmersive
 SENTRY_DSN=
 EMAIL_FROM=CertChain <no-reply@yourdomain.com>
 APP_URL=https://your-app.vercel.app
+CRON_SECRET=               # สุ่ม 32 bytes hex, ใส่ใน pg_cron header ด้วย
+SUPABASE_ANON_KEY=
 
 # hardhat
 DEPLOYER_PRIVATE_KEY=
@@ -1012,22 +1018,22 @@ ETHERSCAN_API_KEY=
 - **บังคับใช้ 2 ขั้นตอนเสมอ** สำหรับ `institution_admin`, `platform_admin`, `super_admin` และ educator ที่มีสิทธิ์ `issuer` (เพราะออก/เพิกถอนใบรับรองได้) ผู้ใช้อื่นเลือกเปิด/ปิดได้ในหน้าตั้งค่า (เก็บ `profiles.two_factor_enabled boolean default false`)
 
 **Reauthentication ก่อนทำรายการสำคัญ**
-ก่อนออกใบ, เพิกถอน, อนุมัติสถาบัน, ลบบัญชี → เรียก `supabase.auth.reauthenticate()` (ส่งรหัส 6 หลัก) → `verifyOtp({ type: 'reauthentication' })` แล้วส่ง nonce ไปกับคำขอ Edge Function ให้ตรวจว่า session เพิ่ง reauth ภายใน 5 นาที (เช็ก `auth.users.reauthentication_sent_at` ผ่าน service role)
+ก่อนออกใบ, เพิกถอน, อนุมัติสถาบัน, ลบบัญชี → เรียก `supabase.auth.reauthenticate()` (ส่งรหัส 6 หลัก) → `verifyOtp({ type: 'reauthentication' })` แล้วส่ง nonce ไปกับคำขอ API route ให้ตรวจว่า session เพิ่ง reauth ภายใน 5 นาที (เช็ก `auth.users.reauthentication_sent_at` ผ่าน service role)
 
 **Optional (Phase 6):** TOTP MFA ด้วย Google Authenticator ผ่าน `supabase.auth.mfa.enroll({ factorType: 'totp' })` สำหรับ admin
 
 ### 10.2 ป้องกันบัญชี
-- Login events: ทุกครั้งที่ login สำเร็จ/ล้มเหลว → Edge Function `log-login` (หรือ Auth Hook) บันทึก `login_events` (IP, user agent) → ถ้าเป็น device/IP ใหม่ → สร้าง notification `login_new_device` + ส่งอีเมล
-- Rate limit ฝั่ง Edge Function: ใช้ตาราง `login_events` นับความพยายามล้มเหลวจากอีเมล/IP เดียวกัน > 5 ครั้งใน 15 นาที → ตอบ 429 และแจ้งเตือนเจ้าของบัญชี
+- Login events: ทุกครั้งที่ login สำเร็จ/ล้มเหลว → API route `log-login` (หรือ Auth Hook) บันทึก `login_events` (IP, user agent) → ถ้าเป็น device/IP ใหม่ → สร้าง notification `login_new_device` + ส่งอีเมล
+- Rate limit ฝั่ง API route: ใช้ตาราง `login_events` นับความพยายามล้มเหลวจากอีเมล/IP เดียวกัน > 5 ครั้งใน 15 นาที → ตอบ 429 และแจ้งเตือนเจ้าของบัญชี
 - Password policy: อย่างน้อย 8 ตัว มีตัวเลข+ตัวอักษร ตรวจฝั่ง client ด้วย zod และตั้งใน Supabase Auth
 - Session: JWT expiry 1 ชม., refresh token rotation เปิด (default), logout ทุกอุปกรณ์ได้ในหน้าตั้งค่า (`signOut({ scope: 'global' })`)
 - super_admin สร้างได้จาก seed script เท่านั้น; platform_admin สร้างโดย super_admin; ทั้งสองต้องเปิด 2FA
-- การเปลี่ยน role ของผู้ใช้ (`profiles.role`) ทำผ่าน Edge Function เท่านั้น — RLS ต้องกันไม่ให้ผู้ใช้ update คอลัมน์ `role` เอง (ใช้ trigger `prevent_role_change` ถ้า auth.uid() ไม่ใช่ staff)
+- การเปลี่ยน role ของผู้ใช้ (`profiles.role`) ทำผ่าน API route เท่านั้น — RLS ต้องกันไม่ให้ผู้ใช้ update คอลัมน์ `role` เอง (ใช้ trigger `prevent_role_change` ถ้า auth.uid() ไม่ใช่ staff)
 
 ### 10.3 ป้องกันข้อมูลและ API
 - RLS ทุกตาราง (ตามหัวข้อ 5); ตารางอ่อนไหว (`wallets`, `login_events`) ไม่มี policy ให้ client
 - Private key ของ wallet เข้ารหัส AES-256-GCM ด้วย `WALLET_ENC_KEY` ที่อยู่ใน Supabase secrets เท่านั้น ไม่มีวันถูกส่งไป client
-- Edge Functions: ตรวจ JWT + role ทุกครั้ง, validate input ด้วย zod, จำกัดขนาดไฟล์ ≤ 10 MB และ MIME (`image/png, image/jpeg, application/pdf`), ตอบ CORS เฉพาะโดเมนของแอป
+- API routes: ตรวจ JWT + role ทุกครั้ง, validate input ด้วย zod, จำกัดขนาดไฟล์ ≤ 10 MB และ MIME (`image/png, image/jpeg, application/pdf`), ตอบ CORS เฉพาะโดเมนของแอป
 - Storage: bucket `certificates` และ `portfolio` ตั้ง policy ให้เขียนได้เฉพาะเจ้าของ/service; ตรวจ MIME ที่ Storage policy อีกชั้น
 - ตรวจ hash ซ้ำก่อนออกใบ (กันออกใบซ้ำ) และ contract บังคับ `hashToCertUid` ไม่ซ้ำ
 - Audit log ทุก action ที่เปลี่ยนสถานะ (issue/revoke/approve/suspend/delete) พร้อม actor, IP, เวลา — admin ดูได้ในหน้า `/admin/audit`
@@ -1041,7 +1047,7 @@ ETHERSCAN_API_KEY=
 
 ### 11.1 ช่องทาง
 1. **In-app** — ตาราง `notifications` + ไอคอนกระดิ่งบน navbar (badge จำนวนที่ยังไม่อ่าน) + Supabase **Realtime** subscribe `postgres_changes` บน `notifications` where `user_id = eq.<uid>` เพื่ออัปเดตทันที
-2. **Email** — ส่งจาก Edge Function ผ่าน **Resend** (`RESEND_API_KEY`) `ASK USER` ยืนยันเจ้าที่ใช้; template HTML ภาษาไทย ใส่ปุ่มลิงก์กลับเข้าแอป
+2. **Email** — ส่งจาก API route ผ่าน **Resend** (`RESEND_API_KEY`) `ASK USER` ยืนยันเจ้าที่ใช้; template HTML ภาษาไทย ใส่ปุ่มลิงก์กลับเข้าแอป
 
 ### 11.2 เหตุการณ์ที่แจ้ง
 | เหตุการณ์ | ผู้รับ | ช่องทาง |
@@ -1058,9 +1064,9 @@ ETHERSCAN_API_KEY=
 | บัญชีถูกลบโดย admin | ผู้ใช้ | email |
 
 ### 11.3 การทำงาน
-- ฟังก์ชันกลาง `_shared/notify.ts`: `notify({ userId, type, title, body, link, email?: boolean })` → insert `notifications` → ถ้า `email` = true ส่งผ่าน Resend แล้ว update `email_sent`
-- Edge Functions ที่มีอยู่ (`issue-certificate`, `revoke-certificate`, `approve-institution`) เรียก `notify()` เมื่อสำเร็จ
-- เพิ่ม Edge Function `notifications-mark-read` (หรือให้ client update ตรงผ่าน RLS ก็ได้)
+- ฟังก์ชันกลาง `apps/api/src/lib/notify.ts`: `notify({ userId, type, title, body, link, email?: boolean })` → insert `notifications` → ถ้า `email` = true ส่งผ่าน Resend แล้ว update `email_sent`
+- API routes ที่มีอยู่ (`issue-certificate`, `revoke-certificate`, `approve-institution`) เรียก `notify()` เมื่อสำเร็จ
+- เพิ่ม API route `notifications-mark-read` (หรือให้ client update ตรงผ่าน RLS ก็ได้)
 - หน้า `/notifications` แสดงรายการทั้งหมด, กด mark all as read
 - ตั้งค่าผู้ใช้: `profiles.notify_email boolean default true` ปิดรับอีเมล (ยกเว้น security alert ปิดไม่ได้)
 
@@ -1078,25 +1084,25 @@ alter table profiles
 ### 12.1 การสร้างไฟล์ใบรับรอง (Certificate Generation) — **สำคัญที่สุด**
 ปัญหา: ถ้าสถาบันแค่อัปโหลด PDF/รูป ระบบจะฝัง QR/รหัสตรวจสอบลงในใบไม่ได้ และนักเรียนที่ดาวน์โหลด PNG/PDF จากระบบจะได้ไฟล์ที่ **hash ไม่ตรง** กับต้นฉบับบนเชน
 ทางแก้: รองรับ 2 โหมด
-1. **Template mode (ค่าเริ่มต้น)** — สถาบันสร้าง/เลือกเทมเพลตใบรับรอง (ตาราง `certificate_templates`: พื้นหลัง, โลโก้, ตำแหน่งข้อความ, ลายเซ็น) → ระบบ render เป็น PDF ใน Edge Function (ใช้ `pdf-lib` บน Deno) ฝังชื่อผู้รับ, กิจกรรม, วันที่, **QR code ชี้ไป `APP_URL/verify/<certId>`** และ `cert_uid` ตัวย่อ → ไฟล์ PDF นี้คือ "ต้นฉบับ" ที่คำนวณ hash + ขึ้น IPFS
+1. **Template mode (ค่าเริ่มต้น)** — สถาบันสร้าง/เลือกเทมเพลตใบรับรอง (ตาราง `certificate_templates`: พื้นหลัง, โลโก้, ตำแหน่งข้อความ, ลายเซ็น) → ระบบ render เป็น PDF ใน `apps/api` (ใช้ `pdf-lib` บน Node.js) ฝังชื่อผู้รับ, กิจกรรม, วันที่, **QR code ชี้ไป `APP_URL/verify/<certId>`** และ `cert_uid` ตัวย่อ → ไฟล์ PDF นี้คือ "ต้นฉบับ" ที่คำนวณ hash + ขึ้น IPFS
 2. **Upload mode** — สถาบันอัปโหลดไฟล์สำเร็จรูป (กรณีมีใบอยู่แล้ว) → ระบบ hash ไฟล์นั้นตรง ๆ
 กติกา: ปุ่มดาวน์โหลดของนักเรียนต้องมี **"ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)"** ซึ่งส่งไฟล์ byte-identical จาก Storage/IPFS แยกจาก "ส่งออกเป็น PNG/JPG (สำหรับแสดงผล)" และหน้า `/verify` ต้องบอกชัดว่า "อัปโหลดไฟล์ต้นฉบับเท่านั้น ไฟล์ที่แปลง/บีบอัดจะตรวจไม่ผ่าน"
 
 ### 12.2 ออกใบจำนวนมาก (Batch Issue)
 - หน้า issue รองรับอัปโหลด CSV (`name,email,activity,description`) → พรีวิวตาราง + validate → กดออกทั้งชุด
-- สร้างตาราง `issue_jobs` (id, institution_id, total, done, failed, status, created_by) และ `issue_job_items` → Edge Function `issue-batch` รับ job แล้วประมวลผลทีละรายการ (หรือ chunk 10) เพื่อไม่ชน timeout ของ Edge Function (≈150 วินาที) → frontend poll/Realtime แสดง progress
+- สร้างตาราง `issue_jobs` (id, institution_id, total, done, failed, status, created_by) และ `issue_job_items` → API route `issue-batch` รับ job แล้วประมวลผลทีละรายการ (หรือ chunk 10) เพื่อไม่ชน timeout ของ Vercel Function → frontend poll/Realtime แสดง progress
 - ผล: ถ้าจะประหยัด gas มากขึ้น เพิ่มฟังก์ชัน `issueBatch(...)` ใน contract รับ array (จำกัด ≤ 50 ต่อ tx) `ASK USER` ว่าต้องการไหม (เป็นจุดทดลองที่ดีสำหรับเล่ม: เปรียบเทียบ gas เดี่ยว vs batch)
 
 ### 12.3 ความทนทานของธุรกรรม (Transaction Reliability)
 - ทุก tx ต้องมี record ใน `chain_txs` (id, kind, ref_id, tx_hash, nonce, status pending/confirmed/failed, error, attempts, created_at) ก่อนส่ง
-- ใช้ **nonce ที่จัดการเอง** (อ่าน `getTransactionCount('pending')` + lock แถวใน Postgres ด้วย `select ... for update`) เพื่อกันชนกันเมื่อมี Edge Function หลายตัวทำงานพร้อมกัน
-- `status='pending'` ค้างเกิน 5 นาที → cron (pg_cron + `net.http_post` เรียก Edge Function `reconcile-txs` ทุก 2 นาที) ตรวจ receipt → อัปเดต; ถ้า fail → ปุ่ม "ลองใหม่" ให้ผู้ออก
+- ใช้ **nonce ที่จัดการเอง** (อ่าน `getTransactionCount('pending')` + lock แถวใน Postgres ด้วย `select ... for update`) เพื่อกันชนกันเมื่อมี API route หลายตัวทำงานพร้อมกัน
+- `status='pending'` ค้างเกิน 5 นาที → cron (pg_cron + `net.http_post` เรียก `/api/cron/reconcile-txs` ทุก 2 นาที พร้อม header `X-Cron-Secret`) ตรวจ receipt → อัปเดต; ถ้า fail → ปุ่ม "ลองใหม่" ให้ผู้ออก
 - System wallet: cron เช็ก balance ทุกชั่วโมง → ต่ำกว่า threshold (`SYSTEM_WALLET_MIN_ETH`) → notify super_admin + email
 - Idempotency: issue-certificate รับ `idempotency_key` (uuid จาก client) กันกดซ้ำ
 
 ### 12.4 การรับใบของผู้ที่ยังไม่มีบัญชี (Claim flow)
 - ใบที่ออกให้ `student_email` ที่ยังไม่มีบัญชี → สถานะ `unclaimed`
-- เมื่อมีคนสมัครและ **ยืนยันอีเมลแล้ว** → trigger/Edge Function `claim-certificates` ผูก `student_id` อัตโนมัติ + notify
+- เมื่อมีคนสมัครและ **ยืนยันอีเมลแล้ว** → trigger/API route `claim-certificates` ผูก `student_id` อัตโนมัติ + notify
 - สถาบันแก้ไขอีเมลผู้รับได้ **เฉพาะใบที่ยังไม่ถูก claim** (audit); ใบที่ claim แล้วต้องเพิกถอนแล้วออกใหม่
 - ส่งอีเมลแจ้งผู้รับทันทีตอนออกใบ พร้อมลิงก์ `/verify/<id>` (ดูได้โดยไม่ต้องสมัคร) และลิงก์สมัครเพื่อเก็บเข้าพอร์ต
 
@@ -1119,7 +1125,7 @@ alter table profiles
 ### 12.8 Anti-abuse
 - Cloudflare Turnstile บนหน้า register, login, `/verify` (กัน bot)
 - Rate limit `verify-certificate` 30 req/นาที/IP (ตาราง `rate_limits` หรือ Upstash Redis `ASK USER`)
-- จำกัดขนาดไฟล์พอร์ต 10 MB/ไฟล์, โควตาต่อคน 500 MB (ตรวจใน Storage policy + Edge Function)
+- จำกัดขนาดไฟล์พอร์ต 10 MB/ไฟล์, โควตาต่อคน 500 MB (ตรวจใน Storage policy + API route)
 - Malware scan: **บังคับทุกไฟล์ก่อนเข้าระบบ** ตามหัวข้อ 12.14 — ไม่ผ่าน = ไม่บันทึกอะไรเลย
 
 ### 12.9 ค้นหาและการแสดงผล
@@ -1131,29 +1137,29 @@ alter table profiles
 
 ### 12.10 Infra / DevOps
 - Environments: `dev` (Supabase project + Sepolia) และ `prod` (แยก project + contract address ใหม่); `.env.dev` / `.env.prod`
-- Deploy web ที่ **Vercel** (หรือ Netlify) `ASK USER`; Edge Functions ด้วย `supabase functions deploy`; migrations ด้วย `supabase db push`
+- Deploy web ที่ **Vercel** (หรือ Netlify) `ASK USER`; API ด้วย Vercel project `certchain-api`; migrations ด้วย `supabase db push`
 - CI (GitHub Actions): lint + typecheck + Vitest (web) + Hardhat test (contract) ทุก PR; deploy อัตโนมัติเมื่อ merge `main`
 - Contract: **ไม่ upgradeable** (ง่ายต่อการอธิบายและ audit) แต่เก็บ `contract_version` ใน DB และใบรับรองบันทึก `contract_address` ที่ใช้ตอนออก เผื่อ deploy ใหม่ในอนาคต; verify บน Etherscan
-- Monitoring: Sentry (web + edge), Supabase logs; หน้า `/admin/system` แสดงสถานะ RPC/IPFS/wallet
+- Monitoring: Sentry (web + api), Supabase logs; หน้า `/admin/system` แสดงสถานะ RPC/IPFS/wallet
 - Backup: Supabase PITR (plan ที่รองรับ) หรือ `pg_dump` รายวันผ่าน GitHub Actions; Pinata pin list เป็น backup ของไฟล์อยู่แล้ว
 - Secrets rotation: เอกสารขั้นตอนหมุน `WALLET_ENC_KEY` (re-encrypt ทุกแถว) และ `SYSTEM_WALLET_PRIVATE_KEY` (ต้อง transferOwnership บน contract)
 
 ### 12.11 การทดสอบ
 - Contract: Hardhat + chai, coverage ≥ 90% (`solidity-coverage`)
 - Web: Vitest + React Testing Library สำหรับ hooks/components สำคัญ; **Playwright e2e** สำหรับ flow หลัก: สมัคร→OTP→สมัครสถาบัน→admin อนุมัติ→ออกใบ→นักเรียนเห็น→public verify→เพิกถอน→verify เป็น ❌
-- Edge Functions: script `tests/edge.test.ts` ยิง local `supabase functions serve`
+- API: Vitest ใน `apps/api` (logic แบบ pure + handler) และ `scripts/api-smoke.sh` ยิง `pnpm -C apps/api dev`
 - Seed/demo data: script สร้างสถาบันตัวอย่าง 2 แห่ง, ผู้ใช้ 10 คน, ใบ 20 ใบ สำหรับเดโมหน้ากรรมการ
 
 ### 12.12 เอกสารประกอบเล่มปริญญานิพนธ์ (สร้างไว้ใน `docs/`)
 - `docs/er-diagram.md`, `docs/use-case.md`, `docs/sequence-issue.md`, `docs/sequence-verify.md`, `docs/architecture.md` เป็น **Mermaid** (render ได้ใน GitHub และแปลงเป็นรูปลงเล่มได้)
-- `docs/api.md` สรุป Edge Functions (input/output/สิทธิ์), `docs/contract.md` (ฟังก์ชัน, event, gas ที่วัดได้)
+- `docs/api.md` สรุป API routes (input/output/สิทธิ์), `docs/contract.md` (ฟังก์ชัน, event, gas ที่วัดได้)
 - `docs/test-results.md` ตารางผลทดสอบ + กราฟ gas/เวลา (Phase 5)
 - `README.md` วิธีติดตั้ง/รัน/deploy ทีละขั้น
 
 
 ### 12.13 Malware/File Scanning — ด่านบังคับก่อนไฟล์เข้าระบบ
 
-**หลักการ:** ไฟล์ทุกไฟล์ (พอร์ตนักเรียน, ใบรับรอง upload mode, หลักฐานสถาบัน, avatar/โลโก้, พื้นหลังเทมเพลต, CSV) ต้องผ่าน Edge Function `upload-file` ซึ่งสแกน**ในหน่วยความจำ**ก่อน — ผ่านจึงเขียนลง Storage + DB; ไม่ผ่านตอบ `422 { error: 'scan_failed', reason }` ทันที **ไม่มีการเขียนอะไรลงระบบแม้ชั่วคราว** และบันทึกเหตุการณ์ลง `audit_logs` (action `upload_rejected`)
+**หลักการ:** ไฟล์ทุกไฟล์ (พอร์ตนักเรียน, ใบรับรอง upload mode, หลักฐานสถาบัน, avatar/โลโก้, พื้นหลังเทมเพลต, CSV) ต้องผ่าน API route `upload-file` ซึ่งสแกน**ในหน่วยความจำ**ก่อน — ผ่านจึงเขียนลง Storage + DB; ไม่ผ่านตอบ `422 { error: 'scan_failed', reason }` ทันที **ไม่มีการเขียนอะไรลงระบบแม้ชั่วคราว** และบันทึกเหตุการณ์ลง `audit_logs` (action `upload_rejected`)
 
 **ปิดทางลัด:** Storage policies ของ bucket `portfolio`, `certificates`, `institution-docs`, `templates` ต้อง**ไม่อนุญาต client insert ตรง** (service role เท่านั้น) — มิฉะนั้นการสแกนถูก bypass ได้; ฝั่ง client จึงอัปโหลดผ่าน `upload-file` เสมอ (ยกเว้น avatar/logo จะผ่านด้วยก็ได้เพื่อความสม่ำเสมอ)
 
@@ -1196,7 +1202,7 @@ alter table profiles
 
 **ความสามารถ:**
 - Filter ร่วมทุก tab: ช่วงวันที่ (preset วันนี้/7วัน/30วัน/กำหนดเอง), สถาบัน, ผู้ใช้, ประเภท/สถานะ, ค้นหาข้อความ; pagination แบบ cursor; เรียงตามเวลา
-- ปุ่ม **Export**: เลือกได้ว่า export ตามที่กรอง หรือทั้งหมดในช่วงเวลา → เลือกรูปแบบ CSV / XLSX / PDF → ทำผ่าน Edge Function `export-report` (service role) → ได้ signed URL หมดอายุ 24 ชม. + แถวใน notifications เมื่อไฟล์พร้อม (ไฟล์ใหญ่ทำแบบ background ผ่าน waitUntil, ไฟล์เล็ก ≤ 5,000 แถวตอบ URL ทันที)
+- ปุ่ม **Export**: เลือกได้ว่า export ตามที่กรอง หรือทั้งหมดในช่วงเวลา → เลือกรูปแบบ CSV / XLSX / PDF → ทำผ่าน API route `export-report` (service role) → ได้ signed URL หมดอายุ 24 ชม. + แถวใน notifications เมื่อไฟล์พร้อม (ไฟล์ใหญ่ทำแบบ background ผ่าน waitUntil, ไฟล์เล็ก ≤ 5,000 แถวตอบ URL ทันที)
 - รูปแบบไฟล์: **CSV** = UTF-8 with BOM (เปิดใน Excel ภาษาไทยไม่เพี้ยน); **XLSX** = หัวตารางไทย + freeze แถวแรก + auto width; **PDF** = หัวรายงาน (โลโก้, ชื่อรายงาน, ช่วงเวลา, ผู้ export, เวลาที่สร้าง) + ตาราง + เลขหน้า — เหมาะเป็นรายงานทางการ/แนบเล่ม
 - tab "สรุปภาพรวม" มี **รายงานประจำเดือนสำเร็จรูป**: ปุ่มเดียวได้ PDF สรุปเดือน (ตัวเลข + กราฟแท่งง่าย ๆ) — ใช้เดโมตอนสอบได้
 - ทุกการ export ถูกบันทึกลง `audit_logs` (action `export_report`, หมวด, ช่วงเวลา, จำนวนแถว) — เพราะไฟล์ export มีข้อมูลส่วนบุคคล
@@ -1226,12 +1232,12 @@ alter table profiles
 - [ ] deploy Sepolia, verify บน Etherscan, บันทึก address ลง env
 - [ ] `ASK USER`: ยืนยันโมเดล custodial (owner ส่ง tx แทน) หรือให้ issuer เซ็นเอง
 
-### Phase 3 — Edge Functions
-- [ ] `_shared` (chain, pinata, crypto)
+### Phase 3 — API Routes
+- [ ] `apps/api/src/lib` (chain, pinata, crypto)
 - [ ] create-wallet, register-institution, approve-institution, create-invitation, accept-invitation, manage-member, issue-certificate, revoke-certificate, verify-certificate, manage-platform-admin
-- [ ] `_shared/notify.ts` + Resend, log-login, rate limit, Turnstile verify
+- [ ] `src/lib/notify.ts` + Resend, log-login, rate limit, Turnstile verify
 - [ ] certificate renderer (pdf-lib + QR), issue-batch, reconcile-txs, claim-certificates, delete-account/export-data
-- [ ] ทดสอบด้วย `supabase functions serve` + curl
+- [ ] ทดสอบด้วย `pnpm -C apps/api dev` + curl
 
 ### Phase 4 — Frontend ตาม role
 - [ ] บุคคล (profile → upload → documents พร้อม "ดาวน์โหลดต้นฉบับ" → institutions/join → settings/privacy/delete)
@@ -1249,7 +1255,7 @@ alter table profiles
 - [ ] ทดสอบเพิกถอน → ❌ ทันที
 - [ ] วัด gas ต่อธุรกรรม (เดี่ยว vs batch), เวลา issue (hash/IPFS/chain แยกส่วน), เวลา verify
 - [ ] Black-box test ทุกหน้าตาม use case ในโครงร่าง
-- [ ] Security test: RLS (ผู้ใช้ A อ่านข้อมูล B ไม่ได้, issuer เพิกถอนใบคนอื่นไม่ได้, member ออกใบไม่ได้, platform_admin สร้าง admin ไม่ได้), OTP หมดอายุ/ผิด, rate limit, เรียก Edge Function โดยไม่มี JWT ต้องได้ 401
+- [ ] Security test: RLS (ผู้ใช้ A อ่านข้อมูล B ไม่ได้, issuer เพิกถอนใบคนอื่นไม่ได้, member ออกใบไม่ได้, platform_admin สร้าง admin ไม่ได้), OTP หมดอายุ/ผิด, rate limit, เรียก API route โดยไม่มี JWT ต้องได้ 401
 
 ### Phase 6 — Optional
 - [ ] TOTP MFA สำหรับ admin, QR code บนใบรับรอง (ชี้ไป /verify/:id), หน้า /admin/audit
@@ -1270,10 +1276,10 @@ alter table profiles
 ### 13.2 มาตรฐานโค้ด
 - TypeScript strict ทุกที่, ห้าม `any` ยกเว้นจำเป็นพร้อมคอมเมนต์; แยก type จาก `supabase gen types`
 - โครงสร้างแบบ feature-based ตามหัวข้อ 4; component เล็ก, logic อยู่ใน hooks/services ไม่อยู่ใน JSX
-- ทุก Edge Function: ตรวจ JWT + role, validate input ด้วย zod, try/catch, คืน JSON `{ error, code }` พร้อม HTTP status ที่ถูกต้อง, CORS เฉพาะ `APP_URL`
+- ทุก API route: ตรวจ JWT + role, validate input ด้วย zod, try/catch, คืน JSON `{ error, code }` พร้อม HTTP status ที่ถูกต้อง, CORS เฉพาะ `APP_URL`
 - Solidity: ใช้ OpenZeppelin, custom errors แทน string require เมื่อเหมาะ, event ทุก state change, NatSpec comment, test coverage ครอบคลุมทุก branch
 - ห้ามเก็บ private key / secret ใน frontend หรือ commit ลง git; `.env` อยู่ใน `.gitignore` ตั้งแต่ commit แรก
-- การเขียนตาราง `certificates`, `wallets`, `institutions.status`, `notifications`, `profiles.role` และการสร้างสถาบัน/ใช้คำเชิญ ทำผ่าน Edge Function (service role) เท่านั้น
+- การเขียนตาราง `certificates`, `wallets`, `institutions.status`, `notifications`, `profiles.role` และการสร้างสถาบัน/ใช้คำเชิญ ทำผ่าน API route (service role) เท่านั้น
 - ตรวจสิทธิ์ 2 ชั้นเสมอ: platform role (`profiles.role`) และ membership role (`institution_members`) — ห้ามเชื่อแค่ฝั่ง client
 - ข้อความ UI เป็นภาษาไทย, ชื่อตัวแปร/ฟังก์ชัน/commit message เป็นอังกฤษ
 - UI ใช้ shadcn/ui + Tailwind ให้สะอาด สม่ำเสมอ มี loading/empty/error state ทุกหน้า และ responsive
@@ -1283,7 +1289,7 @@ alter table profiles
 - ทำ **ทีละ Phase** ตามหัวข้อ 13; ก่อนเริ่มแต่ละ Phase สรุปแผนสั้น ๆ (ไฟล์ที่จะสร้าง/แก้) แล้วลงมือ
 - หลังจบแต่ละ Phase: สรุปสิ่งที่ทำ, วิธีรัน/ทดสอบ, สิ่งที่ผู้ใช้ต้องทำเอง (เช่น ตั้งค่าใน Supabase Dashboard, เติม env) และรอผู้ใช้ยืนยันก่อนไปต่อ
 - เมื่อเจอ `ASK USER` ในไฟล์นี้ → หยุดถามพร้อมเสนอตัวเลือกและคำแนะนำของคุณ
-- เขียน test ไปพร้อมกับ feature (contract tests เป็นขั้นต่ำ, Edge Function ทดสอบด้วย curl/script)
+- เขียน test ไปพร้อมกับ feature (contract tests เป็นขั้นต่ำ, API route ทดสอบด้วย curl/script)
 - commit เป็นหน่วยย่อยที่มีความหมาย ใช้ Conventional Commits (`feat:`, `fix:`, `chore:`)
 - ถ้าต้องติดตั้งไลบรารีเพิ่ม บอกเหตุผลสั้น ๆ; เลือกไลบรารีที่ยังดูแลอยู่และใช้กันแพร่หลาย
 

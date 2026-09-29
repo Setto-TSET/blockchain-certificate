@@ -4,6 +4,20 @@
 > ใช้คู่กับ `PROJECT_PLAN.md` (spec + โค้ดอ้างอิงในหัวข้อ 15) — ไฟล์นี้บอก "ทำอะไร ตามลำดับไหน สั่งคำสั่งอะไร และเช็กยังไงว่าผ่าน"
 > 👤 = ผู้ใช้ (ฟิว) ทำเอง, 🤖 = Claude Code ทำ, ✅ = เกณฑ์ผ่าน Phase
 > กติกา: จบแต่ละ Phase → 🤖 สรุปงาน + วิธีทดสอบ + งานค้างของ 👤 → **รอยืนยันก่อนไปต่อ**
+
+> **⚠️ อัปเดต 2026-09-30 (DECISIONS D-001):** หลังบ้านเปลี่ยนจาก Supabase Edge Functions (Deno) เป็น **Node.js API บน Vercel (`apps/api`)** — ถ้าเจอคำเดิมในเอกสาร ให้แปลงตามตารางนี้
+>
+> | คำเดิม | ใช้จริง |
+> |---|---|
+> | Edge Function `xxx` | ⇒ route `POST /api/xxx` ใน `apps/api/api/xxx.ts` |
+> | `supabase/functions/_shared/*` | ⇒ `apps/api/src/lib/*` |
+> | `Deno.env.get("X")` | ⇒ `process.env.X` |
+> | `Deno.readFile(...)` | ⇒ `fs.promises.readFile(...)` |
+> | `supabase functions serve` | ⇒ `pnpm -C apps/api dev` (`vercel dev`) |
+> | `supabase functions deploy` / `supabase secrets set` | ⇒ deploy Vercel project `certchain-api` / Vercel Environment Variables |
+> | `EdgeRuntime.waitUntil(p)` | ⇒ `waitUntil(p)` จาก `@vercel/functions` |
+> | `supabase.functions.invoke("xxx", …)` | ⇒ `apiFetch("/api/xxx", …)` ใน `apps/web/src/lib/api.ts` |
+> | pg_cron เรียก Edge Function | ⇒ pg_cron + `net.http_post` เรียก `/api/cron/xxx` พร้อม header `X-Cron-Secret` |
 > ทุก commit ใช้ Conventional Commits; push ขึ้น GitHub อย่างน้อยจบ Phase ละครั้ง
 
 ---
@@ -124,17 +138,17 @@ P0 ─► P1 ─► P2 ─► P3 ─► P4 ─► P5 ─► P6 ─► P7 ─► 
 ### ✅ ผ่านเมื่อ
 - [ ] test เขียวหมด, coverage ≥ 90%, `docs/contract.md` มีตาราง gas
 - [ ] address บน Sepolia อ่านโค้ดได้บน Etherscan
-- [ ] export ABI ไป `supabase/functions/_shared/CertificateRegistry.abi.json` แล้ว
+- [ ] export ABI ไป `apps/api/src/lib/CertificateRegistry.abi.json` แล้ว
 
 ---
 
-## Phase 3 — Edge Functions แก่นระบบ (3–4 วัน)
+## Phase 3 — API Routes แก่นระบบ (3–4 วัน)
 
 ลำดับบังคับ (พึ่งกันเป็นชั้น):
 
-1. **`_shared/`** — cors, supabaseAdmin, crypto, chain, pinata ตาม **15.3**, `scan/` ตาม **15.13** (+migration 0004), validate.ts, notify.ts (in-app ก่อน)
+1. **`apps/api/src/lib/`** — handler (มีแล้วจาก Phase 0), supabaseAdmin, crypto, chain, pinata ตาม **15.3**, `scan/` ตาม **15.13** (+migration 0004), validate.ts, notify.ts (in-app ก่อน)
    → รัน `scripts/test-scan.ts` ผ่านก่อนไปต่อ (รวมเคส .exe ปลอมนามสกุล และ PDF ฝัง OpenAction)
-2. **`_shared/wallets/`** provider abstraction ตาม **15.12** (interface + localAes เต็ม + localKms เต็ม + waas stub) + migration 0003 → รัน `scripts/test-wallet-provider.ts` ผ่านทั้ง local_aes
+2. **`apps/api/src/lib/wallets/`** provider abstraction ตาม **15.12** (interface + localAes เต็ม + localKms เต็ม + waas stub) + migration 0003 → รัน `scripts/test-wallet-provider.ts` ผ่านทั้ง local_aes
 3. **`upload-file`** — ด่านสแกนกลาง (ทุก bucket ปิด client insert) → ทดสอบอัปไฟล์ดี/ไฟล์เสียผ่าน curl
 4. **`create-wallet`** (ใช้ getProvider) → ทดสอบ: เรียก 2 ครั้ง address เดิม (idempotent)
 5. **`register-institution`** → สร้าง inst + owner membership + verification_request + เปลี่ยน role
@@ -145,7 +159,7 @@ P0 ─► P1 ─► P2 ─► P3 ─► P4 ─► P5 ─► P6 ─► P7 ─► 
 10. **`revoke-certificate`** — สิทธิ์ตามหัวข้อ 7 + reauth check ตาม **15.6**
 11. **`claim-certificates`** + Database Webhook (auth.users UPDATE email_confirmed_at) → เรียก function นี้
 
-ระหว่างทาง: `supabase functions serve --env-file .env` + `scripts/edge-smoke.sh` (curl ทุก function: happy path + no-JWT 401 + role ผิด 403)
+ระหว่างทาง: `pnpm -C apps/api dev` + `scripts/api-smoke.sh` (curl ทุก function: happy path + no-JWT 401 + role ผิด 403)
 
 ### ✅ ผ่านเมื่อ — รัน `scripts/demo-e2e.sh` จบใน run เดียว
 - [ ] สมัครสถาบัน → อนุมัติ → Etherscan มี IssuerApproved
@@ -153,23 +167,23 @@ P0 ─► P1 ─► P2 ─► P3 ─► P4 ─► P5 ─► P6 ─► P7 ─► 
 - [ ] verify by id = `verified`; ไฟล์ต้นฉบับ = `verified`; ไฟล์แก้ 1 byte (`printf '\x00' >> copy.pdf`) = `unverified`
 - [ ] revoke → verify = `revoked`
 - [ ] ออกใบให้อีเมลไม่มีบัญชี → สมัครอีเมลนั้น → confirm → ใบผูกอัตโนมัติ (claim)
-- [ ] deploy จริง: `supabase functions deploy` ทุกตัว + `supabase secrets set` ครบ
+- [ ] deploy จริง: Vercel project `certchain-api` + Environment Variables ครบตาม `.env.example`
 
 ---
 
-## Phase 4 — Edge Functions เสริม + cron (2–3 วัน)
+## Phase 4 — API Routes เสริม + cron (2–3 วัน)
 
 ลำดับ:
 1. `create-invitation` / `accept-invitation` / `manage-member` (รวมกติกา owner)
-2. `issue-batch` (`EdgeRuntime.waitUntil`, chunk 10, อัปเดต job realtime) + CSV schema **15.9**
-3. `reconcile-txs` → pg_cron ทุก 2 นาที (`select cron.schedule(... net.http_post(...))` — 🤖 เขียน migration 0003 สำหรับ cron jobs + service key ใน vault)
+2. `issue-batch` (`waitUntil` จาก `@vercel/functions`, chunk 10, อัปเดต job realtime) + CSV schema **15.9**
+3. `/api/cron/reconcile-txs` → pg_cron ทุก 2 นาที (header `X-Cron-Secret`) (`select cron.schedule(... net.http_post(...))` — 🤖 เขียน migration 0003 สำหรับ cron jobs + service key ใน vault)
 4. `check-wallet-balance` (cron รายชั่วโมง) / `cleanup` (cron 03:00)
 5. `update-recipient`, `manage-platform-admin`, `admin-delete-user`, `delete-account`, `export-data`, `log-login`
 6. notify.ts เพิ่ม email ผ่าน Resend + template ไทย (🤖 ทำ base template HTML เดียว ใช้ทุกเมล)
 
 ### ✅ ผ่านเมื่อ
 - [ ] batch CSV 20 แถว → job done ครบ; ใส่แถว email ผิด format → failed เฉพาะแถวนั้น + retry ได้
-- [ ] kill `functions serve` กลาง batch → รอ cron → job เดินต่อจนจบ
+- [ ] kill `pnpm -C apps/api dev` กลาง batch → รอ cron → job เดินต่อจนจบ
 - [ ] ตัด ETH ให้เหลือน้อย (หรือ mock threshold สูง) → super_admin ได้เมลแจ้งเตือน
 - [ ] invitation: educator ใช้ code → เป็น issuer; ใช้ซ้ำเกิน max_uses → ปฏิเสธ
 - [ ] `export-data` ได้ zip ลิงก์หมดอายุ 24 ชม.; `delete-account` แล้ว login ไม่ได้
@@ -221,7 +235,7 @@ P0 ─► P1 ─► P2 ─► P3 ─► P4 ─► P5 ─► P6 ─► P7 ─► 
 2. `/verify` — 2 tabs (อัปไฟล์ / ใส่รหัส-ลิงก์) + Turnstile + แสดง 4 สถานะพร้อมสี/ไอคอน + รายละเอียด (สถาบัน, ผู้ลงนาม, วันที่, expires) + tx/IPFS links; `/verify/:id` เปิดจาก QR
 3. `/institution/:id` public + `/privacy` `/terms` (🤖 ร่างเนื้อหา PDPA ให้ 👤 ตรวจ)
 4. Admin: `requests` (checklist + bulk approve/reject + เหตุผล) → `institutions` (ระงับ = revokeIssuer บนเชน) → `users` (ระงับ/ลบ + reauth) → `admins` + `system` (super_admin: config, สถานะ RPC/IPFS/wallet balance, ปุ่ม test connection)
-5. **`/admin/logs` ศูนย์ Log และรายงาน** (สเปค 12.14, โค้ด 15.15): Edge Function `export-report` + bucket `exports` ก่อน → `<DataTable>` กลาง → tabs 8 หมวด + filters → modal export (CSV/XLSX/PDF) → tab สรุปภาพรวม + ปุ่มรายงานประจำเดือน PDF
+5. **`/admin/logs` ศูนย์ Log และรายงาน** (สเปค 12.14, โค้ด 15.15): API route `export-report` + bucket `exports` ก่อน → `<DataTable>` กลาง → tabs 8 หมวด + filters → modal export (CSV/XLSX/PDF) → tab สรุปภาพรวม + ปุ่มรายงานประจำเดือน PDF
 
 ### ✅ ผ่านเมื่อ
 - [ ] มือถือจริงสแกน QR จาก PDF → เปิด `/verify/:id` เห็น ✅ ไม่ต้อง login
@@ -287,9 +301,9 @@ P0 ─► P1 ─► P2 ─► P3 ─► P4 ─► P5 ─► P6 ─► P7 ─► 
 ## Phase 10 — Production + เอกสาร + ซ้อมเดโม (2–3 วัน)
 
 1. 👤 สร้าง `certchain-prod` (Supabase), Resend verify โดเมนจริง (ถ้ามี), Turnstile เพิ่มโดเมน prod
-2. 🤖 deploy contract ใหม่ (prod) + verify; migrate + seed super_admin prod; `supabase secrets set` prod; Vercel: import repo, root `apps/web`, env prod, deploy
+2. 🤖 deploy contract ใหม่ (prod) + verify; migrate + seed super_admin prod; Vercel env (prod) ของ certchain-api; Vercel: import repo, root `apps/web`, env prod, deploy
 3. 🤖 smoke test บน prod: สมัคร→ออกใบ→verify→revoke (บัญชีทดสอบ)
-4. 🤖 เอกสาร: `docs/architecture.md`, `er-diagram.md`, `use-case.md`, `sequence-issue.md`, `sequence-verify.md` (Mermaid), `api.md` (ทุก Edge Function: input/output/สิทธิ์/error codes), `README.md` ติดตั้งจากศูนย์, อัปเดต `DECISIONS.md` ปิดท้าย
+4. 🤖 เอกสาร: `docs/architecture.md`, `er-diagram.md`, `use-case.md`, `sequence-issue.md`, `sequence-verify.md` (Mermaid), `api.md` (ทุก API route: input/output/สิทธิ์/error codes), `README.md` ติดตั้งจากศูนย์, อัปเดต `DECISIONS.md` ปิดท้าย
 5. 👤 ซ้อมเดโม 10 นาทีตามสคริปต์ (🤖 เขียน `docs/demo-script.md`): login สถาบัน→ออกใบสด→สแกน QR ด้วยมือถือ→โชว์ Etherscan/IPFS→revoke→refresh เป็น ❌; เตรียม fallback: วิดีโอบันทึกเดโม + ใบที่ออกไว้ล่วงหน้า กัน RPC/faucet ล่มวันจริง
 
 ### ✅ ผ่านเมื่อ: เดโมจบบน URL prod โดยไม่แตะ localhost; `docs/` ครบทุกไฟล์; วิดีโอ fallback ถ่ายแล้ว

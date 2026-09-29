@@ -9,7 +9,7 @@ Senior Full-stack / Blockchain Engineer (10+ ปี) รับผิดชอบ
 
 ## โปรเจกต์
 เว็บแอปแฟ้มสะสมผลงาน + ออก/ตรวจสอบเกียรติบัตรบนบล็อกเชน (ปริญญานิพนธ์)
-React+TS (ยืนยัน) | Supabase | Sepolia | Pinata/IPFS | ทุกอย่างใช้ free tier
+React+TS (ยืนยัน) | Node.js API บน Vercel | Supabase (Postgres/Auth/Storage) | Sepolia | Pinata/IPFS | ทุกอย่างใช้ free tier
 
 ## ⚠️ เริ่มทุก session ด้วย 3 ขั้นนี้
 1. อ่าน `PROGRESS.md` → รู้ว่าอยู่ Phase ไหน ทำอะไรค้าง
@@ -25,7 +25,7 @@ React+TS (ยืนยัน) | Supabase | Sepolia | Pinata/IPFS | ทุกอ�
 | รู้ว่าทำอะไรต่อ / เกณฑ์ผ่าน | `WORKFLOW.md` (Phase ปัจจุบัน) |
 | Schema, RLS, ตาราง | `PROJECT_PLAN.md` §5 |
 | Smart contract | §6 |
-| Edge Functions | §7 |
+| API routes (`apps/api`) | §7 (+ตารางแปลงคำหัวไฟล์) |
 | หน้าจอ/route | §8 |
 | ข้อความ UI, popup, wizard | §8.1, §8.2 |
 | **ออกแบบหน้าใหม่ / สี / ฟอนต์ / UX** | `DESIGN_SYSTEM.md` |
@@ -39,7 +39,7 @@ React+TS (ยืนยัน) | Supabase | Sepolia | Pinata/IPFS | ทุกอ�
 
 ## กติกาโค้ด (ย่อ)
 - TS strict, ห้าม `any` • feature-based • component ห้ามเรียก supabase ตรง → ผ่าน `services/`
-- ทุก Edge Function: ตรวจ JWT+role, zod, try/catch, ตอบ `{ error: code }` (**ไม่ส่ง error ดิบ**), CORS
+- ทุก API route (`apps/api`, ผ่าน `withHandler`): ตรวจ JWT+role, zod, try/catch, ตอบ `{ error: code }` (**ไม่ส่ง error ดิบ**), CORS
 - เขียน `certificates`/`wallets`/`notifications`/`profiles.role` ผ่าน service role เท่านั้น
 - ทุก mutation แจ้งผลผ่าน `notifyResult()` + `messages.ts` — ห้ามเงียบ ห้ามศัพท์เทคนิคถึงผู้ใช้
 - UI ไทย ใช้คำตาม `GLOSSARY.md` เท่านั้น (เช่น "ใบรับรอง" ไม่ใช่ "เกียรติบัตร"), โค้ด/commit อังกฤษ (Conventional Commits)
@@ -59,7 +59,7 @@ React+TS (ยืนยัน) | Supabase | Sepolia | Pinata/IPFS | ทุกอ�
 | งาน | โมเดล |
 |---|---|
 | ออกแบบสถาปัตยกรรม, smart contract, security review, ดีบักยาก, ตัดสินใจใหญ่ | **Opus** |
-| งานหลัก 80%: เขียน component/หน้า, Edge Function, migration, refactor, เขียน test | **Sonnet** |
+| งานหลัก 80%: เขียน component/หน้า, API route, migration, refactor, เขียน test | **Sonnet** |
 | งานกลไก: rename, format, เติม type, แปลข้อความ, อัปเดต PROGRESS.md, งานซ้ำ ๆ | **Haiku** |
 
 เริ่ม Phase ด้วย Opus (วางแผน) → สลับ Sonnet (ลงมือ) → Haiku (เก็บกวาด) และบอกผู้ใช้เมื่อควรสลับ
