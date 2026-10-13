@@ -21,10 +21,19 @@ if (error || !data.user) {
   process.exit(1);
 }
 
-const { error: roleError } = await admin.from('profiles').update({ role: 'super_admin' }).eq('id', data.user.id);
-if (roleError) {
-  await admin.auth.admin.deleteUser(data.user.id);
-  console.error(`set role failed, user removed: ${roleError.message}`);
+const { data: updated, error: roleError } = await admin
+  .from('profiles')
+  .update({ role: 'super_admin' })
+  .eq('id', data.user.id)
+  .select('id');
+if (roleError || !updated?.length) {
+  const reason = roleError?.message ?? 'no profile row matched';
+  const { error: delError } = await admin.auth.admin.deleteUser(data.user.id);
+  console.error(
+    delError
+      ? `set role failed (${reason}); user ${email} could NOT be removed (${delError.message}) — delete it manually`
+      : `set role failed (${reason}); user removed`,
+  );
   process.exit(1);
 }
 

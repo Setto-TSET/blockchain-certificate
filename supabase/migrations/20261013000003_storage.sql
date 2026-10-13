@@ -12,6 +12,9 @@ create policy "portfolio: owner delete" on storage.objects for delete to authent
   using (bucket_id = 'portfolio' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 -- avatars: public read via public URL; owner writes own folder
+-- SELECT policy is required for UPDATE/DELETE row matching
+create policy "avatars: owner read" on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "avatars: owner insert" on storage.objects for insert to authenticated
   with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "avatars: owner update" on storage.objects for update to authenticated
