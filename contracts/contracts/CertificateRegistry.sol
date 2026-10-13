@@ -54,6 +54,7 @@ contract CertificateRegistry is Ownable2Step {
     /// @notice Revokes issuer approval. Re-approving the same issuer later restores all of its old
     /// certificates to status 1 (unless individually revoked).
     function revokeIssuer(address issuer) external onlyOwner {
+        if (issuer == address(0)) revert ZeroValue();
         approvedIssuers[issuer] = false;
         emit IssuerRevoked(issuer);
     }
@@ -107,7 +108,9 @@ contract CertificateRegistry is Ownable2Step {
     function _issue(bytes32 certUid, bytes32 docHash, string calldata ipfsCid, address issuer, bytes32 studentIdHash)
         private
     {
-        if (certUid == bytes32(0) || docHash == bytes32(0) || bytes(ipfsCid).length == 0) revert ZeroValue();
+        if (certUid == bytes32(0) || docHash == bytes32(0) || studentIdHash == bytes32(0) || bytes(ipfsCid).length == 0) {
+            revert ZeroValue();
+        }
         if (certs[certUid].issuedAt != 0) revert CertificateExists();
         if (hashToCertUid[docHash] != bytes32(0)) revert HashExists();
         certs[certUid] = Certificate(docHash, studentIdHash, issuer, uint64(block.timestamp), false, 0, ipfsCid);

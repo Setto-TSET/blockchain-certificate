@@ -23,6 +23,7 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e instanceof Error ? e.message : e);
+  const code = typeof e === "object" && e !== null && "code" in e ? String((e as { code: unknown }).code) : "unknown";
+  console.error(`deploy failed (code: ${code}) — check SEPOLIA_RPC_URL, DEPLOYER_PRIVATE_KEY balance and SYSTEM_WALLET_PRIVATE_KEY`);
   process.exitCode = 1;
 });

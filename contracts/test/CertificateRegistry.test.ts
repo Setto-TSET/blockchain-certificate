@@ -78,6 +78,8 @@ describe("CertificateRegistry", () => {
       const { reg, system } = await loadFixture(deploy);
       await expect(reg.connect(system).approveIssuer(ethers.ZeroAddress))
         .to.be.revertedWithCustomError(reg, "ZeroValue");
+      await expect(reg.connect(system).revokeIssuer(ethers.ZeroAddress))
+        .to.be.revertedWithCustomError(reg, "ZeroValue");
     });
   });
 
@@ -118,6 +120,11 @@ describe("CertificateRegistry", () => {
     it("reverts on empty ipfsCid", async () => {
       const { reg, system, issuer } = await loadFixture(withIssuer);
       await expect(reg.connect(system).issueCertificate(id("c1"), id("h1"), "", issuer.address, id("s1")))
+        .to.be.revertedWithCustomError(reg, "ZeroValue");
+    });
+    it("reverts on zero studentIdHash", async () => {
+      const { reg, system, issuer } = await loadFixture(withIssuer);
+      await expect(reg.connect(system).issueCertificate(id("c1"), id("h1"), "cid1", issuer.address, ZERO))
         .to.be.revertedWithCustomError(reg, "ZeroValue");
     });
     it("reverts on zero certUid or docHash", async () => {
@@ -199,6 +206,14 @@ describe("CertificateRegistry", () => {
       console.log("      issueBatch(50) gasUsed:", rc!.gasUsed.toString());
       expect(rc!.gasUsed).to.be.lessThan(15_000_000n);
       expect((await reg.verify(b.uids[49]!))[0]).to.equal(1n);
+    });
+    it("reverts the whole batch on a zero studentIdHash", async () => {
+      const { reg, system, issuer } = await loadFixture(withIssuer);
+      const b = batch(3);
+      b.students[1] = ZERO;
+      await expect(reg.connect(system).issueBatch(b.uids, b.hashes, b.cids, issuer.address, b.students))
+        .to.be.revertedWithCustomError(reg, "ZeroValue");
+      expect((await reg.verify(b.uids[0]!))[0]).to.equal(0n);
     });
     it("rejects more than 50", async () => {
       const { reg, system, issuer } = await loadFixture(withIssuer);
