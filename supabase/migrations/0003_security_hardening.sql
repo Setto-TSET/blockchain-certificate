@@ -13,6 +13,7 @@ language sql stable security definer set search_path = '' as $$
     and exists (select 1 from public.institutions where id = inst and status = 'approved')
 $$;
 
+-- NOTE for future migrations: new tables/functions now need explicit GRANTs (select / execute) or policies fail with 42501.
 -- 3. Default-deny for future objects created by postgres.
 --    Note: the PUBLIC execute default is global (not per schema); intended. Existing objects unaffected.
 alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;

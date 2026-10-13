@@ -1,5 +1,5 @@
 // Fails only on high/critical advisories reachable outside the contracts package.
-// contracts (Hardhat 2 dev toolchain) is report-only, see docs/plan/DECISIONS.md D-011.
+// contracts (Hardhat 2 dev toolchain) is report-only, see DECISIONS.md D-016.
 // Fails closed: any unexpected audit result is a failure.
 import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
