@@ -9,9 +9,10 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** 1 — Database + Auth + OTP
-- **กำลังทำ:** Phase 1 ตาม `docs/superpowers/plans/2026-10-06-phase-1-db-auth.md` (Task 1–11 เสร็จ, ทดสอบ end-to-end บน Supabase local ผ่านแล้ว)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** Task 12 (👤 ต่อโปรเจกต์จริง: `supabase db push`, ตั้งค่า Auth ตาม `docs/setup-auth.md`, seed super_admin) — ต้องทำ Phase 0 Task 8 ก่อน
+- **Phase:** W1 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — ปิด Phase 0–1 + Phase 2 contract + lib ของ API
+- **กำลังทำ:** แผน `docs/superpowers/plans/2026-10-13-w1-contract-api-lib.md`
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `git fetch` + review งานเพื่อน → 👤 A1–A2 (บัญชี, `supabase db push`, ตั้ง Auth) ถ้ายังไม่เสร็จ → task ถัดไปในแผน W1
+- **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
 
@@ -61,6 +62,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-13` spec MVP ถึง 16 พ.ย. (D-018) + แผน W1
 - `2026-10-13` Security hardening (0003): ล็อกคอลัมน์สถาบัน, `can_issue` ต้อง approved, default privileges, gitleaks + audit gate + pre-commit, D-013–D-017
 - `2026-10-13` Phase 1 Task 1–11: migration 0001/0002 + pgTAP, seed, auth (สมัคร 5 ขั้น, เข้าสู่ระบบ + รหัสยืนยัน 6 หลัก), guards, layout 3 โซน, D-010–D-012
 - `2026-09-30` ย้ายเอกสารเข้า repo, บันทึก DECISIONS (9 ข้อ + D-001–D-008), เริ่ม Phase 0
