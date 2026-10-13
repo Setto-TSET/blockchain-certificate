@@ -1,6 +1,7 @@
 {
   "name": "certchain",
   "private": true,
+  "engines": { "node": ">=22.18" },
   "type": "module",
   "packageManager": "pnpm@10.34.6",
   "scripts": {

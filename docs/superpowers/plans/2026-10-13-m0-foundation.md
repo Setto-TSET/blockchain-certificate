@@ -1949,7 +1949,7 @@ winget install --id Gitleaks.Gitleaks -e
 - [ ] **Step 2: ทดสอบว่า hook บล็อกได้จริง**
 
 ```bash
-echo 'SYSTEM_WALLET_PRIVATE_KEY=0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318' > leak-test.txt
+echo "SYSTEM_WALLET_PRIVATE_KEY=0x$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))")" > leak-test.txt
 git add leak-test.txt
 git commit -m "test: should be blocked"
 ```

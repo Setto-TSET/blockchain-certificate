@@ -26,7 +26,7 @@ export const MESSAGES: Record<ErrorCode, Msg> = {
 };
 
 export function msgOf(code?: string): Msg {
-  if (code && code in MESSAGES) return MESSAGES[code as ErrorCode];
+  if (code && Object.hasOwn(MESSAGES, code)) return MESSAGES[code as ErrorCode];
   return {
     title: 'เกิดข้อผิดพลาด',
     detail: `กรุณาลองใหม่อีกครั้ง หากยังไม่ได้ให้ติดต่อผู้ดูแลระบบ (รหัส: ${code ?? 'unknown'})`,

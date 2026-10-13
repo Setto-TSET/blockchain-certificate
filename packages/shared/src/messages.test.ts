@@ -34,6 +34,10 @@ describe('msgOf', () => {
     expect(m.detail).toContain('weird_code');
   });
 
+  it('does not resolve prototype keys', () => {
+    expect(msgOf('constructor').title).toBe('เกิดข้อผิดพลาด');
+  });
+
   it('handles undefined', () => {
     expect(msgOf(undefined).detail).toContain('unknown');
   });

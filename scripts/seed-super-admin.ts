@@ -31,7 +31,7 @@ if (roleError || !updated?.length) {
   const { error: delError } = await admin.auth.admin.deleteUser(data.user.id);
   console.error(
     delError
-      ? `set role failed (${reason}); user ${email} could NOT be removed (${delError.message}) — delete it manually`
+      ? `set role failed (${reason}); user ${email} could NOT be removed (${delError.message}) - delete it manually`
       : `set role failed (${reason}); user removed`,
   );
   process.exit(1);

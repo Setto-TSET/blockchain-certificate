@@ -16,11 +16,11 @@
 
 | # | งาน | ชม. | 🅵? | เจ้าของ | สถานะ | PR |
 |---|---|---|---|---|---|---|
-| M0-1 | ย้ายเอกสาร, ตัด prototype deps, DECISIONS/PROGRESS | 2 | | 🅰 | 🔄 | |
+| M0-1 | ย้ายเอกสาร, ตัด prototype deps, DECISIONS/PROGRESS | 2 | | 🅰 | ✅ | |
 | M0-2 | เตรียมบัญชี + Sepolia ETH | 2 | | 🅰 | ⬜ | |
-| M0-3 | Monorepo + apps/web + contracts + CI | 5 | 🅵 (web) | 🅰 | ⬜ | |
-| M0-4 | Migrations + RLS + seed super_admin + test | 8 | | 🅰 | ⬜ | |
-| M0-5 | API contract + packages/shared | 3 | | 🅰 | ⬜ | |
+| M0-3 | Monorepo + apps/web + contracts + CI | 5 | 🅵 (web) | 🅰 | ✅ | |
+| M0-4 | Migrations + RLS + seed super_admin + test | 8 | | 🅰 | ✅ | |
+| M0-5 | API contract + packages/shared | 3 | | 🅰 | ✅ | |
 | M1-1 | Contract + test ≥90% + deploy Sepolia | 8 | | | ⬜ | |
 | M1-2 | Edge `_shared/` | 5 | | | ⬜ | |
 | M1-3 | Auth config + หน้า register/OTP/login 2 ขั้น/guard/layout | 7 | 🅵 | | ⬜ | |
@@ -59,4 +59,5 @@
 claim flow → reconcile cron → อีเมลแจ้งเตือน → admin users + เอกสารหลักฐานสถาบัน → การทดลองสำหรับเล่ม → batch CSV → template editor → realtime + settings → log center → TOTP / wallet เสียเงิน / ClamAV
 
 ## Changelog (ใหม่อยู่บน)
+- `2026-10-13` M0 code done (Tasks 1–8, review clean); รอ Task 9 (บัญชี + cloud push)
 - `2026-10-13` วาง spec MVP roadmap + แผน M0; ย้ายเอกสารเข้า `docs/plan/`, prototype → `prototype/`

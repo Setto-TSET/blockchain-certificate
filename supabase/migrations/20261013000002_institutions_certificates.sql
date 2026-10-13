@@ -1,6 +1,6 @@
 create type public.member_role as enum ('owner','admin','issuer','member');
 create type public.member_status as enum ('pending','active','removed');
-create type public.inst_status as enum ('pending','approved','suspended');
+create type public.inst_status as enum ('pending','approved','suspended','rejected');
 create type public.cert_status as enum ('pending','verified','revoked','failed');
 create type public.tx_status as enum ('pending','confirmed','failed');
 
@@ -82,6 +82,7 @@ create table public.verification_requests (
   institution_id uuid not null references public.institutions(id) on delete cascade,
   status public.inst_status not null default 'pending',
   note text,
+  reject_reason text,
   reviewed_by uuid references public.profiles(id),
   reviewed_at timestamptz,
   created_at timestamptz not null default now()
@@ -182,7 +183,8 @@ create policy "inst: admin update info" on public.institutions
   for update to authenticated using (public.is_inst_admin(id)) with check (public.is_inst_admin(id));
 grant select on public.institutions to anon, authenticated;
 -- status / approved_* / wallet_address / owner_id: Edge Function (service role) only
-grant update (name, contact_email, address, website, logo_url) on public.institutions to authenticated;
+-- name is NOT client-updatable (anti-impersonation): renames go through an Edge Function that resets status to pending
+grant update (contact_email, address, website, logo_url) on public.institutions to authenticated;
 
 -- ===== institution_members (writes via Edge Function) =====
 create policy "members: self read" on public.institution_members
