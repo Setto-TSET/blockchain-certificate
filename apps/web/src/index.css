@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+@import './styles/tokens.css';
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-sunk: var(--surface-sunk);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-seal: var(--seal);
+  --color-void: var(--void);
+  --color-amber: var(--amber);
+  --color-focus: var(--focus);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --shadow-card: var(--shadow-card);
+  --font-sans: 'IBM Plex Sans Thai', system-ui, sans-serif;
+  --font-display: 'Anuphan', 'IBM Plex Sans Thai', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* Thai typography rules — DESIGN_SYSTEM §3 */
+html {
+  font-size: 16px;
+  line-height: 1.65;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: normal;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+h1, h2, h3 { line-height: 1.35; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
