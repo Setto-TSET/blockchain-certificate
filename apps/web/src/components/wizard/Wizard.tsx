@@ -1,0 +1,200 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Button } from '../ui/Button'
+import { FormError } from '../ui/FormError'
+
+export type WizardCtx<T> = {
+  data: T
+  setData: (patch: Partial<T>) => void
+  next: () => Promise<void>
+  back: () => void
+  submitting: boolean
+}
+
+export type WizardStep<T> = {
+  id: string
+  title: string
+  description: string
+  render: (ctx: WizardCtx<T>) => ReactNode
+  /** true = ok; string = message code from lib/messages.ts. May perform the step's side effect (e.g. sign up). */
+  validate?: (data: T) => Promise<true | string> | true | string
+  nextLabel?: string
+  /** Earlier steps cannot be revisited once this step is reached (e.g. the account was already created). */
+  lockBack?: boolean
+  /** The step renders its own buttons (e.g. the code form). */
+  ownControls?: boolean
+  /** Result step: no buttons, clears the saved draft. */
+  final?: boolean
+}
+
+type Draft<T> = { index: number; data: Partial<T> }
+
+type Props<T> = { steps: WizardStep<T>[]; initial: T; storageKey?: string; draftOmit?: (keyof T)[] }
+
+function readDraft<T>(key?: string): Draft<T> | null {
+  if (!key) return null
+  try {
+    const raw = sessionStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as Draft<T>) : null
+  } catch {
+    return null
+  }
+}
+
+function removeDraft(key?: string) {
+  if (!key) return
+  try {
+    sessionStorage.removeItem(key)
+  } catch {
+    // storage unavailable (private mode) — nothing to clear
+  }
+}
+
+export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit = [] }: Props<T>) {
+  const [data, setDataState] = useState<T>(initial)
+  const [index, setIndex] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [pendingDraft, setPendingDraft] = useState<Draft<T> | null>(() => readDraft<T>(storageKey))
+  const [saved, setSaved] = useState(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const step = steps[index]!
+  const omitKey = draftOmit.join(',')
+
+  useEffect(() => {
+    headingRef.current?.focus()
+  }, [index])
+
+  useEffect(() => {
+    if (step.final) {
+      removeDraft(storageKey)
+      return
+    }
+    if (!storageKey || pendingDraft) return
+    const timer = setTimeout(() => {
+      const copy: Partial<T> = { ...data }
+      for (const key of omitKey.split(',').filter(Boolean)) delete copy[key as keyof T]
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify({ index, data: copy }))
+        setSaved(true)
+      } catch {
+        // storage unavailable — the wizard still works without drafts
+      }
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [data, index, storageKey, pendingDraft, step.final, omitKey])
+
+  const reachable = (i: number) => i >= 0 && i < index && steps.slice(i + 1, index + 1).every((s) => !s.lockBack && !s.final)
+
+  const setData = (patch: Partial<T>) => {
+    setDataState((d) => ({ ...d, ...patch }))
+    setError(null)
+  }
+
+  const next = async () => {
+    setSubmitting(true)
+    setError(null)
+    try {
+      const result = step.validate ? await step.validate(data) : true
+      if (result !== true) {
+        setError(result)
+        return
+      }
+      setIndex((i) => Math.min(i + 1, steps.length - 1))
+    } catch {
+      setError('network_error')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const back = () => {
+    if (reachable(index - 1)) {
+      setIndex(index - 1)
+      setError(null)
+    }
+  }
+
+  if (pendingDraft) {
+    return (
+      <section className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card">
+        <h2 className="font-display text-xl">มีข้อมูลที่กรอกค้างไว้</h2>
+        <p>ต้องการทำต่อจากเดิม หรือเริ่มกรอกใหม่</p>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            onClick={() => {
+              setDataState({ ...initial, ...pendingDraft.data })
+              setIndex(Math.min(pendingDraft.index, steps.length - 1))
+              setPendingDraft(null)
+            }}
+          >
+            ทำต่อจากเดิม
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              removeDraft(storageKey)
+              setPendingDraft(null)
+            }}
+          >
+            เริ่มใหม่
+          </Button>
+        </div>
+      </section>
+    )
+  }
+
+  const ctx: WizardCtx<T> = { data, setData, next, back, submitting }
+  const showControls = !step.ownControls && !step.final
+  const body = (
+    <>
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl">{step.title}</h2>
+      <p className="text-ink-soft">{step.description}</p>
+      {step.render(ctx)}
+      <FormError code={error} />
+      {showControls && (
+        <div className="sticky bottom-0 flex gap-3 bg-surface py-3 md:static">
+          {reachable(index - 1) && <Button type="button" variant="secondary" onClick={back}>ย้อนกลับ</Button>}
+          <Button type="submit" loading={submitting}>{step.nextLabel ?? 'ถัดไป'}</Button>
+        </div>
+      )}
+    </>
+  )
+
+  return (
+    <div className="flex flex-col gap-6">
+      <nav aria-label="ขั้นตอน" className="flex flex-col gap-2">
+        <p className="font-medium md:hidden">ขั้นที่ {index + 1}/{steps.length}: {step.title}</p>
+        <div className="flex gap-1 md:hidden" aria-hidden="true">
+          {steps.map((s, i) => <span key={s.id} className={`h-2 w-2 rounded-full ${i <= index ? 'bg-ink' : 'bg-rule'}`} />)}
+        </div>
+        <ol className="hidden flex-wrap gap-4 md:flex">
+          {steps.map((s, i) => (
+            <li key={s.id}>
+              {reachable(i) ? (
+                <button type="button" className="underline" onClick={() => setIndex(i)}>{i + 1}. {s.title}</button>
+              ) : (
+                <span aria-current={i === index ? 'step' : undefined} className={i === index ? 'font-semibold' : 'text-ink-soft'}>
+                  {i + 1}. {s.title}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+        {storageKey && saved && !step.final && <p aria-live="polite" className="text-sm text-ink-soft">บันทึกร่างแล้ว</p>}
+      </nav>
+      {showControls ? (
+        <form
+          className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card"
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault()
+            void next()
+          }}
+        >
+          {body}
+        </form>
+      ) : (
+        <div className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card">{body}</div>
+      )}
+    </div>
+  )
+}
