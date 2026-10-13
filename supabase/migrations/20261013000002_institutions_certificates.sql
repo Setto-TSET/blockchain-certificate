@@ -73,7 +73,8 @@ create table public.portfolio_items (
   mime_type text,
   doc_hash text,
   is_public boolean not null default true,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  check (split_part(file_path, '/', 1) = student_id::text)
 );
 
 create table public.verification_requests (
@@ -150,6 +151,7 @@ revoke all on public.institutions, public.institution_members, public.wallets, p
   public.portfolio_items, public.verification_requests, public.login_events, public.audit_logs,
   public.chain_txs, public.system_wallet_state, public.rate_limits
   from anon, authenticated;
+revoke all on sequence public.login_events_id_seq, public.audit_logs_id_seq from anon, authenticated;
 
 -- ===== membership helpers (read-only, safe for clients) =====
 create function public.my_member_role(inst uuid) returns public.member_role
@@ -166,6 +168,7 @@ $$;
 create function public.can_issue(inst uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce(public.my_member_role(inst) in ('owner','admin','issuer'), false)
+    and exists (select 1 from public.institutions where id = inst and status = 'approved')
 $$;
 
 -- ===== institutions =====
@@ -205,7 +208,8 @@ grant select on public.certificates to authenticated;
 create policy "portfolio: owner all" on public.portfolio_items
   for all to authenticated
   using (student_id = (select auth.uid())) with check (student_id = (select auth.uid()));
-grant select, insert, delete on public.portfolio_items to authenticated;
+grant select, delete on public.portfolio_items to authenticated;
+grant insert (student_id, title, file_path, mime_type, doc_hash, is_public) on public.portfolio_items to authenticated;
 grant update (title, is_public) on public.portfolio_items to authenticated;
 
 -- ===== verification_requests =====

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(20);
 
 -- A, B = learners; C = owner of institution X (approved); Y = pending institution
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -12,10 +12,11 @@ insert into public.institutions (id, owner_id, name, address, status) values
   ('99999999-0000-0000-0000-00000000000a', 'cccccccc-0000-0000-0000-000000000003', 'X', 'Tak', 'approved'),
   ('99999999-0000-0000-0000-00000000000b', 'cccccccc-0000-0000-0000-000000000003', 'Y', 'Tak', 'pending');
 insert into public.institution_members (institution_id, user_id, member_role, status) values
-  ('99999999-0000-0000-0000-00000000000a', 'cccccccc-0000-0000-0000-000000000003', 'owner', 'active');
+  ('99999999-0000-0000-0000-00000000000a', 'cccccccc-0000-0000-0000-000000000003', 'owner', 'active'),
+  ('99999999-0000-0000-0000-00000000000b', 'cccccccc-0000-0000-0000-000000000003', 'owner', 'active');
 insert into public.certificates (cert_uid, institution_id, issued_by, student_id, activity_name, doc_hash, status) values
-  ('0x01', '99999999-0000-0000-0000-00000000000a', 'cccccccc-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'A1', repeat('1', 64), 'verified'),
-  ('0x02', '99999999-0000-0000-0000-00000000000a', 'cccccccc-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'B1', repeat('2', 64), 'verified');
+  ('0x01', '99999999-0000-0000-0000-00000000000a', null, 'aaaaaaaa-0000-0000-0000-000000000001', 'A1', repeat('1', 64), 'verified'),
+  ('0x02', '99999999-0000-0000-0000-00000000000a', null, 'bbbbbbbb-0000-0000-0000-000000000002', 'B1', repeat('2', 64), 'verified');
 
 select is((select count(*)::int from pg_tables where schemaname = 'public' and not rowsecurity),
   0, 'every public table has RLS enabled');
@@ -43,6 +44,14 @@ select throws_ok(
   $$ insert into public.portfolio_items (student_id, title, file_path)
      values ('bbbbbbbb-0000-0000-0000-000000000002', 'theirs', 'bbbbbbbb-0000-0000-0000-000000000002/x.pdf') $$,
   '42501', null, 'learner cannot add portfolio item for someone else');
+select throws_ok(
+  $$ insert into public.portfolio_items (student_id, title, file_path)
+     values ('aaaaaaaa-0000-0000-0000-000000000001', 'sneaky', 'bbbbbbbb-0000-0000-0000-000000000002/secret.pdf') $$,
+  '23514', null, 'portfolio file_path must live in own folder');
+select throws_ok(
+  $$ insert into public.portfolio_items (student_id, title, file_path, created_at)
+     values ('aaaaaaaa-0000-0000-0000-000000000001', 'x', 'aaaaaaaa-0000-0000-0000-000000000001/y.pdf', now()) $$,
+  '42501', null, 'learner cannot set non-granted portfolio columns');
 select is(public.can_issue('99999999-0000-0000-0000-00000000000a'), false, 'learner cannot issue for X');
 
 -- as institution owner C
@@ -51,6 +60,9 @@ select is((select count(*)::int from public.certificates), 2, 'inst admin sees a
 select is(public.can_issue('99999999-0000-0000-0000-00000000000a'), true, 'owner can issue for X');
 select lives_ok($$ update public.institutions set website = 'https://x.ac.th' where id = '99999999-0000-0000-0000-00000000000a' $$,
   'inst admin can update public info');
+select is((select website from public.institutions where id = '99999999-0000-0000-0000-00000000000a'),
+  'https://x.ac.th', 'inst admin update actually persisted');
+select is(public.can_issue('99999999-0000-0000-0000-00000000000b'), false, 'owner of pending institution cannot issue');
 select throws_ok($$ update public.institutions set status = 'approved' where id = '99999999-0000-0000-0000-00000000000b' $$,
   '42501', null, 'inst admin cannot self-approve');
 
