@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { PlaceholderPage } from '../components/PlaceholderPage'
 import { StatusPage } from '../components/StatusPage'
-import { RequireMemberRole, RequireRole } from '../features/auth/guards'
+import { RequireMemberRole, RequireRole, RequireSession } from '../features/auth/guards'
+import { LoginOtpPage } from '../features/auth/LoginOtpPage'
+import { LoginPage } from '../features/auth/LoginPage'
 import type { MemberRole, UserRole } from '../features/auth/session'
 import { RegisterPage } from '../features/auth/register/RegisterPage'
 import { HomePage } from '../features/public/HomePage'
@@ -25,6 +27,9 @@ export const routes: RouteObject[] = [
   { path: '/privacy', element: <PlaceholderPage title="นโยบายความเป็นส่วนตัว" backTo="/" /> },
   { path: '/terms', element: <PlaceholderPage title="เงื่อนไขการใช้งาน" backTo="/" /> },
   { path: '/register', element: <RegisterPage /> },
+  { path: '/login', element: <LoginPage /> },
+  { path: '/login/otp', element: <RequireSession><LoginOtpPage /></RequireSession> },
+  { path: '/admin/login', element: <LoginPage variant="admin" /> },
   {
     path: '/me',
     element: <RequireRole roles={ME_ROLES}><ZoneLayout zone="me" /></RequireRole>,
