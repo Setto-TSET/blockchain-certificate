@@ -8,6 +8,7 @@ export async function pinFile(bytes: Uint8Array, filename: string, fetchFn: type
     method: "POST",
     headers: { authorization: `Bearer ${need("PINATA_JWT")}` },
     body: fd,
+    signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`pinata ${res.status}`);
   const body = (await res.json().catch(() => ({}))) as { IpfsHash?: unknown };

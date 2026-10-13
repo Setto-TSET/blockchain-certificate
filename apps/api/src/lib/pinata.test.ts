@@ -15,11 +15,13 @@ describe("pinFile", () => {
     expect(calls[0]!.url).toBe("https://api.pinata.cloud/pinning/pinFileToIPFS");
     expect((calls[0]!.init.headers as Record<string, string>).authorization).toBe("Bearer jwt-secret");
     expect(calls[0]!.init.body).toBeInstanceOf(FormData);
+    expect(calls[0]!.init.signal).toBeInstanceOf(AbortSignal);
   });
   it("throws without leaking the response body or token", async () => {
     const f = (async () => new Response("echo jwt-secret", { status: 401 })) as unknown as typeof fetch;
-    await expect(pinFile(new Uint8Array([1]), "a.pdf", f)).rejects.toThrow("pinata 401");
-    await pinFile(new Uint8Array([1]), "a.pdf", f).catch((e: unknown) => expect(String(e)).not.toContain("jwt-secret"));
+    const p = pinFile(new Uint8Array([1]), "a.pdf", f);
+    await expect(p).rejects.toThrow("pinata 401");
+    await expect(p).rejects.toSatisfy((e: Error) => !String(e).includes("jwt-secret"));
   });
   it("throws when the response has no CID", async () => {
     const f = (async () => new Response(JSON.stringify({}))) as unknown as typeof fetch;
