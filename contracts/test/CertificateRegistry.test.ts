@@ -32,7 +32,28 @@ describe("CertificateRegistry", () => {
     });
     it("rejects a zero owner", async () => {
       const Registry = await ethers.getContractFactory("CertificateRegistry");
-      await expect(Registry.deploy(ethers.ZeroAddress)).to.be.reverted;
+      await expect(Registry.deploy(ethers.ZeroAddress)).to.be.revertedWithCustomError(Registry, "OwnableInvalidOwner");
+    });
+  });
+
+  describe("ownership transfer", () => {
+    it("renounceOwnership always reverts and keeps the owner", async () => {
+      const { reg, system } = await loadFixture(deploy);
+      await expect(reg.connect(system).renounceOwnership()).to.be.revertedWithCustomError(reg, "RenounceDisabled");
+      expect(await reg.owner()).to.equal(system.address);
+    });
+    it("two-step transfer: owner changes only after acceptOwnership", async () => {
+      const { reg, system, other } = await loadFixture(deploy);
+      await reg.connect(system).transferOwnership(other.address);
+      expect(await reg.owner()).to.equal(system.address);
+      await reg.connect(other).acceptOwnership();
+      expect(await reg.owner()).to.equal(other.address);
+    });
+    it("a non-pending account cannot acceptOwnership", async () => {
+      const { reg, system, issuer, other } = await loadFixture(deploy);
+      await reg.connect(system).transferOwnership(other.address);
+      await expect(reg.connect(issuer).acceptOwnership())
+        .to.be.revertedWithCustomError(reg, "OwnableUnauthorizedAccount");
     });
   });
 
@@ -93,6 +114,11 @@ describe("CertificateRegistry", () => {
       const { reg, issuer } = await loadFixture(withIssuer);
       await expect(reg.connect(issuer).issueCertificate(id("c1"), id("h1"), "cid1", issuer.address, id("s1")))
         .to.be.revertedWithCustomError(reg, "OwnableUnauthorizedAccount");
+    });
+    it("reverts on empty ipfsCid", async () => {
+      const { reg, system, issuer } = await loadFixture(withIssuer);
+      await expect(reg.connect(system).issueCertificate(id("c1"), id("h1"), "", issuer.address, id("s1")))
+        .to.be.revertedWithCustomError(reg, "ZeroValue");
     });
     it("reverts on zero certUid or docHash", async () => {
       const { reg, system, issuer } = await loadFixture(withIssuer);
@@ -160,15 +186,18 @@ describe("CertificateRegistry", () => {
     const batch = (n: number, prefix = "b") => ({
       uids: Array.from({ length: n }, (_, i) => id(`${prefix}c${i}`)),
       hashes: Array.from({ length: n }, (_, i) => id(`${prefix}h${i}`)),
-      cids: Array.from({ length: n }, (_, i) => `cid${i}`),
+      cids: Array.from({ length: n }, (_, i) => "bafybeig" + i.toString().padStart(51, "0")),
       students: Array.from({ length: n }, (_, i) => id(`${prefix}s${i}`)),
     });
 
     it("issues 50 in one transaction", async () => {
       const { reg, system, issuer } = await loadFixture(withIssuer);
       const b = batch(50);
-      await expect(reg.connect(system).issueBatch(b.uids, b.hashes, b.cids, issuer.address, b.students))
-        .to.emit(reg, "CertificateIssued");
+      const tx = await reg.connect(system).issueBatch(b.uids, b.hashes, b.cids, issuer.address, b.students);
+      await expect(tx).to.emit(reg, "CertificateIssued");
+      const rc = await tx.wait();
+      console.log("      issueBatch(50) gasUsed:", rc!.gasUsed.toString());
+      expect(rc!.gasUsed).to.be.lessThan(15_000_000n);
       expect((await reg.verify(b.uids[49]!))[0]).to.equal(1n);
     });
     it("rejects more than 50", async () => {
@@ -184,6 +213,22 @@ describe("CertificateRegistry", () => {
       const b = batch(3);
       await expect(reg.connect(system).issueBatch(b.uids, b.hashes.slice(0, 2), b.cids, issuer.address, b.students))
         .to.be.revertedWithCustomError(reg, "BadBatch");
+    });
+    it("rejects mismatched cids and studentIdHashes lengths", async () => {
+      const { reg, system, issuer } = await loadFixture(withIssuer);
+      const b = batch(3);
+      await expect(reg.connect(system).issueBatch(b.uids, b.hashes, b.cids.slice(0, 2), issuer.address, b.students))
+        .to.be.revertedWithCustomError(reg, "BadBatch");
+      await expect(reg.connect(system).issueBatch(b.uids, b.hashes, b.cids, issuer.address, b.students.slice(0, 2)))
+        .to.be.revertedWithCustomError(reg, "BadBatch");
+    });
+    it("reverts and stores nothing on a duplicate docHash within one batch", async () => {
+      const { reg, system, issuer } = await loadFixture(withIssuer);
+      const b = batch(3);
+      b.hashes[2] = b.hashes[0]!;
+      await expect(reg.connect(system).issueBatch(b.uids, b.hashes, b.cids, issuer.address, b.students))
+        .to.be.revertedWithCustomError(reg, "HashExists");
+      expect((await reg.verify(b.uids[0]!))[0]).to.equal(0n);
     });
     it("reverts the whole batch when one item is a duplicate", async () => {
       const { reg, system, issuer } = await loadFixture(withCert);

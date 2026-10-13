@@ -2,19 +2,20 @@
 pragma solidity ^0.8.24;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 
 /// @title CertificateRegistry - proof of issue/revocation for CertChain certificates.
 /// @notice Custodial model (DECISIONS #3): the owner is the platform's system wallet and sends every
 /// transaction on behalf of approved institutions. Only non-identifying values are stored (D-019).
-contract CertificateRegistry is Ownable {
+contract CertificateRegistry is Ownable2Step {
     struct Certificate {
         bytes32 docHash;       // sha256 of the issued PDF
-        string ipfsCid;
-        address issuer;        // institution wallet
         bytes32 studentIdHash; // keccak256(student uuid) - no personal data on-chain
+        address issuer;        // institution wallet (issuer+issuedAt+revoked share one slot)
         uint64 issuedAt;
         bool revoked;
         uint64 revokedAt;
+        string ipfsCid;
     }
 
     uint256 public constant MAX_BATCH = 50;
@@ -35,8 +36,14 @@ contract CertificateRegistry is Ownable {
     error NotFound();
     error AlreadyRevoked();
     error BadBatch();
+    error RenounceDisabled();
 
     constructor(address initialOwner) Ownable(initialOwner) {}
+
+    /// @notice Renouncing would permanently lock the registry, so it is disabled.
+    function renounceOwnership() public view override onlyOwner {
+        revert RenounceDisabled();
+    }
 
     function approveIssuer(address issuer) external onlyOwner {
         if (issuer == address(0)) revert ZeroValue();
@@ -44,6 +51,8 @@ contract CertificateRegistry is Ownable {
         emit IssuerApproved(issuer);
     }
 
+    /// @notice Revokes issuer approval. Re-approving the same issuer later restores all of its old
+    /// certificates to status 1 (unless individually revoked).
     function revokeIssuer(address issuer) external onlyOwner {
         approvedIssuers[issuer] = false;
         emit IssuerRevoked(issuer);
@@ -98,10 +107,10 @@ contract CertificateRegistry is Ownable {
     function _issue(bytes32 certUid, bytes32 docHash, string calldata ipfsCid, address issuer, bytes32 studentIdHash)
         private
     {
-        if (certUid == bytes32(0) || docHash == bytes32(0)) revert ZeroValue();
+        if (certUid == bytes32(0) || docHash == bytes32(0) || bytes(ipfsCid).length == 0) revert ZeroValue();
         if (certs[certUid].issuedAt != 0) revert CertificateExists();
         if (hashToCertUid[docHash] != bytes32(0)) revert HashExists();
-        certs[certUid] = Certificate(docHash, ipfsCid, issuer, studentIdHash, uint64(block.timestamp), false, 0);
+        certs[certUid] = Certificate(docHash, studentIdHash, issuer, uint64(block.timestamp), false, 0, ipfsCid);
         hashToCertUid[docHash] = certUid;
         emit CertificateIssued(certUid, issuer, docHash, ipfsCid);
     }

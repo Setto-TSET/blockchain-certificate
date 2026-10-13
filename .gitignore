@@ -11,3 +11,5 @@ contracts/typechain-types/
 supabase/.temp/
 supabase/.branches/
 .superpowers
+contracts/coverage.json
+contracts/coverage/
