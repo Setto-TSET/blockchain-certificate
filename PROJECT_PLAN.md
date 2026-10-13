@@ -264,6 +264,7 @@ certchain/
 ---
 
 ## 5. Database Schema (PostgreSQL / Supabase)
+> **⚠️ ของจริงอยู่ที่ `supabase/migrations/` (อัปเดต 2026-10-06)** — SQL ด้านล่างคือร่างแรก ต่างจากของจริงตาม DECISIONS **D-010** และ Deviation Log วันที่ 2026-10-06: `current_role()`→`my_role()`, policy เจ้าหน้าที่เป็น select อย่างเดียว, สิทธิ์เขียนไคลเอนต์เปิดทีละคอลัมน์ด้วย `GRANT`, signup รับบทบาทได้แค่ learner/educator, ยังไม่มี policy อ่านสาธารณะและ storage policy; ภาพรวมอยู่ใน `docs/database.md`
 
 สร้างเป็น migration `supabase/migrations/0001_init.sql`
 
@@ -1531,6 +1532,7 @@ export async function verifyTurnstile(token: string, ip?: string) {
 ```
 
 ### 15.8 Frontend — `useAuth` + guards (โครง)
+> **อัปเดต 2026-10-06 (D-011):** `otpVerified` คำนวณจาก claim `amr` ใน JWT (`features/auth/session.ts`) ไม่ใช้ sessionStorage; ของจริงอยู่ที่ `apps/web/src/features/auth/`
 
 ```tsx
 // lib/supabase.ts

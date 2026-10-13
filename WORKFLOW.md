@@ -92,25 +92,25 @@ P0 ─► P1 ─► P2 ─► P3 ─► P4 ─► P5 ─► P6 ─► P7 ─► 
 - [ ] Database → Extensions: เปิด `pg_trgm`, `pg_cron`, `pg_net`
 
 ### 1.3 Seed 🤖
-- `scripts/seed.ts` (ใช้ service key): super_admin (อีเมล 👤 ระบุ), system_config defaults, system_wallet_state (address จาก .env, next_nonce จากเชน)
+- `apps/api/scripts/seed.ts` (ใช้ service key): super_admin (อีเมล 👤 ระบุ), system_config defaults, (system_wallet_state ย้ายไป Phase 2)
 - dev เพิ่ม: สถาบันตัวอย่าง 2 + learner 5 + educator 3
-- รัน `pnpm tsx scripts/seed.ts` → 👤 ทดสอบ login super_admin
+- รัน `pnpm -C apps/api seed` (dev: `--dev`) → 👤 ทดสอบ login super_admin
 
 ### 1.4 Frontend auth 🤖 (ลำดับไฟล์)
 1. `lib/supabase.ts`, `lib/api.ts` (invoke wrapper), `features/auth/useAuth.tsx` ตาม **15.8**
 3. `app/router.tsx`: โครง route ทั้ง 3 โซน + guards + `/403` + `/404`
 4. หน้า `/register` เป็น **wizard 5 ขั้น (สเปค 8.2)** — บทบาท → ข้อมูล → บัญชี+PDPA → OTP → เสร็จสิ้น; autosave ร่างลง sessionStorage; ขั้น OTP คือ `/verify-email` เดิมฝังใน wizard
-5. ขั้น OTP ใน wizard: ช่อง 6 หลัก auto-focus ต่อช่อง, resend cooldown 60s → `verifyOtp({type:'signup'})` → เรียก `create-wallet` (stub 501 ไปก่อน) → ขั้นเสร็จสิ้น → `/me/dashboard`
-6. `/login` + 2-step OTP ตาม DECISIONS ข้อ 1 (flag `otpVerified` ใน sessionStorage), `/admin/login` บังคับ OTP เสมอ
+5. ขั้น OTP ใน wizard: ช่อง 6 หลัก auto-focus ต่อช่อง, resend cooldown 60s → `verifyOtp({type:'signup'})` → ขั้นเสร็จสิ้น → `/me/dashboard`
+6. `/login` + 2-step OTP ตาม DECISIONS ข้อ 1 (สถานะอ่านจาก JWT `amr` — D-011), `/admin/login` บังคับ OTP เสมอ
 7. Layout + sidebar ทั้ง 3 โซน (เมนูตาม role, ยังชี้หน้าเปล่า)
 8. commit: `feat(auth): signup/login with email OTP, guards, layouts`
 
 ### 1.5 ทดสอบ RLS 🤖
-- `scripts/test-rls.ts`: สร้าง user A,B → A พยายามอ่าน profile/certificates ของ B → คาด 0 แถว; learner update `profiles.role` ตัวเอง → คาด error; พิมพ์ตาราง PASS/FAIL
+- pgTAP: `supabase/tests/*.test.sql` (`pnpm db:test`, รันใน CI ทุก PR) — ครอบคลุมผู้เรียน/สมาชิก/เจ้าของสถาบัน/เจ้าหน้าที่/ผู้ไม่เข้าสู่ระบบ (D-012)
 
 ### ✅ ผ่านเมื่อ
 - [ ] สมัครด้วยอีเมลจริง → ได้เมล OTP ภายใน 1 นาที → ยืนยัน → เข้า `/me` ได้
-- [ ] `test-rls.ts` PASS ทุกข้อ
+- [ ] `pnpm db:test` ผ่านทุกข้อ (local + CI)
 - [ ] learner เปิด `/admin` → เด้ง `/403`; super_admin เข้าได้
 - [ ] ปิด-เปิดแท็บใหม่ session ยังอยู่; logout แล้วกลับหน้า login
 
