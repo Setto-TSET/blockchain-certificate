@@ -25,3 +25,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:start
       - run: pnpm db:test
+      - run: pnpm db:types
+      - run: git diff --exit-code apps/web/src/types/database.ts
