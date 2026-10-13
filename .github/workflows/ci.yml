@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - run: pnpm test:scripts
       - run: pnpm audit:gate
       - name: full audit incl. contracts (report only)
         run: pnpm audit --audit-level high
