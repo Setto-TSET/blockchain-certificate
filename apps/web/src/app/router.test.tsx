@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import type { Session } from '@supabase/supabase-js'
+import { AuthContext, type AuthState } from '../features/auth/useAuth'
+import type { Membership, Profile } from '../features/auth/session'
+import { routes } from './router'
+import { ADMIN_NAV, INSTITUTION_NAV, visibleNav } from './nav'
+
+vi.mock('../features/auth/authService', () => ({ signOut: vi.fn() }))
+
+const session = { access_token: `x.${btoa(JSON.stringify({ amr: [{ method: 'otp' }] }))}.y`, user: { id: 'u1' } } as Session
+
+function renderAt(path: string, role: Profile['role'], memberships: Membership[] = []) {
+  const auth: AuthState = {
+    session,
+    profile: { id: 'u1', role, first_name: 'ทดสอบ', last_name: 'ระบบ', two_factor_enabled: false, is_active: true } as Profile,
+    memberships,
+    otpVerified: true,
+    loading: false,
+  }
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  render(<AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>)
+}
+
+const issuerOf = (id: string): Membership => ({ institution_id: id, member_role: 'issuer', institution_name: 'มหาวิทยาลัยตัวอย่าง' })
+
+describe('navigation rules', () => {
+  it('hides admin-only institution menus from issuers', () => {
+    const labels = visibleNav(INSTITUTION_NAV, 'educator', 'issuer').map((n) => n.path)
+    expect(labels).toContain('issue')
+    expect(labels).not.toContain('members')
+  })
+  it('shows only the overview to plain members', () => {
+    expect(visibleNav(INSTITUTION_NAV, 'learner', 'member').map((n) => n.path)).toEqual(['dashboard'])
+  })
+  it('hides super-admin menus from platform admins', () => {
+    expect(visibleNav(ADMIN_NAV, 'platform_admin').map((n) => n.path)).not.toContain('system')
+    expect(visibleNav(ADMIN_NAV, 'super_admin').map((n) => n.path)).toContain('system')
+  })
+})
+
+describe('routes', () => {
+  it('learner reaches their zone', async () => {
+    renderAt('/me/dashboard', 'learner')
+    expect(await screen.findByRole('heading', { level: 1, name: 'ภาพรวม' })).toBeInTheDocument()
+  })
+  it('learner is forbidden from /admin', async () => {
+    renderAt('/admin/dashboard', 'learner')
+    expect(await screen.findByText('คุณไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeInTheDocument()
+  })
+  it('platform admin is forbidden from /admin/system', async () => {
+    renderAt('/admin/system', 'platform_admin')
+    expect(await screen.findByText('คุณไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeInTheDocument()
+  })
+  it('issuer can open issue page but not members', async () => {
+    renderAt('/institution/i1/issue', 'educator', [issuerOf('i1')])
+    expect(await screen.findByRole('heading', { level: 1, name: 'ออกใบรับรอง' })).toBeInTheDocument()
+  })
+  it('issuer is forbidden from members page', async () => {
+    renderAt('/institution/i1/members', 'educator', [issuerOf('i1')])
+    expect(await screen.findByText('คุณไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeInTheDocument()
+  })
+  it('unknown path shows 404', async () => {
+    renderAt('/nope', 'learner')
+    expect(await screen.findByText('ไม่พบหน้าที่ต้องการ')).toBeInTheDocument()
+  })
+})

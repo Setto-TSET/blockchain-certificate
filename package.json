@@ -1,20 +1,18 @@
 {
   "name": "certchain",
   "private": true,
-  "version": "1.0.0",
-  "type": "module",
-  "description": "CertChain — blockchain certificate portfolio (Vite + React)",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:types": "supabase gen types typescript --local --schema public > apps/web/src/types/database.ts"
   },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
-  },
+  "packageManager": "pnpm@10.34.6",
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.11"
+    "supabase": "^2.120.0"
   }
 }
