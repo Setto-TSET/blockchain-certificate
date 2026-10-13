@@ -32,6 +32,7 @@
 | D-008 | 2026-10-13 | Bucket portfolio | private + signed URL (แผนเดิม public read) | ผู้ใช้ตั้งความเป็นส่วนตัวได้จริง | §5 Storage |
 | D-009 | 2026-10-13 | เวอร์ชันเครื่องมือ | React Router 7, Tailwind 4 (`@theme` ใน CSS แทน tailwind.config.js), zod 4, Hardhat 2 + toolbox 5, Node 24 ใน CI | เวอร์ชันปัจจุบัน; Hardhat 2 ตรงกับโค้ดอ้างอิง §15.2 | §2, §15 |
 | D-010 | 2026-10-13 | ฟังก์ชัน service | `reserve_nonce`, `check_rate_limit` revoke execute จาก anon/authenticated | ไม่งั้นใครก็เรียกผ่าน RPC แล้วเลื่อน nonce/ปั่น rate limit ได้ | §15.4 |
+| D-011 | 2026-10-13 | npm audit ใน CI | high/critical ใน web+shared+root = CI fail; contracts (Hardhat 2 toolchain) = รายงานอย่างเดียว; ย้าย Hardhat 3 หลัง 16 พ.ย. | override ปิดไม่หมด (braces ไม่มี patch), Hardhat 3 ตอนนี้กินเวลา M1 2–3 ชม.; toolchain ใช้แค่ compile/test ไม่ติดไปกับเว็บ | §15.10 |
 
 ## การเบี่ยงจากแผน (Deviation Log)
 

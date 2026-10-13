@@ -25,7 +25,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm audit --audit-level high
+      - run: pnpm audit:gate
+      - name: full audit incl. contracts (report only)
+        run: pnpm audit --audit-level high
+        continue-on-error: true
       - name: no secret Supabase keys referenced in the web app
         run: |
           if grep -rniE 'service_role|sb_secret_' apps/web/src --include='*.ts' --include='*.tsx' --exclude='env.ts' --exclude='env.test.ts'; then
@@ -42,6 +45,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
-        with: { version: latest }
-      - run: supabase db start
+        with: { version: 2.120.0 }
+      - run: supabase start -x realtime,studio,imgproxy,edge-runtime,vector,logflare,mailpit,postgres-meta,supavisor
       - run: supabase test db

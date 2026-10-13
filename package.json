@@ -5,6 +5,7 @@
   "packageManager": "pnpm@10.34.6",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
+    "audit:gate": "node scripts/audit-gate.mjs",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
