@@ -62,11 +62,52 @@ describe("sendTx", () => {
     expect(String(db.rows[0]!.error)).toContain("gap filled");
     expect(String(db.rows[0]!.error)).not.toContain("SECRETKEY");
   });
-  it("flags an unfilled gap when fillGap also fails", async () => {
+  it("keeps the row pending when the gap fill also fails (original may be in flight)", async () => {
     const db = fakeDb();
-    await expect(sendTx("issue", "c", plan(async () => { throw new Error("boom"); }), db, { fillGap: async () => { throw new Error("no"); } }))
-      .rejects.toThrow("boom");
-    expect(String(db.rows[0]!.error)).toContain("GAP NOT FILLED");
+    const p = sendTx("issue", "c", plan(async () => { throw new Error("already known"); }), db, { fillGap: async () => { throw new Error("no"); } });
+    await expect(p).rejects.toMatchObject({ status: 503, code: "chain_pending" });
+    expect(db.rows[0]).toMatchObject({ status: "pending", nonce: 7, attempts: 1 });
+    expect(String(db.rows[0]!.error)).toContain("reconcile by nonce");
+  });
+  it("marks failed when reserveNonce throws", async () => {
+    const db = fakeDb();
+    db.rpc.mockRejectedValueOnce(new Error("db down"));
+    await expect(sendTx("issue", "c", plan(vi.fn()), db)).rejects.toThrow("db down");
+    expect(db.rows[0]).toMatchObject({ status: "failed" });
+  });
+  it("fills the nonce and does not send when the nonce write fails", async () => {
+    const db = fakeDb();
+    const from = db.from.bind(db);
+    let n = 0;
+    db.from = (() => {
+      const q = (from as unknown as (t: string) => { update: (p: Row) => unknown })("chain_txs");
+      const upd = q.update;
+      q.update = (patch: Row) => (++n === 1 ? { eq: async () => ({ error: { message: "x" } }) } : upd(patch));
+      return q;
+    }) as unknown as typeof db.from;
+    const send = vi.fn();
+    const fillGap = vi.fn(async () => {});
+    await expect(sendTx("issue", "c", plan(send), db, { fillGap })).rejects.toThrow("nonce write failed");
+    expect(send).not.toHaveBeenCalled();
+    expect(fillGap).toHaveBeenCalledWith(7);
+  });
+  it("throws chain_pending when the tx_hash write fails after broadcast", async () => {
+    const db = fakeDb();
+    const from = db.from.bind(db);
+    let n = 0;
+    db.from = (() => {
+      const q = (from as unknown as (t: string) => { update: (p: Row) => unknown })("chain_txs");
+      const upd = q.update;
+      q.update = (patch: Row) => (++n === 2 ? { eq: async () => ({ error: { message: "x" } }) } : upd(patch));
+      return q;
+    }) as unknown as typeof db.from;
+    await expect(sendTx("issue", "c", plan(async () => okTx()), db)).rejects.toMatchObject({ status: 503, code: "chain_pending" });
+  });
+  it("keeps the row pending on a null receipt", async () => {
+    const db = fakeDb();
+    await expect(sendTx("issue", "c", plan(async () => ({ hash: "0xabc", wait: async () => null })), db))
+      .rejects.toMatchObject({ status: 503, code: "chain_pending" });
+    expect(db.rows[0]).toMatchObject({ status: "pending", attempts: 1 });
   });
   it("marks failed when the receipt status is 0", async () => {
     const db = fakeDb();

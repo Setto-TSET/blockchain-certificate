@@ -103,25 +103,45 @@ export async function sendTx(
     throw e;
   }
 
-  const nonce = await reserveNonce(db);
-  await mark({ nonce });
+  let nonce: number;
+  try {
+    nonce = await reserveNonce(db);
+  } catch (e) {
+    await mark({ status: "failed", error: errMsg(e) });
+    throw e;
+  }
+  if (!(await mark({ nonce }))) {
+    // Row has no nonce: reconcile could not find this tx, so never broadcast. Burn the reserved nonce instead.
+    try {
+      await (deps.fillGap ?? defaultFillGap)(nonce);
+    } catch (e) {
+      console.error(`nonce ${nonce} gap fill failed: ${errMsg(e)}`);
+    }
+    throw new Error("chain_txs nonce write failed");
+  }
 
   let tx: TxLike;
   try {
     tx = await plan.send({ nonce, gasLimit: (gas * 12n) / 10n });
   } catch (e) {
-    let note: string;
     try {
       await (deps.fillGap ?? defaultFillGap)(nonce);
-      note = `[nonce ${nonce} gap filled]`;
     } catch {
-      note = `[nonce ${nonce} GAP NOT FILLED \u2014 run reconcile]`;
+      // Gap fill failed: the original may still have been broadcast, so its outcome is unknown.
+      await mark({
+        error: `${errMsg(e)} [nonce ${nonce} gap fill failed \u2014 original may be in flight; reconcile by nonce]`,
+        attempts: 1,
+      });
+      throw new ApiError(503, "chain_pending");
     }
-    await mark({ status: "failed", error: `${errMsg(e)} ${note}` });
+    await mark({ status: "failed", error: `${errMsg(e)} [nonce ${nonce} gap filled]` });
     throw e;
   }
 
-  if (!(await mark({ tx_hash: tx.hash }))) throw new Error("chain_txs tx_hash write failed");
+  if (!(await mark({ tx_hash: tx.hash }))) {
+    console.error(`chain_txs tx_hash write failed (${row.id}); reconcile by nonce ${nonce}`);
+    throw new ApiError(503, "chain_pending");
+  }
 
   let rc: Awaited<ReturnType<TxLike["wait"]>>;
   try {
