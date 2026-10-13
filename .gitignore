@@ -1,6 +1,20 @@
 node_modules
 dist
 dist-ssr
+coverage
 *.local
 .vite
 .DS_Store
+# secrets
+.env
+.env.*
+!.env.example
+# supabase
+supabase/.branches
+supabase/.temp
+# hardhat
+contracts/artifacts
+contracts/cache
+contracts/typechain-types
+# local agent workspace
+.superpowers
