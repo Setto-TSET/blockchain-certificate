@@ -40,7 +40,8 @@ select throws_ok($$delete from public.profiles where id = '00000000-0000-0000-00
 select throws_ok($$select * from public.wallets$$, '42501', null, 'A cannot read wallets');
 select throws_ok($$insert into public.certificates (cert_uid, institution_id, activity_name, doc_hash) values ('x', '10000000-0000-0000-0000-000000000001', 'x', 'x')$$, '42501', null, 'A cannot insert certificates');
 select throws_ok($$insert into public.notifications (user_id, type, title) values ('00000000-0000-0000-0000-0000000000a1', 'cert_issued', 'x')$$, '42501', null, 'A cannot insert notifications');
-select is((select count(*)::int from public.institutions), 1, 'A sees approved institution only');
+select is((select count(*)::int from public.institutions where status <> 'approved'), 0, 'A sees no unapproved institutions');
+select is((select count(*)::int from public.institutions where id = '10000000-0000-0000-0000-000000000001'), 1, 'A sees the approved fixture institution');
 select lives_ok($$insert into public.institution_members (institution_id, user_id) values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1')$$, 'A requests to join approved institution');
 select throws_ok($$insert into public.institution_members (institution_id, user_id, member_role) values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'owner')$$, '42501', null, 'A cannot pick own member_role');
 select throws_ok($$insert into public.institution_members (institution_id, user_id) values ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1')$$, '42501', null, 'A cannot join pending institution');
@@ -66,8 +67,8 @@ select is((select count(*)::int from public.audit_logs), 1, 'owner sees own inst
 
 -- ===== platform staff E =====
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}';
-select is((select count(*)::int from public.profiles), 5, 'staff reads all profiles');
-select is((select count(*)::int from public.audit_logs), 2, 'staff reads all audit rows');
+select is((select count(*)::int from public.profiles where email like '%@test.local'), 5, 'staff reads all profiles');
+select is((select count(*)::int from public.audit_logs where target_id in ('10000000-0000-0000-0000-000000000001', 'not-a-uuid')), 2, 'staff reads all audit rows');
 select throws_ok($$update public.profiles set role = 'super_admin' where id = '00000000-0000-0000-0000-0000000000e5'$$, '42501', null, 'staff cannot change roles directly');
 select throws_ok($$update public.institutions set status = 'approved' where id = '10000000-0000-0000-0000-000000000002'$$, '42501', null, 'staff approval goes through API');
 
@@ -76,7 +77,8 @@ reset role;
 set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is((select count(*)::int from public.profiles), 0, 'anon reads no profiles');
-select is((select count(*)::int from public.institutions), 1, 'anon reads approved institutions');
+select is((select count(*)::int from public.institutions where status <> 'approved'), 0, 'anon sees no unapproved institutions');
+select is((select count(*)::int from public.institutions where id = '10000000-0000-0000-0000-000000000001'), 1, 'anon reads approved institutions');
 select throws_ok($$insert into public.institution_members (institution_id, user_id) values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1')$$, '42501', null, 'anon cannot write');
 reset role;
 
