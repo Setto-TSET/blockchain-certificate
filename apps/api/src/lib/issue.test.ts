@@ -160,7 +160,7 @@ describe("retryCertificate", () => {
   it("only failed rows, claimed atomically (status failed → pending)", async () => {
     const { d, updates } = deps({ certById: async () => row({ status: "failed" }), hasPendingTx: async () => false, download: async () => PDF });
     await retryCertificate(caller, allow, ID, d);
-    expect(updates[0]).toEqual([ID, { status: "pending" }, ["failed"]]);
+    expect(updates[0]).toEqual([ID, { status: "pending", issued_at: expect.any(String) }, ["failed"]]);
   });
   it("409 not_retryable when another retry already claimed it", async () => {
     const { d } = deps({ certById: async () => row({ status: "failed" }), hasPendingTx: async () => false, updateCert: async () => false });
@@ -181,7 +181,7 @@ describe("retryCertificate", () => {
   it("an institution admin can retry another issuer certificate", async () => {
     const { d, updates } = deps({ certById: async () => row({ status: "failed", issued_by: "other" }), hasPendingTx: async () => false, download: async () => PDF });
     await retryCertificate(caller, { canIssue: async () => false, isInstAdmin: async () => true }, ID, d);
-    expect(updates[0]).toEqual([ID, { status: "pending" }, ["failed"]]);
+    expect(updates[0]).toEqual([ID, { status: "pending", issued_at: expect.any(String) }, ["failed"]]);
   });
   it("non-failed row is not_retryable before any claim", async () => {
     const { d, updates } = deps({ certById: async () => row({ status: "verified" }) });

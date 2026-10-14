@@ -89,8 +89,10 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
       if (from) q = q.in("status", from);
       return (await many(q.select("id"), "certificates update")).length > 0;
     },
-    stalePendingCerts: (sec, limit) =>
-      many<CertRow>(db.from("certificates").select(CERT_COLS).eq("status", "pending").lt("created_at", ago(sec)).limit(limit), "certificates read"),
+    stalePendingCerts(sec, limit) {
+      const t = ago(sec);
+      return many<CertRow>(db.from("certificates").select(CERT_COLS).eq("status", "pending").or(`issued_at.lt.${t},and(issued_at.is.null,created_at.lt.${t})`).limit(limit), "certificates read");
+    },
     async publicCert(by) {
       const [col, val] = "cert_uid" in by ? ["cert_uid", by.cert_uid] : ["doc_hash", by.doc_hash];
       const r = await one<PublicRow>(

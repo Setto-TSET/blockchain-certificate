@@ -125,7 +125,8 @@ export async function retryCertificate(c: Caller, authz: Authz, certId: string, 
   const inst = await d.store.institution(row.institution_id);
   if (!ready(inst)) throw new ApiError(409, "institution_not_ready");
   // Atomic claim: two concurrent retries cannot both send.
-  if (!(await d.store.updateCert(row.id, { status: "pending" }, ["failed"]))) throw new ApiError(409, "not_retryable");
+  // issued_at stamps the attempt while pending (so the stale sweep measures from now, not created_at); overwritten on success. publicCert never shows pending rows.
+  if (!(await d.store.updateCert(row.id, { status: "pending", issued_at: (d.now ?? (() => new Date()))().toISOString() }, ["failed"]))) throw new ApiError(409, "not_retryable");
   await d.store.audit({ actor_id: c.id, action: "certificate.retry", target_type: "certificate", target_id: row.id });
   return finishIssue({ ...row, status: "pending" }, inst, d);
 }

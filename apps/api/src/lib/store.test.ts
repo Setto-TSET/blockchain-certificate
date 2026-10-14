@@ -16,7 +16,7 @@ describe("fakeStore", () => {
 // Minimal chainable fake of supabase-js for the methods with branches.
 function db(result: { data: unknown; error: unknown }, seen: unknown[][] = []) {
   const q: Record<string, unknown> = {};
-  for (const m of ["select", "insert", "update", "eq", "ilike", "in", "is", "lt", "order", "limit"]) {
+  for (const m of ["select", "insert", "update", "eq", "ilike", "in", "is", "lt", "or", "order", "limit"]) {
     q[m] = (...a: unknown[]) => { seen.push([m, ...a]); return q; };
   }
   q.maybeSingle = async () => result;
@@ -26,6 +26,13 @@ function db(result: { data: unknown; error: unknown }, seen: unknown[][] = []) {
 }
 
 describe("supabaseStore", () => {
+  it("stalePendingCerts measures from issued_at (retry claim) when set, else created_at", async () => {
+    const seen: unknown[][] = [];
+    await supabaseStore(db({ data: [], error: null }, seen) as never).stalePendingCerts(900, 25);
+    expect(seen).toContainEqual(["eq", "status", "pending"]);
+    const or = seen.find((c) => c[0] === "or")?.[1] as string;
+    expect(or).toMatch(/^issued_at\.lt\.(\S+?),and\(issued_at\.is\.null,created_at\.lt\.\1\)$/);
+  });
   it("insertCert maps unique violation 23505 to duplicate", async () => {
     expect(await supabaseStore(db({ data: null, error: { code: "23505" } }) as never).insertCert({} as never)).toBe("duplicate");
   });

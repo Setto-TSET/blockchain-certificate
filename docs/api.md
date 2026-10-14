@@ -65,7 +65,7 @@
 ## cron/reconcile-txs
 ปิดแถว `chain_txs` ที่ค้าง `pending` เกิน 2 นาที โดย **ถามเชนว่าผลเกิดขึ้นแล้วหรือไม่** (ไม่ต้องรู้ hash/nonce)
 - เรียกโดย Supabase pg_cron ทุก 2 นาที ด้วย header `X-Cron-Secret` (เทียบแบบ constant-time)
-- Input: ไม่มี body
+- Input: ไม่มี body; รับเฉพาะ `POST` (ไม่มี `OPTIONS` เพราะ pg_cron เรียกจาก server ไม่ใช่เบราว์เซอร์)
 - Output `200`: `{ confirmed, failed, waiting, staleCerts }`
 - กติกา:
   - เห็นผลบนเชน → `confirmed` และปรับสถานะใบ/สถาบันด้วย conditional update (ไม่ทับสถานะที่เปลี่ยนไปแล้ว; ไม่เขียน hash เป็น `null` ทับของเดิม)
@@ -84,7 +84,8 @@ select vault.create_secret('https://<certchain-api>.vercel.app', 'api_url');
 select cron.schedule('reconcile-txs', '*/2 * * * *', $$
   select net.http_post(
     url := (select decrypted_secret from vault.decrypted_secrets where name = 'api_url') || '/api/cron/reconcile-txs',
-    headers := jsonb_build_object('x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret'))
+    headers := jsonb_build_object('x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+    timeout_milliseconds := 60000
   );
 $$);
 ```

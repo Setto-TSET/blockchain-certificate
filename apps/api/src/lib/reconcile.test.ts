@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./handler";
 import type { Registry, Verdict } from "./registry";
 import type { CertRow, Store, TxRow } from "./store";
@@ -25,6 +25,7 @@ function setup(txs: TxRow[], verdict: Verdict, approved = false, extra: Partial<
 }
 
 describe("reconcileTxs", () => {
+  afterEach(() => vi.restoreAllMocks());
   it("issue seen on-chain → tx confirmed, certificate unclaimed with the tx hash", async () => {
     const { d, log } = setup([tx("issue", 5)], v(1));
     expect(await reconcileTxs(d)).toMatchObject({ confirmed: 1 });
@@ -72,17 +73,57 @@ describe("reconcileTxs", () => {
     expect(log).toContainEqual(["updateCert", "r1", { status: "failed" }, ["pending"]]);
   });
   it("one bad row does not stop the others", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
     let n = 0;
     const { d } = setup([tx("issue", 5), { ...tx("issue", 5), id: "t2" }], v(1), false, {
       certById: async () => { if (n++ === 0) throw new Error("boom"); return cert; },
     });
     expect(await reconcileTxs(d)).toMatchObject({ confirmed: 1 });
+    expect(err).toHaveBeenCalledWith(expect.stringMatching(/^reconcile /));
+  });
+  it("one bad stale certificate does not stop the next", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    let n = 0;
+    const { d, log } = setup([], v(0), false, {
+      stalePendingCerts: async () => [cert, { ...cert, id: "r2" }],
+      hasPendingTx: async () => { if (n++ === 0) throw new Error("boom"); return false; },
+    });
+    expect(await reconcileTxs(d)).toMatchObject({ staleCerts: 1 });
+    expect(log).toContainEqual(["updateCert", "r2", { status: "failed" }, ["pending"]]);
+    expect(err).toHaveBeenCalledWith(expect.stringMatching(/^reconcile /));
+  });
+  it("issue for a cert with a student settles to verified", async () => {
+    const { d, log } = setup([tx("issue", 5)], v(1), false, { certById: async () => ({ ...cert, student_id: "s1" }) });
+    await reconcileTxs(d);
+    expect(log).toContainEqual(["updateCert", "r1", expect.objectContaining({ status: "verified" }), ["pending"]]);
+  });
+  it("revoke is not landed when status is 2 but revoked=false (issuer suspended)", async () => {
+    const { d, log } = setup([tx("revoke", 5)], v(2, false));
+    expect(await reconcileTxs(d)).toMatchObject({ waiting: 1, confirmed: 0 });
+    expect(log).toEqual([]);
+  });
+  it("approve with a null wallet_address is not landed", async () => {
+    const { d, log } = setup([tx("approve_issuer", 5)], v(0), true, {
+      institution: async () => ({ id: "r1", name: "I", status: "pending", wallet_address: null, logo_url: null }),
+    });
+    expect(await reconcileTxs(d)).toMatchObject({ waiting: 1, confirmed: 0 });
+    expect(log).toEqual([]);
+  });
+  it("a fresh retry claim is not swept: the sweep only sees what stalePendingCerts returns (filter covered in store.test)", async () => {
+    const { d, log } = setup([], v(0), false, { stalePendingCerts: async () => [] });
+    expect(await reconcileTxs(d)).toMatchObject({ staleCerts: 0 });
+    expect(log).toEqual([]);
   });
 });
 
 describe("requireCronSecret", () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+  it("fails closed when CRON_SECRET is unset", () => {
+    vi.stubEnv("CRON_SECRET", "");
+    expect(() => requireCronSecret(new Request("http://x", { headers: { "x-cron-secret": "anything" } }))).toThrow();
+  });
   it("accepts the exact secret and rejects anything else", () => {
-    process.env.CRON_SECRET = "s3cret";
+    vi.stubEnv("CRON_SECRET", "s3cret");
     expect(() => requireCronSecret(new Request("http://x", { headers: { "x-cron-secret": "s3cret" } }))).not.toThrow();
     expect(() => requireCronSecret(new Request("http://x", { headers: { "x-cron-secret": "nope" } }))).toThrow(ApiError);
     expect(() => requireCronSecret(new Request("http://x"))).toThrow(ApiError);
