@@ -17,6 +17,7 @@ export async function revokeCertificate(c: Caller, authz: Authz, input: z.infer<
   if (!isAdmin && !(row.issued_by === c.id && (await authz.canIssue(row.institution_id)))) throw new ApiError(404, "not_found");
   if (!LIVE.includes(row.status)) throw new ApiError(409, "not_revocable");
   if (await d.store.hasPendingTx(row.id)) throw new ApiError(409, "chain_pending");
+  // ponytail: check-then-act, concurrent revokes race and the last writer wins revoke_reason; add a row lock/RPC if that matters.
   // Reason first: if the tx outcome is uncertain, reconcile flips the status and the reason is already stored.
   if (!(await d.store.updateCert(row.id, { revoke_reason: input.reason }, LIVE))) throw new ApiError(409, "not_revocable");
 

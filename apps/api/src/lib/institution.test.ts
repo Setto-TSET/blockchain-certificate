@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "./handler";
 import type { Registry } from "./registry";
 import type { InstRow } from "./store";
 import { fakeStore } from "./testing";
@@ -8,15 +9,17 @@ const staff = { id: "u-staff", email: undefined, role: "platform_admin" as const
 const pending: InstRow = { id: "i1", name: "โรงเรียน", status: "pending", wallet_address: null, logo_url: null };
 const ADDR = "0x" + "2".repeat(40);
 
-function setup(inst: InstRow | null, approvedOnChain: boolean) {
+function setup(inst: InstRow | null, approvedOnChain: boolean, o: { pendingTx?: boolean; updateOk?: boolean; claimed?: string } = {}) {
+  const { pendingTx = false, updateOk = true, claimed } = o;
   const calls: unknown[][] = [];
   const issuerPlan = vi.fn(() => ({ preflight: async () => 1n, send: async () => ({ hash: "0xa", wait: async () => null }) }));
   const reg = { isApprovedIssuer: async () => approvedOnChain, issuerPlan } as unknown as Registry;
   const d = {
     store: fakeStore({
       institution: async () => inst,
-      claimInstWallet: async (_id, a) => { calls.push(["claim", a]); return a; },
-      updateInstitution: async (...a) => { calls.push(["update", ...a]); },
+      claimInstWallet: async (_id, a) => { calls.push(["claim", a]); return claimed ?? a; },
+      hasPendingTx: async () => pendingTx,
+      updateInstitution: async (...a) => { calls.push(["update", ...a]); return updateOk; },
       closeRequests: async (...a) => { calls.push(["close", ...a]); },
       audit: async () => {},
     }),
@@ -38,7 +41,7 @@ describe("setInstitutionApproval", () => {
     expect(calls[0]).toEqual(["claim", ADDR]);
     expect(issuerPlan).toHaveBeenCalledWith(ADDR, true);
     expect(d.send).toHaveBeenCalledWith("approve_issuer", "i1", expect.anything());
-    expect(calls).toContainEqual(["update", "i1", expect.objectContaining({ status: "approved" })]);
+    expect(calls).toContainEqual(["update", "i1", expect.objectContaining({ status: "approved" }), expect.any(Array)]);
     expect(calls).toContainEqual(["close", "i1", "approved", "u-staff", undefined]);
     expect(r).toEqual({ id: "i1", status: "approved", wallet_address: ADDR, tx_hash: "0xa" });
   });
@@ -62,5 +65,43 @@ describe("setInstitutionApproval", () => {
   it("404 for an unknown institution", async () => {
     const { d } = setup(null, false);
     await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d)).rejects.toMatchObject({ status: 404 });
+  });
+  it("409 chain_pending while a tx for the institution is pending", async () => {
+    const { d } = setup(pending, false, { pendingTx: true });
+    await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d)).rejects.toMatchObject({ status: 409, code: "chain_pending" });
+    expect(d.send).not.toHaveBeenCalled();
+  });
+  it("approve writes approved_by with the final status, guarded by from[]", async () => {
+    const { d, calls } = setup(pending, false);
+    await setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d);
+    expect(calls.filter((x) => x[0] === "update")).toEqual([["update", "i1", { status: "approved", approved_at: expect.any(String), approved_by: "u-staff" }, ["pending", "suspended", "approved"]]]);
+  });
+  it("approve with send throwing chain_pending or Error writes nothing to the institution", async () => {
+    for (const err of [new ApiError(503, "chain_pending"), new Error("boom")]) {
+      const { d, calls } = setup(pending, false);
+      d.send = vi.fn(async () => { throw err; });
+      await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d)).rejects.toBe(err);
+      expect(calls.filter((x) => x[0] === "update")).toHaveLength(0);
+    }
+  });
+  it("re-approving an approved institution already approved on-chain returns early with no writes", async () => {
+    const { d, calls } = setup({ ...pending, status: "approved", wallet_address: ADDR }, true);
+    const r = await setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d);
+    expect(r).toEqual({ id: "i1", status: "approved", wallet_address: ADDR, tx_hash: null });
+    expect(d.send).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+  it("uses the address returned by claimInstWallet (race winner)", async () => {
+    const WIN = "0x" + "3".repeat(40);
+    const { d, issuerPlan } = setup(pending, false, { claimed: WIN });
+    const r = await setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d);
+    expect(issuerPlan).toHaveBeenCalledWith(WIN, true);
+    expect(r.wallet_address).toBe(WIN);
+  });
+  it("409 chain_pending when the conditional status write matches nothing", async () => {
+    const a = setup(pending, false, { updateOk: false });
+    await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: true }, a.d)).rejects.toMatchObject({ status: 409, code: "chain_pending" });
+    const s = setup({ ...pending, status: "approved", wallet_address: ADDR }, true, { updateOk: false });
+    await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: false }, s.d)).rejects.toMatchObject({ status: 409, code: "chain_pending" });
   });
 });

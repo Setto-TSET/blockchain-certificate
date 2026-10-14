@@ -42,6 +42,15 @@ describe("supabaseStore", () => {
   it("updateCert reports false when no row matched", async () => {
     expect(await supabaseStore(db({ data: [], error: null }) as never).updateCert("c1", { status: "pending" }, ["failed"])).toBe(false);
   });
+  it("updateInstitution with from[] filters by status and reports whether a row changed", async () => {
+    const seen: unknown[][] = [];
+    const s = supabaseStore(db({ data: [{ id: "i1" }], error: null }, seen) as never);
+    expect(await s.updateInstitution("i1", { status: "approved" }, ["pending"])).toBe(true);
+    expect(seen).toContainEqual(["in", "status", ["pending"]]);
+  });
+  it("updateInstitution reports false when no row matched", async () => {
+    expect(await supabaseStore(db({ data: [], error: null }) as never).updateInstitution("i1", { status: "approved" }, ["pending"])).toBe(false);
+  });
   it("studentIdByEmail passes input literally to eq (no pattern matching) and returns the single id", async () => {
     const seen: unknown[][] = [];
     const s = supabaseStore(db({ data: [{ id: "u1" }], error: null }, seen) as never);

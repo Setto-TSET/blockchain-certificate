@@ -35,7 +35,7 @@ export type Store = {
   institution(id: string): Promise<InstRow | null>;
   /** Sets wallet_address only if still null; returns the address now stored. */
   claimInstWallet(id: string, addr: string): Promise<string>;
-  updateInstitution(id: string, patch: { status?: InstRow["status"]; approved_at?: string; approved_by?: string }): Promise<void>;
+  updateInstitution(id: string, patch: { status?: InstRow["status"]; approved_at?: string; approved_by?: string }, from?: InstRow["status"][]): Promise<boolean>;
   closeRequests(instId: string, status: "approved" | "suspended", reviewer: string, reason: string | undefined): Promise<void>;
   studentIdByEmail(email: string): Promise<string | null>;
   hasPendingTx(refId: string): Promise<boolean>;
@@ -119,9 +119,10 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
       if (!r?.wallet_address) fail("institutions wallet");
       return r.wallet_address;
     },
-    async updateInstitution(id, patch) {
-      const { error } = await db.from("institutions").update(patch).eq("id", id);
-      if (error) fail("institutions update");
+    async updateInstitution(id, patch, from) {
+      let q = db.from("institutions").update(patch).eq("id", id);
+      if (from) q = q.in("status", from);
+      return (await many(q.select("id"), "institutions update")).length > 0;
     },
     async closeRequests(instId, status, reviewer, reason) {
       const { error } = await db.from("verification_requests")
