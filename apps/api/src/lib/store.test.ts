@@ -3,6 +3,9 @@ import { supabaseStore } from "./store";
 import { fakeStore } from "./testing";
 
 describe("fakeStore", () => {
+  it("is awaitable without triggering an unexpected-call error", async () => {
+    await expect(Promise.resolve(fakeStore({}))).resolves.toBeDefined();
+  });
   it("throws on calls the test did not expect", async () => {
     const s = fakeStore({ certById: async () => null });
     expect(await s.certById("x")).toBeNull();
@@ -39,11 +42,36 @@ describe("supabaseStore", () => {
   it("updateCert reports false when no row matched", async () => {
     expect(await supabaseStore(db({ data: [], error: null }) as never).updateCert("c1", { status: "pending" }, ["failed"])).toBe(false);
   });
-  it("studentIdByEmail escapes LIKE wildcards", async () => {
+  it("studentIdByEmail passes input literally to eq (no pattern matching) and returns the single id", async () => {
     const seen: unknown[][] = [];
-    const s = supabaseStore(db({ data: { id: "u1" }, error: null }, seen) as never);
-    expect(await s.studentIdByEmail("a_b%c@x.th")).toBe("u1");
-    expect(seen).toContainEqual(["ilike", "email", "a\\_b\\%c@x.th"]);
+    const s = supabaseStore(db({ data: [{ id: "u1" }], error: null }, seen) as never);
+    expect(await s.studentIdByEmail("a*b%c@x.th")).toBe("u1");
+    expect(seen).toContainEqual(["eq", "email", "a*b%c@x.th"]);
+    expect(seen).toContainEqual(["limit", 2]);
+    expect(seen.some((c) => c[0] === "ilike")).toBe(false);
+  });
+  it("studentIdByEmail returns null when ambiguous or missing", async () => {
+    expect(await supabaseStore(db({ data: [{ id: "u1" }, { id: "u2" }], error: null }) as never).studentIdByEmail("a@x.th")).toBeNull();
+    expect(await supabaseStore(db({ data: [], error: null }) as never).studentIdByEmail("a@x.th")).toBeNull();
+  });
+  it("claimInstWallet only sets a null wallet and returns the re-read address", async () => {
+    const seen: unknown[][] = [];
+    const s = supabaseStore(db({ data: { wallet_address: "0xabc" }, error: null }, seen) as never);
+    expect(await s.claimInstWallet("i1", "0xdef")).toBe("0xabc");
+    expect(seen).toContainEqual(["is", "wallet_address", null]);
+  });
+  it("markTx only updates pending rows", async () => {
+    const seen: unknown[][] = [];
+    await supabaseStore(db({ data: null, error: null }, seen) as never).markTx("t1", { status: "confirmed" });
+    expect(seen).toContainEqual(["eq", "status", "pending"]);
+  });
+  it("download returns null only for not-found, throws otherwise", async () => {
+    const st = (error: unknown, data: unknown = null) => ({ storage: { from: () => ({ download: async () => ({ data, error }) }) } });
+    expect(await supabaseStore(st({ statusCode: "404", message: "x" }) as never).download("p")).toBeNull();
+    expect(await supabaseStore(st({ message: "Object not found" }) as never).download("p")).toBeNull();
+    await expect(supabaseStore(st({ statusCode: "500", message: "boom" }) as never).download("p")).rejects.toThrow(/^storage download failed$/);
+    const blob = { arrayBuffer: async () => new Uint8Array([1, 2]).buffer };
+    expect(await supabaseStore(st(null, blob) as never).download("p")).toEqual(new Uint8Array([1, 2]));
   });
   it("publicCert hides recipient_name when visibility is false and exposes no ids/emails", async () => {
     const row = {
@@ -51,7 +79,10 @@ describe("supabaseStore", () => {
       issued_at: null, expires_at: null, ipfs_cid: null, tx_hash_issue: null, tx_hash_revoke: null,
       institutions: { name: "I", logo_url: null }, issuer: { first_name: "ครู", last_name: "ก" },
     };
-    const v = await supabaseStore(db({ data: row, error: null }) as never).publicCert({ cert_uid: "0x1" });
+    const seen: unknown[][] = [];
+    const v = await supabaseStore(db({ data: row, error: null }, seen) as never).publicCert({ cert_uid: "0x1" });
+    const sel = String(seen.find((c) => c[0] === "select")?.[1]);
+    expect(sel).not.toMatch(/student|email|owner/);
     expect(v?.recipient_name).toBeNull();
     expect(v?.issued_by_name).toBe("ครู ก");
     expect(JSON.stringify(v)).not.toMatch(/student|email|owner|issued_by"/);

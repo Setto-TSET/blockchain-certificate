@@ -129,10 +129,9 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
       if (error) fail("verification_requests update");
     },
     async studentIdByEmail(email) {
-      // profiles.email is copied verbatim from auth (trigger does not lowercase): match case-insensitively, escape LIKE wildcards.
-      const escaped = email.replace(/[\\%_]/g, (c) => "\\" + c);
-      const r = await one<{ id: string }>(db.from("profiles").select("id").ilike("email", escaped).limit(1).maybeSingle(), "profiles read");
-      return r?.id ?? null;
+      // GoTrue lowercases emails before storing, so profiles.email is lowercase; exact match, and ambiguity (2+ rows) yields null.
+      const rows = await many<{ id: string }>(db.from("profiles").select("id").eq("email", email.toLowerCase()).limit(2), "profiles read");
+      return rows.length === 1 ? rows[0].id : null;
     },
     async hasPendingTx(refId) {
       return (await many(db.from("chain_txs").select("id").eq("ref_id", refId).eq("status", "pending").limit(1), "chain_txs read")).length > 0;
@@ -149,7 +148,12 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
     },
     async download(path) {
       const { data, error } = await db.storage.from(CERT_BUCKET).download(path);
-      if (error || !data) return null;
+      if (error) {
+        const e = error as { statusCode?: string | number; status?: number; message?: string };
+        if (String(e.statusCode) === "404" || e.status === 404 || /not found/i.test(e.message ?? "")) return null;
+        fail("storage download");
+      }
+      if (!data) return null;
       return new Uint8Array(await data.arrayBuffer());
     },
     async audit(e) {
