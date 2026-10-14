@@ -60,6 +60,16 @@ describe("supabaseStore", () => {
     expect(await s.claimInstWallet("i1", "0xdef")).toBe("0xabc");
     expect(seen).toContainEqual(["is", "wallet_address", null]);
   });
+  it("confirmedTxHash selects the latest confirmed tx for the ref and kind", async () => {
+    const seen: unknown[][] = [];
+    const s = supabaseStore(db({ data: [{ tx_hash: "0xprev" }], error: null }, seen) as never);
+    expect(await s.confirmedTxHash("c1", "issue")).toBe("0xprev");
+    expect(seen).toContainEqual(["eq", "status", "confirmed"]);
+    expect(seen).toContainEqual(["eq", "kind", "issue"]);
+    expect(seen).toContainEqual(["limit", 1]);
+    expect(await supabaseStore(db({ data: [], error: null }) as never).confirmedTxHash("c1", "issue")).toBeNull();
+    await expect(supabaseStore(db({ data: null, error: { message: "x" } }) as never).confirmedTxHash("c1", "issue")).rejects.toThrow(/^chain_txs read failed$/);
+  });
   it("markTx only updates pending rows", async () => {
     const seen: unknown[][] = [];
     await supabaseStore(db({ data: null, error: null }, seen) as never).markTx("t1", { status: "confirmed" });

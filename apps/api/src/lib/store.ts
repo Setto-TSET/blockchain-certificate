@@ -39,6 +39,7 @@ export type Store = {
   closeRequests(instId: string, status: "approved" | "suspended", reviewer: string, reason: string | undefined): Promise<void>;
   studentIdByEmail(email: string): Promise<string | null>;
   hasPendingTx(refId: string): Promise<boolean>;
+  confirmedTxHash(refId: string, kind: TxKind): Promise<string | null>;
   pendingTxs(olderThanSec: number, limit: number): Promise<TxRow[]>;
   markTx(id: string, patch: { status: "confirmed" | "failed"; error?: string; confirmed_at?: string }): Promise<void>;
   upload(path: string, bytes: Uint8Array): Promise<void>;
@@ -135,6 +136,13 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
     },
     async hasPendingTx(refId) {
       return (await many(db.from("chain_txs").select("id").eq("ref_id", refId).eq("status", "pending").limit(1), "chain_txs read")).length > 0;
+    },
+    async confirmedTxHash(refId, kind) {
+      const rows = await many<{ tx_hash: string | null }>(
+        db.from("chain_txs").select("tx_hash").eq("ref_id", refId).eq("kind", kind).eq("status", "confirmed").order("confirmed_at", { ascending: false }).limit(1),
+        "chain_txs read",
+      );
+      return rows[0]?.tx_hash ?? null;
     },
     pendingTxs: (sec, limit) =>
       many<TxRow>(db.from("chain_txs").select("id,kind,ref_id,tx_hash,nonce,created_at").eq("status", "pending").lt("created_at", ago(sec)).order("created_at").limit(limit), "chain_txs read"),

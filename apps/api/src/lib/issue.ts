@@ -89,11 +89,21 @@ export async function finishIssue(row: CertRow, inst: InstRow, d: IssueDeps, giv
         certUid: row.cert_uid, docHash: docHashOf(row.doc_hash), ipfsCid: cid,
         issuer: inst.wallet_address, studentIdHash: studentHashOf(row.student_id, row.id),
       })));
-    } else if (v.cert.docHash.toLowerCase() !== docHashOf(row.doc_hash).toLowerCase()) {
-      throw new Error("chain doc hash mismatch");
+    } else {
+      if (v.status !== 1) throw new Error("certificate revoked or issuer not approved on chain");
+      if (v.cert.docHash.toLowerCase() !== docHashOf(row.doc_hash).toLowerCase()) throw new Error("chain doc hash mismatch");
+      // Already on chain (earlier send confirmed but the DB write was lost): recover the hash from chain_txs.
+      txHash ??= await d.store.confirmedTxHash(row.id, "issue");
     }
     const status: CertStatus = row.student_id ? "verified" : "unclaimed";
-    await d.store.updateCert(row.id, { status, tx_hash_issue: txHash, issued_at: (d.now ?? (() => new Date()))().toISOString() }, ["pending"]);
+    const issued_at = (d.now ?? (() => new Date()))().toISOString();
+    const won = await d.store.updateCert(row.id, { status, ...(txHash ? { tx_hash_issue: txHash } : {}), issued_at }, ["pending"]);
+    if (!won) {
+      // Someone else (reconcile or a concurrent retry) already finished this row.
+      const cur = await d.store.certById(row.id);
+      if (!cur) throw new Error("certificate vanished");
+      return result(cur);
+    }
     await d.store.audit({ actor_id: row.issued_by, action: "certificate.issue", target_type: "certificate", target_id: row.id, meta: { tx_hash: txHash } });
     return { id: row.id, cert_uid: row.cert_uid, status, tx_hash: txHash, cid };
   } catch (e) {
@@ -107,8 +117,9 @@ export async function finishIssue(row: CertRow, inst: InstRow, d: IssueDeps, giv
 export async function retryCertificate(c: Caller, authz: Authz, certId: string, d: IssueDeps): Promise<IssueResult> {
   const row = await d.store.certById(certId);
   if (!row) throw new ApiError(404, "not_found");
+  // Unauthorised callers get 404, never 403: the response must not reveal whether the id exists.
   const isAdmin = await authz.isInstAdmin(row.institution_id);
-  if (!isAdmin && !(row.issued_by === c.id && (await authz.canIssue(row.institution_id)))) throw new ApiError(403, "forbidden");
+  if (!isAdmin && !(row.issued_by === c.id && (await authz.canIssue(row.institution_id)))) throw new ApiError(404, "not_found");
   if (row.status !== "failed") throw new ApiError(409, "not_retryable");
   if (await d.store.hasPendingTx(row.id)) throw new ApiError(409, "chain_pending");
   const inst = await d.store.institution(row.institution_id);

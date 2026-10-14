@@ -111,7 +111,7 @@ describe("finishIssue", () => {
     expect(updates.at(-1)).toEqual([ID, { status: "failed" }, ["pending"]]);
   });
   it("skips sending when the chain already has this certificate with the same hash", async () => {
-    const { d } = deps({}, {}, { status: 1, cert: { ...notOnChain.cert, docHash: docHashOf(HASH) } });
+    const { d } = deps({ confirmedTxHash: async () => "0xold" }, {}, { status: 1, cert: { ...notOnChain.cert, docHash: docHashOf(HASH) } });
     const r = await finishIssue(row({ ipfs_cid: "c" }), inst, d, PDF);
     expect(d.send).not.toHaveBeenCalled();
     expect(r.status).toBe("unclaimed");
@@ -119,6 +119,35 @@ describe("finishIssue", () => {
   it("refuses when the chain holds a different hash for this certUid", async () => {
     const { d } = deps({}, {}, { status: 1, cert: { ...notOnChain.cert, docHash: docHashOf("cd".repeat(32)) } });
     await expect(finishIssue(row({ ipfs_cid: "c" }), inst, d, PDF)).rejects.toMatchObject({ code: "issue_failed" });
+  });
+  it("recovers the tx hash from chain_txs when already on chain and the row has none", async () => {
+    const { d, updates } = deps({ confirmedTxHash: async () => "0xprev" }, {}, { status: 1, cert: { ...notOnChain.cert, docHash: docHashOf(HASH) } });
+    const r = await finishIssue(row({ ipfs_cid: "c" }), inst, d, PDF);
+    expect(d.send).not.toHaveBeenCalled();
+    expect(r.tx_hash).toBe("0xprev");
+    expect(updates.at(-1)).toEqual([ID, expect.objectContaining({ status: "unclaimed", tx_hash_issue: "0xprev" }), ["pending"]]);
+  });
+  it("never writes a null tx_hash_issue", async () => {
+    const { d, updates } = deps({ confirmedTxHash: async () => null }, {}, { status: 1, cert: { ...notOnChain.cert, docHash: docHashOf(HASH) } });
+    await finishIssue(row({ ipfs_cid: "c" }), inst, d, PDF);
+    expect(updates.at(-1)?.[1]).not.toHaveProperty("tx_hash_issue");
+  });
+  it("refuses a certificate revoked on chain (status 2)", async () => {
+    const { d, updates } = deps({}, {}, { status: 2, cert: { ...notOnChain.cert, docHash: docHashOf(HASH) } });
+    await expect(finishIssue(row({ ipfs_cid: "c" }), inst, d, PDF)).rejects.toMatchObject({ status: 502, code: "issue_failed" });
+    expect(updates.at(-1)).toEqual([ID, { status: "failed" }, ["pending"]]);
+  });
+  it("lost final claim: returns the current row and skips the issue audit", async () => {
+    const audit = vi.fn(async () => {});
+    const { d } = deps({ updateCert: async (_id, p) => !("issued_at" in p), certById: async () => row({ status: "verified", tx_hash_issue: "0xwin", ipfs_cid: "c" }), audit });
+    const r = await finishIssue(row({ ipfs_cid: "c" }), inst, d, PDF);
+    expect(r).toEqual({ id: ID, cert_uid: certUidOf(ID), status: "verified", tx_hash: "0xwin", cid: "c" });
+    expect(audit).not.toHaveBeenCalled();
+  });
+  it("chain_pending after a successful pin keeps ipfs_cid persisted", async () => {
+    const { d, updates } = deps({}, { send: vi.fn(async () => { throw new ApiError(503, "chain_pending"); }) });
+    await expect(finishIssue(row(), inst, d, PDF)).rejects.toMatchObject({ code: "chain_pending" });
+    expect(updates[0]).toEqual([ID, { ipfs_cid: "bafycid" }]);
   });
   it("re-renders when the stored file is missing and refuses a hash mismatch", async () => {
     const { d } = deps({ download: async () => null }, { render: vi.fn(async () => new TextEncoder().encode("different")) });
@@ -141,9 +170,28 @@ describe("retryCertificate", () => {
     const { d } = deps({ certById: async () => row({ status: "failed" }), hasPendingTx: async () => true });
     await expect(retryCertificate(caller, allow, ID, d)).rejects.toMatchObject({ status: 409, code: "chain_pending" });
   });
-  it("403 for an issuer retrying another issuer certificate (non-admin)", async () => {
+  it("404 (not 403) for an issuer retrying another issuer certificate (non-admin)", async () => {
     const { d } = deps({ certById: async () => row({ status: "failed", issued_by: "other" }) });
-    await expect(retryCertificate(caller, allow, ID, d)).rejects.toMatchObject({ status: 403 });
+    await expect(retryCertificate(caller, allow, ID, d)).rejects.toMatchObject({ status: 404, code: "not_found" });
+  });
+  it("404 for the original issuer who lost can_issue", async () => {
+    const { d } = deps({ certById: async () => row({ status: "failed" }) });
+    await expect(retryCertificate(caller, { ...allow, canIssue: async () => false }, ID, d)).rejects.toMatchObject({ status: 404, code: "not_found" });
+  });
+  it("an institution admin can retry another issuer certificate", async () => {
+    const { d, updates } = deps({ certById: async () => row({ status: "failed", issued_by: "other" }), hasPendingTx: async () => false, download: async () => PDF });
+    await retryCertificate(caller, { canIssue: async () => false, isInstAdmin: async () => true }, ID, d);
+    expect(updates[0]).toEqual([ID, { status: "pending" }, ["failed"]]);
+  });
+  it("non-failed row is not_retryable before any claim", async () => {
+    const { d, updates } = deps({ certById: async () => row({ status: "verified" }) });
+    await expect(retryCertificate(caller, allow, ID, d)).rejects.toMatchObject({ status: 409, code: "not_retryable" });
+    expect(updates).toHaveLength(0);
+  });
+  it("409 institution_not_ready on retry", async () => {
+    const { d, updates } = deps({ certById: async () => row({ status: "failed" }), hasPendingTx: async () => false, institution: async () => ({ ...inst, status: "suspended" }) });
+    await expect(retryCertificate(caller, allow, ID, d)).rejects.toMatchObject({ code: "institution_not_ready" });
+    expect(updates).toHaveLength(0);
   });
   it("404 for an unknown id", async () => {
     const { d } = deps({ certById: async () => null });
