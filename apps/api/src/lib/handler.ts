@@ -1,3 +1,5 @@
+import { scrub } from "./scrub";
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -33,7 +35,7 @@ export function withHandler(
       return withCors(req, await fn(req));
     } catch (err) {
       if (err instanceof ApiError) return withCors(req, json({ error: err.code }, err.status));
-      console.error(err);
+      console.error(scrub(err instanceof Error ? (err.stack ?? err.message) : String(err)));
       return withCors(req, json({ error: "internal_error" }, 500));
     }
   };

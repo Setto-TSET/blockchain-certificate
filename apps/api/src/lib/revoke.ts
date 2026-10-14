@@ -24,9 +24,15 @@ export async function revokeCertificate(c: Caller, authz: Authz, input: z.infer<
   let txHash: string | null = null;
   const v = await d.reg.verify(row.cert_uid);
   if (v.status === 0) throw new Error("certificate missing on-chain");
-  if (!v.cert.revoked) ({ txHash } = await d.send("revoke", row.id, d.reg.revokePlan(row.cert_uid)));
+  if (!v.cert.revoked) {
+    await d.store.audit({ actor_id: c.id, action: "certificate.revoke.requested", target_type: "certificate", target_id: row.id });
+    ({ txHash } = await d.send("revoke", row.id, d.reg.revokePlan(row.cert_uid)));
+  } else {
+    // Already revoked on-chain (e.g. reconcile confirmed): recover the earlier hash instead of writing null.
+    txHash = await d.store.confirmedTxHash(row.id, "revoke");
+  }
 
-  await d.store.updateCert(row.id, { status: "revoked", revoked_at: new Date().toISOString(), tx_hash_revoke: txHash }, LIVE);
+  await d.store.updateCert(row.id, { status: "revoked", revoked_at: new Date().toISOString(), ...(txHash ? { tx_hash_revoke: txHash } : {}) }, LIVE);
   // The reason is deliberately not in meta: it may contain personal data.
   await d.store.audit({ actor_id: c.id, action: "certificate.revoke", target_type: "certificate", target_id: row.id, meta: { tx_hash: txHash } });
   return { id: row.id, status: "revoked" as const, tx_hash: txHash };

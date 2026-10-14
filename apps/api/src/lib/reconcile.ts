@@ -50,8 +50,9 @@ async function settle(t: TxRow, cert: CertRow | null | undefined, d: Deps, at: s
 
 const logFail = (what: string, e: unknown) => console.error(`reconcile ${what}: ${scrub(e instanceof Error ? e.message : String(e))}`);
 
-// ponytail: no automatic nonce-gap repair. A burned-but-unfilled nonce stalls later txs; they fail here after 15 min
-// and retry resends with a fresh nonce. If gaps recur, add detection (chain nonce vs lowest pending nonce) here.
+// ponytail: no automatic nonce-gap repair. A burned-but-unfilled nonce stalls every later tx (a retry gets a HIGHER nonce
+// and queues behind the gap; it does NOT fix it). Manual fix: `pnpm -C apps/api fill-nonce-gap --fill` (see docs/api.md).
+// If gaps recur, add detection (chain latest nonce vs pending nonce) here.
 export async function reconcileTxs(d: Deps) {
   const now = (d.now ?? (() => new Date()))();
   const at = now.toISOString();

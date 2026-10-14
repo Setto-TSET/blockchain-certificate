@@ -22,8 +22,16 @@ export async function setInstitutionApproval(c: Caller, input: z.infer<typeof ap
   if (input.approve) {
     const addr = inst.wallet_address ?? (await d.store.claimInstWallet(inst.id, (d.newAddress ?? randomAddress)()));
     const onChain = await d.reg.isApprovedIssuer(addr);
-    if (inst.status === "approved" && onChain) return { id: inst.id, status: "approved" as const, wallet_address: addr, tx_hash: null };
-    if (!onChain) ({ txHash } = await d.send("approve_issuer", inst.id, d.reg.issuerPlan(addr, true)));
+    if (inst.status === "approved" && onChain) {
+      // Already done: still close pending requests (idempotent) and backfill approved_by if it was never set.
+      await d.store.closeRequests(inst.id, "approved", c.id, undefined);
+      if (!inst.approved_by) await d.store.updateInstitution(inst.id, { approved_by: c.id }, ["approved"]);
+      return { id: inst.id, status: "approved" as const, wallet_address: addr, tx_hash: null };
+    }
+    if (!onChain) {
+      await d.store.audit({ actor_id: c.id, action: "institution.approve.requested", target_type: "institution", target_id: inst.id });
+      ({ txHash } = await d.send("approve_issuer", inst.id, d.reg.issuerPlan(addr, true)));
+    }
     guard(await d.store.updateInstitution(inst.id, { status: "approved", approved_at: new Date().toISOString(), approved_by: c.id }, ["pending", "suspended", "approved"]));
     await d.store.closeRequests(inst.id, "approved", c.id, undefined);
     await d.store.audit({ actor_id: c.id, action: "institution.approve", target_type: "institution", target_id: inst.id, meta: { tx_hash: txHash } });
@@ -31,9 +39,10 @@ export async function setInstitutionApproval(c: Caller, input: z.infer<typeof ap
   }
 
   if (inst.wallet_address && (await d.reg.isApprovedIssuer(inst.wallet_address))) {
+    await d.store.audit({ actor_id: c.id, action: "institution.suspend.requested", target_type: "institution", target_id: inst.id });
     ({ txHash } = await d.send("revoke_issuer", inst.id, d.reg.issuerPlan(inst.wallet_address, false)));
   }
-  guard(await d.store.updateInstitution(inst.id, { status: "suspended" }, ["pending", "approved"]));
+  guard(await d.store.updateInstitution(inst.id, { status: "suspended" }, ["pending", "approved", "suspended"]));
   await d.store.closeRequests(inst.id, "suspended", c.id, input.reason);
   await d.store.audit({ actor_id: c.id, action: "institution.suspend", target_type: "institution", target_id: inst.id, meta: { tx_hash: txHash } });
   return { id: inst.id, status: "suspended" as const, wallet_address: inst.wallet_address, tx_hash: txHash };

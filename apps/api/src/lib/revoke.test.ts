@@ -64,9 +64,23 @@ describe("revokeCertificate", () => {
     await expect(revokeCertificate(caller, issuerOnly, input, d)).rejects.toMatchObject({ status: 409, code: "chain_pending" });
   });
   it("already revoked on-chain: no tx, DB catches up", async () => {
-    const { d } = setup({}, chain(true, 2));
+    const { d } = setup({ confirmedTxHash: async () => null }, chain(true, 2));
     await revokeCertificate(caller, issuerOnly, input, d);
     expect(d.send).not.toHaveBeenCalled();
+  });
+  it("already revoked on-chain: recovers the earlier confirmed hash, never writes a null hash", async () => {
+    const a = setup({ confirmedTxHash: async () => "0xold" }, chain(true, 2));
+    expect(await revokeCertificate(caller, issuerOnly, input, a.d)).toMatchObject({ tx_hash: "0xold" });
+    expect(a.updates[1]).toEqual([ID, expect.objectContaining({ tx_hash_revoke: "0xold" }), ["verified", "unclaimed"]]);
+    const b = setup({ confirmedTxHash: async () => null }, chain(true, 2));
+    await revokeCertificate(caller, issuerOnly, input, b.d);
+    expect(b.updates[1]?.[1]).not.toHaveProperty("tx_hash_revoke");
+  });
+  it("audits the intent before sending the revoke tx", async () => {
+    const { d, audits } = setup({});
+    d.send = vi.fn(async () => { expect(audits).toContainEqual(expect.objectContaining({ action: "certificate.revoke.requested", actor_id: "u-issuer" })); return { txHash: "0xr", gasUsed: 1n }; });
+    await revokeCertificate(caller, issuerOnly, input, d);
+    expect(d.send).toHaveBeenCalled();
   });
   it("missing on-chain is an internal error", async () => {
     const { d } = setup({}, { status: 0 } as Verdict);

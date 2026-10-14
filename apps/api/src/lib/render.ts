@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
@@ -20,7 +20,9 @@ let fonts: { regular: Buffer; bold: Buffer } | undefined;
 // Read once per cold start. cwd = apps/api locally (pnpm -C / vitest) and the function root on Vercel,
 // where vercel.json includeFiles ships assets/ with every function.
 function fontBytes() {
-  const f = (name: string) => readFileSync(join(process.cwd(), "assets", name));
+  const dir = [join(process.cwd(), "assets"), join(process.cwd(), "apps", "api", "assets")].find((p) => existsSync(p));
+  if (!dir) throw new Error("font assets not found");
+  const f = (name: string) => readFileSync(join(dir, name));
   fonts ??= { regular: f("Sarabun-Regular.ttf"), bold: f("Sarabun-Bold.ttf") };
   return fonts;
 }

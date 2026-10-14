@@ -60,7 +60,7 @@
 - Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issuer, issued_at, revoked, ipfs_cid, contract_address } | null, certificate: <ข้อมูลสาธารณะ> | null }`
   - `unverified`: เชนไม่รู้จัก (`chain` และ `certificate` เป็น `null`)
   - `certificate` เป็น `null` ถ้า hash ใน DB ไม่ตรงกับเชน
-- Error: `400 invalid_input | file_invalid | captcha_failed`, `403 captcha_failed`, `429 rate_limited`, `503 chain_pending`
+- Error: `400 invalid_input | file_invalid | captcha_failed`, `403 captcha_failed`, `429 rate_limited`, `500 internal_error` (อ่านเชน/DB ไม่ได้ — ไม่ใช่ `503 chain_pending`)
 
 ## cron/reconcile-txs
 ปิดแถว `chain_txs` ที่ค้าง `pending` เกิน 2 นาที โดย **ถามเชนว่าผลเกิดขึ้นแล้วหรือไม่** (ไม่ต้องรู้ hash/nonce)
@@ -73,6 +73,12 @@
   - ใบ `pending` > 15 นาทีที่ไม่มี tx ค้าง (ตายก่อนส่ง) → `failed`
   - approve/revoke_issuer ที่ปิดจากเชนไม่รู้ผู้อนุมัติ จึงไม่เขียน `approved_by`
 - Error: `401 unauthorized` (ไม่มี/ผิด secret), `405 method_not_allowed`
+
+## ซ่อม nonce gap (runbook)
+อาการ: tx ใหม่ค้าง `pending` ต่อเนื่องแล้ว reconcile ปิดเป็น `failed` ทั้งที่กระเป๋าระบบมีเงิน — มักเกิดจาก nonce ที่จองไว้แต่ไม่เคยถูกส่ง ทำให้ tx ถัดไปทั้งหมดคิวรออยู่หลังช่องว่าง (retry ได้ nonce ที่สูงกว่า จึงไม่ช่วย)
+1. `pnpm -C apps/api fill-nonce-gap` — อ่านอย่างเดียว แสดง nonce `latest` เทียบ `pending` (ถ้า pending > latest แปลว่าติด)
+2. `pnpm -C apps/api fill-nonce-gap --fill` — ส่ง tx โอนเข้ากระเป๋าตัวเอง 0 ETH ที่ nonce = `latest` ด้วย fee x1.5 แล้วรอ 1 confirmation (พิมพ์เฉพาะ tx hash)
+3. รันซ้ำจนกว่า `latest` = `pending`; ต้องมี `SEPOLIA_RPC_URL` และ `SYSTEM_WALLET_PRIVATE_KEY` ใน `.env`
 
 ## ตั้ง cron (ผู้ใช้ทำเองใน Supabase SQL Editor)
 secret อยู่ใน Vault ไม่อยู่ใน git (D-008) — ตั้ง `CRON_SECRET` ค่าเดียวกันใน Vercel env ด้วย
