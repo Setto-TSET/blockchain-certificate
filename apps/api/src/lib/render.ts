@@ -11,14 +11,14 @@ const H = 595;
 const MAX = 120;
 const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 // DESIGN_SYSTEM.md tokens: --ink #16283F, --ink-soft #4A5C72 (no separate primary; primary = ink)
-const INK: [number, number, number] = [22, 40, 63];
-const MUTED: [number, number, number] = [74, 92, 114];
+type Rgb = [number, number, number];
+const INK: Rgb = [22, 40, 63];
+const MUTED: Rgb = [74, 92, 114];
 const ACCENT = INK;
 
+let fonts: { regular: Buffer; bold: Buffer } | undefined;
 // Read once per cold start. cwd = apps/api locally (pnpm -C / vitest) and the function root on Vercel,
 // where vercel.json includeFiles ships assets/ with every function.
-type Rgb = [number, number, number];
-let fonts: { regular: Buffer; bold: Buffer } | undefined;
 function fontBytes() {
   const f = (name: string) => readFileSync(join(process.cwd(), "assets", name));
   fonts ??= { regular: f("Sarabun-Regular.ttf"), bold: f("Sarabun-Bold.ttf") };
@@ -44,8 +44,9 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
     margin: 0,
     info: { CreationDate: epoch, ModDate: epoch, Producer: "CertChain", Creator: "CertChain", Title: "ใบรับรอง" },
   });
-  const chunks: Buffer[] = [];
-  doc.on("data", (c: Buffer) => chunks.push(c));
+  const chunks: Uint8Array[] = [];
+  // Output bytes depend on the pdfkit and Node zlib versions; issue stores the file and retry re-uses it, so a re-render is only a fallback.
+  doc.on("data", (c: Uint8Array) => chunks.push(c));
   const done = new Promise<Uint8Array>((resolve, reject) => {
     doc.on("end", () => resolve(new Uint8Array(Buffer.concat(chunks))));
     doc.on("error", reject);
