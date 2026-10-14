@@ -1,0 +1,152 @@
+import { describe, expect, it, vi } from "vitest";
+import { sha256Hex } from "./crypto";
+import { ApiError } from "./handler";
+import { certUidOf, docHashOf, studentHashOf, type Registry, type Verdict } from "./registry";
+import type { CertRow, InstRow, Store } from "./store";
+import { fakeStore } from "./testing";
+import { createCertificate, finishIssue, issueSchema, retryCertificate, type IssueDeps } from "./issue";
+
+const PDF = new TextEncoder().encode("%PDF-1.7 fake");
+const HASH = sha256Hex(PDF);
+const caller = { id: "u-issuer", email: "t@x.test", role: "educator" as const, otp: true, token: "t", authAt: 0 };
+const inst: InstRow = { id: "i1", name: "โรงเรียน", status: "approved", wallet_address: "0x" + "1".repeat(40), logo_url: null };
+const allow = { canIssue: async () => true, isInstAdmin: async () => false };
+const input = {
+  institution_id: "33333333-3333-4333-8333-333333333333", recipient_name: "สมหญิง", activity_name: "ค่าย",
+  student_email: "s@x.test", idempotency_key: "11111111-1111-4111-8111-111111111111",
+};
+const ID = "22222222-2222-4222-8222-222222222222";
+
+function row(p: Partial<CertRow> = {}): CertRow {
+  return {
+    id: ID, cert_uid: certUidOf(ID), institution_id: "i1", issued_by: "u-issuer", student_id: null, student_email: "s@x.test",
+    activity_name: "ค่าย", description: null, doc_hash: HASH, ipfs_cid: null, file_url: `i1/${ID}.pdf`, status: "pending",
+    tx_hash_issue: null, tx_hash_revoke: null, revoke_reason: null, expires_at: null, idempotency_key: input.idempotency_key,
+    metadata: { recipient_name: "สมหญิง", activity_name: "ค่าย", institution_name: "โรงเรียน", issue_date: "2026-10-19" },
+    created_at: "2026-10-19T00:00:00Z", ...p,
+  };
+}
+const notOnChain: Verdict = { status: 0, cert: { docHash: "0x" + "0".repeat(64), studentIdHash: "0x", issuer: "0x", issuedAt: 0n, revoked: false, revokedAt: 0n, ipfsCid: "" } };
+
+function deps(store: Partial<Store>, over: Partial<IssueDeps> = {}, verdict: Verdict = notOnChain) {
+  const updates: unknown[][] = [];
+  const issuePlan = vi.fn(() => ({ preflight: async () => 1n, send: async () => ({ hash: "0xtx", wait: async () => null }) }));
+  const reg = { verify: async () => verdict, issuePlan } as unknown as Registry;
+  const d: IssueDeps = {
+    store: fakeStore({
+      updateCert: async (...a) => { updates.push(a); return true; },
+      upload: async () => {}, audit: async () => {}, institution: async () => inst,
+      studentIdByEmail: async () => null, certByIdem: async () => null, insertCert: async () => "ok",
+      ...store,
+    }),
+    reg, send: vi.fn(async () => ({ txHash: "0xtx", gasUsed: 1n })), pin: vi.fn(async () => "bafycid"),
+    render: vi.fn(async () => PDF), now: () => new Date("2026-10-19T03:00:00Z"), newId: () => ID, ...over,
+  };
+  return { d, updates, issuePlan };
+}
+
+describe("issueSchema", () => {
+  it("rejects unknown keys (no status / student_id from the client)", () => {
+    expect(issueSchema.safeParse({ ...input, status: "verified" }).success).toBe(false);
+    expect(issueSchema.safeParse({ ...input, student_id: "x" }).success).toBe(false);
+  });
+  it("normalises the email and trims names", () => {
+    const r = issueSchema.parse({ ...input, student_email: " S@X.Test ", recipient_name: "  สมหญิง " });
+    expect(r.student_email).toBe("s@x.test");
+    expect(r.recipient_name).toBe("สมหญิง");
+  });
+});
+
+describe("createCertificate", () => {
+  it("403 when can_issue is false", async () => {
+    const { d } = deps({});
+    await expect(createCertificate(caller, { ...allow, canIssue: async () => false }, input, d)).rejects.toMatchObject({ status: 403, code: "forbidden" });
+  });
+  it("returns the existing result for a repeated idempotency key from the same issuer", async () => {
+    const { d } = deps({ certByIdem: async () => row({ status: "verified", tx_hash_issue: "0xold", ipfs_cid: "c" }) });
+    expect(await createCertificate(caller, allow, input, d)).toEqual({ id: ID, cert_uid: certUidOf(ID), status: "verified", tx_hash: "0xold", cid: "c" });
+    expect(d.send).not.toHaveBeenCalled();
+  });
+  it("409 when the idempotency key belongs to another issuer", async () => {
+    const { d } = deps({ certByIdem: async () => row({ issued_by: "someone-else" }) });
+    await expect(createCertificate(caller, allow, input, d)).rejects.toMatchObject({ status: 409, code: "idempotency_conflict" });
+  });
+  it("409 institution_not_ready when the institution has no on-chain address", async () => {
+    const { d } = deps({ institution: async () => ({ ...inst, wallet_address: null }) });
+    await expect(createCertificate(caller, allow, input, d)).rejects.toMatchObject({ code: "institution_not_ready" });
+  });
+  it("happy path: render → insert pending → upload → pin → tx → unclaimed (no account)", async () => {
+    let inserted: Record<string, unknown> = {};
+    const { d, updates, issuePlan } = deps({ insertCert: async (r) => { inserted = r; return "ok"; } });
+    const r = await createCertificate(caller, allow, input, d);
+    expect(inserted).toMatchObject({ id: ID, cert_uid: certUidOf(ID), doc_hash: HASH, status: "pending", issued_by: "u-issuer", student_id: null, file_url: `i1/${ID}.pdf`, category: "other" });
+    expect((inserted.metadata as Record<string, string>).issue_date).toBe("2026-10-19");
+    expect(issuePlan).toHaveBeenCalledWith({ certUid: certUidOf(ID), docHash: docHashOf(HASH), ipfsCid: "bafycid", issuer: inst.wallet_address, studentIdHash: studentHashOf(null, ID) });
+    expect(r).toEqual({ id: ID, cert_uid: certUidOf(ID), status: "unclaimed", tx_hash: "0xtx", cid: "bafycid" });
+    expect(updates.at(-1)).toEqual([ID, expect.objectContaining({ status: "unclaimed", tx_hash_issue: "0xtx" }), ["pending"]]);
+  });
+  it("uses the recipient uuid hash when the email has an account → verified", async () => {
+    const { d, issuePlan } = deps({ studentIdByEmail: async () => "u-student" });
+    const r = await createCertificate(caller, allow, input, d);
+    expect(issuePlan).toHaveBeenCalledWith(expect.objectContaining({ studentIdHash: studentHashOf("u-student", ID) }));
+    expect(r.status).toBe("verified");
+  });
+  it("insert race on the idempotency key returns the winner row", async () => {
+    let calls = 0;
+    const { d } = deps({ insertCert: async () => "duplicate", certByIdem: async () => (calls++ === 0 ? null : row()) });
+    expect((await createCertificate(caller, allow, input, d)).status).toBe("pending");
+    expect(d.send).not.toHaveBeenCalled();
+  });
+});
+
+describe("finishIssue", () => {
+  it("chain_pending leaves the row pending and rethrows", async () => {
+    const { d, updates } = deps({}, { send: vi.fn(async () => { throw new ApiError(503, "chain_pending"); }) });
+    await expect(finishIssue(row(), inst, d, PDF)).rejects.toMatchObject({ code: "chain_pending" });
+    expect(updates.some(([, p]) => (p as { status?: string }).status === "failed")).toBe(false);
+  });
+  it("other errors mark the row failed and surface issue_failed (502)", async () => {
+    const { d, updates } = deps({}, { pin: vi.fn(async () => { throw new Error("pinata 500"); }) });
+    await expect(finishIssue(row(), inst, d, PDF)).rejects.toMatchObject({ status: 502, code: "issue_failed" });
+    expect(updates.at(-1)).toEqual([ID, { status: "failed" }, ["pending"]]);
+  });
+  it("skips sending when the chain already has this certificate with the same hash", async () => {
+    const { d } = deps({}, {}, { status: 1, cert: { ...notOnChain.cert, docHash: docHashOf(HASH) } });
+    const r = await finishIssue(row({ ipfs_cid: "c" }), inst, d, PDF);
+    expect(d.send).not.toHaveBeenCalled();
+    expect(r.status).toBe("unclaimed");
+  });
+  it("refuses when the chain holds a different hash for this certUid", async () => {
+    const { d } = deps({}, {}, { status: 1, cert: { ...notOnChain.cert, docHash: docHashOf("cd".repeat(32)) } });
+    await expect(finishIssue(row({ ipfs_cid: "c" }), inst, d, PDF)).rejects.toMatchObject({ code: "issue_failed" });
+  });
+  it("re-renders when the stored file is missing and refuses a hash mismatch", async () => {
+    const { d } = deps({ download: async () => null }, { render: vi.fn(async () => new TextEncoder().encode("different")) });
+    await expect(finishIssue(row(), inst, d)).rejects.toMatchObject({ code: "issue_failed" });
+    expect(d.send).not.toHaveBeenCalled();
+  });
+});
+
+describe("retryCertificate", () => {
+  it("only failed rows, claimed atomically (status failed → pending)", async () => {
+    const { d, updates } = deps({ certById: async () => row({ status: "failed" }), hasPendingTx: async () => false, download: async () => PDF });
+    await retryCertificate(caller, allow, ID, d);
+    expect(updates[0]).toEqual([ID, { status: "pending" }, ["failed"]]);
+  });
+  it("409 not_retryable when another retry already claimed it", async () => {
+    const { d } = deps({ certById: async () => row({ status: "failed" }), hasPendingTx: async () => false, updateCert: async () => false });
+    await expect(retryCertificate(caller, allow, ID, d)).rejects.toMatchObject({ status: 409, code: "not_retryable" });
+  });
+  it("409 chain_pending while a tx for this certificate is still pending", async () => {
+    const { d } = deps({ certById: async () => row({ status: "failed" }), hasPendingTx: async () => true });
+    await expect(retryCertificate(caller, allow, ID, d)).rejects.toMatchObject({ status: 409, code: "chain_pending" });
+  });
+  it("403 for an issuer retrying another issuer certificate (non-admin)", async () => {
+    const { d } = deps({ certById: async () => row({ status: "failed", issued_by: "other" }) });
+    await expect(retryCertificate(caller, allow, ID, d)).rejects.toMatchObject({ status: 403 });
+  });
+  it("404 for an unknown id", async () => {
+    const { d } = deps({ certById: async () => null });
+    await expect(retryCertificate(caller, allow, ID, d)).rejects.toMatchObject({ status: 404, code: "not_found" });
+  });
+});
