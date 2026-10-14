@@ -32,7 +32,7 @@ export async function requireTurnstile(
   token: unknown,
   ip: string,
   fetchFn: typeof fetch = fetch,
-  expect?: { action?: string; hostname?: string },
+  want?: { action?: string; hostname?: string },
 ): Promise<void> {
   const secret = need("TURNSTILE_SECRET_KEY");
   if (typeof token !== "string" || token.length === 0 || token.length > 2048) throw new ApiError(400, "captcha_failed");
@@ -40,10 +40,10 @@ export async function requireTurnstile(
     method: "POST",
     headers: { "content-type": "application/json" },
     signal: AbortSignal.timeout(5000),
-    body: JSON.stringify({ secret, response: token, remoteip: ip }),
+    body: JSON.stringify({ secret, response: token, ...(ip !== "unknown" ? { remoteip: ip } : {}) }),
   });
   const body = (await res.json().catch(() => ({}))) as { success?: unknown; action?: unknown; hostname?: unknown };
   if (body.success !== true) throw new ApiError(403, "captcha_failed");
-  if (expect?.action !== undefined && body.action !== expect.action) throw new ApiError(403, "captcha_failed");
-  if (expect?.hostname !== undefined && body.hostname !== expect.hostname) throw new ApiError(403, "captcha_failed");
+  if (want?.action !== undefined && body.action !== want.action) throw new ApiError(403, "captcha_failed");
+  if (want?.hostname !== undefined && body.hostname !== want.hostname) throw new ApiError(403, "captcha_failed");
 }

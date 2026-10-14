@@ -37,6 +37,16 @@ describe("rateLimit", () => {
 });
 
 describe("requireTurnstile", () => {
+  it("omits remoteip when the client IP is unknown", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "s");
+    let sent: Record<string, unknown> = {};
+    const f = (async (_u: unknown, init: RequestInit) => {
+      sent = JSON.parse(String(init.body));
+      return new Response(JSON.stringify({ success: true }));
+    }) as unknown as typeof fetch;
+    await requireTurnstile("tok", "unknown", f);
+    expect("remoteip" in sent).toBe(false);
+  });
   const okFetch = (success: boolean) => (async () => new Response(JSON.stringify({ success }))) as unknown as typeof fetch;
 
   it("400 when the token is missing", async () => {
