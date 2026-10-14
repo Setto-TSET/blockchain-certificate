@@ -43,6 +43,7 @@
 | D-020 | 2026-10-14 | `studentIdHash` ของผู้รับที่ยังไม่มีบัญชี | `keccak256("unclaimed:" + certificates.id)`; ไม่อัปเดตบนเชนเมื่อรับใบ (claim อยู่ใน DB) | `keccak256(email)` ตาม §7: อีเมลเดาย้อนได้ด้วย dictionary = ข้อมูลส่วนบุคคลบนเชนที่ลบไม่ได้ | PROJECT_PLAN §7 ข้อ 7, `docs/contract.md`, เล่มบท 3 |
 | D-021 | 2026-10-14 | reauth ก่อน issue/revoke/approve | ผู้ใช้กรอกรหัสทางอีเมลใหม่ (signInWithOtp + verifyOtp) → API ตรวจ `timestamp` ของ `amr` วิธี otp ใน JWT ≤ 5 นาที (`reauth_required` 403) | `reauthentication_confirmed_at` (§15.6): ไม่มี field นี้ใน Supabase Auth; ตาราง `reauth_at` + route `confirm-reauth`: เพิ่มตารางและ route โดยไม่จำเป็น | PROJECT_PLAN §10.1, §15.6; เล่มบท 3 |
 | D-022 | 2026-10-14 | address ของสถาบันบนเชน | `approve-institution` สร้าง address สุ่ม (`Wallet.createRandom()`) เก็บแค่ address ทิ้งกุญแจ — โหมด custodial ใช้ address เป็นตัวระบุผู้ออกเท่านั้น ไม่เคยเซ็น; `create-wallet` ของผู้ใช้เลื่อนออกจาก MVP | เก็บกุญแจเข้ารหัสไว้: เป็นความลับที่ต้องดูแลโดยไม่มีใครใช้; ใช้ wallet ของเจ้าของสถาบัน: เปลี่ยนเจ้าของแล้ว address ผูกกับคนเดิม — โหมดเสียเงิน (§2.5) ค่อยเพิ่มที่เก็บกุญแจ | PROJECT_PLAN §2.5, §7 approve-institution / create-wallet |
+| D-023 | 2026-10-14 | PDF renderer | `pdfkit` 0.20.2: วางวรรณยุกต์/สระไทยด้วย GPOS ของ fontkit; ตั้ง CreationDate/ModDate/Producer ตายตัวให้ได้ไบต์เดิมทุกครั้ง | `pdf-lib` (§15.5): วรรณยุกต์ที่ซ้อนบนสระบนหายหรือเว้นช่องผิดที่ (กิ่ง ที่ ปิ่น นี้ เพื่อ) แม้ปิด feature ccmp/liga/locl | PROJECT_PLAN §15.5, เล่มบท 3 |
 
 ## การเบี่ยงจากแผน (Deviation Log)
 

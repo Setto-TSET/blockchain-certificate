@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { PDFDocument } from "pdf-lib";
 import { sha256Hex } from "./crypto";
 import { bangkokDate, renderCertificate, thaiDate } from "./render";
 
@@ -17,12 +16,16 @@ describe("renderCertificate", () => {
     expect(sha256Hex(a)).not.toBe(sha256Hex(b));
   });
   it("produces a 1-page A4 landscape PDF with fixed metadata", async () => {
-    const doc = await PDFDocument.load(await renderCertificate(meta, id, APP), { updateMetadata: false });
-    expect(doc.getPageCount()).toBe(1);
-    const { width, height } = doc.getPage(0).getSize();
-    expect([Math.round(width), Math.round(height)]).toEqual([842, 595]);
-    expect(doc.getCreationDate()?.getTime()).toBe(0);
-    expect(doc.getProducer()).toBe("CertChain");
+    const raw = Buffer.from(await renderCertificate(meta, id, APP)).toString("latin1");
+    expect(raw.match(/\/Type \/Page(?!s)/g)).toHaveLength(1);
+    expect(raw).toContain("/MediaBox [0 0 842 595]");
+    const ref = /\/Producer (\d+) 0 R/.exec(raw);
+    expect(ref).not.toBeNull();
+    expect(raw).toContain(`
+${ref?.[1]} 0 obj
+(CertChain)
+endobj`);
+    expect(raw).toContain("D:19700101");
   });
   it("rejects text that is too long for the layout", async () => {
     await expect(renderCertificate({ ...meta, recipient_name: "ก".repeat(121) }, id, APP)).rejects.toThrow("field too long");
