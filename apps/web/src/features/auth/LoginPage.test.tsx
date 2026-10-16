@@ -54,7 +54,7 @@ describe('LoginPage', () => {
     const user = userEvent.setup()
     renderLogin()
     await submit(user)
-    expect(signInWithPassword).toHaveBeenCalledWith('a@b.co', 'secret123')
+    expect(signInWithPassword).toHaveBeenCalledWith('a@b.co', 'secret123', undefined)
     expect(await screen.findByText('ME HOME')).toBeInTheDocument()
   })
 

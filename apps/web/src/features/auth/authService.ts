@@ -49,9 +49,22 @@ export async function fetchAuthBundle(userId: string): Promise<{ profile: Profil
   }
 }
 
-export async function signInWithPassword(email: string, password: string): Promise<Result<{ userId: string }>> {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) return fail(error)
+/** Goes through POST /api/login so failed attempts are counted on the server (D-024). */
+export async function signInWithPassword(email: string, password: string, turnstile?: string): Promise<Result<{ userId: string }>> {
+  let res: Response
+  try {
+    res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password, ...(turnstile ? { turnstile } : {}) }),
+    })
+  } catch {
+    return { ok: false, code: 'network_error' }
+  }
+  const body = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; error?: string }
+  if (!res.ok || !body.access_token || !body.refresh_token) return { ok: false, code: body.error ?? 'unknown' }
+  const { data, error } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token })
+  if (error || !data.user) return fail(error)
   return { ok: true, data: { userId: data.user.id } }
 }
 

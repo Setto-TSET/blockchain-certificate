@@ -10,7 +10,7 @@
 ## 🎯 สถานะปัจจุบัน
 
 - **Phase:** W2 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — โค้ดเสร็จ: approve-institution, issue-certificate, retry-chain-tx, revoke-certificate, verify-certificate, cron/reconcile-txs, PDF ใบรับรองด้วย pdfkit
-- **กำลังทำ:** W3 C3 (`log-login` + จำกัด login ผิด) บน branch `claude/w3-c3-login-limit` — แผน `docs/superpowers/plans/2026-10-16-w3-c3-login-limit.md` รอผู้ใช้เลือกแนวทาง
+- **กำลังทำ:** W3 C3 เสร็จบน branch `claude/w3-c3-login-limit` (แนวทาง A, D-024) — รอ CI job `db` รัน pgTAP 0004 (เครื่องนี้ไม่มี Docker); ถัดไป: Turnstile ให้ signUp/OTP/resend แล้ว C1/C2
 - **PR ที่เปิดอยู่ (merge ตามลำดับ):** #4 security-hardening-m0, #5 mvp-roadmap → #6 W1 contract + API lib → #7 W2 chain routes (base = W1; เปลี่ยน base เป็น `main` หลัง #6 merge)
 - **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 A1–A2 (บัญชี) → `supabase db push` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
@@ -59,6 +59,8 @@
 | รายการ | เหตุผลที่ข้าม | จะทำเมื่อ |
 |---|---|---|
 | toast + `notifyResult()` (Phase 1 ใช้ `FormError` ในฟอร์ม) | Phase 1 มีแค่ฟอร์ม auth | Phase 5 (พร้อม shadcn) |
+| Turnstile token ใน `signUp`, `signInWithOtp` (OTP + reauth), `resend` | C3 ทำแค่ `/api/login` | ก่อนเปิด CAPTCHA ใน Supabase (ต้องเปิดก่อน prod, D-024) |
+| อีเมลแจ้ง login จากอุปกรณ์ใหม่ (§11) | นอก MVP | หลัง MVP (ข้อมูลอยู่ใน `login_events` แล้ว) |
 | ยังไม่ซ่อม nonce gap อัตโนมัติ | ใช้สคริปต์มือ `fill-nonce-gap` พอสำหรับ MVP | ถ้า gap เกิดซ้ำ ให้ตรวจจับใน reconcile |
 | เรียก `create-wallet` หลังสมัคร | เลื่อนออกจาก MVP (D-022) | หลัง MVP |
 
@@ -66,6 +68,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-16` W3 C3: `POST /api/login` (นับ login ผิด 5 ครั้ง/15 นาที ต่อ IP+อีเมล → 429, บันทึก `login_events`), migration 0004, widget Turnstile, D-024
 - `2026-10-16` push W2 + เปิด PR #7 (stacked บน #6), สร้าง `.env` ที่ root, เริ่มแผน W3 C3
 - `2026-10-14` แผน + โค้ด W2: สถาบัน/ออก/เพิกถอน/ตรวจสอบใบรับรองบนเชน, D-020–D-023, ใช้ pdfkit แทน pdf-lib (วรรณยุกต์ไทยซ้อนกัน), สคริปต์ `demo:e2e`
 - `2026-10-13` spec MVP ถึง 16 พ.ย. (D-018) + แผน W1
