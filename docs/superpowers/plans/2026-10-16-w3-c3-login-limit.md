@@ -35,7 +35,7 @@ Files:
 - `apps/api/api/login.ts` — `withHandler` wrapper.
 - `supabase/migrations/0004_login_events_index.sql` — index `(email, ip, created_at) where success = false`; pgTAP check that anon/authenticated still cannot read or write `login_events`.
 - `apps/web/src/features/auth/authService.ts` — `signInWithPassword` posts to `${VITE_API_URL}/api/login`, then `supabase.auth.setSession`. Adds Turnstile widget token to `LoginPage.tsx` (staff login too).
-- `apps/web/src/lib/messages.ts` — map `rate_limited` (text already in PROJECT_PLAN §15 catalogue) and `invalid_credentials`.
+- `apps/web/src/lib/messages.ts` — no change: `rate_limited` and `invalid_credentials` already exist.
 - `docs/setup-auth.md` — 👤 steps: enable CAPTCHA (Turnstile secret) in Supabase Auth; raise sign-in rate limit.
 - `docs/api.md`, `DECISIONS.md` (D-024: login goes through the API proxy), `PROGRESS.md`.
 
