@@ -3,14 +3,15 @@
 > **Claude Code: อ่านไฟล์นี้เป็นอันดับแรกทุก session และอัปเดตทุกครั้งที่จบงานย่อย**
 > เก็บให้สั้น — ประวัติเก่าย้ายไปท้ายไฟล์ (Changelog) แบบบรรทัดเดียวต่อรายการ
 
-อัปเดตล่าสุด: `2026-10-14` โดย: `Claude`
+อัปเดตล่าสุด: `2026-10-16` โดย: `Claude`
 
 ---
 
 ## 🎯 สถานะปัจจุบัน
 
 - **Phase:** W2 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — โค้ดเสร็จ: approve-institution, issue-certificate, retry-chain-tx, revoke-certificate, verify-certificate, cron/reconcile-txs, PDF ใบรับรองด้วย pdfkit
-- **กำลังทำ:** รอ 👤 ผู้ใช้ — ไม่มีโค้ดค้างใน W2
+- **กำลังทำ:** W3 C3 (`log-login` + จำกัด login ผิด) บน branch `claude/w3-c3-login-limit` — แผน `docs/superpowers/plans/2026-10-16-w3-c3-login-limit.md` รอผู้ใช้เลือกแนวทาง
+- **PR ที่เปิดอยู่ (merge ตามลำดับ):** #4 security-hardening-m0, #5 mvp-roadmap → #6 W1 contract + API lib → #7 W2 chain routes (base = W1; เปลี่ยน base เป็น `main` หลัง #6 merge)
 - **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 A1–A2 (บัญชี) → `supabase db push` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
@@ -19,6 +20,8 @@
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
 | Phase 1 Task 12 | 👤 ต่อโปรเจกต์ Supabase จริง (ต้องมี `.env` + `supabase link` จาก Phase 0 Task 8) | 2026-10-13 |
+| `.env` ที่ root ของ checkout หลัก | 👤 กรอก 16 ค่า (สร้างไฟล์แล้ว, `WALLET_ENC_KEY`/`CRON_SECRET` สุ่มให้แล้ว) | 2026-10-15 |
+| PR #4–#7 | 👤 review + merge ตามลำดับ | 2026-10-16 |
 
 ## ✅ Phase ที่ผ่านแล้ว
 
@@ -63,6 +66,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-16` push W2 + เปิด PR #7 (stacked บน #6), สร้าง `.env` ที่ root, เริ่มแผน W3 C3
 - `2026-10-14` แผน + โค้ด W2: สถาบัน/ออก/เพิกถอน/ตรวจสอบใบรับรองบนเชน, D-020–D-023, ใช้ pdfkit แทน pdf-lib (วรรณยุกต์ไทยซ้อนกัน), สคริปต์ `demo:e2e`
 - `2026-10-13` spec MVP ถึง 16 พ.ย. (D-018) + แผน W1
 - `2026-10-13` Security hardening (0003): ล็อกคอลัมน์สถาบัน, `can_issue` ต้อง approved, default privileges, gitleaks + audit gate + pre-commit, D-013–D-017
