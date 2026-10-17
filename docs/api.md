@@ -15,6 +15,7 @@
 
 | Route | ใครเรียกได้ | reauth | rate limit |
 |---|---|---|---|
+| `POST /api/upload-file` | ผู้ใช้ที่เข้าสู่ระบบแล้ว | ไม่ | 20/ชม./ผู้ใช้ |
 | `POST /api/register-institution` | ผู้ใช้ที่เข้าสู่ระบบแล้ว | ไม่ | 3/วัน/ผู้ใช้ |
 | `POST /api/approve-institution` | `platform_admin`, `super_admin` | ใช่ | — |
 | `POST /api/issue-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น | ใช่ | 20/นาที/ผู้ใช้ |
@@ -23,6 +24,16 @@
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
 | `POST /api/login` | ใครก็ได้ (Turnstile ตรวจโดย Supabase Auth) | ไม่ | 30/นาที/IP + ผิดเกิน 5 ครั้ง/15 นาที ต่อ IP+อีเมล |
 | `POST /api/cron/reconcile-txs` | pg_cron เท่านั้น | — | — |
+
+## upload-file
+อัปโหลดไฟล์เข้าแฟ้มสะสมผลงาน (§12.13, §15.13) **สแกนในหน่วยความจำก่อน** ผ่านแล้วจึงเขียน Storage + DB
+- Input `multipart/form-data`: `file`, `context` = `portfolio` (MVP มีบริบทเดียว), `title` (1–200)
+- ตรวจ: ขนาด ≤ 4 MB (เพดาน body ของ Vercel 4.5 MB, D-027), นามสกุล pdf/png/jpg/jpeg, **นามสกุล + type ที่แจ้ง + magic bytes ต้องตรงกัน**, PDF ห้ามมี `/JavaScript /JS /OpenAction /AA /Launch /EmbeddedFile /RichMedia /XFA` (รวมแบบ `#xx` escape)
+- เก็บที่ `portfolio/<uid>/<uuid>.<ext>` (bucket private) + แถว `portfolio_items` (`doc_hash` sha256, `size_bytes`) ; โควตา `system_config.portfolio_quota_mb` (50 MB)
+- ถ้าเขียนแถว DB ไม่สำเร็จ จะลบไฟล์ที่เพิ่งเก็บทิ้ง
+- ไฟล์ไม่ผ่าน: บันทึก `audit_logs` (`upload_rejected`, เหตุผล + 16 ไบต์แรกเป็น hex เท่านั้น)
+- Output `201`: `{ id, path }` — เว็บเปิดไฟล์ด้วย signed URL (storage policy ให้เจ้าของอ่าน/ลบโฟลเดอร์ตัวเอง, 0006)
+- Error: `400 invalid_input`, `401 unauthorized`, `409 quota_exceeded`, `413 file_too_large`, `422 file_empty | file_too_large | file_type_not_allowed | file_magic_mismatch | file_pdf_active_content`, `429 rate_limited`
 
 ## register-institution
 ลงทะเบียนสถาบัน (PROJECT_PLAN §7) เขียน 4 อย่างใน transaction เดียวผ่าน SQL function `register_institution` (migration 0005, service role เท่านั้น): สถาบัน `pending`, สมาชิก owner, คำขออนุมัติ, เปลี่ยน role ผู้สมัครเป็น `institution_admin` (ถ้าเป็น learner/educator) และแจ้งเตือนเจ้าหน้าที่ระบบทุกคน
