@@ -1,7 +1,14 @@
 import { useEffect, useRef } from 'react'
+import { attachCaptcha, captchaSiteKey, failCaptcha, offerCaptchaToken } from '../lib/captcha'
 
 type TurnstileApi = {
-  render(el: HTMLElement, opts: { sitekey: string; language: string; callback(token: string): void; 'expired-callback'(): void }): string
+  render(el: HTMLElement, opts: {
+    sitekey: string
+    language: string
+    callback(token: string): void
+    'expired-callback'(): void
+    'error-callback'(): void
+  }): string
   reset(id: string): void
   remove(id: string): void
 }
@@ -9,7 +16,6 @@ declare global {
   interface Window { turnstile?: TurnstileApi }
 }
 
-const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 let script: Promise<void> | undefined
 function load(): Promise<void> {
   script ??= new Promise((resolve, reject) => {
@@ -17,50 +23,48 @@ function load(): Promise<void> {
     s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
     s.async = true
     s.onload = () => resolve()
-    s.onerror = () => { script = undefined; reject(new Error('turnstile load failed')) }
+    s.onerror = () => {
+      script = undefined
+      reject(new Error('turnstile load failed'))
+    }
     document.head.appendChild(s)
   })
   return script
 }
 
 /**
- * Cloudflare Turnstile widget. Renders nothing when VITE_TURNSTILE_SITE_KEY is unset (local dev, CAPTCHA off in Supabase).
- * Tokens are single-use: bump `resetKey` after each submit to get a fresh one.
+ * Cloudflare Turnstile widget feeding `lib/captcha`. Mount one per auth screen.
+ * Renders nothing when VITE_TURNSTILE_SITE_KEY is unset (local dev, CAPTCHA off in Supabase).
  */
-export function Turnstile({ onToken, resetKey = 0 }: { onToken: (token: string | undefined) => void; resetKey?: number }) {
+export function CaptchaWidget() {
   const box = useRef<HTMLDivElement>(null)
-  const id = useRef<string | undefined>(undefined)
-  const cb = useRef(onToken)
-  useEffect(() => {
-    cb.current = onToken
-  }, [onToken])
 
   useEffect(() => {
-    if (!SITE_KEY) return
+    const sitekey = captchaSiteKey
+    if (!sitekey) return
     let gone = false
+    let id: string | undefined
+    // Attach now so a fast submit waits for the first token instead of going out without one.
+    attachCaptcha({ reset: () => { if (id) window.turnstile?.reset(id) } })
     load()
       .then(() => {
-        if (gone || !box.current || !window.turnstile) return
-        id.current = window.turnstile.render(box.current, {
-          sitekey: SITE_KEY,
+        const api = window.turnstile
+        if (gone || !box.current || !api) return
+        id = api.render(box.current, {
+          sitekey,
           language: 'th',
-          callback: (t) => cb.current(t),
-          'expired-callback': () => cb.current(undefined),
+          callback: offerCaptchaToken,
+          'expired-callback': () => offerCaptchaToken(undefined),
+          'error-callback': failCaptcha,
         })
       })
-      .catch(() => cb.current(undefined))
+      .catch(failCaptcha)
     return () => {
       gone = true
-      if (id.current) window.turnstile?.remove(id.current)
-      id.current = undefined
+      attachCaptcha(null)
+      if (id) window.turnstile?.remove(id)
     }
   }, [])
 
-  useEffect(() => {
-    if (resetKey === 0 || !id.current) return
-    cb.current(undefined)
-    window.turnstile?.reset(id.current)
-  }, [resetKey])
-
-  return SITE_KEY ? <div ref={box} className="min-h-[65px]" /> : null
+  return captchaSiteKey ? <div ref={box} className="min-h-[65px]" /> : null
 }

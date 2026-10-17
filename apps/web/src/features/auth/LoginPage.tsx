@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { TextField } from '../../components/ui/TextField'
-import { Turnstile } from '../../components/Turnstile'
 import { AuthCard } from './AuthCard'
 import { fetchAuthBundle, resendSignupOtp, sendLoginOtp, signInWithPassword, signOut, verifySignupOtp } from './authService'
 import { OtpForm } from './OtpForm'
@@ -20,8 +19,6 @@ export function LoginPage({ variant = 'user' }: { variant?: Variant }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmEmail, setConfirmEmail] = useState<string | null>(null)
-  const [captcha, setCaptcha] = useState<string | undefined>()
-  const [captchaReset, setCaptchaReset] = useState(0)
 
   /** After a valid password (or a fresh signup confirmation): enforce account state and the second step. */
   const proceed = async (userId: string, mail: string, otpDone: boolean) => {
@@ -48,8 +45,7 @@ export function LoginPage({ variant = 'user' }: { variant?: Variant }) {
     setError(null)
     try {
       const mail = email.trim().toLowerCase()
-      const result = await signInWithPassword(mail, password, captcha)
-      setCaptchaReset((n) => n + 1)
+      const result = await signInWithPassword(mail, password)
       if (result.ok) {
         await proceed(result.data.userId, mail, false)
       } else if (result.code === 'email_not_confirmed') {
@@ -86,7 +82,6 @@ export function LoginPage({ variant = 'user' }: { variant?: Variant }) {
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <TextField label="อีเมล" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <TextField label="รหัสผ่าน" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <Turnstile onToken={setCaptcha} resetKey={captchaReset} />
         <FormError code={error} />
         <Button type="submit" loading={busy}>เข้าสู่ระบบ</Button>
       </form>
