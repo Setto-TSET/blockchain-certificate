@@ -2,7 +2,16 @@ import { supabase } from '../lib/supabase'
 import type { Result } from '../features/auth/session'
 
 /** POST to an apps/api route with the current session token. Errors come back as message codes, never raw text. */
-export async function callApi<T>(route: string, body: unknown): Promise<Result<T>> {
+export function callApi<T>(route: string, body: unknown): Promise<Result<T>> {
+  return post<T>(route, JSON.stringify(body), { 'content-type': 'application/json' })
+}
+
+/** Multipart POST (file uploads). The browser sets the multipart boundary itself. */
+export function callApiForm<T>(route: string, form: FormData): Promise<Result<T>> {
+  return post<T>(route, form, {})
+}
+
+async function post<T>(route: string, body: BodyInit, headers: Record<string, string>): Promise<Result<T>> {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
   if (!token) return { ok: false, code: 'unauthorized' }
@@ -10,8 +19,8 @@ export async function callApi<T>(route: string, body: unknown): Promise<Result<T
   try {
     res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api/${route}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
+      headers: { ...headers, authorization: `Bearer ${token}` },
+      body,
     })
   } catch {
     return { ok: false, code: 'network_error' }

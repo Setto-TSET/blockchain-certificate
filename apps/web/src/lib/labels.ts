@@ -32,3 +32,10 @@ export const INST_STATUS_LABEL: Record<InstStatus, string> = {
   approved: 'อนุมัติแล้ว',
   suspended: 'ถูกระงับ',
 }
+
+// GLOSSARY.md §7 (2026-10-18)
+export const VISIBILITY_LABEL: Record<'public' | 'link_only' | 'private', string> = {
+  public: 'เปิดให้ทุกคน',
+  link_only: 'เฉพาะคนที่มีลิงก์',
+  private: 'เฉพาะฉัน',
+}

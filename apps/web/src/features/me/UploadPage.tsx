@@ -1,0 +1,107 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useRef, useState, type DragEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { Button } from '../../components/ui/Button'
+import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialog'
+import { msgOf } from '../../lib/messages'
+import { ACCEPT, uploadPortfolioFile } from '../../services/portfolio'
+import { formatBytes, precheck } from './skills'
+
+type Row = { key: string; file: File; state: 'waiting' | 'uploading' | 'done' | 'failed'; code?: string }
+
+const titleOf = (name: string) => name.replace(/\.[^.]+$/, '').slice(0, 200) || name.slice(0, 200)
+
+export function UploadPage() {
+  const qc = useQueryClient()
+  const input = useRef<HTMLInputElement>(null)
+  const [rows, setRows] = useState<Row[]>([])
+  const [running, setRunning] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const [result, setResult] = useState<DialogResult | null>(null)
+  const patch = (key: string, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)))
+
+  const add = (files: FileList | null) => {
+    if (!files) return
+    setRows((rs) => [...rs, ...Array.from(files, (file, i) => ({ key: `${Date.now()}-${i}-${file.name}`, file, state: 'waiting' as const }))])
+  }
+
+  const start = async () => {
+    setRunning(true)
+    let ok = 0
+    let failed = 0
+    // One at a time: keeps each request under the body limit and the per-user rate limit predictable.
+    for (const row of rows.filter((r) => r.state === 'waiting' || r.state === 'failed')) {
+      const pre = precheck(row.file)
+      if (pre) {
+        patch(row.key, { state: 'failed', code: pre })
+        failed++
+        continue
+      }
+      patch(row.key, { state: 'uploading', code: undefined })
+      const r = await uploadPortfolioFile(row.file, titleOf(row.file.name))
+      patch(row.key, r.ok ? { state: 'done' } : { state: 'failed', code: r.code })
+      if (r.ok) ok++
+      else failed++
+    }
+    setRunning(false)
+    await qc.invalidateQueries({ queryKey: ['portfolio'] })
+    // §8.1: uploads always end with a result modal.
+    setResult(failed === 0
+      ? { ok: true, title: `อัปโหลดผลงานแล้ว ${ok} ไฟล์`, detail: 'ดูได้ที่หน้าแฟ้มสะสมผลงาน' }
+      : { ok: true, title: `อัปโหลดสำเร็จ ${ok} ไฟล์ ไม่สำเร็จ ${failed} ไฟล์`, detail: 'ดูสาเหตุของไฟล์ที่ไม่สำเร็จได้ในรายการ แก้ไฟล์แล้วกดอัปโหลดอีกครั้ง' })
+  }
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault()
+    setDragging(false)
+    add(e.dataTransfer.files)
+  }
+
+  const pending = rows.some((r) => r.state === 'waiting' || r.state === 'failed')
+
+  return (
+    <section className="flex max-w-2xl flex-col gap-4">
+      <h1 className="font-display text-3xl">อัปโหลดผลงาน</h1>
+      <p className="text-ink-soft">รับไฟล์ PDF, PNG และ JPG ขนาดไม่เกิน 4 MB ต่อไฟล์ พื้นที่รวม 50 MB ต่อบัญชี</p>
+      <div
+        onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+        className={`flex flex-col items-center gap-3 rounded-lg border-2 border-dashed p-8 text-center ${dragging ? 'border-ink bg-surface-sunk' : 'border-rule bg-surface'}`}
+      >
+        <p>ลากไฟล์มาวางที่นี่ หรือ</p>
+        <Button type="button" variant="secondary" onClick={() => input.current?.click()} disabled={running}>เลือกไฟล์</Button>
+        <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" aria-label="เลือกไฟล์ผลงาน"
+          onChange={(e) => { add(e.target.files); e.target.value = '' }} />
+      </div>
+
+      {rows.length > 0 && (
+        <ul className="flex flex-col gap-2" aria-live="polite">
+          {rows.map((r) => (
+            <li key={r.key} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface p-3 shadow-card">
+              <span className="min-w-0 flex-1 truncate">{r.file.name} <span className="text-sm text-ink-soft">({formatBytes(r.file.size)})</span></span>
+              <span>{STATE_LABEL[r.state]}</span>
+              {r.state === 'failed' && r.code && <span className="w-full text-sm">{msgOf(r.code).title} — {msgOf(r.code).action ?? msgOf(r.code).detail}</span>}
+              {!running && r.state !== 'done' && r.state !== 'uploading' && (
+                <button type="button" className="min-h-11 underline" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>นำออก</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={() => void start()} loading={running} disabled={!pending}>อัปโหลด</Button>
+        <Link to="/me/documents" className="inline-flex min-h-11 items-center underline">ไปที่แฟ้มสะสมผลงาน</Link>
+      </div>
+      <ResultDialog result={result} onClose={() => setResult(null)} />
+    </section>
+  )
+}
+
+const STATE_LABEL: Record<Row['state'], string> = {
+  waiting: 'รออัปโหลด',
+  uploading: 'กำลังอัปโหลด…',
+  done: '✅ สำเร็จ',
+  failed: '❌ ไม่สำเร็จ',
+}

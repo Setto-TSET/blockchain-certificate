@@ -9,9 +9,9 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** W3 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — W2 (chain routes) เสร็จ, W3 C3 + C2 เสร็จ, เหลือ C1
-- **กำลังทำ:** W3 C2 เสร็จบน branch `claude/w3-c2-institution` (แผน `docs/superpowers/plans/2026-10-17-w3-c2-institution.md`, D-025/D-026) — pgTAP 0004/0005 รอ CI (เครื่องนี้ไม่มี Docker); ถัดไป C1 (`/me` โปรไฟล์ + `upload-file`)
-- **PR ที่เปิดอยู่ (merge ตามลำดับ):** #4 security-hardening-m0, #5 mvp-roadmap → #6 W1 contract + API lib → #7 W2 chain routes → #8 W3 C3 login limit (แต่ละอัน base = อันก่อนหน้า; เปลี่ยนเป็น `main` เมื่ออันก่อนหน้า merge)
+- **Phase:** W3 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — W2 + W3 (C1, C2, C3) โค้ดเสร็จ; ถัดไป W4 D1
+- **กำลังทำ:** W3 C1 เสร็จบน branch `claude/w3-c1-me` (แผน `docs/superpowers/plans/2026-10-18-w3-c1-me.md`, D-027) — pgTAP 0004–0006 + types drift รอ CI (เครื่องนี้ไม่มี Docker); ถัดไป W4 D1 (`/verify`, `/p/:slug`, ค้นหา, แอดมินอนุมัติสถาบัน)
+- **PR ที่เปิดอยู่ (merge ตามลำดับ):** #4 security-hardening-m0, #5 mvp-roadmap → #6 W1 contract + API lib → #7 W2 chain routes → #8 W3 C3 → #9 W3 C2 → #10 W3 C1 (แต่ละอัน base = อันก่อนหน้า; เปลี่ยนเป็น `main` เมื่ออันก่อนหน้า merge)
 - **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 A1–A2 (บัญชี) → `supabase db push` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
@@ -58,6 +58,7 @@
 
 | รายการ | เหตุผลที่ข้าม | จะทำเมื่อ |
 |---|---|---|
+| re-encode รูป (`sharp`), AV engine, รูปโปรไฟล์, ไฟล์ > 4 MB | ตัดขอบเขต MVP (D-027) | หลัง MVP — เขียนเป็นข้อจำกัดในบท 5 |
 | ลงทะเบียน 4 ขั้น + หลักฐาน, ออกใบ 6 ขั้น + พรีวิว PDF, เพิกถอนหลายใบ | ตัดขอบเขต MVP (D-025) | หลัง MVP |
 | ทดสอบ C2 end-to-end (ลงทะเบียน → อนุมัติ → ออกใบ + reauth → เพิกถอน) บน Supabase local + Hardhat | เครื่องนี้ไม่มี Docker | ตอนเปิด Docker / ต่อ Supabase จริง |
 | อีเมลแจ้ง login จากอุปกรณ์ใหม่ (§11) | นอก MVP | หลัง MVP (ข้อมูลอยู่ใน `login_events` แล้ว) |
@@ -68,6 +69,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-18` W3 C1: `upload-file` (สแกนในหน่วยความจำ, โควตา 50 MB), migration 0006 (portfolio private + storage policy เจ้าของ, size_bytes, slug CHECK), หน้า ข้อมูลส่วนตัว + ความเป็นส่วนตัว / อัปโหลดผลงาน / แฟ้มสะสมผลงาน, D-027
 - `2026-10-17` W3 C2: `register-institution` (migration 0005, SQL transaction), หน้า สถาบันของฉัน / ลงทะเบียนสถาบัน / ข้อมูลสถาบัน / ออกใบรับรอง / ใบรับรองที่ออกแล้ว + เพิกถอน, `useReauth` modal, toast + `<Dialog>`, D-025–D-026
 - `2026-10-17` Turnstile token ใน signUp / ส่งรหัสทางอีเมล / ส่งซ้ำ ผ่าน `lib/captcha` + `<CaptchaWidget />`
 - `2026-10-16` W3 C3: `POST /api/login` (นับ login ผิด 5 ครั้ง/15 นาที ต่อ IP+อีเมล → 429, บันทึก `login_events`), migration 0004, widget Turnstile, D-024
