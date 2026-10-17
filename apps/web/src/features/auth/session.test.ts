@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
-import { homePath, isOtpSession, isStaff, needsOtp, sessionAmr, type Membership, type Profile } from './session'
+import { homePath, isOtpSession, isStaff, needsOtp, otpAgeSec, sessionAmr, type Membership, type Profile } from './session'
 
 function fakeSession(amr: { method: string }[]): Session {
   const payload = btoa(JSON.stringify({ sub: 'u1', amr })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
@@ -35,5 +35,18 @@ describe('session rules', () => {
     expect(isStaff('institution_admin')).toBe(false)
     expect(homePath(profile({ role: 'platform_admin' }))).toBe('/admin/dashboard')
     expect(homePath(profile({ role: 'educator' }))).toBe('/me/dashboard')
+  })
+})
+
+describe('otpAgeSec', () => {
+  const tok = (amr: unknown) => ({ access_token: `x.${btoa(JSON.stringify({ amr }))}.y` }) as Session
+  it('ages from the newest code proof, ignores password', () => {
+    const now = 1_000_000_000_000
+    const s = tok([{ method: 'password', timestamp: 999_999_990 }, { method: 'otp', timestamp: 999_999_700 }, { method: 'otp', timestamp: 999_999_900 }])
+    expect(otpAgeSec(s, now)).toBe(100)
+  })
+  it('null without a code proof or session', () => {
+    expect(otpAgeSec(tok([{ method: 'password', timestamp: 1 }]))).toBeNull()
+    expect(otpAgeSec(null)).toBeNull()
   })
 })

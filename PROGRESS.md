@@ -9,9 +9,9 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** W2 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — โค้ดเสร็จ: approve-institution, issue-certificate, retry-chain-tx, revoke-certificate, verify-certificate, cron/reconcile-txs, PDF ใบรับรองด้วย pdfkit
-- **กำลังทำ:** W3 C3 เสร็จบน branch `claude/w3-c3-login-limit` (แนวทาง A, D-024) — รอ CI job `db` รัน pgTAP 0004 (เครื่องนี้ไม่มี Docker); Turnstile ครบทุกคำขอ auth แล้ว (`lib/captcha`); ถัดไป C1/C2
-- **PR ที่เปิดอยู่ (merge ตามลำดับ):** #4 security-hardening-m0, #5 mvp-roadmap → #6 W1 contract + API lib → #7 W2 chain routes (base = W1; เปลี่ยน base เป็น `main` หลัง #6 merge)
+- **Phase:** W3 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — W2 (chain routes) เสร็จ, W3 C3 + C2 เสร็จ, เหลือ C1
+- **กำลังทำ:** W3 C2 เสร็จบน branch `claude/w3-c2-institution` (แผน `docs/superpowers/plans/2026-10-17-w3-c2-institution.md`, D-025/D-026) — pgTAP 0004/0005 รอ CI (เครื่องนี้ไม่มี Docker); ถัดไป C1 (`/me` โปรไฟล์ + `upload-file`)
+- **PR ที่เปิดอยู่ (merge ตามลำดับ):** #4 security-hardening-m0, #5 mvp-roadmap → #6 W1 contract + API lib → #7 W2 chain routes → #8 W3 C3 login limit (แต่ละอัน base = อันก่อนหน้า; เปลี่ยนเป็น `main` เมื่ออันก่อนหน้า merge)
 - **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 A1–A2 (บัญชี) → `supabase db push` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
@@ -58,8 +58,8 @@
 
 | รายการ | เหตุผลที่ข้าม | จะทำเมื่อ |
 |---|---|---|
-| toast + `notifyResult()` (Phase 1 ใช้ `FormError` ในฟอร์ม) | Phase 1 มีแค่ฟอร์ม auth | Phase 5 (พร้อม shadcn) |
-| modal reauth (C2) ต้องวาง `<CaptchaWidget />` | ยังไม่มี modal | W3 C2 — ก่อนเปิด CAPTCHA ใน Supabase (ต้องเปิดก่อน prod, D-024) |
+| ลงทะเบียน 4 ขั้น + หลักฐาน, ออกใบ 6 ขั้น + พรีวิว PDF, เพิกถอนหลายใบ | ตัดขอบเขต MVP (D-025) | หลัง MVP |
+| ทดสอบ C2 end-to-end (ลงทะเบียน → อนุมัติ → ออกใบ + reauth → เพิกถอน) บน Supabase local + Hardhat | เครื่องนี้ไม่มี Docker | ตอนเปิด Docker / ต่อ Supabase จริง |
 | อีเมลแจ้ง login จากอุปกรณ์ใหม่ (§11) | นอก MVP | หลัง MVP (ข้อมูลอยู่ใน `login_events` แล้ว) |
 | ยังไม่ซ่อม nonce gap อัตโนมัติ | ใช้สคริปต์มือ `fill-nonce-gap` พอสำหรับ MVP | ถ้า gap เกิดซ้ำ ให้ตรวจจับใน reconcile |
 | เรียก `create-wallet` หลังสมัคร | เลื่อนออกจาก MVP (D-022) | หลัง MVP |
@@ -68,6 +68,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-17` W3 C2: `register-institution` (migration 0005, SQL transaction), หน้า สถาบันของฉัน / ลงทะเบียนสถาบัน / ข้อมูลสถาบัน / ออกใบรับรอง / ใบรับรองที่ออกแล้ว + เพิกถอน, `useReauth` modal, toast + `<Dialog>`, D-025–D-026
 - `2026-10-17` Turnstile token ใน signUp / ส่งรหัสทางอีเมล / ส่งซ้ำ ผ่าน `lib/captcha` + `<CaptchaWidget />`
 - `2026-10-16` W3 C3: `POST /api/login` (นับ login ผิด 5 ครั้ง/15 นาที ต่อ IP+อีเมล → 429, บันทึก `login_events`), migration 0004, widget Turnstile, D-024
 - `2026-10-16` push W2 + เปิด PR #7 (stacked บน #6), สร้าง `.env` ที่ root, เริ่มแผน W3 C3
