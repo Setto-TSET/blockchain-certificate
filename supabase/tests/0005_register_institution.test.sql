@@ -8,11 +8,11 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000e3', 'e3@test.local', '{"role":"learner"}');
 update public.profiles set role = 'platform_admin' where id = '00000000-0000-0000-0000-0000000000e3';
 
-select is(has_function_privilege('anon', 'public.register_institution(uuid,text,text,text,text)', 'execute'), false, 'anon cannot register directly');
-select is(has_function_privilege('authenticated', 'public.register_institution(uuid,text,text,text,text)', 'execute'), false, 'authenticated cannot register directly');
+select is(has_function_privilege('anon', 'public.register_institution(text,text,text,uuid,text)', 'execute'), false, 'anon cannot register directly');
+select is(has_function_privilege('authenticated', 'public.register_institution(text,text,text,uuid,text)', 'execute'), false, 'authenticated cannot register directly');
 
 set local role service_role;
-select isnt(public.register_institution('00000000-0000-0000-0000-0000000000e1', 'สถาบันทดสอบ', 'กรุงเทพฯ', 'c@x.th', null), null, 'returns new id');
+select isnt(public.register_institution(p_user => '00000000-0000-0000-0000-0000000000e1', p_name => 'สถาบันทดสอบ', p_address => 'กรุงเทพฯ', p_contact_email => 'c@x.th', p_website => null), null, 'returns new id');
 reset role;
 
 select is((select status::text from public.institutions where owner_id = '00000000-0000-0000-0000-0000000000e1'), 'pending', 'institution pending');
@@ -24,8 +24,8 @@ select is((select role::text from public.profiles where id = '00000000-0000-0000
 select ok((select count(*) >= 1 from public.notifications where user_id = '00000000-0000-0000-0000-0000000000e3' and type = 'new_verification_request'), 'staff notified');
 
 set local role service_role;
-select throws_ok($$select public.register_institution('00000000-0000-0000-0000-0000000000e1', 'อีกแห่ง', 'x', null, null)$$, 'P0001', 'already_registered', 'second pending registration refused');
-select lives_ok($$select public.register_institution('00000000-0000-0000-0000-0000000000e3', 'ของแอดมิน', 'x', null, null)$$, 'staff can register');
+select throws_ok($$select public.register_institution(p_user => '00000000-0000-0000-0000-0000000000e1', p_name => 'อีกแห่ง', p_address => 'x', p_contact_email => null, p_website => null)$$, 'P0001', 'already_registered', 'second pending registration refused');
+select lives_ok($$select public.register_institution(p_user => '00000000-0000-0000-0000-0000000000e3', p_name => 'ของแอดมิน', p_address => 'x', p_contact_email => null, p_website => null)$$, 'staff can register');
 reset role;
 select is((select role::text from public.profiles where id = '00000000-0000-0000-0000-0000000000e3'), 'platform_admin', 'staff role is not downgraded');
 

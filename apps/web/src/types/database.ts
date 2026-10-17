@@ -451,6 +451,9 @@ isOneToOne: true
 "my_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
                            },
+"register_institution":
+{ Args: { "p_address": string,"p_contact_email": string,"p_name": string,"p_user": string,"p_website": string }; Returns: string
+                           },
 "reserve_nonce":
 { Args: Record<PropertyKey, never>; Returns: number
                            }

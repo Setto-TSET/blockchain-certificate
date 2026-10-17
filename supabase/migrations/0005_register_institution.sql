@@ -1,6 +1,7 @@
 -- 0005 register-institution (PROJECT_PLAN §7): one transaction for the four writes, called only by the API (service role).
+-- Parameters in alphabetical order so generated types match either way the generator orders them; callers use named args.
 create or replace function public.register_institution(
-  p_user uuid, p_name text, p_address text, p_contact_email text, p_website text
+  p_address text, p_contact_email text, p_name text, p_user uuid, p_website text
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -28,5 +29,5 @@ begin
   return inst;
 end
 $$;
-revoke execute on function public.register_institution(uuid, text, text, text, text) from public, anon, authenticated;
-grant execute on function public.register_institution(uuid, text, text, text, text) to service_role;
+revoke execute on function public.register_institution(text, text, text, uuid, text) from public, anon, authenticated;
+grant execute on function public.register_institution(text, text, text, uuid, text) to service_role;
