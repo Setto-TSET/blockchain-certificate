@@ -3,7 +3,7 @@ import { ApiError } from "./handler";
 import type { Registry } from "./registry";
 import type { InstRow } from "./store";
 import { fakeStore } from "./testing";
-import { approvalSchema, setInstitutionApproval } from "./institution";
+import { approvalSchema, registerInstitution, registerSchema, setInstitutionApproval } from "./institution";
 
 const staff = { id: "u-staff", email: undefined, role: "platform_admin" as const, otp: true, token: "t", authAt: 0 };
 const pending: InstRow = { id: "i1", name: "โรงเรียน", status: "pending", wallet_address: null, logo_url: null };
@@ -141,5 +141,34 @@ describe("setInstitutionApproval", () => {
     await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: true }, a.d)).rejects.toMatchObject({ status: 409, code: "chain_pending" });
     const s = setup({ ...pending, status: "approved", wallet_address: ADDR }, true, { updateOk: false });
     await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: false }, s.d)).rejects.toMatchObject({ status: 409, code: "chain_pending" });
+  });
+});
+
+describe("registerInstitution", () => {
+  const me = { id: "u1", email: "a@x.th", role: "learner", otp: false, token: "t", authAt: null } as const;
+  const input = { name: "สถาบัน", address: "กรุงเทพฯ", contact_email: "c@x.th", website: "" };
+  const db = (res: { data: unknown; error: { code?: string; message?: string } | null }) => {
+    const rpc = vi.fn(async () => res);
+    return { rpc };
+  };
+  it("calls the SQL function as the caller and returns pending", async () => {
+    const d = db({ data: "i1", error: null });
+    expect(await registerInstitution(me, input, d)).toEqual({ id: "i1", status: "pending" });
+    expect(d.rpc).toHaveBeenCalledWith("register_institution", { p_user: "u1", p_name: "สถาบัน", p_address: "กรุงเทพฯ", p_contact_email: "c@x.th", p_website: null });
+  });
+  it("maps a second registration to 409 already_registered", async () => {
+    await expect(registerInstitution(me, input, db({ data: null, error: { code: "P0001", message: "already_registered" } })))
+      .rejects.toMatchObject({ status: 409, code: "already_registered" });
+  });
+  it("other DB errors are internal, never leaked", async () => {
+    await expect(registerInstitution(me, input, db({ data: null, error: { code: "23505", message: "dup key secret" } })))
+      .rejects.not.toBeInstanceOf(ApiError);
+  });
+  it("schema: trims, requires email, website must be http(s)", () => {
+    expect(registerSchema.safeParse({ ...input, name: "  x  " }).data?.name).toBe("x");
+    expect(registerSchema.safeParse({ ...input, contact_email: "nope" }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...input, website: "javascript:alert(1)" }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...input, website: "https://ex.ac.th" }).success).toBe(true);
+    expect(registerSchema.safeParse({ ...input, extra: 1 }).success).toBe(false);
   });
 });

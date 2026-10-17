@@ -15,6 +15,7 @@
 
 | Route | ใครเรียกได้ | reauth | rate limit |
 |---|---|---|---|
+| `POST /api/register-institution` | ผู้ใช้ที่เข้าสู่ระบบแล้ว | ไม่ | 3/วัน/ผู้ใช้ |
 | `POST /api/approve-institution` | `platform_admin`, `super_admin` | ใช่ | — |
 | `POST /api/issue-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น | ใช่ | 20/นาที/ผู้ใช้ |
 | `POST /api/retry-chain-tx` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 10/นาที/ผู้ใช้ |
@@ -22,6 +23,13 @@
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
 | `POST /api/login` | ใครก็ได้ (Turnstile ตรวจโดย Supabase Auth) | ไม่ | 30/นาที/IP + ผิดเกิน 5 ครั้ง/15 นาที ต่อ IP+อีเมล |
 | `POST /api/cron/reconcile-txs` | pg_cron เท่านั้น | — | — |
+
+## register-institution
+ลงทะเบียนสถาบัน (PROJECT_PLAN §7) เขียน 4 อย่างใน transaction เดียวผ่าน SQL function `register_institution` (migration 0005, service role เท่านั้น): สถาบัน `pending`, สมาชิก owner, คำขออนุมัติ, เปลี่ยน role ผู้สมัครเป็น `institution_admin` (ถ้าเป็น learner/educator) และแจ้งเตือนเจ้าหน้าที่ระบบทุกคน
+- Input: `name` (1–200), `address` (1–500), `contact_email` (อีเมล), `website` (URL http/https หรือว่าง, ไม่บังคับ)
+- Output `201`: `{ id, status: "pending" }`
+- MVP ไม่มีขั้นอัปโหลดหลักฐาน (D-025)
+- Error: `400 invalid_input`, `401 unauthorized`, `409 already_registered` (มีสถาบันที่รออนุมัติหรืออนุมัติแล้ว), `429 rate_limited`
 
 ## approve-institution
 อนุมัติ/ระงับสถาบัน และให้/ถอนสิทธิ์ผู้ออกบนเชน (`approveIssuer` / `revokeIssuer`)
