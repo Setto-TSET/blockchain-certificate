@@ -750,6 +750,8 @@ contract CertificateRegistry is Ownable {
 }
 ```
 
+หมายเหตุ (2026-10-18): โค้ดจริงอยู่ `contracts/contracts/CertificateRegistry.sol` ต่างจากด้านบนเล็กน้อย (ห้าม key ศูนย์, เพิ่ม `issueBatch`, ตัด `onlyIssuer`) — ดู `docs/contract.md`; เลือก `onlyOwner` ตาม D-013
+
 หมายเหตุ: ถ้าอาจารย์ต้องการให้ issuer เซ็นเองจริง ๆ (ไม่ผ่าน owner) → เปลี่ยน `issueCertificate/revokeCertificate` เป็น `onlyIssuer` และให้ API route ถอดรหัส private key ของสถาบันมาเซ็น `ASK USER` ตอนทำ Phase 2
 
 Hardhat: ติดตั้ง `@openzeppelin/contracts`, `@nomicfoundation/hardhat-toolbox`; network sepolia ใช้ `SEPOLIA_RPC_URL` + `DEPLOYER_PRIVATE_KEY`; เขียน test ครอบคลุม issue / duplicate hash / revoke / verify ทั้ง 3 สถานะ / non-approved issuer

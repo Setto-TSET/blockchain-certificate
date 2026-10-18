@@ -129,7 +129,7 @@ P0 ─► P1 ─► P2 ─► P3 ─► P4 ─► P5 ─► P6 ─► P7 ─► 
 3. `npx hardhat test` → `npx hardhat coverage` ≥ 90% → gas report บันทึก `docs/contract.md`
 
 ### 2.2 Deploy 🤖 + 👤
-1. `scripts/deploy.ts`: deploy → พิมพ์ address → เขียนลง `.env` (CONTRACT_ADDRESS, VITE_CONTRACT_ADDRESS) + `system_config`
+1. `scripts/deploy.ts`: deploy → โอน ownership ให้ system wallet → พิมพ์ค่า `.env` (CONTRACT_ADDRESS, VITE_CONTRACT_ADDRESS) + คำสั่ง SQL อัปเดต `system_config` ให้ 👤 คัดลอกเอง
 2. `npx hardhat verify --network sepolia <ADDR>`
 3. `scripts/approve-test-issuer.ts` (ไว้ใช้ทดสอบมือ)
 4. 👤 เปิด Etherscan เช็ก verified + เซฟ screenshot ลงเล่ม
