@@ -85,7 +85,7 @@ export function DocumentsPage() {
         <ul className="flex flex-col gap-2">
           {items.data?.map((it) => (
             <li key={it.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4 shadow-card">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
                 <p className="truncate font-semibold">{it.title}</p>
                 <p className="text-ink-soft">{date(it.created_at)} · {formatBytes(it.size_bytes)}</p>
               </div>

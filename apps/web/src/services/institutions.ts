@@ -1,3 +1,4 @@
+import { DEMO, demo } from '../lib/demo'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { Result } from '../features/auth/session'
@@ -9,6 +10,7 @@ export type MyInstitution = { id: string; name: string; status: InstStatus; memb
 export type RegisterInput = { name: string; address: string; contact_email: string; website: string }
 
 export async function listMyInstitutions(userId: string): Promise<MyInstitution[]> {
+  if (DEMO) return demo.listMyInstitutions()
   const { data, error } = await supabase
     .from('institution_members')
     .select('member_role, institutions(id, name, status)')
@@ -19,6 +21,7 @@ export async function listMyInstitutions(userId: string): Promise<MyInstitution[
 }
 
 export async function getInstitution(id: string): Promise<Institution | null> {
+  if (DEMO) return demo.getInstitution(id)
   const { data, error } = await supabase
     .from('institutions')
     .select('id, name, address, contact_email, website, status')
@@ -30,6 +33,7 @@ export async function getInstitution(id: string): Promise<Institution | null> {
 
 /** D-013: only contact_email and website are client-editable; name/address changes go through review later. */
 export async function updateInstitutionContact(id: string, patch: { contact_email: string; website: string }): Promise<Result> {
+  if (DEMO) return demo.updateInstitutionContact(patch)
   const { data, error } = await supabase
     .from('institutions')
     .update({ contact_email: patch.contact_email || null, website: patch.website || null })
@@ -41,5 +45,6 @@ export async function updateInstitutionContact(id: string, patch: { contact_emai
 }
 
 export function registerInstitution(input: RegisterInput): Promise<Result<{ id: string; status: 'pending' }>> {
+  if (DEMO) return demo.registerInstitution(input)
   return callApi('register-institution', input)
 }

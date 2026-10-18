@@ -51,9 +51,9 @@ export function IssuedPage() {
               {q.data.rows.map((c) => (
                 <tr key={c.id} className="border-b border-rule last:border-0">
                   <td className="p-3">{c.recipient_name}<br /><span className="text-sm text-ink-soft">{c.student_email}</span></td>
-                  <td className="p-3">{c.activity_name}</td>
-                  <td className="p-3">{date(c.issued_at ?? c.created_at)}</td>
-                  <td className="p-3">{CERT_STATUS_LABEL[c.status]}</td>
+                  <td className="min-w-48 p-3">{c.activity_name}</td>
+                  <td className="whitespace-nowrap p-3">{date(c.issued_at ?? c.created_at)}</td>
+                  <td className="whitespace-nowrap p-3">{CERT_STATUS_LABEL[c.status]}</td>
                   <td className="p-3">
                     {(c.status === 'verified' || c.status === 'unclaimed') && <Button variant="secondary" onClick={() => setRevoking(c)}>เพิกถอน</Button>}
                     {c.status === 'failed' && <Button variant="secondary" loading={busyId === c.id} onClick={() => void retry(c)}>ลองอีกครั้ง</Button>}

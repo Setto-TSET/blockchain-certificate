@@ -1,0 +1,45 @@
+import { useNavigate } from 'react-router-dom'
+import { DEMO_INST_ID, DEMO_ROLES, setDemoRole, type DemoRole } from '../../lib/demo'
+
+const START: Record<DemoRole, string> = {
+  learner: '/me/documents',
+  issuer: `/institution/${DEMO_INST_ID}/issue`,
+  institution_admin: `/institution/${DEMO_INST_ID}/issued`,
+  platform_admin: '/admin/dashboard',
+}
+
+/** D-028: replaces the login form in demo mode. Picking a role signs in as sample data; nothing is checked or stored server-side. */
+export function DemoPicker({ staffOnly = false }: { staffOnly?: boolean }) {
+  const navigate = useNavigate()
+  const roles = DEMO_ROLES.filter((r) => (staffOnly ? r.role === 'platform_admin' : r.role !== 'platform_admin'))
+  return (
+    <div className="flex flex-col gap-4">
+      <p>โหมดเดโมไม่ต้องใช้รหัสผ่าน เลือกบทบาทเพื่อเข้าดูหน้าจอด้วยข้อมูลตัวอย่าง</p>
+      <ul className="flex flex-col gap-3">
+        {roles.map((r) => (
+          <li key={r.role}>
+            <button
+              type="button"
+              onClick={() => {
+                setDemoRole(r.role)
+                navigate(START[r.role], { replace: true })
+              }}
+              className="flex min-h-11 w-full flex-col items-start rounded-md border border-rule bg-surface p-4 text-left"
+            >
+              <span className="font-semibold">{r.label}</span>
+              <span className="text-ink-soft">{r.hint}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+export function DemoBanner() {
+  return (
+    <p role="status" className="border-b-4 border-amber bg-ink px-4 py-2 text-center font-medium text-surface">
+      โหมดเดโม — ข้อมูลทั้งหมดเป็นข้อมูลตัวอย่าง ไม่ได้บันทึกลงระบบหรือบล็อกเชนจริง
+    </p>
+  )
+}

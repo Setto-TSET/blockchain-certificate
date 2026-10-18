@@ -1,5 +1,6 @@
 import { isAuthError, isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import { takeCaptcha } from '../../lib/captcha'
+import { DEMO, setDemoRole } from '../../lib/demo'
 import { supabase } from '../../lib/supabase'
 import type { Membership, Profile, Result } from './session'
 
@@ -115,5 +116,6 @@ export async function resendSignupOtp(email: string): Promise<Result> {
 }
 
 export async function signOut(): Promise<void> {
+  if (DEMO) return setDemoRole(null)
   await supabase.auth.signOut()
 }
