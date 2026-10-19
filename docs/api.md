@@ -20,6 +20,7 @@
 | `POST /api/retry-chain-tx` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 10/นาที/ผู้ใช้ |
 | `POST /api/revoke-certificate` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 20/นาที/ผู้ใช้ |
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
+| `POST /api/login` | ใครก็ได้ (Turnstile ตรวจโดย Supabase Auth) | ไม่ | 30/นาที/IP + ผิดเกิน 5 ครั้ง/15 นาที ต่อ IP+อีเมล |
 | `POST /api/cron/reconcile-txs` | pg_cron เท่านั้น | — | — |
 
 ## approve-institution
@@ -61,6 +62,14 @@
   - `unverified`: เชนไม่รู้จัก (`chain` และ `certificate` เป็น `null`)
   - `certificate` เป็น `null` ถ้า hash ใน DB ไม่ตรงกับเชน
 - Error: `400 invalid_input | file_invalid | captcha_failed`, `403 captcha_failed`, `429 rate_limited`, `500 internal_error` (อ่านเชน/DB ไม่ได้ — ไม่ใช่ `503 chain_pending`)
+
+## login
+เข้าสู่ระบบด้วยรหัสผ่านผ่าน API แทนการเรียก Supabase ตรงจากเบราว์เซอร์ เพื่อนับครั้งที่ผิดฝั่ง server (D-024)
+- Input JSON: `{ email, password, turnstile? }`
+- ลำดับ: จำกัด 30 ครั้ง/นาที/IP → นับแถว `login_events` ที่ `success = false` ของอีเมล + IP นี้ใน 15 นาที ถ้าครบ 5 ตอบ 429 โดยไม่เรียก Supabase → เรียก `signInWithPassword` (ส่ง `turnstile` เป็น `captchaToken`) → บันทึก `login_events` ทุกครั้ง (IP, user agent, ผลลัพธ์)
+- Turnstile token ใช้ได้ครั้งเดียว API จึงไม่ตรวจเอง ให้ Supabase Auth ตรวจ (ต้องเปิด CAPTCHA ตาม `docs/setup-auth.md`) ซึ่งกันทางที่เรียก Supabase ตรงด้วย
+- Output `200`: `{ access_token, refresh_token }` → เว็บเรียก `supabase.auth.setSession`
+- Error: `400 invalid_input`, `401 invalid_credentials | email_not_confirmed` (รหัสผิดกับไม่มีบัญชีตอบเหมือนกัน), `403 captcha_failed`, `429 rate_limited`, `500 internal_error`
 
 ## cron/reconcile-txs
 ปิดแถว `chain_txs` ที่ค้าง `pending` เกิน 2 นาที โดย **ถามเชนว่าผลเกิดขึ้นแล้วหรือไม่** (ไม่ต้องรู้ hash/nonce)

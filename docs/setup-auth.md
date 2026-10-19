@@ -22,5 +22,16 @@
 | Magic Link | รหัสยืนยัน 6 หลักสำหรับเข้าสู่ระบบ CertChain | `supabase/templates/magic_link.html` |
 | Reauthentication | รหัสยืนยันตัวตนสำหรับทำรายการสำคัญใน CertChain | `supabase/templates/reauthentication.html` |
 
+## Authentication → Attack Protection (หรือ Bot and Abuse Protection)
+- [ ] เปิด **Enable CAPTCHA protection** → Provider **Turnstile** → ใส่ Secret Key เดียวกับ `TURNSTILE_SECRET_KEY`
+  - จำเป็น: ทาง login ผ่าน `/api/login` นับครั้งที่ผิดได้ แต่ anon key เป็นค่าสาธารณะ ใครก็เรียก Supabase ตรงได้ CAPTCHA คือสิ่งที่กันทางนั้น (D-024)
+  - เว็บต้องมี `VITE_TURNSTILE_SITE_KEY` ไม่งั้น Supabase ปฏิเสธ (`captcha_failed`)
+  - Supabase บังคับ token กับทุกคำขอ auth (สมัคร, เข้าสู่ระบบ, ส่งรหัสทางอีเมล, ส่งรหัสซ้ำ) — `authService` ขอ token จาก `lib/captcha` ทุกครั้ง และทุกหน้าที่เรียกต้องวาง `<CaptchaWidget />` (มีแล้วใน `AuthCard` และ `RegisterPage`)
+  - ⚠️ ก่อนเปิด: modal ยืนยันตัวตนซ้ำ (reauth, D-021) ที่จะทำใน W3 C2 ต้องวาง `<CaptchaWidget />` ด้วย ไม่งั้นส่งรหัสไม่ได้
+  - ทดสอบในเครื่องได้ด้วย test key ของ Cloudflare: site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA` (ผ่านเสมอ)
+
+## Authentication → Rate Limits
+- [ ] **Sign-ins and sign-ups** เพิ่มเป็น 300 ต่อ 5 นาที — login ทุกครั้งผ่าน Vercel จึงนับเป็น IP เดียวกันหมดในมุมของ Supabase
+
 ## ตรวจว่าใช้ได้
 - [ ] สมัครด้วยอีเมลจริง → ได้อีเมลที่มีรหัส 6 หลัก (ไม่ใช่ลิงก์) ภายใน 1 นาที
