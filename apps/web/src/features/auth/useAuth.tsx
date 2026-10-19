@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
+import { DEMO, demoAuth, demoRole, subscribeDemo } from '../../lib/demo'
 import { fetchAuthBundle, getSession, onSessionChange } from './authService'
 import { isOtpSession, type Membership, type Profile } from './session'
 
@@ -15,6 +16,20 @@ export type AuthState = {
 export const AuthContext = createContext<AuthState | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  return DEMO ? <DemoAuthProvider>{children}</DemoAuthProvider> : <SupabaseAuthProvider>{children}</SupabaseAuthProvider>
+}
+
+/** D-028: the signed-in user is the sample role picked on the login page; no Supabase session exists. */
+function DemoAuthProvider({ children }: { children: ReactNode }) {
+  // Re-render on role picks and demo profile edits.
+  const [, bump] = useState(0)
+  useEffect(() => subscribeDemo(() => bump((n) => n + 1)), [])
+  const a = demoAuth(demoRole())
+  const value: AuthState = { ...a, otpVerified: a.session !== null, loading: false }
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+function SupabaseAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [ready, setReady] = useState(false)
 

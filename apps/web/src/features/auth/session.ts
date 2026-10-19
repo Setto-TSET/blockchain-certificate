@@ -22,6 +22,19 @@ export function sessionAmr(session: Session | null): string[] {
 // Methods that prove the user read a code from their inbox. Verified against local Supabase in Task 10 Step 6.
 const OTP_METHODS = new Set(['otp', 'email/signup', 'magiclink'])
 
+/** Seconds since the latest emailed-code proof in this session, or null if there is none. Server limit: 300 s (D-021). */
+export function otpAgeSec(session: Session | null, nowMs = Date.now()): number | null {
+  if (!session) return null
+  try {
+    const part = session.access_token.split('.')[1] ?? ''
+    const claims = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { amr?: { method?: string; timestamp?: number }[] }
+    const ts = (claims.amr ?? []).filter((a) => a.method && OTP_METHODS.has(a.method) && typeof a.timestamp === 'number').map((a) => a.timestamp as number)
+    return ts.length ? Math.floor(nowMs / 1000) - Math.max(...ts) : null
+  } catch {
+    return null
+  }
+}
+
 export function isOtpSession(session: Session | null): boolean {
   return sessionAmr(session).some((m) => OTP_METHODS.has(m))
 }

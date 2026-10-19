@@ -9,15 +9,19 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** 1 — Database + Auth + OTP
-- **กำลังทำ:** Phase 1 ตาม `docs/superpowers/plans/2026-10-06-phase-1-db-auth.md` (Task 1–11 เสร็จ, ทดสอบ end-to-end บน Supabase local ผ่านแล้ว)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** Task 12 (👤 ต่อโปรเจกต์จริง: `supabase db push`, ตั้งค่า Auth ตาม `docs/setup-auth.md`, seed super_admin) — ต้องทำ Phase 0 Task 8 ก่อน
+- **Phase:** W3 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — W2 + W3 (C1, C2, C3) โค้ดเสร็จ; ถัดไป W4 D1
+- **กำลังทำ:** W3 C1 เสร็จบน branch `claude/w3-c1-me` (แผน `docs/superpowers/plans/2026-10-18-w3-c1-me.md`, D-027) — pgTAP 0004–0006 + types drift รอ CI (เครื่องนี้ไม่มี Docker); ถัดไป W4 D1 (`/verify`, `/p/:slug`, ค้นหา, แอดมินอนุมัติสถาบัน)
+- **PR ที่เปิดอยู่ (merge ตามลำดับ):** #4 security-hardening-m0, #5 mvp-roadmap → #6 W1 contract + API lib → #7 W2 chain routes → #8 W3 C3 → #9 W3 C2 → #10 W3 C1 (แต่ละอัน base = อันก่อนหน้า; เปลี่ยนเป็น `main` เมื่ออันก่อนหน้า merge)
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 A1–A2 (บัญชี) → `supabase db push` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
+- **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
 
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
 | Phase 1 Task 12 | 👤 ต่อโปรเจกต์ Supabase จริง (ต้องมี `.env` + `supabase link` จาก Phase 0 Task 8) | 2026-10-13 |
+| `.env` ที่ root ของ checkout หลัก | 👤 กรอก 16 ค่า (สร้างไฟล์แล้ว, `WALLET_ENC_KEY`/`CRON_SECRET` สุ่มให้แล้ว) | 2026-10-15 |
+| PR #4–#7 | 👤 review + merge ตามลำดับ | 2026-10-16 |
 
 ## ✅ Phase ที่ผ่านแล้ว
 
@@ -54,14 +58,26 @@
 
 | รายการ | เหตุผลที่ข้าม | จะทำเมื่อ |
 |---|---|---|
-| toast + `notifyResult()` (Phase 1 ใช้ `FormError` ในฟอร์ม) | Phase 1 มีแค่ฟอร์ม auth | Phase 5 (พร้อม shadcn) |
-| เรียก `create-wallet` หลังสมัคร | route ยังไม่มี | Phase 3 (เรียกตอนเข้าแดชบอร์ดครั้งแรก, idempotent) |
+| re-encode รูป (`sharp`), AV engine, รูปโปรไฟล์, ไฟล์ > 4 MB | ตัดขอบเขต MVP (D-027) | หลัง MVP — เขียนเป็นข้อจำกัดในบท 5 |
+| ลงทะเบียน 4 ขั้น + หลักฐาน, ออกใบ 6 ขั้น + พรีวิว PDF, เพิกถอนหลายใบ | ตัดขอบเขต MVP (D-025) | หลัง MVP |
+| ทดสอบ C2 end-to-end (ลงทะเบียน → อนุมัติ → ออกใบ + reauth → เพิกถอน) บน Supabase local + Hardhat | เครื่องนี้ไม่มี Docker | ตอนเปิด Docker / ต่อ Supabase จริง |
+| อีเมลแจ้ง login จากอุปกรณ์ใหม่ (§11) | นอก MVP | หลัง MVP (ข้อมูลอยู่ใน `login_events` แล้ว) |
+| ยังไม่ซ่อม nonce gap อัตโนมัติ | ใช้สคริปต์มือ `fill-nonce-gap` พอสำหรับ MVP | ถ้า gap เกิดซ้ำ ให้ตรวจจับใน reconcile |
+| เรียก `create-wallet` หลังสมัคร | เลื่อนออกจาก MVP (D-022) | หลัง MVP |
 
 ---
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
-- `2026-10-19` ปรับหน้าแรกให้ทันสมัย + motion ด้วย animejs: `StatusSeal` (4 สถานะ, ประทับลง), การ์ดตัวอย่างการตรวจสอบแบบ interactive, ขั้นตอนการทำงาน, `animate-enter` ใน auth/โซน, ปุ่มมี hover/press, D-018
+- `2026-10-19` ปรับหน้าแรกให้ทันสมัย + motion ด้วย animejs: `StatusSeal` (4 สถานะ, ประทับลง), การ์ดตัวอย่างการตรวจสอบแบบ interactive, ขั้นตอนการทำงาน, `animate-enter` ใน auth/โซน, ปุ่มมี hover/press, D-029
+- `2026-10-18` deploy web preview (Vercel `certchain-web`), โหมดเดโม D-028 (เลือกบทบาทแทนเข้าสู่ระบบ, ข้อมูลตัวอย่าง, ปิดเองบน production)
+- `2026-10-18` W3 C1: `upload-file` (สแกนในหน่วยความจำ, โควตา 50 MB), migration 0006 (portfolio private + storage policy เจ้าของ, size_bytes, slug CHECK), หน้า ข้อมูลส่วนตัว + ความเป็นส่วนตัว / อัปโหลดผลงาน / แฟ้มสะสมผลงาน, D-027
+- `2026-10-17` W3 C2: `register-institution` (migration 0005, SQL transaction), หน้า สถาบันของฉัน / ลงทะเบียนสถาบัน / ข้อมูลสถาบัน / ออกใบรับรอง / ใบรับรองที่ออกแล้ว + เพิกถอน, `useReauth` modal, toast + `<Dialog>`, D-025–D-026
+- `2026-10-17` Turnstile token ใน signUp / ส่งรหัสทางอีเมล / ส่งซ้ำ ผ่าน `lib/captcha` + `<CaptchaWidget />`
+- `2026-10-16` W3 C3: `POST /api/login` (นับ login ผิด 5 ครั้ง/15 นาที ต่อ IP+อีเมล → 429, บันทึก `login_events`), migration 0004, widget Turnstile, D-024
+- `2026-10-16` push W2 + เปิด PR #7 (stacked บน #6), สร้าง `.env` ที่ root, เริ่มแผน W3 C3
+- `2026-10-14` แผน + โค้ด W2: สถาบัน/ออก/เพิกถอน/ตรวจสอบใบรับรองบนเชน, D-020–D-023, ใช้ pdfkit แทน pdf-lib (วรรณยุกต์ไทยซ้อนกัน), สคริปต์ `demo:e2e`
+- `2026-10-13` spec MVP ถึง 16 พ.ย. (D-018) + แผน W1
 - `2026-10-13` Security hardening (0003): ล็อกคอลัมน์สถาบัน, `can_issue` ต้อง approved, default privileges, gitleaks + audit gate + pre-commit, D-013–D-017
 - `2026-10-13` Phase 1 Task 1–11: migration 0001/0002 + pgTAP, seed, auth (สมัคร 5 ขั้น, เข้าสู่ระบบ + รหัสยืนยัน 6 หลัก), guards, layout 3 โซน, D-010–D-012
 - `2026-09-30` ย้ายเอกสารเข้า repo, บันทึก DECISIONS (9 ข้อ + D-001–D-008), เริ่ม Phase 0

@@ -46,6 +46,15 @@ describe("withHandler", () => {
     expect(JSON.stringify(body)).not.toContain("password");
   });
 
+  it("scrubs URLs from logged unexpected errors", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const h = withHandler(async () => { throw new Error("rpc failed https://sepolia.example/v3/abcdefabcdefabcdef1234"); });
+    await h(new Request("http://x/api/y"));
+    const logged = String(spy.mock.calls[0]?.[0]);
+    expect(logged).not.toContain("sepolia.example");
+    expect(logged).toContain("[url]");
+  });
+
   it("answers OPTIONS with 204 without calling the handler", async () => {
     vi.stubEnv("APP_URL", APP);
     const fn = vi.fn(async () => json({}));

@@ -8,6 +8,14 @@ import { LoginPage } from '../features/auth/LoginPage'
 import type { MemberRole, UserRole } from '../features/auth/session'
 import { RegisterPage } from '../features/auth/register/RegisterPage'
 import { HomePage } from '../features/public/HomePage'
+import { DocumentsPage } from '../features/me/DocumentsPage'
+import { ProfilePage } from '../features/me/ProfilePage'
+import { UploadPage } from '../features/me/UploadPage'
+import { InstitutionInfoPage } from '../features/institution/InstitutionInfoPage'
+import { IssuedPage } from '../features/institution/IssuedPage'
+import { IssuePage } from '../features/institution/IssuePage'
+import { MyInstitutionsPage } from '../features/institution/MyInstitutionsPage'
+import { RegisterInstitutionPage } from '../features/institution/RegisterInstitutionPage'
 import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, type NavItem } from './nav'
 import { ZoneLayout } from './ZoneLayout'
 
@@ -15,10 +23,25 @@ const ME_ROLES: UserRole[] = ['learner', 'educator', 'institution_admin']
 const STAFF: UserRole[] = ['platform_admin', 'super_admin']
 const ANY_MEMBER: MemberRole[] = ['owner', 'admin', 'issuer', 'member']
 
-function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => ReactNode): RouteObject[] {
+/** Built pages by nav path; the rest stay placeholders until their phase. */
+type Pages = Partial<Record<string, ReactNode>>
+const ME_PAGES: Pages = {
+  documents: <DocumentsPage />,
+  upload: <UploadPage />,
+  profile: <ProfilePage />,
+  institutions: <MyInstitutionsPage />,
+}
+const INSTITUTION_PAGES: Pages = {
+  info: <InstitutionInfoPage />,
+  issue: <IssuePage />,
+  issued: <IssuedPage />,
+  revoke: <Navigate to="../issued" replace />, // D-025: revoke one at a time from the issued list
+}
+
+function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => ReactNode, pages: Pages = {}): RouteObject[] {
   return [
     { index: true, element: <Navigate to="dashboard" replace /> },
-    ...nav.map((item) => ({ path: item.path, element: wrap(item, <PlaceholderPage title={item.label} />) })),
+    ...nav.map((item) => ({ path: item.path, element: wrap(item, pages[item.path] ?? <PlaceholderPage title={item.label} />) })),
   ]
 }
 
@@ -33,8 +56,10 @@ export const routes: RouteObject[] = [
   {
     path: '/me',
     element: <RequireRole roles={ME_ROLES}><ZoneLayout zone="me" /></RequireRole>,
-    children: zoneChildren(ME_NAV, (_item, page) => page),
+    children: zoneChildren(ME_NAV, (_item, page) => page, ME_PAGES),
   },
+  // Must come before /institution/:instId, or "register" would be read as an institution id.
+  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><RegisterInstitutionPage /></RequireRole> },
   {
     path: '/institution/:instId',
     element: (
@@ -44,7 +69,7 @@ export const routes: RouteObject[] = [
     ),
     children: zoneChildren(INSTITUTION_NAV, (item, page) =>
       item.memberRoles ? <RequireMemberRole roles={item.memberRoles}>{page}</RequireMemberRole> : page,
-    ),
+    INSTITUTION_PAGES),
   },
   {
     path: '/admin',

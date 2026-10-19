@@ -1,4 +1,6 @@
 import { isAuthError, isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
+import { takeCaptcha } from '../../lib/captcha'
+import { DEMO, setDemoRole } from '../../lib/demo'
 import { supabase } from '../../lib/supabase'
 import type { Membership, Profile, Result } from './session'
 
@@ -49,14 +51,29 @@ export async function fetchAuthBundle(userId: string): Promise<{ profile: Profil
   }
 }
 
+/** Goes through POST /api/login so failed attempts are counted on the server (D-024). */
 export async function signInWithPassword(email: string, password: string): Promise<Result<{ userId: string }>> {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) return fail(error)
+  const turnstile = await takeCaptcha()
+  let res: Response
+  try {
+    res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password, ...(turnstile ? { turnstile } : {}) }),
+    })
+  } catch {
+    return { ok: false, code: 'network_error' }
+  }
+  const body = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; error?: string }
+  if (!res.ok || !body.access_token || !body.refresh_token) return { ok: false, code: body.error ?? 'unknown' }
+  const { data, error } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token })
+  if (error || !data.user) return fail(error)
   return { ok: true, data: { userId: data.user.id } }
 }
 
 export async function sendLoginOtp(email: string): Promise<Result> {
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+  const captchaToken = await takeCaptcha()
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, captchaToken } })
   return error ? fail(error) : { ok: true, data: undefined }
 }
 
@@ -78,7 +95,8 @@ export type SignUpMeta = {
 export type SignUpInput = { email: string; password: string; meta: SignUpMeta }
 
 export async function signUp({ email, password, meta }: SignUpInput): Promise<Result> {
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: meta } })
+  const captchaToken = await takeCaptcha()
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: meta, captchaToken } })
   if (error) return fail(error)
   // With email confirmation on, Supabase hides existing accounts by returning a user with no identities.
   if (data.user && data.user.identities?.length === 0) return { ok: false, code: 'email_already_registered' }
@@ -92,10 +110,12 @@ export async function verifySignupOtp(email: string, token: string): Promise<Res
 }
 
 export async function resendSignupOtp(email: string): Promise<Result> {
-  const { error } = await supabase.auth.resend({ type: 'signup', email })
+  const captchaToken = await takeCaptcha()
+  const { error } = await supabase.auth.resend({ type: 'signup', email, options: { captchaToken } })
   return error ? fail(error) : { ok: true, data: undefined }
 }
 
 export async function signOut(): Promise<void> {
+  if (DEMO) return setDemoRole(null)
   await supabase.auth.signOut()
 }

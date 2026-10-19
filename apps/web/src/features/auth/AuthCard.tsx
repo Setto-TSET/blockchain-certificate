@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CaptchaWidget } from '../../components/Turnstile'
 
 export function AuthCard({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -7,6 +8,7 @@ export function AuthCard({ title, children }: { title: string; children: ReactNo
       <div className="animate-enter flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card">
         <h1 className="font-display text-2xl">{title}</h1>
         {children}
+        <CaptchaWidget />
       </div>
     </main>
   )

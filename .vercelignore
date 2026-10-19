@@ -1,0 +1,12 @@
+# Local secrets and tooling never leave this machine with `vercel deploy`.
+.env
+.env.*
+!.env.example
+.mcp.json
+.superpowers
+.claude
+contracts/coverage
+contracts/artifacts
+contracts/cache
+**/node_modules
+**/dist

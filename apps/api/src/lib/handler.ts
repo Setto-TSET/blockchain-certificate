@@ -1,3 +1,5 @@
+import { scrub } from "./scrub";
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -18,7 +20,7 @@ function withCors(req: Request, res: Response): Response {
   if (!origin || origin !== process.env.APP_URL) return res;
   const headers = new Headers(res.headers);
   headers.set("access-control-allow-origin", origin);
-  headers.set("access-control-allow-headers", "authorization, content-type, x-cron-secret");
+  headers.set("access-control-allow-headers", "authorization, content-type");
   headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
   headers.set("vary", "Origin");
   return new Response(res.body, { status: res.status, headers });
@@ -33,7 +35,7 @@ export function withHandler(
       return withCors(req, await fn(req));
     } catch (err) {
       if (err instanceof ApiError) return withCors(req, json({ error: err.code }, err.status));
-      console.error(err);
+      console.error(scrub(err instanceof Error ? (err.stack ?? err.message) : String(err)));
       return withCors(req, json({ error: "internal_error" }, 500));
     }
   };
