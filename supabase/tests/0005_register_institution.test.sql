@@ -16,7 +16,7 @@ select isnt(public.register_institution(p_user => '00000000-0000-0000-0000-00000
 reset role;
 
 select is((select status::text from public.institutions where owner_id = '00000000-0000-0000-0000-0000000000e1'), 'pending', 'institution pending');
-select is((select member_role::text || '/' || status::text from public.institution_members m join public.institutions i on i.id = m.institution_id
+select is((select member_role::text || '/' || m.status::text from public.institution_members m join public.institutions i on i.id = m.institution_id
            where i.owner_id = '00000000-0000-0000-0000-0000000000e1'), 'owner/active', 'owner membership active');
 select is((select count(*)::int from public.verification_requests v join public.institutions i on i.id = v.institution_id
            where i.owner_id = '00000000-0000-0000-0000-0000000000e1'), 1, 'verification request created');
