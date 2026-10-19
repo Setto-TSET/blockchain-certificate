@@ -1,3 +1,4 @@
+import { DEMO, demo } from '../lib/demo'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { Result } from '../features/auth/session'
@@ -16,6 +17,7 @@ export const PAGE_SIZE = 20
 
 /** RLS decides the rows: institution admins see all of the institution's, issuers only their own (§8 `issued`). */
 export async function listIssued(institutionId: string, page: number): Promise<{ rows: IssuedCert[]; total: number }> {
+  if (DEMO) return demo.listIssued(page, PAGE_SIZE)
   const from = page * PAGE_SIZE
   const { data, error, count } = await supabase
     .from('certificates')
@@ -33,7 +35,9 @@ export async function listIssued(institutionId: string, page: number): Promise<{
   }
 }
 
-export const issueCertificate = (input: IssueInput): Promise<Result<IssueResult>> => callApi('issue-certificate', input)
-export const retryCertificate = (certificate_id: string): Promise<Result<IssueResult>> => callApi('retry-chain-tx', { certificate_id })
+export const issueCertificate = (input: IssueInput): Promise<Result<IssueResult>> =>
+  DEMO ? demo.issueCertificate(input) : callApi('issue-certificate', input)
+export const retryCertificate = (certificate_id: string): Promise<Result<IssueResult>> =>
+  DEMO ? demo.retryCertificate(certificate_id) : callApi('retry-chain-tx', { certificate_id })
 export const revokeCertificate = (certificate_id: string, reason: string): Promise<Result<{ id: string; status: 'revoked'; tx_hash: string | null }>> =>
-  callApi('revoke-certificate', { certificate_id, reason })
+  DEMO ? demo.revokeCertificate(certificate_id) : callApi('revoke-certificate', { certificate_id, reason })

@@ -3,7 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { TextField } from '../../components/ui/TextField'
+import { DEMO } from '../../lib/demo'
 import { AuthCard } from './AuthCard'
+import { DemoPicker } from './DemoPicker'
 import { fetchAuthBundle, resendSignupOtp, sendLoginOtp, signInWithPassword, signOut, verifySignupOtp } from './authService'
 import { OtpForm } from './OtpForm'
 import { homePath, isStaff, needsOtp } from './session'
@@ -60,6 +62,14 @@ export function LoginPage({ variant = 'user' }: { variant?: Variant }) {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (DEMO) {
+    return (
+      <AuthCard title={variant === 'admin' ? 'เข้าสู่ระบบสำหรับเจ้าหน้าที่ระบบ' : 'เข้าสู่ระบบ'}>
+        <DemoPicker staffOnly={variant === 'admin'} />
+      </AuthCard>
+    )
   }
 
   if (confirmEmail) {

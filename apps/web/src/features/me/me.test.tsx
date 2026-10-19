@@ -1,0 +1,110 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { AuthContext, type AuthState } from '../auth/useAuth'
+import type { Profile } from '../auth/session'
+import { listPortfolio, listReceived, uploadPortfolioFile } from '../../services/portfolio'
+import { newShareSlug, updateProfile } from '../../services/profile'
+import { parseSkills, precheck } from './skills'
+import { UploadPage } from './UploadPage'
+import { ProfilePage } from './ProfilePage'
+import { DocumentsPage } from './DocumentsPage'
+
+vi.mock('../../services/portfolio', async (orig) => ({
+  ...(await orig<typeof import('../../services/portfolio')>()),
+  uploadPortfolioFile: vi.fn(),
+  listPortfolio: vi.fn(),
+  listReceived: vi.fn(),
+}))
+vi.mock('../../services/profile', async (orig) => ({ ...(await orig<typeof import('../../services/profile')>()), updateProfile: vi.fn() }))
+
+const profile = (over: Partial<Profile> = {}) =>
+  ({ id: 'u1', role: 'learner', first_name: 'สมหญิง', last_name: 'ใจดี', visibility: 'link_only', share_slug: null, skills: [], education_level: 'higher', ...over }) as Profile
+
+function renderWith(el: ReactNode, p = profile()) {
+  const auth: AuthState = { session: { user: { id: 'u1' } } as Session, profile: p, memberships: [], otpVerified: true, loading: false }
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <AuthContext.Provider value={auth}><MemoryRouter>{el}</MemoryRouter></AuthContext.Provider>
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('helpers', () => {
+  it('parseSkills trims, drops blanks and duplicates, caps at 20', () => {
+    expect(parseSkills(' ภาษาอังกฤษ, ,ภาษาอังกฤษ,Python ')).toEqual(['ภาษาอังกฤษ', 'Python'])
+    expect(parseSkills(Array.from({ length: 25 }, (_, i) => `s${i}`).join(','))).toHaveLength(20)
+  })
+  it('precheck mirrors the API limits', () => {
+    expect(precheck({ size: 10, name: 'a.pdf' })).toBeNull()
+    expect(precheck({ size: 0, name: 'a.pdf' })).toBe('file_empty')
+    expect(precheck({ size: 5 * 1024 * 1024, name: 'a.pdf' })).toBe('file_too_large')
+    expect(precheck({ size: 10, name: 'a.svg' })).toBe('file_type_not_allowed')
+  })
+  it('share slugs match the DB format', () => {
+    for (let i = 0; i < 20; i++) expect(newShareSlug()).toMatch(/^[a-z0-9]{10}$/)
+  })
+})
+
+describe('UploadPage', () => {
+  it('uploads in turn, shows per-file result, then a summary modal', async () => {
+    vi.mocked(uploadPortfolioFile)
+      .mockResolvedValueOnce({ ok: true, data: { id: 'i1', path: 'u1/x.pdf' } })
+      .mockResolvedValueOnce({ ok: false, code: 'file_magic_mismatch' })
+    const user = userEvent.setup({ applyAccept: false }) // drag-and-drop bypasses the accept filter, so test without it
+    renderWith(<UploadPage />)
+    await user.upload(screen.getByLabelText('เลือกไฟล์ผลงาน'), [
+      new File(['%PDF-1'], 'ผลงาน1.pdf', { type: 'application/pdf' }),
+      new File(['MZ'], 'ปลอม.pdf', { type: 'application/pdf' }),
+      new File(['<svg/>'], 'รูป.svg', { type: 'image/svg+xml' }),
+    ])
+    await user.click(screen.getByRole('button', { name: 'อัปโหลด' }))
+    expect(await screen.findByText('อัปโหลดสำเร็จ 1 ไฟล์ ไม่สำเร็จ 2 ไฟล์', { exact: false })).toBeInTheDocument()
+    expect(uploadPortfolioFile).toHaveBeenCalledTimes(2) // the SVG never leaves the browser
+    expect(vi.mocked(uploadPortfolioFile).mock.calls[0]?.[1]).toBe('ผลงาน1')
+    expect(screen.getByText('ไฟล์ไม่ตรงกับชนิดที่ระบุ', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('ไม่รองรับไฟล์ชนิดนี้', { exact: false })).toBeInTheDocument()
+  })
+})
+
+describe('ProfilePage privacy', () => {
+  it('first shareable choice creates a random slug; private keeps no new slug', async () => {
+    vi.mocked(updateProfile).mockResolvedValue({ ok: true, data: undefined })
+    const user = userEvent.setup()
+    renderWith(<ProfilePage />, profile({ visibility: 'private', share_slug: null }))
+    await user.click(screen.getByRole('button', { name: 'ตั้งค่าความเป็นส่วนตัว' }))
+    await user.click(screen.getByLabelText('เปิดให้ทุกคน', { exact: false }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'บันทึก' }))
+    const patch = vi.mocked(updateProfile).mock.calls[0]?.[1]
+    expect(patch?.visibility).toBe('public')
+    expect(patch?.share_slug).toMatch(/^[a-z0-9]{10}$/)
+  })
+  it('an existing slug is kept so links already sent keep working', async () => {
+    vi.mocked(updateProfile).mockResolvedValue({ ok: true, data: undefined })
+    const user = userEvent.setup()
+    renderWith(<ProfilePage />, profile({ visibility: 'private', share_slug: 'abc123xyz0' }))
+    await user.click(screen.getByRole('button', { name: 'ตั้งค่าความเป็นส่วนตัว' }))
+    await user.click(screen.getByLabelText('เฉพาะคนที่มีลิงก์', { exact: false }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'บันทึก' }))
+    expect(vi.mocked(updateProfile).mock.calls[0]?.[1]).toEqual({ visibility: 'link_only' })
+  })
+})
+
+describe('DocumentsPage', () => {
+  it('lists received certificates with GLOSSARY status and own uploads', async () => {
+    vi.mocked(listReceived).mockResolvedValue([{ id: 'c1', activity_name: 'ค่ายวิทย์', status: 'verified', issued_at: '2026-10-01T00:00:00Z', institution_name: 'สถาบันตัวอย่าง' }])
+    vi.mocked(listPortfolio).mockResolvedValue([{ id: 'p1', title: 'โครงงาน', file_url: 'u1/a.pdf', mime_type: 'application/pdf', size_bytes: 2048, is_public: true, created_at: '2026-10-02T00:00:00Z' }])
+    renderWith(<DocumentsPage />)
+    expect(await screen.findByText('ค่ายวิทย์')).toBeInTheDocument()
+    expect(screen.getByText('✅ ตรวจสอบแล้ว')).toBeInTheDocument()
+    expect(await screen.findByText('โครงงาน')).toBeInTheDocument()
+    expect(screen.getByText('2 KB', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ตรวจสอบใบรับรอง' })).toHaveAttribute('href', '/verify/c1')
+  })
+})
