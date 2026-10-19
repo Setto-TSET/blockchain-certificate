@@ -2,6 +2,9 @@
   "name": "certchain",
   "private": true,
   "scripts": {
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+    "audit:gate": "node scripts/audit-gate.mjs",
+    "test:scripts": "node --test scripts/audit-gate.test.mjs",
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",

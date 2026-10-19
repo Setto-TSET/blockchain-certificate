@@ -2,7 +2,20 @@ name: ci
 on:
   push: { branches: [main] }
   pull_request: {}
+permissions:
+  contents: read
 jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   check:
     runs-on: ubuntu-latest
     steps:
@@ -11,6 +24,13 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - run: pnpm test:scripts
+      - run: pnpm audit:gate
+      - name: full audit incl. contracts (report only)
+        run: pnpm audit --audit-level high
+        continue-on-error: true
+      - name: no secret Supabase keys referenced in the web app
+        run: "! grep -rniE 'service_role|sb_secret_' apps/web/src"
       - run: pnpm -C apps/web lint
       - run: pnpm typecheck
       - run: pnpm test

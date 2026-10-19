@@ -1,0 +1,10 @@
+#!/bin/sh
+# Blocks commits that contain secrets. Install gitleaks: winget install gitleaks
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner || {
+    echo "gitleaks: possible secret in staged changes — commit blocked" >&2
+    exit 1
+  }
+else
+  echo "warning: gitleaks not installed (winget install gitleaks) — secret scan skipped" >&2
+fi
