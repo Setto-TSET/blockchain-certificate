@@ -10,3 +10,4 @@ contracts/cache/
 contracts/typechain-types/
 supabase/.temp/
 supabase/.branches/
+.superpowers

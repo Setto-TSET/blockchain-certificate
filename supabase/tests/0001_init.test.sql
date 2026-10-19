@@ -51,15 +51,15 @@ select is((select count(*)::int from public.audit_logs), 0, 'A sees no audit log
 -- ===== plain member B =====
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
 select is((select count(*)::int from public.profiles), 1, 'plain member sees only own profile');
-update public.institutions set name = 'Hacked' where id = '10000000-0000-0000-0000-000000000001';
-select is((select name from public.institutions where id = '10000000-0000-0000-0000-000000000001'), 'Inst One', 'plain member cannot edit institution');
+update public.institutions set website = 'https://hacked.example' where id = '10000000-0000-0000-0000-000000000001';
+select is((select website from public.institutions where id = '10000000-0000-0000-0000-000000000001'), null, 'plain member cannot edit institution');
 
 -- ===== institution owner D =====
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}';
 select is((select count(*)::int from public.profiles), 3, 'owner sees own + member + pending requester profiles');
 select is((select count(*)::int from public.institution_members where institution_id = '10000000-0000-0000-0000-000000000001'), 3, 'owner sees all membership rows');
-select lives_ok($$update public.institutions set name = 'Inst One Renamed' where id = '10000000-0000-0000-0000-000000000001'$$, 'owner edits institution info');
-select is((select name from public.institutions where id = '10000000-0000-0000-0000-000000000001'), 'Inst One Renamed', 'institution info saved');
+select lives_ok($$update public.institutions set website = 'https://one.example' where id = '10000000-0000-0000-0000-000000000001'$$, 'owner edits institution info');
+select is((select website from public.institutions where id = '10000000-0000-0000-0000-000000000001'), 'https://one.example', 'institution info saved');
 select throws_ok($$update public.institutions set status = 'approved' where id = '10000000-0000-0000-0000-000000000002'$$, '42501', null, 'owner cannot approve own institution');
 select throws_ok($$update public.institution_members set member_role = 'admin' where user_id = '00000000-0000-0000-0000-0000000000b2'$$, '42501', null, 'member management goes through API');
 select lives_ok($$select count(*) from public.audit_logs$$, 'non-uuid target_id does not break the policy');
