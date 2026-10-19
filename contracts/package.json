@@ -4,6 +4,10 @@
   "scripts": {
     "build": "hardhat compile",
     "test": "hardhat test",
+    "coverage": "hardhat coverage",
+    "gas": "REPORT_GAS=true hardhat test",
+    "deploy:sepolia": "hardhat run scripts/deploy.ts --network sepolia",
+    "export-abi": "hardhat compile && ts-node scripts/export-abi.ts",
     "gen-wallets": "hardhat run scripts/gen-wallets.ts"
   },
   "devDependencies": {

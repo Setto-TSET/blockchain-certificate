@@ -38,6 +38,8 @@
 | D-015 | 2026-10-13 | default privileges | วัตถุใหม่ใน `public` ไม่ให้สิทธิ์ anon/authenticated และถอน EXECUTE จาก PUBLIC เป็นค่าเริ่มต้น (global) | ถอนเฉพาะสิทธิ์เขียน: ตาราง/ฟังก์ชันใหม่เปิดอ่าน/เรียกได้โดยไม่ตั้งใจ | `docs/database.md` |
 | D-016 | 2026-10-13 | CI: secret scan + audit gate | gitleaks ทุก PR + `scripts/audit-gate.mjs` (fail เมื่อมี high/critical นอก `contracts>`; Hardhat 2 toolchain แก้ไม่ได้ จึงรายงานอย่างเดียว) + grep ห้ามอ้าง service role ใน `apps/web` | ไม่มีด่านใน CI: secret/ช่องโหว่ dependency หลุดเข้า main ได้ | WORKFLOW (CI) |
 | D-017 | 2026-10-13 | pre-commit hook | `.githooks/pre-commit` รัน gitleaks บน staged (ข้ามพร้อมเตือนถ้าไม่ได้ติดตั้ง), ตั้งผ่าน `prepare` | พึ่ง CI อย่างเดียว: secret ถูก push ไปแล้วจึงเจอ | — |
+| D-018 | 2026-10-13 | Scope + เวลา | MVP เดโมบน prod ภายใน 16 พ.ย. 2569 ตาม `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md` (ผู้ใช้คนเดียว ~100 ชม., เพื่อน = โบนัส, fullstack ทีละฟีเจอร์, template ใบรับรองตายตัว 1 แบบ) — แทน D-003 ช่วงก่อน 16 พ.ย. | ทำเต็ม Phase 0–10 ก่อน 16 พ.ย.: ~200 ชม. ไม่ทัน | WORKFLOW (ลำดับ/เวลา), PROGRESS |
+| D-019 | 2026-10-13 | Contract | owner ตั้งผ่าน constructor = system wallet (deployer ≠ owner); `revokeCertificate(certUid)` ไม่เก็บเหตุผลบนเชน (เหตุผลอยู่ใน DB `certificates.revoke_reason`); ตรวจค่า 0 ทุกพารามิเตอร์; `issueBatch` ≤ 50; Ownable2Step + ปิด renounceOwnership (กันล็อก contract ถาวร); struct จัดให้ issuer/issuedAt/revoked อยู่ slot เดียว; studentIdHash = keccak256(uuid) ไม่มี salt → ใบของคนเดียวกันเชื่อมกันได้ถ้ารู้ uuid จึงห้ามเปิดเผย uuid ผู้ใช้สู่สาธารณะ; อนุมัติสถาบันซ้ำ = ใบเก่ากลับเป็นสถานะ 1 | เก็บ `revokeReason` string บนเชน (§6): ข้อความอิสระอาจมีข้อมูลส่วนบุคคล ลบไม่ได้ และเปลือง gas; owner = deployer แล้ว transfer: เพิ่ม tx และช่วงที่ owner ผิดตัว | PROJECT_PLAN §6, `docs/contract.md` |
 
 ## การเบี่ยงจากแผน (Deviation Log)
 
@@ -55,3 +57,4 @@
 | 2026-10-06 | frontend เรียก `create-wallet` (stub 501) หลังยืนยันอีเมล (WORKFLOW 1.4) | ยังไม่เรียก; Phase 3 ทำ route จริงแบบ idempotent แล้วเรียกตอนเข้าแดชบอร์ดครั้งแรก | stub ไม่มีประโยชน์ต่อผู้ใช้ | ✅ WORKFLOW 1.4 |
 | 2026-10-06 | toast + `notifyResult()` (§15.14) | Phase 1 แจ้งผลด้วยกล่องข้อความในฟอร์ม (`FormError`) ซึ่งใช้ `messages.ts` เดียวกัน; toast ทำพร้อม shadcn ใน Phase 5 | Phase 1 มีแค่ฟอร์ม auth ซึ่งแสดงผลในหน้า | ✅ WORKFLOW 1.4 |
 | 2026-10-13 | `OtpInput` ตามโค้ดใน plan Phase 1 Task 8 | เก็บรหัสล่าสุดใน `useRef` แล้วให้ handler อ่านจาก ref | `focus()` เรียก `onFocus` ก่อน React re-render ทำให้อ่านค่าเก่าแล้วดึงโฟกัสกลับช่องแรก กรอกได้ทีละหลักเดียว (test จับได้) | — (ไม่กระทบ PROJECT_PLAN) |
+| 2026-10-13 | `revokeCertificate(certUid, reason)` + `revokeReason` ใน struct (§6) | `revokeCertificate(certUid)`; เหตุผลเก็บใน DB | D-019 | ✅ หมายเหตุ §6 |

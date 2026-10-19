@@ -20,6 +20,9 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.117.2
         version: 2.117.2
+      ethers:
+        specifier: ^6.17.0
+        version: 6.17.0
     devDependencies:
       '@types/node':
         specifier: ^24.19.0
