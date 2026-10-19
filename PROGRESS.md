@@ -3,15 +3,15 @@
 > **Claude Code: อ่านไฟล์นี้เป็นอันดับแรกทุก session และอัปเดตทุกครั้งที่จบงานย่อย**
 > เก็บให้สั้น — ประวัติเก่าย้ายไปท้ายไฟล์ (Changelog) แบบบรรทัดเดียวต่อรายการ
 
-อัปเดตล่าสุด: `2026-10-13` โดย: `Claude`
+อัปเดตล่าสุด: `2026-10-14` โดย: `Claude`
 
 ---
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** W1 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — ปิด Phase 0–1 + Phase 2 contract + lib ของ API
-- **กำลังทำ:** แผน `docs/superpowers/plans/2026-10-13-w1-contract-api-lib.md`
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `git fetch` + review งานเพื่อน → 👤 A1–A2 (บัญชี, `supabase db push`, ตั้ง Auth) ถ้ายังไม่เสร็จ → task ถัดไปในแผน W1
+- **Phase:** W2 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — โค้ดเสร็จ: approve-institution, issue-certificate, retry-chain-tx, revoke-certificate, verify-certificate, cron/reconcile-txs, PDF ใบรับรองด้วย pdfkit
+- **กำลังทำ:** รอ 👤 ผู้ใช้ — ไม่มีโค้ดค้างใน W2
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 A1–A2 (บัญชี) → `supabase db push` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
@@ -56,12 +56,14 @@
 | รายการ | เหตุผลที่ข้าม | จะทำเมื่อ |
 |---|---|---|
 | toast + `notifyResult()` (Phase 1 ใช้ `FormError` ในฟอร์ม) | Phase 1 มีแค่ฟอร์ม auth | Phase 5 (พร้อม shadcn) |
-| เรียก `create-wallet` หลังสมัคร | route ยังไม่มี | Phase 3 (เรียกตอนเข้าแดชบอร์ดครั้งแรก, idempotent) |
+| ยังไม่ซ่อม nonce gap อัตโนมัติ | ใช้สคริปต์มือ `fill-nonce-gap` พอสำหรับ MVP | ถ้า gap เกิดซ้ำ ให้ตรวจจับใน reconcile |
+| เรียก `create-wallet` หลังสมัคร | เลื่อนออกจาก MVP (D-022) | หลัง MVP |
 
 ---
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-14` แผน + โค้ด W2: สถาบัน/ออก/เพิกถอน/ตรวจสอบใบรับรองบนเชน, D-020–D-023, ใช้ pdfkit แทน pdf-lib (วรรณยุกต์ไทยซ้อนกัน), สคริปต์ `demo:e2e`
 - `2026-10-13` spec MVP ถึง 16 พ.ย. (D-018) + แผน W1
 - `2026-10-13` Security hardening (0003): ล็อกคอลัมน์สถาบัน, `can_issue` ต้อง approved, default privileges, gitleaks + audit gate + pre-commit, D-013–D-017
 - `2026-10-13` Phase 1 Task 1–11: migration 0001/0002 + pgTAP, seed, auth (สมัคร 5 ขั้น, เข้าสู่ระบบ + รหัสยืนยัน 6 หลัก), guards, layout 3 โซน, D-010–D-012
