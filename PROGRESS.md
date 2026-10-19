@@ -11,14 +11,14 @@
 
 - **Phase:** 1 (รอ 👤) + 2 — Smart Contract (ทำขนาน)
 - **กำลังทำ:** Phase 2.1 เสร็จ (contract + 22 test + coverage 100% + ตาราง gas ใน `docs/contract.md` + ABI ใน `apps/api/src/lib/`); สคริปต์ deploy/approve พร้อม ทดสอบบนเครือข่าย hardhat แล้ว
-- **Phase 1 Task 12:** Step 1–2 เสร็จ (2026-10-19: link + `db push` 0001/0002 ขึ้นโปรเจกต์จริง, types ตรงกับ local ต่างแค่รูปแบบการพิมพ์ของ generator) เหลือ 👤 Step 3 ตั้งค่า Auth ตาม `docs/setup-auth.md`, Step 4 ใส่ `SUPER_ADMIN_EMAIL`/`SUPER_ADMIN_PASSWORD` ใน `.env` แล้ว `pnpm -C apps/api seed`, Step 5 ใส่ `VITE_SUPABASE_*` ใน Vercel, Step 6 ทดสอบตามเกณฑ์
-- **งานถัดไป:** Phase 1 Task 12 Step 3–6 (👤) และ Phase 2.2 (👤 ใส่ `SEPOLIA_RPC_URL`, `DEPLOYER_PRIVATE_KEY`, `SYSTEM_WALLET_PRIVATE_KEY`, `ETHERSCAN_API_KEY` + เติม Sepolia ETH ให้ deployer → `npx hardhat run scripts/deploy.ts --network sepolia` → verify) / งานที่ไม่ต้องใช้ `.env` ต่อได้: เริ่ม Phase 3 ส่วน logic + unit test
+- **Phase 1 Task 12:** Step 1, 2, 4 เสร็จ (super_admin seed บนโปรเจกต์จริงแล้ว 2026-10-19) (2026-10-19: link + `db push` 0001/0002 ขึ้นโปรเจกต์จริง, types ตรงกับ local ต่างแค่รูปแบบการพิมพ์ของ generator) เหลือ 👤 Step 3 ตั้งค่า Auth ตาม `docs/setup-auth.md`, Step 5 ใส่ `VITE_SUPABASE_*` ใน Vercel, Step 6 ทดสอบตามเกณฑ์
+- **งานถัดไป:** Phase 1 Task 12 Step 3, 5, 6 (👤) และ Phase 2.2 (👤 ใส่ `SEPOLIA_RPC_URL`, `DEPLOYER_PRIVATE_KEY`, `SYSTEM_WALLET_PRIVATE_KEY`, `ETHERSCAN_API_KEY` + เติม Sepolia ETH ให้ deployer → `npx hardhat run scripts/deploy.ts --network sepolia` → verify) / งานที่ไม่ต้องใช้ `.env` ต่อได้: เริ่ม Phase 3 ส่วน logic + unit test
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
 
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
-| Phase 1 Task 12 Step 3–6 | 👤 ตั้งค่า Auth ใน Dashboard, seed super_admin, env บน Vercel, ทดสอบเกณฑ์ | 2026-10-19 |
+| Phase 1 Task 12 Step 3, 5, 6 | 👤 ตั้งค่า Auth ใน Dashboard, env บน Vercel, ทดสอบเกณฑ์ | 2026-10-19 |
 | Phase 2.2 deploy Sepolia | 👤 `.env` (RPC, deployer/system wallet key, Etherscan key) + Sepolia ETH | 2026-10-18 |
 
 ## ✅ Phase ที่ผ่านแล้ว
