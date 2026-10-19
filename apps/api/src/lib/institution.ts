@@ -47,3 +47,25 @@ export async function setInstitutionApproval(c: Caller, input: z.infer<typeof ap
   await d.store.audit({ actor_id: c.id, action: "institution.suspend", target_type: "institution", target_id: inst.id, meta: { tx_hash: txHash } });
   return { id: inst.id, status: "suspended" as const, wallet_address: inst.wallet_address, tx_hash: txHash };
 }
+
+const optionalUrl = z.union([z.url({ protocol: /^https?$/ }).max(300), z.literal("")]).optional();
+export const registerSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  address: z.string().trim().min(1).max(500),
+  contact_email: z.email().max(254),
+  website: optionalUrl,
+}).strict();
+type RegisterRpc = { rpc(fn: "register_institution", args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }> };
+
+/** PROJECT_PLAN §7: institution (pending) + owner membership + verification request + role, in one SQL transaction (0005). */
+export async function registerInstitution(c: Caller, input: z.infer<typeof registerSchema>, db: RegisterRpc): Promise<{ id: string; status: "pending" }> {
+  const { data, error } = await db.rpc("register_institution", {
+    p_user: c.id, p_name: input.name, p_address: input.address, p_contact_email: input.contact_email, p_website: input.website || null,
+  });
+  if (error) {
+    if (error.code === "P0001" && error.message === "already_registered") throw new ApiError(409, "already_registered");
+    throw new Error("register institution failed", { cause: error.code });
+  }
+  if (typeof data !== "string") throw new Error("register institution returned no id");
+  return { id: data, status: "pending" };
+}

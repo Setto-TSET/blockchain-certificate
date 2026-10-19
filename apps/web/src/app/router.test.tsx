@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
 import { AuthContext, type AuthState } from '../features/auth/useAuth'
 import type { Membership, Profile } from '../features/auth/session'
@@ -8,6 +9,9 @@ import { routes } from './router'
 import { ADMIN_NAV, INSTITUTION_NAV, visibleNav } from './nav'
 
 vi.mock('../features/auth/authService', () => ({ signOut: vi.fn() }))
+vi.mock('../services/institutions', () => ({
+  getInstitution: vi.fn().mockResolvedValue({ id: 'i1', name: 'มหาวิทยาลัยตัวอย่าง', address: 'กรุงเทพฯ', contact_email: null, website: null, status: 'approved' }),
+}))
 
 const session = { access_token: `x.${btoa(JSON.stringify({ amr: [{ method: 'otp' }] }))}.y`, user: { id: 'u1' } } as Session
 
@@ -20,7 +24,11 @@ function renderAt(path: string, role: Profile['role'], memberships: Membership[]
     loading: false,
   }
   const router = createMemoryRouter(routes, { initialEntries: [path] })
-  render(<AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>)
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>
+    </QueryClientProvider>,
+  )
 }
 
 const issuerOf = (id: string): Membership => ({ institution_id: id, member_role: 'issuer', institution_name: 'มหาวิทยาลัยตัวอย่าง' })
