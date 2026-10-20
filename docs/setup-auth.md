@@ -1,6 +1,6 @@
 # ตั้งค่า Supabase Auth บนโปรเจกต์จริง (👤 ทำใน Dashboard)
 
-> local ใช้ค่าจาก `supabase/config.toml` อยู่แล้ว ไฟล์นี้สำหรับโปรเจกต์ `certchain-dev` บน supabase.com ให้ค่าตรงกับ local
+> local ใช้ค่าจาก `supabase/config.toml` อยู่แล้ว ไฟล์นี้สำหรับโปรเจกต์ `blockchain-certificate` (ref `pnynjlyxlzsauinsqiog`) บน supabase.com ให้ค่าตรงกับ local
 
 ## Authentication → Sign In / Providers → Email
 - [ ] Confirm email: **เปิด**
