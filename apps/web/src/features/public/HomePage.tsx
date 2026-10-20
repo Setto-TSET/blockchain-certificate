@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { Link } from 'react-router-dom'
 import { animate, createScope, onScroll, stagger } from 'animejs'
 import { StatusSeal } from '../../components/StatusSeal'
+import { SearchBox } from './SearchBox'
 import { SEAL_STATUS, type SealStatus } from '../../lib/labels'
 import { hasFinePointer, prefersReducedMotion } from '../../lib/motion'
 
@@ -162,7 +163,10 @@ export function HomePage() {
     <main ref={root} className="mx-auto flex max-w-6xl flex-col px-4 md:px-8">
       <header className="flex min-h-16 items-center justify-between border-b border-rule">
         <p className="font-display text-xl">CertChain</p>
-        <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium underline-offset-4 hover:underline">เข้าสู่ระบบ</Link>
+        <nav aria-label="เมนูสาธารณะ" className="flex gap-1">
+          <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium underline-offset-4 hover:underline">ตรวจสอบใบรับรอง</Link>
+          <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium underline-offset-4 hover:underline">เข้าสู่ระบบ</Link>
+        </nav>
       </header>
 
       <section className="grid items-center gap-12 py-14 md:grid-cols-[1.1fr_1fr] md:py-24">
@@ -198,6 +202,8 @@ export function HomePage() {
           ))}
         </ol>
       </section>
+
+      <SearchBox />
     </main>
   )
 }
