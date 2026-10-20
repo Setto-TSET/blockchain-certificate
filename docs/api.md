@@ -4,7 +4,7 @@
 
 ## กติกากลาง
 - ทุก route รับ `POST` (นอกนั้นตอบ `405 method_not_allowed`) และ `OPTIONS` (preflight)
-- Header `Authorization: Bearer <access token ของ Supabase>` ยกเว้น `verify-certificate` (สาธารณะ) และ cron (ใช้ `X-Cron-Secret`)
+- Header `Authorization: Bearer <access token ของ Supabase>` ยกเว้น `verify-certificate`, `public-portfolio` (สาธารณะ) และ cron (ใช้ `X-Cron-Secret`)
 - Body เป็น JSON แบบ strict: ฟิลด์เกินหรือผิดชนิด → `400 invalid_input`
 - Error ตอบเป็น `{ "error": "<code>" }` เท่านั้น ไม่ส่งข้อความดิบ; error ที่ไม่คาดคิด → `500 internal_error`
 - "reauth" = ต้องเพิ่งล็อกอินด้วยรหัสทางอีเมลภายใน **5 นาที** (ไม่งั้น `403 reauth_required`); ถ้ายังไม่ยืนยัน OTP → `403 otp_required`
@@ -22,6 +22,7 @@
 | `POST /api/retry-chain-tx` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 10/นาที/ผู้ใช้ |
 | `POST /api/revoke-certificate` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 20/นาที/ผู้ใช้ |
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
+| `POST /api/public-portfolio` | ใครก็ได้ (มีลิงก์ `/p/:slug`) | ไม่ | 60/นาที/IP |
 | `POST /api/login` | ใครก็ได้ (Turnstile ตรวจโดย Supabase Auth) | ไม่ | 30/นาที/IP + ผิดเกิน 5 ครั้ง/15 นาที ต่อ IP+อีเมล |
 | `POST /api/cron/reconcile-txs` | pg_cron เท่านั้น | — | — |
 
@@ -81,6 +82,17 @@
   - `unverified`: เชนไม่รู้จัก (`chain` และ `certificate` เป็น `null`)
   - `certificate` เป็น `null` ถ้า hash ใน DB ไม่ตรงกับเชน
 - Error: `400 invalid_input | file_invalid | captcha_failed`, `403 captcha_failed`, `429 rate_limited`, `500 internal_error` (อ่านเชน/DB ไม่ได้ — ไม่ใช่ `503 chain_pending`)
+
+## public-portfolio
+ข้อมูลของหน้า `/p/:slug` (แฟ้มสะสมผลงานที่แชร์) — ใช้ service role เพราะ bucket `portfolio` เป็น private (D-027)
+- Input: `{ slug }` (รูปแบบ `^[a-z0-9]{10}$` ไม่ตรง → `404` ทันทีโดยไม่อ่าน DB)
+- เปิดได้เมื่อความเป็นส่วนตัวเป็น "เปิดให้ทุกคน" หรือ "เฉพาะคนที่มีลิงก์"; "เฉพาะฉัน" / บัญชีที่ลบหรือถูกระงับ ตอบ `404 not_found` เหมือน slug ที่ไม่มีอยู่
+- Output `200` (allow-list ทีละฟิลด์):
+  - `profile`: `first_name, last_name, role, bio, skills, university, education_level, position` — **ไม่มี** อีเมล ที่อยู่ id
+  - `certificates`: ใบที่ `status = verified` และเจ้าของไม่ได้ซ่อน (`visibility`): `id, activity_name, institution_name, issued_at, expires_at`
+  - `items`: ผลงานที่ตั้ง "แสดงในแฟ้มที่แชร์" (`is_public`): `id, title, mime_type, size_bytes, created_at, url` (signed URL อายุ 10 นาที)
+- ข้อจำกัด: signed URL มี path ของไฟล์ซึ่งขึ้นต้นด้วย uuid ของเจ้าของ (โครงสร้าง bucket ของ D-027)
+- Error: `400 invalid_input`, `404 not_found`, `429 rate_limited`
 
 ## login
 เข้าสู่ระบบด้วยรหัสผ่านผ่าน API แทนการเรียก Supabase ตรงจากเบราว์เซอร์ เพื่อนับครั้งที่ผิดฝั่ง server (D-024)
