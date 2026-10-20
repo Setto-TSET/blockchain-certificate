@@ -11,17 +11,17 @@
 
 - **Phase:** W3 ของ MVP (spec `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md`) — W2 + W3 (C1, C2, C3) โค้ดเสร็จ; ถัดไป W4 D1
 - **กำลังทำ:** W3 C1 เสร็จบน branch `claude/w3-c1-me` (แผน `docs/superpowers/plans/2026-10-18-w3-c1-me.md`, D-027) — pgTAP 0004–0006 + types drift รอ CI (เครื่องนี้ไม่มี Docker); ถัดไป W4 D1 (`/verify`, `/p/:slug`, ค้นหา, แอดมินอนุมัติสถาบัน)
-- **PR ที่เปิดอยู่ (merge ตามลำดับ):** #4 security-hardening-m0, #5 mvp-roadmap → #6 W1 contract + API lib → #7 W2 chain routes → #8 W3 C3 → #9 W3 C2 → #10 W3 C1 (แต่ละอัน base = อันก่อนหน้า; เปลี่ยนเป็น `main` เมื่ออันก่อนหน้า merge)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 A1–A2 (บัญชี) → `supabase db push` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
+- **PR:** #4–#10 merge เข้า `main` แล้ว (2026-10-19)
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `supabase db push` (0003–0006; โปรเจกต์จริงมีแค่ 0001–0002) → 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → 👤 สร้าง Vercel project `certchain-api` + ตั้ง `VITE_API_URL` ใน `certchain-web` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
 
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
-| Phase 1 Task 12 | 👤 ต่อโปรเจกต์ Supabase จริง (ต้องมี `.env` + `supabase link` จาก Phase 0 Task 8) | 2026-10-13 |
+| Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); 👤 เหลือ CAPTCHA + Rate Limits ใน `docs/setup-auth.md` และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
+| login ด้วยรหัสผ่านบน production ใช้ไม่ได้ | เว็บเรียก `/api/login` (D-024) แต่ยังไม่มี Vercel project `certchain-api` และ `VITE_API_URL` ว่าง → 405 | 2026-10-19 |
 | `.env` ที่ root ของ checkout หลัก | 👤 กรอก 16 ค่า (สร้างไฟล์แล้ว, `WALLET_ENC_KEY`/`CRON_SECRET` สุ่มให้แล้ว) | 2026-10-15 |
-| PR #4–#7 | 👤 review + merge ตามลำดับ | 2026-10-16 |
 
 ## ✅ Phase ที่ผ่านแล้ว
 
@@ -46,11 +46,11 @@
 
 | ของ | ค่า/ตำแหน่ง |
 |---|---|
-| Supabase project (dev) | `<ref>` |
+| Supabase project (dev) | `pnynjlyxlzsauinsqiog` (ชื่อ `blockchain-certificate`, ap-southeast-1; link ไว้ที่ checkout หลัก) |
 | Contract address (Sepolia) | `<0x...>` |
 | System wallet address | `<0x...>` |
 | Deployer address | `<0x...>` |
-| Migrations ที่ push แล้ว | — |
+| Migrations ที่ push แล้ว | `0001_init`, `0002_extensions` (2026-10-19) |
 | API routes ที่ deploy แล้ว | — |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
 
@@ -70,6 +70,7 @@
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
 - `2026-10-19` ปรับหน้าแรกให้ทันสมัย + motion ด้วย animejs: `StatusSeal` (4 สถานะ, ประทับลง), การ์ดตัวอย่างการตรวจสอบแบบ interactive, ขั้นตอนการทำงาน, `animate-enter` ใน auth/โซน, ปุ่มมี hover/press, D-029
+- `2026-10-19` Supabase จริง: link, push 0001–0002, seed super_admin, ตั้งค่า Auth + SMTP (Resend) + email templates; merge PR #4–#10 (แก้ test 0005 ที่อ้าง `status` กำกวม)
 - `2026-10-18` deploy web preview (Vercel `certchain-web`), โหมดเดโม D-028 (เลือกบทบาทแทนเข้าสู่ระบบ, ข้อมูลตัวอย่าง, ปิดเองบน production)
 - `2026-10-18` W3 C1: `upload-file` (สแกนในหน่วยความจำ, โควตา 50 MB), migration 0006 (portfolio private + storage policy เจ้าของ, size_bytes, slug CHECK), หน้า ข้อมูลส่วนตัว + ความเป็นส่วนตัว / อัปโหลดผลงาน / แฟ้มสะสมผลงาน, D-027
 - `2026-10-17` W3 C2: `register-institution` (migration 0005, SQL transaction), หน้า สถาบันของฉัน / ลงทะเบียนสถาบัน / ข้อมูลสถาบัน / ออกใบรับรอง / ใบรับรองที่ออกแล้ว + เพิกถอน, `useReauth` modal, toast + `<Dialog>`, D-025–D-026
