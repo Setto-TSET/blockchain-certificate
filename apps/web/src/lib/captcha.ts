@@ -10,6 +10,7 @@ const WAIT_MS = 30_000
 let widget: Widget | null = null
 let token: string | undefined
 let waiters: Waiter[] = []
+let attachWaiters: (() => void)[] = []
 
 export const captchaSiteKey: string | undefined = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
@@ -17,6 +18,11 @@ export function attachCaptcha(w: Widget | null): void {
   widget = w
   token = undefined
   if (!w) flush(undefined)
+  else {
+    const all = attachWaiters
+    attachWaiters = []
+    all.forEach((f) => f())
+  }
 }
 
 export function offerCaptchaToken(t: string | undefined): void {
@@ -63,5 +69,36 @@ export function takeCaptcha(): Promise<string | undefined> {
       resolve(undefined)
     }, WAIT_MS)
     waiters.push(done)
+  })
+}
+
+/**
+ * For a request that starts as the page opens (/verify/:id from a QR code): the widget mounts in the same
+ * render and may remount (React StrictMode, route change), which hands waiters `undefined`. Keep waiting for a
+ * widget and a real token until WAIT_MS passes, instead of sending the request with no token.
+ */
+export async function takeCaptchaWhenReady(): Promise<string | undefined> {
+  if (!captchaSiteKey) return undefined
+  const deadline = Date.now() + WAIT_MS
+  while (Date.now() < deadline) {
+    if (!widget) await waitForWidget(deadline - Date.now())
+    if (!widget) break
+    const t = await takeCaptcha()
+    if (t) return t
+  }
+  return undefined
+}
+
+function waitForWidget(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    const timer = setTimeout(() => {
+      attachWaiters = attachWaiters.filter((f) => f !== done)
+      resolve()
+    }, Math.max(0, ms))
+    attachWaiters.push(done)
   })
 }

@@ -5,7 +5,7 @@ import { CaptchaWidget } from '../../components/Turnstile'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { TextField } from '../../components/ui/TextField'
-import { takeCaptcha } from '../../lib/captcha'
+import { takeCaptchaWhenReady } from '../../lib/captcha'
 import { MAX_VERIFY_BYTES, parseCode, verifyCertificate, type VerifyQuery, type VerifyResult } from '../../services/verify'
 import { PublicShell } from './PublicShell'
 import { VerifyResultCard } from './VerifyResultCard'
@@ -23,7 +23,7 @@ export function VerifyPage() {
   const [result, setResult] = useState<VerifyResult | null>(null)
 
   const check = async (q: VerifyQuery): Promise<{ ok: true; data: VerifyResult } | { ok: false; code: string }> =>
-    verifyCertificate(q, (await takeCaptcha()) ?? '')
+    verifyCertificate(q, (await takeCaptchaWhenReady()) ?? '')
 
   const run = async (q: VerifyQuery) => {
     setBusy(true)
