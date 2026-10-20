@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { signOut } from '../features/auth/authService'
 import { useAuth } from '../features/auth/useAuth'
@@ -13,6 +13,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
   const { profile, memberships } = useAuth()
   const { instId } = useParams()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [busy, setBusy] = useState(false)
   if (!profile) return null
 
@@ -65,7 +66,9 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
         <Button variant="secondary" loading={busy} onClick={() => void logout()} className="mt-auto">ออกจากระบบ</Button>
       </aside>
       <main id="main" className="p-4 md:p-8">
-        <Outlet />
+        <div key={pathname} className="animate-enter">
+          <Outlet />
+        </div>
       </main>
     </div>
   )

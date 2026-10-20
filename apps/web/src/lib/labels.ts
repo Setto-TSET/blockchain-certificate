@@ -11,6 +11,15 @@ export const USER_ROLE_LABEL: Record<UserRole, string> = {
   super_admin: 'ผู้ดูแลระบบสูงสุด',
 }
 
+// GLOSSARY.md §2 — public verification outcomes (label + the explanation shown beside it)
+export type SealStatus = 'verified' | 'revoked' | 'expired' | 'unverified'
+export const SEAL_STATUS: Record<SealStatus, { label: string; detail: string }> = {
+  verified: { label: 'ตรวจสอบแล้ว', detail: 'เอกสารนี้ออกโดยสถาบันจริงและยังมีผลอยู่' },
+  revoked: { label: 'ถูกเพิกถอน', detail: 'สถาบันได้ยกเลิกเอกสารนี้แล้ว' },
+  expired: { label: 'หมดอายุ', detail: 'เอกสารถูกต้อง แต่เลยวันที่มีผลแล้ว' },
+  unverified: { label: 'ไม่พบข้อมูล', detail: 'ไม่พบเอกสารนี้ในระบบ อาจถูกแก้ไขหรือไม่ได้ออกผ่านระบบ' },
+}
+
 export const MEMBER_ROLE_LABEL: Record<MemberRole, string> = {
   owner: 'เจ้าของบัญชีสถาบัน',
   admin: 'ผู้ดูแลสถาบัน',
