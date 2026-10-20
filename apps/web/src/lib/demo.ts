@@ -4,6 +4,10 @@ import type { CertStatus, IssuedCert, IssueInput, IssueResult } from '../service
 import type { Institution, MyInstitution, RegisterInput } from '../services/institutions'
 import type { PortfolioItem, ReceivedCert } from '../services/portfolio'
 import type { ProfilePatch } from '../services/profile'
+import type { AdminInstitution, ApprovalResult } from '../services/admin'
+import type { PublicPortfolio } from '../services/publicPortfolio'
+import type { SearchHit } from '../services/search'
+import type { VerifyQuery, VerifyResult } from '../services/verify'
 
 /**
  * Demo mode (D-028): browse every screen without the API or database, for previews and screenshots.
@@ -93,6 +97,21 @@ let portfolio: PortfolioItem[] = [
   { id: 'p2', title: 'เกียรติบัตรจากภายนอก (สแกน)', file_url: 'demo/p2.jpg', mime_type: 'image/jpeg', size_bytes: 612_000, is_public: false, created_at: days(5) },
 ]
 
+// Institutions waiting for staff (admin pages)
+let adminInstitutions: AdminInstitution[] = [
+  { ...institution, created_at: days(60), approved_at: days(58), request: null },
+  {
+    id: '00000000-0000-4000-8000-0000000000d2', name: 'โรงเรียนมัธยมตัวอย่างวิทยา', address: '12 ถนนมิตรภาพ ตำบลในเมือง อำเภอเมือง จังหวัดขอนแก่น 40000',
+    contact_email: 'admin@school.example.ac.th', website: null, status: 'pending', created_at: days(2), approved_at: null,
+    request: { id: 'r2', created_at: days(2) },
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000d3', name: 'ศูนย์ฝึกอบรมทักษะดิจิทัลตัวอย่าง', address: '45 ถนนนิมมานเหมินท์ ตำบลสุเทพ อำเภอเมือง จังหวัดเชียงใหม่ 50200',
+    contact_email: 'contact@training.example.com', website: 'https://training.example.com', status: 'pending', created_at: days(1), approved_at: null,
+    request: { id: 'r3', created_at: days(1) },
+  },
+]
+
 // ---- auth ----
 export function demoAuth(role: DemoRole | null): { session: Session | null; profile: Profile | null; memberships: Membership[] } {
   if (!role) return { session: null, profile: null, memberships: [] }
@@ -170,6 +189,52 @@ export const demo = {
     await wait()
     portfolio = portfolio.filter((p) => p.id !== id)
     return ok(undefined)
+  },
+  async verify(q: VerifyQuery): Promise<Result<VerifyResult>> {
+    await wait(900)
+    // Demo rule: the sample certificates verify by id; anything else (files, typed codes) is "ไม่พบข้อมูล".
+    const c = 'id' in q ? issued.find((x) => x.id === q.id && x.status !== 'failed' && x.status !== 'unclaimed') : undefined
+    if (!c) return ok({ status: 'unverified', chain: null, certificate: null })
+    return ok({
+      status: c.status === 'revoked' ? 'revoked' : 'verified',
+      chain: { issuer: '0x5a1F0000000000000000000000000000000Dem0', issued_at: c.issued_at ?? now(), revoked: c.status === 'revoked', ipfs_cid: 'bafy-demo', contract_address: '0xDemo' },
+      certificate: {
+        id: c.id, cert_uid: '0xdemo', activity_name: c.activity_name, recipient_name: c.recipient_name,
+        institution: { name: institution.name, logo_url: null }, issued_by_name: 'สุดารัตน์ วงศ์ศรี',
+        issued_at: c.issued_at, expires_at: null, ipfs_cid: 'bafy-demo', tx_hash_issue: '0xdemo', tx_hash_revoke: c.status === 'revoked' ? '0xdemo' : null,
+      },
+    })
+  },
+  async publicPortfolio(slug: string): Promise<Result<PublicPortfolio>> {
+    await wait(400)
+    const p = profiles.learner
+    if (slug !== p.share_slug || p.visibility === 'private') return { ok: false, code: 'not_found' }
+    return ok({
+      profile: { first_name: p.first_name, last_name: p.last_name, role: p.role, bio: p.bio, skills: p.skills ?? [], university: p.university, education_level: p.education_level, position: p.position },
+      certificates: issued.filter((c) => c.student_email === 'learner@example.ac.th' && c.status === 'verified')
+        .map((c) => ({ id: c.id, activity_name: c.activity_name, institution_name: institution.name, issued_at: c.issued_at, expires_at: null })),
+      items: portfolio.filter((i) => i.is_public).map((i) => ({ id: i.id, title: i.title, mime_type: i.mime_type, size_bytes: i.size_bytes, created_at: i.created_at ?? now(), url: '#' })),
+    })
+  },
+  async search(q: string): Promise<SearchHit[]> {
+    await wait(300)
+    const term = q.trim()
+    const p = profiles.learner
+    const name = `${p.first_name} ${p.last_name}`
+    const hits: SearchHit[] = []
+    if (p.visibility === 'public' && p.share_slug && name.includes(term)) hits.push({ kind: 'person', title: name, subtitle: p.university, slug: p.share_slug })
+    for (const i of adminInstitutions) if (i.status === 'approved' && i.name.includes(term)) hits.push({ kind: 'institution', title: i.name, institution_id: i.id })
+    return hits
+  },
+  async adminInstitutions(status?: AdminInstitution['status']): Promise<AdminInstitution[]> {
+    await wait(300)
+    return adminInstitutions.filter((i) => !status || i.status === status).map((i) => ({ ...i }))
+  },
+  async setInstitutionApproval(id: string, approve: boolean): Promise<Result<ApprovalResult>> {
+    await wait(1200)
+    const status = approve ? 'approved' : 'suspended'
+    adminInstitutions = adminInstitutions.map((i) => (i.id === id ? { ...i, status, approved_at: approve ? now() : i.approved_at, request: null } : i))
+    return ok({ id, status, tx_hash: '0xdemo' })
   },
   async updateProfile(patch: ProfilePatch): Promise<Result> {
     await wait()

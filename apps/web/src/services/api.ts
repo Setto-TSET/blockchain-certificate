@@ -11,17 +11,26 @@ export function callApiForm<T>(route: string, form: FormData): Promise<Result<T>
   return post<T>(route, form, {})
 }
 
+/** Public routes (verify-certificate, public-portfolio): no session needed and none is sent. */
+export function callPublicApi<T>(route: string, body: unknown): Promise<Result<T>> {
+  return send<T>(route, JSON.stringify(body), { 'content-type': 'application/json' })
+}
+
+export function callPublicApiForm<T>(route: string, form: FormData): Promise<Result<T>> {
+  return send<T>(route, form, {})
+}
+
 async function post<T>(route: string, body: BodyInit, headers: Record<string, string>): Promise<Result<T>> {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
   if (!token) return { ok: false, code: 'unauthorized' }
+  return send<T>(route, body, { ...headers, authorization: `Bearer ${token}` })
+}
+
+async function send<T>(route: string, body: BodyInit, headers: Record<string, string>): Promise<Result<T>> {
   let res: Response
   try {
-    res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api/${route}`, {
-      method: 'POST',
-      headers: { ...headers, authorization: `Bearer ${token}` },
-      body,
-    })
+    res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api/${route}`, { method: 'POST', headers, body })
   } catch {
     return { ok: false, code: 'network_error' }
   }
