@@ -439,6 +439,9 @@ isOneToOne: true
 "check_rate_limit":
 { Args: { "p_key": string,"p_limit": number,"p_window": string }; Returns: boolean
                            },
+"get_public_portfolio":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
 "is_inst_admin":
 { Args: { "inst": string }; Returns: boolean
                            },
@@ -456,6 +459,9 @@ isOneToOne: true
                            },
 "reserve_nonce":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"search_public_profiles":
+{ Args: { "p_query": string }; Returns: Json
                            }
           }
           Enums: {

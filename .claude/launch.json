@@ -8,7 +8,8 @@
       "port": 5173,
       "env": {
         "VITE_SUPABASE_URL": "http://127.0.0.1:54321",
-        "VITE_SUPABASE_ANON_KEY": "local-preview-placeholder"
+        "VITE_SUPABASE_ANON_KEY": "local-preview-placeholder",
+        "VITE_DEMO_MODE": "true"
       }
     }
   ]

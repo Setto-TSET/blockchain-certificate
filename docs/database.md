@@ -53,6 +53,7 @@ erDiagram
 | `system_config` | ค่าตั้งระบบ | API |
 
 ## ความปลอดภัยระดับแถว (สรุป — รายละเอียดใน `supabase/tests/*.test.sql`)
+- ผู้ไม่ได้เข้าสู่ระบบ (0007, D-030): อ่าน `institutions` ที่อนุมัติแล้วได้เฉพาะคอลัมน์สาธารณะ; ข้อมูลบุคคลอ่านผ่าน `search_public_profiles(p_query)` (เฉพาะ visibility = public) และ `get_public_portfolio(p_slug)` (public + link_only) ซึ่งคืนเฉพาะฟิลด์แสดงผล ไม่มีอีเมล/ที่อยู่/ไฟล์
 - ทุกตารางเปิด RLS และปิดสิทธิ์เขียนของไคลเอนต์เป็นค่าเริ่มต้น เปิดทีละคอลัมน์ด้วย `GRANT` (D-010)
 - ตั้งแต่ 0003 วัตถุใหม่ใน `public` ไม่มีสิทธิ์ไคลเอนต์เป็นค่าเริ่มต้น และฟังก์ชันไม่มี PUBLIC EXECUTE (global): ตาราง/view ใหม่ต้อง `grant select ... to anon/authenticated` ตามที่ตั้งใจ และฟังก์ชันใหม่ (RLS helper, RPC) ต้อง `grant execute ... to authenticated/anon/service_role` ไม่เช่นนั้น policy จะ fail ด้วย 42501 (Since 0003, objects created in public get no client privileges by default.)
 - การทดสอบ pgTAP ครอบคลุม: ผู้เรียน, สมาชิกสถาบัน, เจ้าของสถาบัน, เจ้าหน้าที่ระบบ, ผู้ไม่เข้าสู่ระบบ — ใช้เป็นตาราง RLS matrix ในบทที่ 4 (การทดลองที่ 5)

@@ -4,6 +4,7 @@ import type { CertStatus, IssuedCert, IssueInput, IssueResult } from '../service
 import type { Institution, MyInstitution, RegisterInput } from '../services/institutions'
 import type { PortfolioItem, ReceivedCert } from '../services/portfolio'
 import type { ProfilePatch } from '../services/profile'
+import type { PublicInstitution, PublicPerson, PublicPortfolio } from '../services/public'
 
 /**
  * Demo mode (D-028): browse every screen without the API or database, for previews and screenshots.
@@ -93,6 +94,33 @@ let portfolio: PortfolioItem[] = [
   { id: 'p2', title: 'เกียรติบัตรจากภายนอก (สแกน)', file_url: 'demo/p2.jpg', mime_type: 'image/jpeg', size_bytes: 612_000, is_public: false, created_at: days(5) },
 ]
 
+// ---- public directory (home page, /search, /p/:slug, /org/:id) ----
+const publicInstitutions: PublicInstitution[] = [
+  { id: INST_ID, name: institution.name, address: institution.address, contact_email: institution.contact_email, website: institution.website, logo_url: null, approved_at: days(40) },
+  { id: '00000000-0000-4000-8000-0000000000d2', name: 'โรงเรียนมัธยมตัวอย่างวิทยา', address: '12 ถนนนิมมานเหมินท์ ตำบลสุเทพ อำเภอเมือง เชียงใหม่ 50200', contact_email: 'academic@example.ac.th', website: null, logo_url: null, approved_at: days(25) },
+  { id: '00000000-0000-4000-8000-0000000000d3', name: 'ศูนย์ฝึกอบรมทักษะดิจิทัลตัวอย่าง', address: '88 ถนนมิตรภาพ ตำบลในเมือง อำเภอเมือง ขอนแก่น 40000', contact_email: null, website: 'https://training.example.org', logo_url: null, approved_at: days(8) },
+]
+const publicPeople: { person: PublicPerson; portfolio: PublicPortfolio }[] = [
+  person('demo0slug1', 'ธนกร', 'ใจดี', 'higher', institution.name, null, ['การเขียนโปรแกรม', 'ภาษาอังกฤษ'],
+    [['ค่ายพัฒนาทักษะการเขียนโปรแกรม รุ่นที่ 5', 0, 12]], ['รายงานโครงงานระบบจองห้องประชุม']),
+  person('demo0slug2', 'ณัฐธิดา', 'พรหมมา', 'secondary', 'โรงเรียนมัธยมตัวอย่างวิทยา', null, ['วิทยาศาสตร์', 'การนำเสนอ'],
+    [['การแข่งขันตอบปัญหาวิทยาศาสตร์ ระดับภาค', 1, 30], ['ค่ายเยาวชนนักประดิษฐ์', 1, 64]], ['โครงงานเครื่องกรองน้ำจากวัสดุธรรมชาติ']),
+  person('demo0slug3', 'สุดารัตน์', 'วงศ์ศรี', null, null, 'อาจารย์ประจำสาขาวิทยาการคอมพิวเตอร์', ['ปัญญาประดิษฐ์'],
+    [['อบรมการใช้ปัญญาประดิษฐ์เพื่อการศึกษา', 2, 9]], []),
+]
+function person(slug: string, first: string, last: string, level: PublicPerson['education_level'], school: string | null, position: string | null,
+  skills: string[], certs: [string, number, number][], works: string[]): { person: PublicPerson; portfolio: PublicPortfolio } {
+  const certificates = certs.map(([activity_name, inst, ago], i) => ({
+    id: `00000000-0000-4000-8000-00000000${slug.slice(-1)}0${i}0`, activity_name, issued_at: days(ago), institution_id: publicInstitutions[inst]!.id, institution_name: publicInstitutions[inst]!.name,
+  }))
+  return {
+    person: { slug, first_name: first, last_name: last, education_level: level, university: school, position, cert_count: certificates.length },
+    portfolio: { first_name: first, last_name: last, bio: null, skills, university: school, education_level: level, position, certificates,
+      works: works.map((title, i) => ({ title, mime_type: 'application/pdf', created_at: days(15 + i) })) },
+  }
+}
+const has = (text: string, q: string) => text.toLowerCase().includes(q.trim().toLowerCase())
+
 // ---- auth ----
 export function demoAuth(role: DemoRole | null): { session: Session | null; profile: Profile | null; memberships: Membership[] } {
   if (!role) return { session: null, profile: null, memberships: [] }
@@ -177,5 +205,19 @@ export const demo = {
     if (role) profiles[role] = { ...profiles[role], ...patch } as Profile
     emit()
     return ok(undefined)
+  },
+  async listPublicInstitutions(query: string): Promise<PublicInstitution[]> {
+    await wait(300)
+    return publicInstitutions.filter((i) => has(i.name, query))
+  },
+  async getPublicInstitution(id: string): Promise<PublicInstitution | null> {
+    return publicInstitutions.find((i) => i.id === id) ?? null
+  },
+  async searchPeople(query: string): Promise<PublicPerson[]> {
+    await wait(300)
+    return publicPeople.map((p) => p.person).filter((p) => has([p.first_name, p.last_name, p.university].join(' '), query))
+  },
+  async getPublicPortfolio(slug: string): Promise<PublicPortfolio | null> {
+    return publicPeople.find((p) => p.person.slug === slug)?.portfolio ?? null
   },
 }

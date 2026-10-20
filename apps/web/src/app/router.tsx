@@ -8,6 +8,9 @@ import { LoginPage } from '../features/auth/LoginPage'
 import type { MemberRole, UserRole } from '../features/auth/session'
 import { RegisterPage } from '../features/auth/register/RegisterPage'
 import { HomePage } from '../features/public/HomePage'
+import { PublicInstitutionPage } from '../features/public/PublicInstitutionPage'
+import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
+import { SearchPage } from '../features/public/SearchPage'
 import { DocumentsPage } from '../features/me/DocumentsPage'
 import { ProfilePage } from '../features/me/ProfilePage'
 import { UploadPage } from '../features/me/UploadPage'
@@ -47,6 +50,9 @@ function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => 
 
 export const routes: RouteObject[] = [
   { path: '/', element: <HomePage /> },
+  { path: '/search', element: <SearchPage /> },
+  { path: '/p/:slug', element: <PublicPortfolioPage /> },
+  { path: '/org/:id', element: <PublicInstitutionPage /> },
   { path: '/privacy', element: <PlaceholderPage title="นโยบายความเป็นส่วนตัว" backTo="/" /> },
   { path: '/terms', element: <PlaceholderPage title="เงื่อนไขการใช้งาน" backTo="/" /> },
   { path: '/register', element: <RegisterPage /> },
