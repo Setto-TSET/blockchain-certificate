@@ -79,7 +79,7 @@
 - Input (อย่างใดอย่างหนึ่ง):
   - JSON: `{ id: uuid, turnstile }` หรือ `{ cert_uid: "0x…64 hex", turnstile }`
   - `multipart/form-data`: ฟิลด์ `file` (PDF ≤ 4 MB ขึ้นต้น `%PDF-`) และ `turnstile`
-- Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issuer, issued_at, revoked, ipfs_cid, contract_address } | null, certificate: <ข้อมูลสาธารณะ> | null }`
+- Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issuer, issued_at, revoked, contract_address } | null, certificate: <ข้อมูลสาธารณะ รวม ipfs_cid> | null }` — CID มาจาก DB ไม่ใช่เชน (D-033); `chain` ยืนยันไฟล์ผ่าน `docHash`
   - `unverified`: เชนไม่รู้จัก (`chain` และ `certificate` เป็น `null`)
   - `certificate` เป็น `null` ถ้า hash ใน DB ไม่ตรงกับเชน
 - Error: `400 invalid_input | file_invalid | captcha_failed`, `403 captcha_failed`, `429 rate_limited`, `500 internal_error` (อ่านเชน/DB ไม่ได้ — ไม่ใช่ `503 chain_pending`)

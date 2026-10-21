@@ -46,11 +46,12 @@
 สรุป: ตั้งแต่ 10 ใบขึ้นไป `issueBatch` ประหยัด gas ราว 12–13% เพราะจ่ายค่าพื้นฐานของ tx (21,000) และค่าเรียกฟังก์ชันครั้งเดียว แต่ 1 ใบแพงกว่าเล็กน้อยจากการตรวจ array; ต้นทุนหลักต่อใบคือการเขียน storage ซึ่ง batch ลดไม่ได้ นอกจากนี้ batch ยังลดจำนวน tx ที่ต้องรอยืนยันและจำนวน nonce ที่ system wallet ต้องจัดการ
 
 ## Deploy (Sepolia)
-- address: `0xCDb866AA00E43A1067c6a554849185DbAa989b80` (2026-10-21)
+- address: `0xFbcE5F3961356B84E637D0A84eCb5199181b25e2` (2026-10-21, รุ่นที่ไม่เก็บ CID ใน storage — D-033)
+- รุ่นแรก (เลิกใช้): `0xCDb866AA00E43A1067c6a554849185DbAa989b80` — เก็บ CID ใน storage
 - owner (system wallet): `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` — ใบเดียวกับ deployer (testnet)
-- Etherscan: https://sepolia.etherscan.io/address/0xCDb866AA00E43A1067c6a554849185DbAa989b80 (ยังไม่ verify source — ต้องมี `ETHERSCAN_API_KEY`)
+- Etherscan: https://sepolia.etherscan.io/address/0xFbcE5F3961356B84E637D0A84eCb5199181b25e2 (ยังไม่ verify source — ต้องมี `ETHERSCAN_API_KEY`)
 
-## ทดสอบบน Sepolia จริง (`demo:e2e`, 2026-10-21)
+## ทดสอบบน Sepolia จริง — รุ่นแรก (เก็บ CID ใน storage, `demo:e2e`, 2026-10-21)
 อนุมัติสถาบัน → ออกใบ → ตรวจ (verified ✅) → เพิกถอน → ตรวจ (revoked ❌) ผ่านครบในรอบเดียว ใช้ Supabase จริง + Pinata + Sepolia
 
 | ขั้น | tx | gas ที่ใช้จริง | gas limit ที่ตั้ง (×1.2) | block |
@@ -85,4 +86,18 @@
 - ตัวเลข gas ในตาราง hardhat ด้านบนใช้เปรียบเทียบ "ระหว่างฟังก์ชัน" ได้ แต่**ไม่ใช่ต้นทุนจริง** — เล่มบท 4 ควรรายงานตาราง Sepolia เป็นหลัก
 - ผลทดลอง batch (ประหยัด 12–13%) วัดบน hardhat; บน Sepolia ต้นทุน storage ครองสัดส่วนมากขึ้น เปอร์เซ็นต์ที่ประหยัดจะลดลง — ถ้าจะใช้ในเล่มต้องวัดซ้ำบน Sepolia
 - ถ้าต้องลด gas: ไม่เก็บ `ipfsCid` ใน storage (ให้อยู่ใน event `CertificateIssued` + DB) ลดได้ 3 slot ≈ 333k ต่อใบ (~40%) — เป็นการเปลี่ยนแบบ contract (D-019) ต้องตัดสินใจก่อน และต้อง deploy ใหม่
+
+## รุ่นที่ 2: ไม่เก็บ CID ใน storage (D-033, 2026-10-21)
+`ipfsCid` ยังเป็น argument ของ `issueCertificate` / `issueBatch` และถูก emit ใน `CertificateIssued` แต่ไม่อยู่ใน struct `Certificate` → issue เขียน slot ใหม่ 4 ช่องแทน 7
+
+| ขั้น | รุ่นแรก (gas) | รุ่นที่ 2 (gas) | ลดลง | tx รุ่นที่ 2 |
+|---|---|---|---|---|
+| approveIssuer | 129,329 | 129,329 | — | [0x6454…9e25](https://sepolia.etherscan.io/tx/0x6454e86db891d3b12fc063dd29a986afbd12d4ee15088dce9cd3f3302fc39e25) |
+| issueCertificate | 800,668 | **470,362** | −330,306 (−41%) | [0xf2de…f257](https://sepolia.etherscan.io/tx/0xf2de1223c9a0349354d529328a401145d4bbf9545dfe2f5517395dd35f53f257) |
+| revokeCertificate | 141,942 | 141,942 | — | [0x3725…7e98](https://sepolia.etherscan.io/tx/0x372577c40cee8dc76b1b0aa1cccd0b915a7e1a18c2ebe869faec0d63552c7e98) |
+
+- ส่วนต่าง 330,306 ≈ 3 × 110,946 (slot ความยาว CID + ข้อมูล CID 2 slot) ตรงกับที่คาด
+- ความปลอดภัยเท่าเดิม: `docHash` (sha256 ของ PDF) ยังอยู่บนเชน — CID ใน DB ถูกแก้ให้ชี้ไฟล์อื่นได้ แต่ hash ของไฟล์นั้นจะไม่ตรงกับเชน; CID ต้นฉบับตรวจย้อนได้จาก event ของ tx ออกใบ
+- ใน run นี้ API ตอบ revoke เป็น `503 chain_pending` (รอ receipt เกินเวลา) แม้ tx ขึ้นเชนแล้ว — `reconcile-txs` ปรับ DB เป็น revoked ให้ภายหลัง → **ต้องตั้ง pg_cron ก่อนเดโม** ไม่งั้นใบจะค้างสถานะเดิมจนกว่าจะมีคนเรียก reconcile
+- `chain_txs.gas_used` ของ tx ที่ reconcile ยืนยันเป็น `null` (reconcile ตรวจผลบนเชน ไม่ได้อ่าน receipt) — ตัวเลข revoke ในตารางอ่านจาก receipt บนเชนโดยตรง
 
