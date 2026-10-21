@@ -58,3 +58,9 @@
 ## ปัญหาที่เจอจริง (บันทึกใหม่ด้านบนสุดของส่วนนี้)
 
 <!-- ยังไม่มี -->
+
+## Vercel API: FUNCTION_INVOCATION_FAILED ทุก route (2026-10-21)
+- อาการ: `/api/health` ตอบ 500 `FUNCTION_INVOCATION_FAILED`; log: `SyntaxError: Cannot use import statement outside a module`
+- สาเหตุ: `apps/api/tsconfig.json` ตั้ง `module: ESNext` → Vercel emit ESM แต่ `package.json` ไม่มี `"type": "module"` Node เลยโหลดเป็น CJS
+- แก้: `module: CommonJS` (TS 6 ใช้คู่ `moduleResolution: Bundler` ได้; ไม่ต้องเติม `.js` ใน import) — ตรวจในเครื่องด้วยการ emit แล้ว `require` ทุกไฟล์ใน `api/`
+- ข้อความ `error TS2339 ... SupabaseAuthClient` ใน build log ของ Vercel เป็นแค่ type check ของ Vercel (ไม่ทำให้ build ล้ม) — `pnpm -C apps/api typecheck` ในเครื่องผ่าน

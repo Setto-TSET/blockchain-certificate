@@ -25,6 +25,7 @@
 | `POST /api/public-portfolio` | ใครก็ได้ (มีลิงก์ `/p/:slug`) | ไม่ | 60/นาที/IP |
 | `POST /api/login` | ใครก็ได้ (Turnstile ตรวจโดย Supabase Auth) | ไม่ | 30/นาที/IP + ผิดเกิน 5 ครั้ง/15 นาที ต่อ IP+อีเมล |
 | `POST /api/cron/reconcile-txs` | pg_cron เท่านั้น | — | — |
+| `POST /api/test-otp` | บัญชีทดสอบ `@certchain.test` ที่เข้าสู่ระบบด้วยรหัสผ่านแล้ว — ปิดอยู่ (`404`) ถ้า `TEST_OTP_BYPASS` ไม่ใช่ `true` | — | 20/นาที/IP |
 
 ## upload-file
 อัปโหลดไฟล์เข้าแฟ้มสะสมผลงาน (§12.13, §15.13) **สแกนในหน่วยความจำก่อน** ผ่านแล้วจึงเขียน Storage + DB
@@ -137,3 +138,10 @@ $$);
 ```
 
 ถ้า `pg_cron` / `pg_net` ยังไม่เปิด: Dashboard → Database → Extensions เปิดทั้งสอง
+
+## test-otp
+ทางลัดข้ามรหัสยืนยันทางอีเมลสำหรับบัญชีทดสอบ (D-032, รายชื่อบัญชีใน `docs/test-accounts.md`)
+- Input: header `Authorization` ของ session ที่ได้จากรหัสผ่าน ไม่มี body
+- ลำดับ: `TEST_OTP_BYPASS !== "true"` → `404 not_found` → ตรวจ token → อีเมลต้องลงท้าย `@certchain.test` → `generateLink(magiclink)` (ไม่ส่งอีเมล) → `verifyOtp(token_hash)` → ตอบ `{ access_token, refresh_token }` ที่ `amr` เป็น `magiclink` (ผ่านทั้ง 2FA และ reauth 300 วินาทีของ D-021)
+- เว็บเรียกแทน `sendLoginOtp` เมื่อ `VITE_TEST_OTP_BYPASS=true` และอีเมลเป็นบัญชีทดสอบ
+- Error: `401 unauthorized`, `403 forbidden` (ไม่ใช่บัญชีทดสอบ), `404 not_found`, `429 rate_limited`

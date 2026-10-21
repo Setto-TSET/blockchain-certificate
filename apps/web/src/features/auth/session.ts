@@ -46,6 +46,11 @@ export function needsOtp(profile: Profile, memberships: Membership[]): boolean {
   return profile.two_factor_enabled || STRICT_ROLES.includes(profile.role) || memberships.some((m) => m.member_role !== 'member')
 }
 
+/** Seed test accounts (@certchain.test) skip the emailed code when VITE_TEST_OTP_BYPASS is on; the API must allow it too (TEST_OTP_BYPASS). */
+export function isTestAccount(email: string): boolean {
+  return import.meta.env.VITE_TEST_OTP_BYPASS === 'true' && email.trim().toLowerCase().endsWith('@certchain.test')
+}
+
 export function isStaff(role: UserRole): boolean {
   return role === 'platform_admin' || role === 'super_admin'
 }
