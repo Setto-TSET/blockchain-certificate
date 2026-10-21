@@ -4,7 +4,7 @@ import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { CaptchaWidget } from '../../components/Turnstile'
 import { DEMO } from '../../lib/demo'
-import { sendLoginOtp, verifyLoginOtp } from './authService'
+import { isTestAccount, sendLoginOtp, verifyLoginOtp } from './authService'
 import { OtpForm } from './OtpForm'
 import { otpAgeSec } from './session'
 import { useAuth } from './useAuth'
@@ -32,11 +32,12 @@ export function useReauth() {
 
   const ensure = useCallback((): Promise<boolean> => {
     if (DEMO) return Promise.resolve(true) // D-028: no email codes in demo mode
+    if (isTestAccount(email)) return sendLoginOtp(email).then((r) => r.ok) // fresh code session, no dialog
     const age = otpAgeSec(session)
     if (age !== null && age >= 0 && age < FRESH_SEC) return Promise.resolve(true)
     setOpen(true)
     return new Promise((resolve) => { settle.current = resolve })
-  }, [session])
+  }, [session, email])
 
   const send = async () => {
     setBusy(true)

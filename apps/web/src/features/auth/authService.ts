@@ -71,7 +71,32 @@ export async function signInWithPassword(email: string, password: string): Promi
   return { ok: true, data: { userId: data.user.id } }
 }
 
+/** Seed test accounts (@certchain.test) skip the emailed code when VITE_TEST_OTP_BYPASS is on; the API must allow it too (TEST_OTP_BYPASS). */
+export function isTestAccount(email: string): boolean {
+  return import.meta.env.VITE_TEST_OTP_BYPASS === 'true' && email.trim().toLowerCase().endsWith('@certchain.test')
+}
+
+/** Swaps the password session for one the API minted with an emailed-code method, without sending mail. */
+async function testOtpSession(): Promise<Result> {
+  const session = await getSession()
+  if (!session) return { ok: false, code: 'unauthorized' }
+  let res: Response
+  try {
+    res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api/test-otp`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${session.access_token}` },
+    })
+  } catch {
+    return { ok: false, code: 'network_error' }
+  }
+  const body = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; error?: string }
+  if (!res.ok || !body.access_token || !body.refresh_token) return { ok: false, code: body.error ?? 'unknown' }
+  const { error } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token })
+  return error ? fail(error) : { ok: true, data: undefined }
+}
+
 export async function sendLoginOtp(email: string): Promise<Result> {
+  if (isTestAccount(email)) return testOtpSession()
   const captchaToken = await takeCaptcha()
   const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, captchaToken } })
   return error ? fail(error) : { ok: true, data: undefined }
