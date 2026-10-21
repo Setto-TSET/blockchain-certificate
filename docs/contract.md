@@ -61,4 +61,28 @@
 
 - ใบที่ออก: cert_uid `0x9612b2f5…c526`, CID `QmfMwFieVT31FDQ5eSsP7iN5Zbir6y4HECDgnha8upnANB`
 - ค่า gas บน Sepolia ช่วงนั้นต่ำมาก (ค่าธรรมเนียมรวม 3 tx < 0.000001 ETH); กระเป๋าระบบเหลือ 0.0432 ETH หลัง deploy + demo
-- ⚠️ gas จริงสูงกว่าผล hardhat มาก (issue 800k vs 146k, approve 129k vs 47k, revoke 142k vs 53k) — ต้องตรวจก่อนเขียนบท 4: ผล hardhat วัดกับ slot ที่เคยเขียนแล้ว/CID สั้น ส่วน tx จริงเขียน slot ใหม่ทั้งหมด + CID 46 ตัว แต่ส่วนต่างของ issue ยังใหญ่เกินที่อธิบายได้ด้วยเหตุนี้อย่างเดียว
+- gas จริงสูงกว่า hardhat เพราะ **Sepolia คิดค่าเขียน storage slot ใหม่แพงกว่ามาก** (ดูหัวข้อถัดไป) ไม่ใช่เพราะ contract หรือข้อมูลผิด
+
+## ทำไม gas บน Sepolia สูงกว่า hardhat (ตรวจ 2026-10-21)
+**สรุป:** ต้นทุนการเขียน storage slot ใหม่ (0 → ค่าไม่ใช่ 0) บน Sepolia ≈ **110,946 gas ต่อ slot** เทียบกับ 22,100 บน hardhat (hardfork `osaka`, Hardhat 2.29.1) ส่วนต่างทั้งหมดมาจากจุดนี้
+
+หลักฐาน
+1. bytecode บนเชนตรงกับ artifact ทุกไบต์ และ calldata ของ tx จริงเป็นค่าปกติ (CID 46 ตัว) — contract/input ไม่ผิด
+2. รันคำสั่งเดียวกัน (input เดียวกัน, contract ใหม่ = storage เย็นทั้งหมด) บน hardhat: approve 47,309 · issue 190,928 · revoke 52,722
+3. วัดตรงด้วย `eth_estimateGas` + state override บน Sepolia (ได้เท่ากันทั้ง Alchemy และ publicnode):
+
+| bytecode | gas | ส่วนต่าง |
+|---|---|---|
+| `STOP` (tx เปล่า) | 15,159 | — |
+| `SSTORE` 1 slot ใหม่ | 126,105 | +110,946 |
+| `SSTORE` 2 slot ใหม่ | 238,085 | +222,926 |
+
+4. ค่าตัวต่อตัวเข้ากับจำนวน slot ใหม่ของแต่ละฟังก์ชัน: approve 1 slot (`approvedIssuers`), revoke 1 slot (`revokedAt`), issue 7 slot (`docHash`, `studentIdHash`, slot ที่แพ็ก issuer+issuedAt+revoked, ความยาว CID + ข้อมูล CID 2 slot, `hashToCertUid`) → 7 × 110,946 ≈ 777k + ค่าพื้นฐาน ≈ 800,668 ✔
+5. tx เปล่าบน Sepolia ใช้ 15,159 ไม่ใช่ 21,000 และ header ของ block มี `blockAccessListHash` → Sepolia อยู่บน hardfork ที่ใหม่กว่า `osaka` ซึ่งปรับราคา gas ของการสร้าง state (Hardhat 2.29.1 ยังจำลอง fork นี้ไม่ได้) — **ต้องอ้างชื่อ hardfork/EIP จากประกาศของ Ethereum Foundation ก่อนเขียนในเล่ม**
+
+ผลต่อระบบ
+- การทำงานไม่กระทบ: API ตั้ง gas limit จาก `estimateGas` บนเชนจริง × 1.2 จึงพอเสมอ
+- ตัวเลข gas ในตาราง hardhat ด้านบนใช้เปรียบเทียบ "ระหว่างฟังก์ชัน" ได้ แต่**ไม่ใช่ต้นทุนจริง** — เล่มบท 4 ควรรายงานตาราง Sepolia เป็นหลัก
+- ผลทดลอง batch (ประหยัด 12–13%) วัดบน hardhat; บน Sepolia ต้นทุน storage ครองสัดส่วนมากขึ้น เปอร์เซ็นต์ที่ประหยัดจะลดลง — ถ้าจะใช้ในเล่มต้องวัดซ้ำบน Sepolia
+- ถ้าต้องลด gas: ไม่เก็บ `ipfsCid` ใน storage (ให้อยู่ใน event `CertificateIssued` + DB) ลดได้ 3 slot ≈ 333k ต่อใบ (~40%) — เป็นการเปลี่ยนแบบ contract (D-019) ต้องตัดสินใจก่อน และต้อง deploy ใหม่
+

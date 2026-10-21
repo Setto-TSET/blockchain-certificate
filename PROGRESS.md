@@ -12,7 +12,7 @@
 - **Phase:** W4 ของ MVP — W4 D1 merge แล้ว (PR #16); ส่วนหน้าแรกแบบ directory ย้ายจาก PR #15 อยู่ใน PR ใหม่; ถัดไป W4 D2 (ยืดข้อ 1–2) หรือ W5
 - **กำลังทำ:** ย้ายของจาก PR #15 (D-031): migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles` แทน `search_public`), หน้าแรก directory, `/search`, `/org/:id` — PR #15 ปิดหลัง PR นี้ merge
 - **PR:** #4–#14, #16, #18 merge เข้า `main` แล้ว (ล่าสุด 2026-10-21)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → ตั้ง pg_cron ตาม `docs/api.md` → 👤 `TURNSTILE_SECRET_KEY` + `VITE_TURNSTILE_SITE_KEY` (ไม่มี = หน้า verify ใช้ไม่ได้) → ตรวจสาเหตุ gas ของ issue บน Sepolia (800k) → W5
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → ตั้ง pg_cron ตาม `docs/api.md` → 👤 `TURNSTILE_SECRET_KEY` + `VITE_TURNSTILE_SITE_KEY` (ไม่มี = หน้า verify ใช้ไม่ได้) → W5 (ตัดสินใจ: ย้าย `ipfsCid` ออกจาก storage เพื่อลด gas ~40% หรือไม่ — ดู `docs/contract.md`)
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
@@ -68,6 +68,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-21` หาสาเหตุ gas Sepolia สูง: slot ใหม่ ≈ 110,946 gas (hardhat 22,100) จาก hardfork ที่ใหม่กว่า `osaka`
 - `2026-10-21` `PINATA_JWT` ใช้ได้ (สิทธิ์ `pinFileToIPFS` อย่างเดียว) + `demo:e2e` บน Sepolia ผ่านครบ approve → issue → verify ✅ → revoke → verify ❌; ตาราง gas จริงใน `docs/contract.md`
 - `2026-10-21` ยืนยัน migration 0001–0008 บน Supabase จริงครบ (`search_public_profiles` ใช้ได้, `search_public` ถูก drop, anon อ่าน `owner_id` ไม่ได้)
 - `2026-10-21` deploy `CertificateRegistry` บน Sepolia + `init-chain` (next_nonce 1), ส่งค่าเชนขึ้น Vercel `certchain-api` และ `VITE_CONTRACT_ADDRESS` ขึ้น `certchain-web`

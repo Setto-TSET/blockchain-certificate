@@ -69,3 +69,10 @@
 - อาการ: สคริปต์เขียน `DEPLOYER_PRIVATE_KEY` / `SYSTEM_WALLET_PRIVATE_KEY` แล้วอ่านกลับได้ถูกต้อง แต่ต่อมาค่ากลายเป็นว่าง หรือกลายเป็น address
 - สาเหตุ: เปิด `.env` ค้างใน editor ระหว่างที่สคริปต์เขียน แล้ว save บัฟเฟอร์เก่าทับ (และใส่ address ลงช่อง private key) — เสีย Sepolia ETH จาก faucet ไป 2 ใบ
 - แก้: ปิด `.env` ทุก editor ก่อนให้สคริปต์เขียน; สำรอง key ที่ `.env.wallet-backup` (ignored); ช่อง `*_PRIVATE_KEY` ต้องเป็น `0x` + 64 hex ไม่ใช่ address 42 ตัว
+
+## gas บน Sepolia สูงกว่า hardhat 3–5 เท่า (2026-10-21)
+- อาการ: `issueCertificate` 800,668 บน Sepolia vs 146k–191k บน hardhat; approve/revoke ก็สูงกว่า ~2.7 เท่า
+- สาเหตุ: Sepolia อยู่บน hardfork ใหม่กว่าที่ Hardhat 2.29.1 จำลองได้ (`osaka`) และคิดค่าเขียน storage slot ใหม่ ≈ 110,946 gas (hardhat 22,100)
+- วิธีตรวจ (ใช้ได้กับ Alchemy free tier ซึ่งไม่มี `debug_traceTransaction`): `eth_estimateGas` ไปที่ address สมมุติ + state override `code: 0x600160005500` (SSTORE slot 0) เทียบกับ `0x00`
+- รายละเอียด + ผลต่อเล่ม: `docs/contract.md` หัวข้อ "ทำไม gas บน Sepolia สูงกว่า hardhat"
+
