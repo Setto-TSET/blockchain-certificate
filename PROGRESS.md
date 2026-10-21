@@ -12,7 +12,7 @@
 - **Phase:** W4 ของ MVP — W4 D1 merge แล้ว (PR #16); ส่วนหน้าแรกแบบ directory ย้ายจาก PR #15 อยู่ใน PR ใหม่; ถัดไป W4 D2 (ยืดข้อ 1–2) หรือ W5
 - **กำลังทำ:** ย้ายของจาก PR #15 (D-031): migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles` แทน `search_public`), หน้าแรก directory, `/search`, `/org/:id` — PR #15 ปิดหลัง PR นี้ merge
 - **PR:** #4–#14, #16, #18 merge เข้า `main` แล้ว (ล่าสุด 2026-10-21)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `supabase db push` (0003–0008; โปรเจกต์จริงมีแค่ 0001–0002) → 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `supabase db push` (0003–0008; โปรเจกต์จริงมีแค่ 0001–0002) → 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
@@ -46,7 +46,7 @@
 | ของ | ค่า/ตำแหน่ง |
 |---|---|
 | Supabase project (dev) | `pnynjlyxlzsauinsqiog` (ชื่อ `blockchain-certificate`, ap-southeast-1; link ไว้ที่ checkout หลัก) |
-| Contract address (Sepolia) | `<0x...>` |
+| Contract address (Sepolia) | `0xCDb866AA00E43A1067c6a554849185DbAa989b80` (deploy 2026-10-21, owner = system wallet; ยังไม่ verify บน Etherscan) |
 | System wallet address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (Sepolia, 2026-10-21; ใบเดียวกับ deployer; key ใน `.env` + สำรองที่ `.env.wallet-backup`) |
 | Deployer address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (ใบเดียวกับ system wallet — testnet เท่านั้น; ก่อนหน้านี้ key หาย 2 ใบ) |
 | Migrations ที่ push แล้ว | `0001_init`, `0002_extensions` (2026-10-19) |
@@ -68,6 +68,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-21` deploy `CertificateRegistry` บน Sepolia + `init-chain` (next_nonce 1), ส่งค่าเชนขึ้น Vercel `certchain-api` และ `VITE_CONTRACT_ADDRESS` ขึ้น `certchain-web`
 - `2026-10-21` merge PR #18 → production ของ `certchain-api` / `certchain-web` build จาก `main` แล้ว
 - `2026-10-21` deploy API ขึ้น Vercel `certchain-api` (tsconfig `module: CommonJS` เพราะ Vercel โหลดไฟล์ ESM ไม่ได้), เว็บชี้ `VITE_API_URL` แล้ว login บน production ใช้ได้
 - `2026-10-21` บัญชีทดสอบทุก role บน Supabase จริง (`docs/test-accounts.md`) + `POST /api/test-otp` ข้ามรหัสยืนยันสำหรับ `@certchain.test` (D-032)

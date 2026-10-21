@@ -46,5 +46,6 @@
 สรุป: ตั้งแต่ 10 ใบขึ้นไป `issueBatch` ประหยัด gas ราว 12–13% เพราะจ่ายค่าพื้นฐานของ tx (21,000) และค่าเรียกฟังก์ชันครั้งเดียว แต่ 1 ใบแพงกว่าเล็กน้อยจากการตรวจ array; ต้นทุนหลักต่อใบคือการเขียน storage ซึ่ง batch ลดไม่ได้ นอกจากนี้ batch ยังลดจำนวน tx ที่ต้องรอยืนยันและจำนวน nonce ที่ system wallet ต้องจัดการ
 
 ## Deploy (Sepolia)
-- address: (กรอกหลัง Task 7)
-- Etherscan: (ลิงก์หลัง verify)
+- address: `0xCDb866AA00E43A1067c6a554849185DbAa989b80` (2026-10-21)
+- owner (system wallet): `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` — ใบเดียวกับ deployer (testnet)
+- Etherscan: https://sepolia.etherscan.io/address/0xCDb866AA00E43A1067c6a554849185DbAa989b80 (ยังไม่ verify source — ต้องมี `ETHERSCAN_API_KEY`)
