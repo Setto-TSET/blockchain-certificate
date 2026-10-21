@@ -11,8 +11,8 @@
 
 - **Phase:** W4 ของ MVP — W4 D1 merge แล้ว (PR #16); ส่วนหน้าแรกแบบ directory ย้ายจาก PR #15 อยู่ใน PR ใหม่; ถัดไป W4 D2 (ยืดข้อ 1–2) หรือ W5
 - **กำลังทำ:** ย้ายของจาก PR #15 (D-031): migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles` แทน `search_public`), หน้าแรก directory, `/search`, `/org/:id` — PR #15 ปิดหลัง PR นี้ merge
-- **PR:** #4–#14, #16 merge เข้า `main` แล้ว (ล่าสุด 2026-10-21)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `supabase db push` (0003–0008; โปรเจกต์จริงมีแค่ 0001–0002) → 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → 👤 สร้าง Vercel project `certchain-api` + ตั้ง `VITE_API_URL` ใน `certchain-web` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
+- **PR:** #4–#14, #16, #18 merge เข้า `main` แล้ว (ล่าสุด 2026-10-21)
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `supabase db push` (0003–0008; โปรเจกต์จริงมีแค่ 0001–0002) → 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
@@ -20,7 +20,6 @@
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
 | Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); 👤 เหลือ CAPTCHA + Rate Limits ใน `docs/setup-auth.md` และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
-| production ตอนนี้ deploy จาก branch ของ PR #18 (CLI) | merge PR #18 — ถ้า push `main` ก่อน merge, Vercel จะ build `main` ซึ่งยังไม่มี tsconfig CommonJS → API ล่มอีก | 2026-10-21 |
 | `.env` ที่ root ของ checkout หลัก | 👤 กรอก 16 ค่า (สร้างไฟล์แล้ว, `WALLET_ENC_KEY`/`CRON_SECRET` สุ่มให้แล้ว) | 2026-10-15 |
 
 ## ✅ Phase ที่ผ่านแล้ว
@@ -69,6 +68,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-21` merge PR #18 → production ของ `certchain-api` / `certchain-web` build จาก `main` แล้ว
 - `2026-10-21` deploy API ขึ้น Vercel `certchain-api` (tsconfig `module: CommonJS` เพราะ Vercel โหลดไฟล์ ESM ไม่ได้), เว็บชี้ `VITE_API_URL` แล้ว login บน production ใช้ได้
 - `2026-10-21` บัญชีทดสอบทุก role บน Supabase จริง (`docs/test-accounts.md`) + `POST /api/test-otp` ข้ามรหัสยืนยันสำหรับ `@certchain.test` (D-032)
 
