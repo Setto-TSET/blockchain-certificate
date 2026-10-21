@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { keccak256, toUtf8Bytes } from "ethers";
 import { certUidOf, contractRegistry, docHashOf, studentHashOf } from "./registry";
 
-const cert = { docHash: "0x" + "a".repeat(64), studentIdHash: "0x" + "b".repeat(64), issuer: "0x" + "1".repeat(40), issuedAt: 100n, revoked: false, revokedAt: 0n, ipfsCid: "bafy" };
+const cert = { docHash: "0x" + "a".repeat(64), studentIdHash: "0x" + "b".repeat(64), issuer: "0x" + "1".repeat(40), issuedAt: 100n, revoked: false, revokedAt: 0n };
 const big = (_k: string, v: unknown) => (typeof v === "bigint" ? v.toString() : v);
 
 function fakeContract(results: Record<string, unknown>) {

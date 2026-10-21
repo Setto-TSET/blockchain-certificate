@@ -8,7 +8,8 @@ export type VerifyStatus = "verified" | "unverified" | "revoked" | "expired";
 export type VerifyQuery = { id: string } | { cert_uid: string } | { file: Uint8Array };
 export type VerifyResult = {
   status: VerifyStatus;
-  chain: { issuer: string; issued_at: string; revoked: boolean; ipfs_cid: string; contract_address: string } | null;
+  // The CID is not on chain (D-033): read certificate.ipfs_cid; chain.docHash still proves the file.
+  chain: { issuer: string; issued_at: string; revoked: boolean; contract_address: string } | null;
   certificate: PublicCert | null;
 };
 export const MAX_VERIFY_FILE = 4 * 1024 * 1024; // Vercel request body limit is 4.5 MB
@@ -38,7 +39,7 @@ export async function verifyCertificate(q: VerifyQuery, d: { store: Store; reg: 
     status: v.status === 2 ? "revoked" : expired ? "expired" : "verified",
     chain: {
       issuer: v.cert.issuer, issued_at: new Date(Number(v.cert.issuedAt) * 1000).toISOString(),
-      revoked: v.cert.revoked, ipfs_cid: v.cert.ipfsCid, contract_address: d.contract ?? process.env.CONTRACT_ADDRESS ?? "",
+      revoked: v.cert.revoked, contract_address: d.contract ?? process.env.CONTRACT_ADDRESS ?? "",
     },
     certificate,
   };
