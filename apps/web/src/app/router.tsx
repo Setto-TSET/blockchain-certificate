@@ -8,6 +8,10 @@ import { LoginPage } from '../features/auth/LoginPage'
 import type { MemberRole, UserRole } from '../features/auth/session'
 import { RegisterPage } from '../features/auth/register/RegisterPage'
 import { HomePage } from '../features/public/HomePage'
+import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
+import { VerifyPage } from '../features/public/VerifyPage'
+import { InstitutionsPage } from '../features/admin/InstitutionsPage'
+import { RequestsPage } from '../features/admin/RequestsPage'
 import { DocumentsPage } from '../features/me/DocumentsPage'
 import { ProfilePage } from '../features/me/ProfilePage'
 import { UploadPage } from '../features/me/UploadPage'
@@ -37,6 +41,10 @@ const INSTITUTION_PAGES: Pages = {
   issued: <IssuedPage />,
   revoke: <Navigate to="../issued" replace />, // D-025: revoke one at a time from the issued list
 }
+const ADMIN_PAGES: Pages = {
+  requests: <RequestsPage />,
+  institutions: <InstitutionsPage />,
+}
 
 function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => ReactNode, pages: Pages = {}): RouteObject[] {
   return [
@@ -49,6 +57,9 @@ export const routes: RouteObject[] = [
   { path: '/', element: <HomePage /> },
   { path: '/privacy', element: <PlaceholderPage title="นโยบายความเป็นส่วนตัว" backTo="/" /> },
   { path: '/terms', element: <PlaceholderPage title="เงื่อนไขการใช้งาน" backTo="/" /> },
+  { path: '/verify', element: <VerifyPage /> },
+  { path: '/verify/:id', element: <VerifyPage /> },
+  { path: '/p/:slug', element: <PublicPortfolioPage /> },
   { path: '/register', element: <RegisterPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/login/otp', element: <RequireSession><LoginOtpPage /></RequireSession> },
@@ -76,7 +87,7 @@ export const routes: RouteObject[] = [
     element: <RequireRole roles={STAFF}><ZoneLayout zone="admin" /></RequireRole>,
     children: zoneChildren(ADMIN_NAV, (item, page) =>
       item.platformRoles ? <RequireRole roles={item.platformRoles}>{page}</RequireRole> : page,
-    ),
+    ADMIN_PAGES),
   },
   { path: '/403', element: <StatusPage code="403" /> },
   { path: '*', element: <StatusPage code="404" /> },

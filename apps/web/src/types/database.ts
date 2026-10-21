@@ -456,6 +456,11 @@ isOneToOne: true
                            },
 "reserve_nonce":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"search_public":
+{ Args: { "q": string }; Returns: {
+              "institution_id": string,"kind": string,"slug": string,"subtitle": string,"title": string
+            }[]
                            }
           }
           Enums: {

@@ -30,6 +30,31 @@ describe('captcha', () => {
     await expect(second).resolves.toBe('t2')
   })
 
+  it('takeCaptchaWhenReady waits for a widget that mounts after the call', async () => {
+    const c = await load('site')
+    const p = c.takeCaptchaWhenReady()
+    c.attachCaptcha({ reset: vi.fn() })
+    c.offerCaptchaToken('late')
+    await expect(p).resolves.toBe('late')
+  })
+
+  it('takeCaptchaWhenReady survives the widget remounting while it waits', async () => {
+    const c = await load('site')
+    c.attachCaptcha({ reset: vi.fn() })
+    const p = c.takeCaptchaWhenReady()
+    await Promise.resolve()
+    c.attachCaptcha(null) // StrictMode cleanup hands waiters undefined
+    c.attachCaptcha({ reset: vi.fn() })
+    await new Promise((r) => setTimeout(r, 0))
+    c.offerCaptchaToken('after-remount')
+    await expect(p).resolves.toBe('after-remount')
+  })
+
+  it('takeCaptchaWhenReady does not wait when CAPTCHA is off', async () => {
+    const c = await load(undefined)
+    await expect(c.takeCaptchaWhenReady()).resolves.toBeUndefined()
+  })
+
   it('an expired token is not reused', async () => {
     const c = await load('site')
     c.attachCaptcha({ reset: vi.fn() })

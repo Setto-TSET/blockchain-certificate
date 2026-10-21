@@ -5,5 +5,11 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   envDir: '../..',
-  test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], css: false },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    css: false,
+    // Tests must not depend on a developer's root .env.local (e.g. a Turnstile test key turns CAPTCHA on).
+    env: { VITE_TURNSTILE_SITE_KEY: '', VITE_DEMO_MODE: '' },
+  },
 })
