@@ -855,7 +855,7 @@ soft delete: `profiles.deleted_at`, ปิด login (ban ผ่าน `auth.admi
 - `/` หน้าหลัก: ปุ่มเข้าสู่ระบบ, ช่องค้นหา (ชื่อคน/สถาบัน → query `profiles` visibility=public + `institutions` approved), การ์ดตัวอย่างสถาบัน/สมาชิก
 - `/search?q=`
 - `/p/:slug` โปรไฟล์ที่แชร์ (มุมมองบุคคลภายนอก) + แกลเลอรีผลงาน + เกียรติบัตร verified
-- `/institution/:id` หน้ารายละเอียดสถาบัน + สถานะบัญชี
+- `/org/:id` หน้ารายละเอียดสถาบัน + สถานะบัญชี (D-031: `/institution/:instId` เป็นโซนสมาชิก)
 - `/verify` ตรวจสอบเอกสาร: อัปโหลดไฟล์ หรือใส่รหัส/ลิงก์ → เรียก `verify-certificate` → แสดง ✅/❓/❌ พร้อม tx link (Etherscan) และ IPFS link
 - `/verify/:certId` ลิงก์ตรวจสอบเฉพาะใบ (ใช้ตอนแชร์/QR)
 - `/login` (บุคคล/สถาบัน) และ `/admin/login` (เจ้าหน้าที่ระบบ)
