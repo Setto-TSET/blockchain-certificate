@@ -2,7 +2,7 @@ import { isAuthError, isAuthRetryableFetchError, type Session } from '@supabase/
 import { takeCaptcha } from '../../lib/captcha'
 import { DEMO, setDemoRole } from '../../lib/demo'
 import { supabase } from '../../lib/supabase'
-import type { Membership, Profile, Result } from './session'
+import { isTestAccount, type Membership, type Profile, type Result } from './session'
 
 const CODE_MAP: Record<string, string> = {
   invalid_credentials: 'invalid_credentials',
@@ -69,11 +69,6 @@ export async function signInWithPassword(email: string, password: string): Promi
   const { data, error } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token })
   if (error || !data.user) return fail(error)
   return { ok: true, data: { userId: data.user.id } }
-}
-
-/** Seed test accounts (@certchain.test) skip the emailed code when VITE_TEST_OTP_BYPASS is on; the API must allow it too (TEST_OTP_BYPASS). */
-export function isTestAccount(email: string): boolean {
-  return import.meta.env.VITE_TEST_OTP_BYPASS === 'true' && email.trim().toLowerCase().endsWith('@certchain.test')
 }
 
 /** Swaps the password session for one the API minted with an emailed-code method, without sending mail. */

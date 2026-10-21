@@ -17,8 +17,8 @@
 
 ## ข้ามรหัสยืนยันทางอีเมล
 อีเมล `@certchain.test` รับรหัสไม่ได้ จึงมีทางลัดสำหรับบัญชีทดสอบเท่านั้น (D-032) — ต้องเปิด **ทั้งสองฝั่ง**
-- API: `TEST_OTP_BYPASS=true` (Vercel project `certchain-api` หรือ `.env` ตอนรัน `vercel dev`)
-- เว็บ: `VITE_TEST_OTP_BYPASS=true`
+- API: ตั้ง `TEST_OTP_BYPASS` เป็น `true` (Vercel project `certchain-api` หรือ `.env` ตอนรัน `vercel dev`)
+- เว็บ: ตั้ง `VITE_TEST_OTP_BYPASS` เป็น `true`
 
 เปิดแล้ว: เข้าสู่ระบบด้วยรหัสผ่านแล้วเข้าโซนได้เลย และการยืนยันตัวตนอีกครั้งก่อนออก/เพิกถอนใบรับรองผ่านทันที ไม่มีกล่องให้กรอกรหัส
 

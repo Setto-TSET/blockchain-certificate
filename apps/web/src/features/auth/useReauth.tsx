@@ -4,9 +4,9 @@ import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { CaptchaWidget } from '../../components/Turnstile'
 import { DEMO } from '../../lib/demo'
-import { isTestAccount, sendLoginOtp, verifyLoginOtp } from './authService'
+import { sendLoginOtp, verifyLoginOtp } from './authService'
 import { OtpForm } from './OtpForm'
-import { otpAgeSec } from './session'
+import { isTestAccount, otpAgeSec } from './session'
 import { useAuth } from './useAuth'
 
 // The API accepts a code proof up to 300 s old (D-021); ask again a minute early so the request does not land late.
