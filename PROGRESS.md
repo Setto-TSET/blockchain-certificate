@@ -3,16 +3,16 @@
 > **Claude Code: อ่านไฟล์นี้เป็นอันดับแรกทุก session และอัปเดตทุกครั้งที่จบงานย่อย**
 > เก็บให้สั้น — ประวัติเก่าย้ายไปท้ายไฟล์ (Changelog) แบบบรรทัดเดียวต่อรายการ
 
-อัปเดตล่าสุด: `2026-10-20` โดย: `Claude`
+อัปเดตล่าสุด: `2026-10-21` โดย: `Claude`
 
 ---
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** W4 ของ MVP — W4 D1 (public + แอดมินอนุมัติ) โค้ดเสร็จ รอ review; ถัดไป W4 D2 (ยืดข้อ 1–2) หรือ W5
-- **กำลังทำ:** W4 D1 บน branch `claude/nice-darwin-d7cu8j` (แผน `docs/superpowers/plans/2026-10-20-w4-d1-public-admin.md`, D-030): `/verify` + `/verify/:id`, `/p/:slug` (API `public-portfolio`), ค้นหาหน้าแรก (0007 `search_public`), `/admin/requests` + `/admin/institutions`; ทดสอบ end-to-end บนเครื่องผ่าน (Supabase local + Hardhat node + API)
-- **PR:** #4–#14 merge เข้า `main` แล้ว (ล่าสุด 2026-10-20); W4 D1 อยู่ใน PR ใหม่
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `supabase db push` (0003–0007; โปรเจกต์จริงมีแค่ 0001–0002) → 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → 👤 สร้าง Vercel project `certchain-api` + ตั้ง `VITE_API_URL` ใน `certchain-web` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
+- **Phase:** W4 ของ MVP — W4 D1 merge แล้ว (PR #16); ส่วนหน้าแรกแบบ directory ย้ายจาก PR #15 อยู่ใน PR ใหม่; ถัดไป W4 D2 (ยืดข้อ 1–2) หรือ W5
+- **กำลังทำ:** ย้ายของจาก PR #15 (D-031): migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles` แทน `search_public`), หน้าแรก directory, `/search`, `/org/:id` — PR #15 ปิดหลัง PR นี้ merge
+- **PR:** #4–#14, #16 merge เข้า `main` แล้ว (ล่าสุด 2026-10-21)
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `supabase db push` (0003–0008; โปรเจกต์จริงมีแค่ 0001–0002) → 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → 👤 สร้าง Vercel project `certchain-api` + ตั้ง `VITE_API_URL` ใน `certchain-web` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
@@ -69,6 +69,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-21` merge PR #16 (W4 D1 + vite 8.3.4); ย้ายจาก PR #15: migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles`, drop `search_public`), หน้าแรก directory, `/search`, `/org/:id`, D-031
 - `2026-10-20` W4 D1: migration 0007 `search_public`, API `public-portfolio`, หน้า `/verify` `/verify/:id` `/p/:slug` + ค้นหาหน้าแรก + แอดมินอนุมัติ/ไม่อนุมัติ/ระงับสถาบัน, แก้ `/verify/:id` ส่ง token Turnstile ว่าง, merge PR #12–#14, D-030
 - `2026-10-19` ปรับหน้าแรกให้ทันสมัย + motion ด้วย animejs: `StatusSeal` (4 สถานะ, ประทับลง), การ์ดตัวอย่างการตรวจสอบแบบ interactive, ขั้นตอนการทำงาน, `animate-enter` ใน auth/โซน, ปุ่มมี hover/press, D-029
 - `2026-10-19` Supabase จริง: link, push 0001–0002, seed super_admin, ตั้งค่า Auth + SMTP (Resend) + email templates; merge PR #4–#10 (แก้ test 0005 ที่อ้าง `status` กำกวม)

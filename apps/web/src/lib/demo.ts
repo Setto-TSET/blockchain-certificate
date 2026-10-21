@@ -6,7 +6,7 @@ import type { PortfolioItem, ReceivedCert } from '../services/portfolio'
 import type { ProfilePatch } from '../services/profile'
 import type { AdminInstitution, ApprovalResult } from '../services/admin'
 import type { PublicPortfolio } from '../services/publicPortfolio'
-import type { SearchHit } from '../services/search'
+import type { PublicInstitution, PublicPerson } from '../services/public'
 import type { VerifyQuery, VerifyResult } from '../services/verify'
 
 /**
@@ -112,6 +112,34 @@ let adminInstitutions: AdminInstitution[] = [
   },
 ]
 
+// ---- public directory (home page, /search, /org/:id; ported from PR #15) ----
+const publicInstitutions: PublicInstitution[] = [
+  { id: INST_ID, name: institution.name, address: institution.address, contact_email: institution.contact_email, website: institution.website, logo_url: null, approved_at: days(40) },
+  { id: '00000000-0000-4000-8000-0000000000d4', name: 'โรงเรียนมัธยมสาธิตตัวอย่าง', address: '12 ถนนนิมมานเหมินท์ ตำบลสุเทพ อำเภอเมือง เชียงใหม่ 50200', contact_email: 'academic@example.ac.th', website: null, logo_url: null, approved_at: days(25) },
+  { id: '00000000-0000-4000-8000-0000000000d5', name: 'สถาบันฝึกอบรมดิจิทัลตัวอย่าง', address: '88 ถนนมิตรภาพ ตำบลในเมือง อำเภอเมือง ขอนแก่น 40000', contact_email: null, website: 'https://training.example.org', logo_url: null, approved_at: days(8) },
+]
+const publicPeople: { person: PublicPerson; portfolio: PublicPortfolio }[] = [
+  person('demo0slug2', 'ณัฐธิดา', 'พรหมมา', 'secondary', 'โรงเรียนมัธยมสาธิตตัวอย่าง', null, ['วิทยาศาสตร์', 'การนำเสนอ'],
+    [['การแข่งขันตอบปัญหาวิทยาศาสตร์ ระดับภาค', 1, 30], ['ค่ายเยาวชนนักประดิษฐ์', 1, 64]], ['โครงงานเครื่องกรองน้ำจากวัสดุธรรมชาติ']),
+  person('demo0slug3', 'สุดารัตน์', 'วงศ์ศรี', null, null, 'อาจารย์ประจำสาขาวิทยาการคอมพิวเตอร์', ['ปัญญาประดิษฐ์'],
+    [['อบรมการใช้ปัญญาประดิษฐ์เพื่อการศึกษา', 2, 9]], []),
+]
+function person(slug: string, first: string, last: string, level: PublicPerson['education_level'], school: string | null, position: string | null,
+  skills: string[], certs: [string, number, number][], works: string[]): { person: PublicPerson; portfolio: PublicPortfolio } {
+  const certificates = certs.map(([activity_name, inst, ago], i) => ({
+    id: `00000000-0000-4000-8000-00000000${slug.slice(-1)}0${i}0`, activity_name, institution_name: publicInstitutions[inst]!.name, issued_at: days(ago), expires_at: null,
+  }))
+  return {
+    person: { slug, first_name: first, last_name: last, education_level: level, university: school, position, cert_count: certificates.length },
+    portfolio: {
+      profile: { first_name: first, last_name: last, role: position ? 'educator' : 'learner', bio: null, skills, university: school, education_level: level, position },
+      certificates,
+      items: works.map((title, i) => ({ id: `w${slug}${i}`, title, mime_type: 'application/pdf', size_bytes: 480_000, created_at: days(15 + i), url: '#' })),
+    },
+  }
+}
+const has = (text: string, q: string) => text.toLowerCase().includes(q.trim().toLowerCase())
+
 // ---- auth ----
 export function demoAuth(role: DemoRole | null): { session: Session | null; profile: Profile | null; memberships: Membership[] } {
   if (!role) return { session: null, profile: null, memberships: [] }
@@ -208,6 +236,8 @@ export const demo = {
   async publicPortfolio(slug: string): Promise<Result<PublicPortfolio>> {
     await wait(400)
     const p = profiles.learner
+    const sample = publicPeople.find((x) => x.person.slug === slug && slug !== p.share_slug)
+    if (sample) return ok(sample.portfolio)
     if (slug !== p.share_slug || p.visibility === 'private') return { ok: false, code: 'not_found' }
     return ok({
       profile: { first_name: p.first_name, last_name: p.last_name, role: p.role, bio: p.bio, skills: p.skills ?? [], university: p.university, education_level: p.education_level, position: p.position },
@@ -216,15 +246,16 @@ export const demo = {
       items: portfolio.filter((i) => i.is_public).map((i) => ({ id: i.id, title: i.title, mime_type: i.mime_type, size_bytes: i.size_bytes, created_at: i.created_at ?? now(), url: '#' })),
     })
   },
-  async search(q: string): Promise<SearchHit[]> {
+  async listPublicInstitutions(query: string): Promise<PublicInstitution[]> {
     await wait(300)
-    const term = q.trim()
-    const p = profiles.learner
-    const name = `${p.first_name} ${p.last_name}`
-    const hits: SearchHit[] = []
-    if (p.visibility === 'public' && p.share_slug && name.includes(term)) hits.push({ kind: 'person', title: name, subtitle: p.university, slug: p.share_slug })
-    for (const i of adminInstitutions) if (i.status === 'approved' && i.name.includes(term)) hits.push({ kind: 'institution', title: i.name, institution_id: i.id })
-    return hits
+    return publicInstitutions.filter((i) => has(i.name, query))
+  },
+  async getPublicInstitution(id: string): Promise<PublicInstitution | null> {
+    return publicInstitutions.find((i) => i.id === id) ?? null
+  },
+  async searchPeople(query: string): Promise<PublicPerson[]> {
+    await wait(300)
+    return publicPeople.map((p) => p.person).filter((p) => has([p.first_name, p.last_name, p.university].join(' '), query))
   },
   async adminInstitutions(status?: AdminInstitution['status']): Promise<AdminInstitution[]> {
     await wait(300)

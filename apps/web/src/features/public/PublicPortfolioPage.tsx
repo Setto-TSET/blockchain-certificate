@@ -2,13 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { FormError } from '../../components/ui/FormError'
 import { thaiDate } from '../../lib/format'
-import { USER_ROLE_LABEL } from '../../lib/labels'
+import { EDUCATION_LEVEL_LABEL, USER_ROLE_LABEL } from '../../lib/labels'
 import { loadPublicPortfolio } from '../../services/publicPortfolio'
 import type { UserRole } from '../auth/session'
 import { formatBytes } from '../me/skills'
 import { PublicShell } from './PublicShell'
-
-const LEVEL: Record<string, string> = { secondary: 'มัธยมศึกษา', higher: 'อุดมศึกษา', other: 'อื่น ๆ' }
 
 /** /p/:slug — a shared portfolio. Data is an allow-list from apps/api public-portfolio (no email, no address). */
 export function PublicPortfolioPage() {
@@ -30,7 +28,7 @@ export function PublicPortfolioPage() {
   const { profile: p, certificates, items } = q.data.data
   const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim()
   const roleLabel = USER_ROLE_LABEL[p.role as UserRole] ?? ''
-  const about = [roleLabel, p.position, p.university, p.education_level ? LEVEL[p.education_level] : null].filter(Boolean).join(' · ')
+  const about = [roleLabel, p.position, p.university, p.education_level ? EDUCATION_LEVEL_LABEL[p.education_level as keyof typeof EDUCATION_LEVEL_LABEL] : null].filter(Boolean).join(' · ')
 
   return (
     <PublicShell>
