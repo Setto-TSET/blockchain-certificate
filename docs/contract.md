@@ -49,3 +49,16 @@
 - address: `0xCDb866AA00E43A1067c6a554849185DbAa989b80` (2026-10-21)
 - owner (system wallet): `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` — ใบเดียวกับ deployer (testnet)
 - Etherscan: https://sepolia.etherscan.io/address/0xCDb866AA00E43A1067c6a554849185DbAa989b80 (ยังไม่ verify source — ต้องมี `ETHERSCAN_API_KEY`)
+
+## ทดสอบบน Sepolia จริง (`demo:e2e`, 2026-10-21)
+อนุมัติสถาบัน → ออกใบ → ตรวจ (verified ✅) → เพิกถอน → ตรวจ (revoked ❌) ผ่านครบในรอบเดียว ใช้ Supabase จริง + Pinata + Sepolia
+
+| ขั้น | tx | gas ที่ใช้จริง | gas limit ที่ตั้ง (×1.2) | block |
+|---|---|---|---|---|
+| approveIssuer | [0x815d…ad16](https://sepolia.etherscan.io/tx/0x815d6a5a8e4f274051c08cf4bcbac9d61de45674819c5e9d2afe6d6ce54cad16) | 129,329 | 156,510 | 11963078 |
+| issueCertificate | [0xa116…0b6f](https://sepolia.etherscan.io/tx/0xa116f1563d201bf7355e70f1df88b49ce471c31317c0b78d714a5ceca7d20b6f) | 800,668 | 969,828 | 11963079 |
+| revokeCertificate | [0x4551…74cd](https://sepolia.etherscan.io/tx/0x4551c390f5610b59e889770baf9be72e4e3d7fd2afae693c70c47ad56b9074cd) | 141,942 | 171,705 | 11963080 |
+
+- ใบที่ออก: cert_uid `0x9612b2f5…c526`, CID `QmfMwFieVT31FDQ5eSsP7iN5Zbir6y4HECDgnha8upnANB`
+- ค่า gas บน Sepolia ช่วงนั้นต่ำมาก (ค่าธรรมเนียมรวม 3 tx < 0.000001 ETH); กระเป๋าระบบเหลือ 0.0432 ETH หลัง deploy + demo
+- ⚠️ gas จริงสูงกว่าผล hardhat มาก (issue 800k vs 146k, approve 129k vs 47k, revoke 142k vs 53k) — ต้องตรวจก่อนเขียนบท 4: ผล hardhat วัดกับ slot ที่เคยเขียนแล้ว/CID สั้น ส่วน tx จริงเขียน slot ใหม่ทั้งหมด + CID 46 ตัว แต่ส่วนต่างของ issue ยังใหญ่เกินที่อธิบายได้ด้วยเหตุนี้อย่างเดียว
