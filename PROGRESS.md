@@ -20,7 +20,7 @@
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
 | Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); 👤 เหลือ CAPTCHA + Rate Limits ใน `docs/setup-auth.md` และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
-| login ด้วยรหัสผ่านบน production ใช้ไม่ได้ | ✅ สร้าง Vercel project `certchain-api` (root `apps/api`, ต่อ GitHub) + build preview ผ่าน (2026-10-21); 👤 ใส่ env ฝั่ง API (secret) → deploy production → ตั้ง `VITE_API_URL` (+ `VITE_TEST_OTP_BYPASS`) ใน `certchain-web` แล้ว redeploy | 2026-10-19 |
+| production ตอนนี้ deploy จาก branch ของ PR #18 (CLI) | merge PR #18 — ถ้า push `main` ก่อน merge, Vercel จะ build `main` ซึ่งยังไม่มี tsconfig CommonJS → API ล่มอีก | 2026-10-21 |
 | `.env` ที่ root ของ checkout หลัก | 👤 กรอก 16 ค่า (สร้างไฟล์แล้ว, `WALLET_ENC_KEY`/`CRON_SECRET` สุ่มให้แล้ว) | 2026-10-15 |
 
 ## ✅ Phase ที่ผ่านแล้ว
@@ -51,7 +51,7 @@
 | System wallet address | `<0x...>` |
 | Deployer address | `<0x...>` |
 | Migrations ที่ push แล้ว | `0001_init`, `0002_extensions` (2026-10-19) |
-| API routes ที่ deploy แล้ว | Vercel `certchain-api` (`prj_YxdwUsEx29GD36r0bjk8SsPIZjvN`) — preview build ผ่าน, ยังไม่มี env / production |
+| API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (Vercel `certchain-api`, 2026-10-21); env: Supabase 3 ค่า, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, `TEST_OTP_BYPASS`; ยังไม่มีค่า chain/Pinata/Turnstile |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
 
 ## 🧾 หนี้ทางเทคนิค / TODO ที่ตั้งใจข้ามไว้ก่อน
@@ -69,6 +69,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-21` deploy API ขึ้น Vercel `certchain-api` (tsconfig `module: CommonJS` เพราะ Vercel โหลดไฟล์ ESM ไม่ได้), เว็บชี้ `VITE_API_URL` แล้ว login บน production ใช้ได้
 - `2026-10-21` บัญชีทดสอบทุก role บน Supabase จริง (`docs/test-accounts.md`) + `POST /api/test-otp` ข้ามรหัสยืนยันสำหรับ `@certchain.test` (D-032)
 
 - `2026-10-21` merge PR #16 (W4 D1 + vite 8.3.4); ย้ายจาก PR #15: migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles`, drop `search_public`), หน้าแรก directory, `/search`, `/org/:id`, D-031
