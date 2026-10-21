@@ -58,17 +58,16 @@ describe("supabaseStore", () => {
   it("updateInstitution reports false when no row matched", async () => {
     expect(await supabaseStore(db({ data: [], error: null }) as never).updateInstitution("i1", { status: "approved" }, ["pending"])).toBe(false);
   });
-  it("studentIdByEmail passes input literally to eq (no pattern matching) and returns the single id", async () => {
+  it("studentIdByEmail asks confirmed_profile_id (confirmed accounts only) and returns its id", async () => {
     const seen: unknown[][] = [];
-    const s = supabaseStore(db({ data: [{ id: "u1" }], error: null }, seen) as never);
-    expect(await s.studentIdByEmail("a*b%c@x.th")).toBe("u1");
-    expect(seen).toContainEqual(["eq", "email", "a*b%c@x.th"]);
-    expect(seen).toContainEqual(["limit", 2]);
-    expect(seen.some((c) => c[0] === "ilike")).toBe(false);
+    const rpc = async (...a: unknown[]) => { seen.push(a); return { data: "u1", error: null }; };
+    expect(await supabaseStore({ rpc } as never).studentIdByEmail("a*b%c@x.th")).toBe("u1");
+    expect(seen).toEqual([["confirmed_profile_id", { p_email: "a*b%c@x.th" }]]);
   });
-  it("studentIdByEmail returns null when ambiguous or missing", async () => {
-    expect(await supabaseStore(db({ data: [{ id: "u1" }, { id: "u2" }], error: null }) as never).studentIdByEmail("a@x.th")).toBeNull();
-    expect(await supabaseStore(db({ data: [], error: null }) as never).studentIdByEmail("a@x.th")).toBeNull();
+  it("studentIdByEmail returns null when there is no confirmed match and throws without the message on error", async () => {
+    expect(await supabaseStore({ rpc: async () => ({ data: null, error: null }) } as never).studentIdByEmail("a@x.th")).toBeNull();
+    const bad = supabaseStore({ rpc: async () => ({ data: null, error: { message: "secret detail" } }) } as never);
+    await expect(bad.studentIdByEmail("a@x.th")).rejects.toThrow("confirmed_profile_id failed");
   });
   it("claimInstWallet only sets a null wallet and returns the re-read address", async () => {
     const seen: unknown[][] = [];

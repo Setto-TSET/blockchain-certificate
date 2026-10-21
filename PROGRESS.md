@@ -9,10 +9,10 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** W4 ของ MVP — W4 D1 merge แล้ว (PR #16); ส่วนหน้าแรกแบบ directory ย้ายจาก PR #15 อยู่ใน PR ใหม่; ถัดไป W4 D2 (ยืดข้อ 1–2) หรือ W5
-- **กำลังทำ:** ย้ายของจาก PR #15 (D-031): migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles` แทน `search_public`), หน้าแรก directory, `/search`, `/org/:id` — PR #15 ปิดหลัง PR นี้ merge
-- **PR:** #4–#14, #16 merge เข้า `main` แล้ว (ล่าสุด 2026-10-21)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `supabase db push` (0003–0008; โปรเจกต์จริงมีแค่ 0001–0002) → 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → 👤 สร้าง Vercel project `certchain-api` + ตั้ง `VITE_API_URL` ใน `certchain-web` → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
+- **Phase:** W4 ของ MVP — W4 D1 + directory (PR #16, #17) merge แล้ว; W4 D2 (ยืดข้อ 1–2) โค้ดเสร็จ รอ PR; ถัดไป W5
+- **กำลังทำ:** W4 D2 (D-032): migration 0009 (ผูกใบเมื่อยืนยันอีเมล, จับคู่ผู้รับเฉพาะบัญชีที่ยืนยันแล้ว), `notify.ts` + อีเมล Resend เมื่อออก/เพิกถอน/อนุมัติ-ระงับสถาบัน — plan `docs/superpowers/plans/2026-10-21-w4-d2-notify-claim.md`
+- **PR:** #4–#14, #16–#17 merge เข้า `main` แล้ว (ล่าสุด 2026-10-21)
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** `supabase db push` (0003–0009; โปรเจกต์จริงมีแค่ 0001–0002) → 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → 👤 สร้าง Vercel project `certchain-api` + ตั้ง `VITE_API_URL` ใน `certchain-web` + `RESEND_API_KEY`/`EMAIL_FROM`/`APP_URL` ใน `certchain-api` (อีเมลแจ้งเตือน) → deploy contract บน Sepolia → `init-chain` → ตั้ง pg_cron ตาม `docs/api.md` → `pnpm -C apps/api demo:e2e --allow-remote` แล้วเติมตาราง gas + ลิงก์ Etherscan ใน `docs/contract.md`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
@@ -50,7 +50,7 @@
 | Contract address (Sepolia) | `<0x...>` |
 | System wallet address | `<0x...>` |
 | Deployer address | `<0x...>` |
-| Migrations ที่ push แล้ว | `0001_init`, `0002_extensions` (2026-10-19) |
+| Migrations ที่ push แล้ว | `0001_init`, `0002_extensions` (2026-10-19); ในโค้ดมีถึง `0009` |
 | API routes ที่ deploy แล้ว | — |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
 
@@ -63,12 +63,15 @@
 | ทดสอบ C2 end-to-end (ลงทะเบียน → อนุมัติ → ออกใบ + reauth → เพิกถอน) บน Supabase local + Hardhat | เครื่องนี้ไม่มี Docker | ตอนเปิด Docker / ต่อ Supabase จริง |
 | อีเมลแจ้ง login จากอุปกรณ์ใหม่ (§11) | นอก MVP | หลัง MVP (ข้อมูลอยู่ใน `login_events` แล้ว) |
 | ยังไม่ซ่อม nonce gap อัตโนมัติ | ใช้สคริปต์มือ `fill-nonce-gap` พอสำหรับ MVP | ถ้า gap เกิดซ้ำ ให้ตรวจจับใน reconcile |
+| `update-recipient` (แก้อีเมลผู้รับของใบที่ยังไม่ถูกผูก) | พิมพ์อีเมลผิดให้เพิกถอนแล้วออกใหม่ (D-032) | หลัง MVP |
+| อีเมลจาก `onboarding@resend.dev` ส่งได้เฉพาะเจ้าของบัญชี Resend | ยังไม่มีโดเมน | 👤 ยืนยันโดเมนใน Resend แล้วเปลี่ยน `EMAIL_FROM` |
 | เรียก `create-wallet` หลังสมัคร | เลื่อนออกจาก MVP (D-022) | หลัง MVP |
 
 ---
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-21` W4 D2: migration 0009 (`confirmed_profile_id`, trigger ผูกใบเมื่อยืนยันอีเมล, `cert_owner_status`), `notify.ts` + `mailer.ts` + `emails.ts` (ในแอป + อีเมล Resend) ต่อเข้า issue/retry/revoke/approve/reconcile, แก้ช่องโหว่จับคู่ผู้รับกับบัญชีที่ยังไม่ยืนยัน, D-032
 - `2026-10-21` merge PR #16 (W4 D1 + vite 8.3.4); ย้ายจาก PR #15: migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles`, drop `search_public`), หน้าแรก directory, `/search`, `/org/:id`, D-031
 - `2026-10-20` W4 D1: migration 0007 `search_public`, API `public-portfolio`, หน้า `/verify` `/verify/:id` `/p/:slug` + ค้นหาหน้าแรก + แอดมินอนุมัติ/ไม่อนุมัติ/ระงับสถาบัน, แก้ `/verify/:id` ส่ง token Turnstile ว่าง, merge PR #12–#14, D-030
 - `2026-10-19` ปรับหน้าแรกให้ทันสมัย + motion ด้วย animejs: `StatusSeal` (4 สถานะ, ประทับลง), การ์ดตัวอย่างการตรวจสอบแบบ interactive, ขั้นตอนการทำงาน, `animate-enter` ใน auth/โซน, ปุ่มมี hover/press, D-029

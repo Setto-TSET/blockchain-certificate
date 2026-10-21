@@ -37,6 +37,7 @@ export type Store = {
   claimInstWallet(id: string, addr: string): Promise<string>;
   updateInstitution(id: string, patch: { status?: InstRow["status"]; approved_at?: string; approved_by?: string }, from?: InstRow["status"][]): Promise<boolean>;
   closeRequests(instId: string, status: "approved" | "suspended", reviewer: string, reason: string | undefined): Promise<void>;
+  /** Owner of a CONFIRMED account with this email, else null. */
   studentIdByEmail(email: string): Promise<string | null>;
   hasPendingTx(refId: string): Promise<boolean>;
   confirmedTxHash(refId: string, kind: TxKind): Promise<string | null>;
@@ -133,9 +134,11 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
       if (error) fail("verification_requests update");
     },
     async studentIdByEmail(email) {
-      // GoTrue lowercases emails before storing, so profiles.email is lowercase; exact match, and ambiguity (2+ rows) yields null.
-      const rows = await many<{ id: string }>(db.from("profiles").select("id").eq("email", email.toLowerCase()).limit(2), "profiles read");
-      return rows.length === 1 ? rows[0].id : null;
+      // Confirmed accounts only (0009): an unconfirmed signup must not take someone else's certificate. Unmatched = unclaimed,
+      // and the claim trigger binds it once that address is confirmed.
+      const { data, error } = await db.rpc("confirmed_profile_id", { p_email: email });
+      if (error) fail("confirmed_profile_id");
+      return typeof data === "string" ? data : null;
     },
     async hasPendingTx(refId) {
       return (await many(db.from("chain_txs").select("id").eq("ref_id", refId).eq("status", "pending").limit(1), "chain_txs read")).length > 0;
