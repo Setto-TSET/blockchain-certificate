@@ -8,7 +8,7 @@ import { reconcileTxs, requireCronSecret } from "./reconcile";
 const NOW = new Date("2026-10-20T00:00:00Z");
 const tx = (kind: TxRow["kind"], ageMin: number): TxRow => ({ id: `t-${kind}`, kind, ref_id: "r1", tx_hash: "0xh", nonce: 1, created_at: new Date(NOW.getTime() - ageMin * 60_000).toISOString() });
 const cert = { id: "r1", cert_uid: "0xu", student_id: null, institution_id: "i1" } as CertRow;
-const v = (status: 0 | 1 | 2, revoked = false): Verdict => ({ status, cert: { docHash: "0x", studentIdHash: "0x", issuer: "0x", issuedAt: 1n, revoked, revokedAt: 0n, ipfsCid: "" } });
+const v = (status: 0 | 1 | 2, revoked = false): Verdict => ({ status, cert: { docHash: "0x", studentIdHash: "0x", issuer: "0x", issuedAt: 1n, revoked, revokedAt: 0n } });
 
 function setup(txs: TxRow[], verdict: Verdict, approved = false, extra: Partial<Store> = {}) {
   const log: unknown[][] = [];

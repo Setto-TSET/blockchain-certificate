@@ -13,7 +13,7 @@ const pub: PublicCert = {
   expires_at: null, ipfs_cid: "bafy", tx_hash_issue: "0xtx", tx_hash_revoke: null,
 };
 const onChain = (status: 0 | 1 | 2, docHash = docHashOf(HASH)): Verdict => ({
-  status, cert: { docHash, studentIdHash: "0x" + "9".repeat(64), issuer: "0x" + "1".repeat(40), issuedAt: 1_760_000_000n, revoked: status === 2, revokedAt: 0n, ipfsCid: "bafy" },
+  status, cert: { docHash, studentIdHash: "0x" + "9".repeat(64), issuer: "0x" + "1".repeat(40), issuedAt: 1_760_000_000n, revoked: status === 2, revokedAt: 0n },
 });
 function deps(v: Verdict, cert: PublicCert | null = pub, seen: string[] = []) {
   const reg = {
@@ -29,7 +29,7 @@ describe("verifyCertificate", () => {
     const r = await verifyCertificate({ id: ID }, deps(onChain(1), pub, seen));
     expect(seen).toEqual([`uid:${certUidOf(ID)}`]);
     expect(r.status).toBe("verified");
-    expect(r.chain).toEqual({ issuer: "0x" + "1".repeat(40), issued_at: new Date(1_760_000_000_000).toISOString(), revoked: false, ipfs_cid: "bafy", contract_address: "0xC" });
+    expect(r.chain).toEqual({ issuer: "0x" + "1".repeat(40), issued_at: new Date(1_760_000_000_000).toISOString(), revoked: false, contract_address: "0xC" });
     expect(r.certificate?.activity_name).toBe("ค่าย");
   });
   it("not on chain → unverified and no DB data even if a row exists", async () => {

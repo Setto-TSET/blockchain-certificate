@@ -690,7 +690,7 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 contract CertificateRegistry is Ownable {
     struct Certificate {
         bytes32 docHash;        // sha256 ของไฟล์
-        string  ipfsCid;
+        // ipfsCid ไม่เก็บใน storage (D-033) — อยู่ใน event CertificateIssued + DB
         address issuer;
         bytes32 studentIdHash;  // keccak256(student uuid) ไม่เก็บข้อมูลส่วนตัวตรง ๆ
         uint64  issuedAt;
@@ -721,7 +721,7 @@ contract CertificateRegistry is Ownable {
         require(approvedIssuers[issuer], "issuer not approved");
         require(certs[certUid].issuedAt == 0, "exists");
         require(hashToCertUid[docHash] == bytes32(0), "hash exists");
-        certs[certUid] = Certificate(docHash, ipfsCid, issuer, studentIdHash, uint64(block.timestamp), false, 0, "");
+        certs[certUid] = Certificate(docHash, issuer, studentIdHash, uint64(block.timestamp), false, 0, "");
         hashToCertUid[docHash] = certUid;
         emit CertificateIssued(certUid, issuer, docHash, ipfsCid);
     }

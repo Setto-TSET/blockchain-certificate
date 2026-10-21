@@ -15,7 +15,8 @@ contract CertificateRegistry is Ownable2Step {
         uint64 issuedAt;
         bool revoked;
         uint64 revokedAt;
-        string ipfsCid;
+        // The IPFS CID is not stored: a new storage slot costs ~111k gas on Sepolia (D-033). It lives in the
+        // CertificateIssued event and the DB; docHash above still proves the file has not been swapped.
     }
 
     uint256 public constant MAX_BATCH = 50;
@@ -113,7 +114,7 @@ contract CertificateRegistry is Ownable2Step {
         }
         if (certs[certUid].issuedAt != 0) revert CertificateExists();
         if (hashToCertUid[docHash] != bytes32(0)) revert HashExists();
-        certs[certUid] = Certificate(docHash, studentIdHash, issuer, uint64(block.timestamp), false, 0, ipfsCid);
+        certs[certUid] = Certificate(docHash, studentIdHash, issuer, uint64(block.timestamp), false, 0);
         hashToCertUid[docHash] = certUid;
         emit CertificateIssued(certUid, issuer, docHash, ipfsCid);
     }

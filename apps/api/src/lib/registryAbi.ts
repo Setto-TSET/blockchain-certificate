@@ -436,11 +436,6 @@ export const registryAbi = [
             "internalType": "uint64",
             "name": "revokedAt",
             "type": "uint64"
-          },
-          {
-            "internalType": "string",
-            "name": "ipfsCid",
-            "type": "string"
           }
         ],
         "internalType": "struct CertificateRegistry.Certificate",
@@ -497,11 +492,6 @@ export const registryAbi = [
             "internalType": "uint64",
             "name": "revokedAt",
             "type": "uint64"
-          },
-          {
-            "internalType": "string",
-            "name": "ipfsCid",
-            "type": "string"
           }
         ],
         "internalType": "struct CertificateRegistry.Certificate",

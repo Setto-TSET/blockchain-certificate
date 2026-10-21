@@ -15,7 +15,7 @@ export type VerifyCertificate = {
 }
 export type VerifyResult = {
   status: SealStatus
-  chain: { issuer: string; issued_at: string; revoked: boolean; ipfs_cid: string; contract_address: string } | null
+  chain: { issuer: string; issued_at: string; revoked: boolean; contract_address: string } | null
   certificate: VerifyCertificate | null
 }
 export type VerifyQuery = { id: string } | { cert_uid: string } | { file: File }

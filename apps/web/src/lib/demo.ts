@@ -225,7 +225,7 @@ export const demo = {
     if (!c) return ok({ status: 'unverified', chain: null, certificate: null })
     return ok({
       status: c.status === 'revoked' ? 'revoked' : 'verified',
-      chain: { issuer: '0x5a1F0000000000000000000000000000000Dem0', issued_at: c.issued_at ?? now(), revoked: c.status === 'revoked', ipfs_cid: 'bafy-demo', contract_address: '0xDemo' },
+      chain: { issuer: '0x5a1F0000000000000000000000000000000Dem0', issued_at: c.issued_at ?? now(), revoked: c.status === 'revoked', contract_address: '0xDemo' },
       certificate: {
         id: c.id, cert_uid: '0xdemo', activity_name: c.activity_name, recipient_name: c.recipient_name,
         institution: { name: institution.name, logo_url: null }, issued_by_name: 'สุดารัตน์ วงศ์ศรี',
