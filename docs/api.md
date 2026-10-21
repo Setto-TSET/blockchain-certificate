@@ -121,8 +121,10 @@
 2. `pnpm -C apps/api fill-nonce-gap --fill` — ส่ง tx โอนเข้ากระเป๋าตัวเอง 0 ETH ที่ nonce = `latest` ด้วย fee x1.5 แล้วรอ 1 confirmation (พิมพ์เฉพาะ tx hash)
 3. รันซ้ำจนกว่า `latest` = `pending`; ต้องมี `SEPOLIA_RPC_URL` และ `SYSTEM_WALLET_PRIVATE_KEY` ใน `.env`
 
-## ตั้ง cron (ผู้ใช้ทำเองใน Supabase SQL Editor)
+## ตั้ง cron (Supabase SQL Editor หรือ `supabase db query --linked -f`)
 secret อยู่ใน Vault ไม่อยู่ใน git (D-008) — ตั้ง `CRON_SECRET` ค่าเดียวกันใน Vercel env ด้วย
+
+✅ ตั้งบน project จริงแล้ว 2026-10-21: `pg_cron` 1.6.4 + `pg_net` 0.20.4, job `reconcile-txs` (jobid 1) ทุก 2 นาที — รอบแรก API ตอบ `200`. ตรวจผลล่าสุด: `select status_code, content, created from net._http_response order by created desc limit 5;`
 
 ```sql
 -- รันครั้งเดียวต่อ project (ผู้ใช้ทำเอง — ห้าม commit ค่าจริง)
@@ -137,7 +139,9 @@ select cron.schedule('reconcile-txs', '*/2 * * * *', $$
 $$);
 ```
 
-ถ้า `pg_cron` / `pg_net` ยังไม่เปิด: Dashboard → Database → Extensions เปิดทั้งสอง
+ถ้า `pg_cron` / `pg_net` ยังไม่เปิด: Dashboard → Database → Extensions เปิดทั้งสอง (หรือ `create extension if not exists pg_cron with schema pg_catalog; create extension if not exists pg_net with schema extensions;`)
+
+ตั้งซ้ำ/เปลี่ยน secret: ใช้ `vault.update_secret(id, value)` ถ้ามีชื่อนั้นแล้ว และ `cron.unschedule('reconcile-txs')` ก่อน `cron.schedule` ใหม่
 
 ## test-otp
 ทางลัดข้ามรหัสยืนยันทางอีเมลสำหรับบัญชีทดสอบ (D-032, รายชื่อบัญชีใน `docs/test-accounts.md`)
