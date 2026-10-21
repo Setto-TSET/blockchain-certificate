@@ -64,3 +64,8 @@
 - สาเหตุ: `apps/api/tsconfig.json` ตั้ง `module: ESNext` → Vercel emit ESM แต่ `package.json` ไม่มี `"type": "module"` Node เลยโหลดเป็น CJS
 - แก้: `module: CommonJS` (TS 6 ใช้คู่ `moduleResolution: Bundler` ได้; ไม่ต้องเติม `.js` ใน import) — ตรวจในเครื่องด้วยการ emit แล้ว `require` ทุกไฟล์ใน `api/`
 - ข้อความ `error TS2339 ... SupabaseAuthClient` ใน build log ของ Vercel เป็นแค่ type check ของ Vercel (ไม่ทำให้ build ล้ม) — `pnpm -C apps/api typecheck` ในเครื่องผ่าน
+
+## private key ใน `.env` หายหลังสร้างกระเป๋า (2026-10-21)
+- อาการ: สคริปต์เขียน `DEPLOYER_PRIVATE_KEY` / `SYSTEM_WALLET_PRIVATE_KEY` แล้วอ่านกลับได้ถูกต้อง แต่ต่อมาค่ากลายเป็นว่าง หรือกลายเป็น address
+- สาเหตุ: เปิด `.env` ค้างใน editor ระหว่างที่สคริปต์เขียน แล้ว save บัฟเฟอร์เก่าทับ (และใส่ address ลงช่อง private key) — เสีย Sepolia ETH จาก faucet ไป 2 ใบ
+- แก้: ปิด `.env` ทุก editor ก่อนให้สคริปต์เขียน; สำรอง key ที่ `.env.wallet-backup` (ignored); ช่อง `*_PRIVATE_KEY` ต้องเป็น `0x` + 64 hex ไม่ใช่ address 42 ตัว
