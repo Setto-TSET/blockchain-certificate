@@ -48,7 +48,7 @@
 | Supabase project (dev) | `pnynjlyxlzsauinsqiog` (ชื่อ `blockchain-certificate`, ap-southeast-1; link ไว้ที่ checkout หลัก) |
 | Contract address (Sepolia) | `<0x...>` |
 | System wallet address | `0xB2c10B8E9B5b9833AF2437e2DdAfF1800834cd5e` (Sepolia, สร้าง 2026-10-21; key ใน `.env`) |
-| Deployer address | `0xE8E4478d98CE57293d50Ead6BbA65cB4e02a23Ec` (Sepolia, สร้าง 2026-10-21; key ใน `.env`) |
+| Deployer address | `0x4F4BBcd7dE5118FE775082e93696CCf1FB07513D` (Sepolia, สร้าง 2026-10-21; key ใน `.env`; ใบแรก `0xE8E4…23Ec` key หาย) |
 | Migrations ที่ push แล้ว | `0001_init`, `0002_extensions` (2026-10-19) |
 | API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (Vercel `certchain-api`, 2026-10-21); env: Supabase 3 ค่า, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, `TEST_OTP_BYPASS`; ยังไม่มีค่า chain/Pinata/Turnstile |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
