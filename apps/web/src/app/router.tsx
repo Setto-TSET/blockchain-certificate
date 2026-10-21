@@ -8,7 +8,9 @@ import { LoginPage } from '../features/auth/LoginPage'
 import type { MemberRole, UserRole } from '../features/auth/session'
 import { RegisterPage } from '../features/auth/register/RegisterPage'
 import { HomePage } from '../features/public/HomePage'
+import { PublicInstitutionPage } from '../features/public/PublicInstitutionPage'
 import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
+import { SearchPage } from '../features/public/SearchPage'
 import { VerifyPage } from '../features/public/VerifyPage'
 import { InstitutionsPage } from '../features/admin/InstitutionsPage'
 import { RequestsPage } from '../features/admin/RequestsPage'
@@ -60,6 +62,8 @@ export const routes: RouteObject[] = [
   { path: '/verify', element: <VerifyPage /> },
   { path: '/verify/:id', element: <VerifyPage /> },
   { path: '/p/:slug', element: <PublicPortfolioPage /> },
+  { path: '/search', element: <SearchPage /> },
+  { path: '/org/:id', element: <PublicInstitutionPage /> },
   { path: '/register', element: <RegisterPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/login/otp', element: <RequireSession><LoginOtpPage /></RequireSession> },

@@ -48,3 +48,9 @@ export const VISIBILITY_LABEL: Record<'public' | 'link_only' | 'private', string
   link_only: 'เฉพาะคนที่มีลิงก์',
   private: 'เฉพาะฉัน',
 }
+
+export const EDUCATION_LEVEL_LABEL: Record<'secondary' | 'higher' | 'other', string> = {
+  secondary: 'มัธยมศึกษา',
+  higher: 'อุดมศึกษา',
+  other: 'อื่น ๆ',
+}
