@@ -12,14 +12,14 @@
 - **Phase:** W4 ของ MVP — W4 D1 merge แล้ว (PR #16); ส่วนหน้าแรกแบบ directory ย้ายจาก PR #15 อยู่ใน PR ใหม่; ถัดไป W4 D2 (ยืดข้อ 1–2) หรือ W5
 - **กำลังทำ:** ย้ายของจาก PR #15 (D-031): migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles` แทน `search_public`), หน้าแรก directory, `/search`, `/org/:id` — PR #15 ปิดหลัง PR นี้ merge
 - **PR:** #4–#14, #16, #18 merge เข้า `main` แล้ว (ล่าสุด 2026-10-21)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → ตั้ง pg_cron ตาม `docs/api.md` → 👤 `TURNSTILE_SECRET_KEY` + `VITE_TURNSTILE_SITE_KEY` (ไม่มี = หน้า verify ใช้ไม่ได้) → ตั้ง pg_cron `reconcile-txs` (จำเป็นแล้ว: tx ที่ API รอไม่ทันจะค้าง) → W5
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 เปิด extension `pg_cron` + `pg_net` → ตั้ง pg_cron ตาม `docs/api.md` → ตั้ง pg_cron `reconcile-txs` (จำเป็นแล้ว: tx ที่ API รอไม่ทันจะค้าง) → W5
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
 
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
-| Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); 👤 เหลือ CAPTCHA + Rate Limits ใน `docs/setup-auth.md` และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
+| Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); ✅ CAPTCHA (2026-10-21); 👤 เหลือยืนยัน Rate Limits 300/5 นาที และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
 | `.env` ที่ root ของ checkout หลัก | 👤 กรอก 16 ค่า (สร้างไฟล์แล้ว, `WALLET_ENC_KEY`/`CRON_SECRET` สุ่มให้แล้ว) | 2026-10-15 |
 
 ## ✅ Phase ที่ผ่านแล้ว
@@ -68,6 +68,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-21` Turnstile: key ใน `.env` + Vercel ทั้งสอง project, widget ขึ้นบนเว็บ prod, เปิด CAPTCHA ใน Supabase แล้ว (login ไม่มี token → `captcha_failed`; login จริง + `test-otp` ยังใช้ได้); security headers ของเว็บ (CSP, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP) — ทดสอบกับ build จริงแล้วไม่มี CSP violation
 - `2026-10-21` D-033: เอา `ipfsCid` ออกจาก storage → issue 800,668 → 470,362 gas (−41%), deploy contract ใหม่ `0xFbcE…25e2`, ลบข้อมูล e2e รุ่นแรก, `demo:e2e` ผ่านอีกรอบ (revoke ต้องพึ่ง reconcile)
 - `2026-10-21` หาสาเหตุ gas Sepolia สูง: slot ใหม่ ≈ 110,946 gas (hardhat 22,100) จาก hardfork ที่ใหม่กว่า `osaka`
 - `2026-10-21` `PINATA_JWT` ใช้ได้ (สิทธิ์ `pinFileToIPFS` อย่างเดียว) + `demo:e2e` บน Sepolia ผ่านครบ approve → issue → verify ✅ → revoke → verify ❌; ตาราง gas จริงใน `docs/contract.md`
