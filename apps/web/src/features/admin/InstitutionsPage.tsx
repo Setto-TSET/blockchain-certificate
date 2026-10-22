@@ -48,10 +48,11 @@ export function InstitutionsPage() {
       {q.isError && <FormError code="network_error" />}
       {q.data?.length === 0 && <p>ไม่มีสถาบันในสถานะนี้</p>}
       {q.data && q.data.length > 0 && (
-        <div className="overflow-x-auto rounded-lg bg-surface shadow-card">
+        <div role="region" aria-labelledby="institutions-caption" tabIndex={0} className="overflow-x-auto rounded-lg bg-surface shadow-card">
           <table className="w-full min-w-[36rem] text-left">
+            <caption id="institutions-caption" className="sr-only">สถาบัน</caption>
             <thead className="border-b border-rule">
-              <tr><th className="p-3">สถาบัน</th><th className="p-3">ลงทะเบียนเมื่อ</th><th className="p-3">สถานะ</th><th className="p-3"><span className="sr-only">การทำรายการ</span></th></tr>
+              <tr><th scope="col" className="p-3">สถาบัน</th><th scope="col" className="p-3">ลงทะเบียนเมื่อ</th><th scope="col" className="p-3">สถานะ</th><th scope="col" className="p-3"><span className="sr-only">การทำรายการ</span></th></tr>
             </thead>
             <tbody>
               {q.data.map((i) => (

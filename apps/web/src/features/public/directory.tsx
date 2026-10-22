@@ -10,7 +10,9 @@ import { fullName, type PublicInstitution, type PublicPerson } from '../../servi
 export function PublicHeader() {
   return (
     <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 border-b border-rule">
-      <Link to="/" className="font-display text-xl">CertChain</Link>
+      {/* Every public page renders this header and a <main id="main">, so the skip link lives here once. */}
+      <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
+      <Link to="/" className="inline-flex min-h-11 items-center font-display text-xl">CertChain</Link>
       <nav aria-label="เมนูสาธารณะ" className="flex flex-wrap items-center gap-1">
         <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium underline-offset-4 hover:underline">ตรวจสอบใบรับรอง</Link>
         <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium underline-offset-4 hover:underline">เข้าสู่ระบบ</Link>

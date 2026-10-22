@@ -25,7 +25,7 @@ function SectionHead({ id, title, more }: { id: string; title: string; more?: bo
 
 /** Public home (D-031): visitors browse portfolios and member institutions without an account. */
 export function HomePage() {
-  const root = useRef<HTMLElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   const [demoReady, setDemoReady] = useState(prefersReducedMotion)
   const institutions = useQuery({ queryKey: ['public', 'institutions', ''], queryFn: () => listInstitutions() })
   const people = useQuery({ queryKey: ['public', 'people', ''], queryFn: () => searchPeople() })
@@ -59,8 +59,9 @@ export function HomePage() {
   const ppl = people.data ?? []
 
   return (
-    <main ref={root} className="mx-auto flex max-w-6xl flex-col px-4 md:px-8">
+    <div ref={root} className="mx-auto flex max-w-6xl flex-col px-4 md:px-8">
       <PublicHeader />
+      <main id="main" className="flex flex-col">
 
       <section className="flex flex-col gap-6 py-12 md:py-20">
         <h1 className="font-display text-4xl leading-[1.35] text-balance md:text-6xl">
@@ -106,6 +107,7 @@ export function HomePage() {
         </div>
         <VerifyDemo ready={demoReady} />
       </section>
-    </main>
+      </main>
+    </div>
   )
 }

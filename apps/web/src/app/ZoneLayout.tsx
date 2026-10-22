@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { signOut } from '../features/auth/authService'
@@ -15,6 +15,10 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [busy, setBusy] = useState(false)
+  // Phones: secondary items (my institutions, back link, sign out) fold away so the page starts near the top.
+  // Keyed by path, so navigating closes it without an effect.
+  const [moreOpenAt, setMoreOpenAt] = useState<string | null>(null)
+  const moreOpen = moreOpenAt === pathname
   if (!profile) return null
 
   const membership = zone === 'institution' ? memberships.find((m) => m.institution_id === instId) : undefined
@@ -32,9 +36,20 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
     <div className="min-h-screen md:grid md:grid-cols-[260px_1fr]">
       <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
       <aside className="flex flex-col gap-4 border-b border-rule bg-surface p-4 md:min-h-screen md:border-r md:border-b-0">
-        <div>
-          <p className="font-display text-xl">{title}</p>
-          <p className="text-sm text-ink-soft">{profile.first_name} {profile.last_name} · {roleLabel}</p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="font-display text-xl">{title}</p>
+            <p className="text-sm text-ink-soft">{profile.first_name} {profile.last_name} · {roleLabel}</p>
+          </div>
+          <Button
+            variant="secondary"
+            className="shrink-0 md:hidden"
+            aria-expanded={moreOpen}
+            aria-controls="zone-more"
+            onClick={() => setMoreOpenAt(moreOpen ? null : pathname)}
+          >
+            เมนูเพิ่มเติม
+          </Button>
         </div>
         <nav aria-label="เมนูหลัก">
           <ul className="flex gap-1 overflow-x-auto md:flex-col">
@@ -50,6 +65,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
             ))}
           </ul>
         </nav>
+        <div id="zone-more" className={`${moreOpen ? 'flex' : 'hidden'} flex-col gap-4 md:flex md:flex-1`}>
         {zone === 'me' && memberships.length > 0 && (
           <nav aria-label="สถาบันของฉัน">
             <p className="text-sm font-semibold text-ink-soft">สถาบันของฉัน</p>
@@ -62,12 +78,15 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
             </ul>
           </nav>
         )}
-        {zone === 'institution' && <Link to="/me/dashboard" className="underline">กลับไปแฟ้มสะสมผลงานของฉัน</Link>}
-        <Button variant="secondary" loading={busy} onClick={() => void logout()} className="mt-auto">ออกจากระบบ</Button>
+        {zone === 'institution' && <Link to="/me/dashboard" className="flex min-h-11 items-center underline">กลับไปแฟ้มสะสมผลงานของฉัน</Link>}
+        <Button variant="secondary" loading={busy} onClick={() => void logout()} className="md:mt-auto">ออกจากระบบ</Button>
+        </div>
       </aside>
       <main id="main" className="p-4 md:p-8">
         <div key={pathname} className="animate-enter">
-          <Outlet />
+          <Suspense fallback={<p>กำลังโหลด…</p>}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>
