@@ -68,6 +68,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-22` W5 E1: Playwright `apps/web/e2e/core-flow.spec.ts` (ออกใบ → ผู้เรียนเห็น → verify ✅ → เพิกถอน → verify ❌ บนโหมดเดโม) + CI job `e2e`; E4: `docs/demo-script.md` (เตรียมงาน, สคริปต์ 10 นาที, แผนสำรอง)
 - `2026-10-21` pg_cron + pg_net เปิดแล้ว, job `reconcile-txs` ทุก 2 นาที (secret ใน Vault) — API ตอบ 200; merge PR #21 (security headers) ตรวจบน prod ครบ 6 headers ทุก route ไม่มี CSP violation
 - `2026-10-21` Turnstile: key ใน `.env` + Vercel ทั้งสอง project, widget ขึ้นบนเว็บ prod, เปิด CAPTCHA ใน Supabase แล้ว (login ไม่มี token → `captcha_failed`; login จริง + `test-otp` ยังใช้ได้); security headers ของเว็บ (CSP, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP) — ทดสอบกับ build จริงแล้วไม่มี CSP violation
 - `2026-10-21` D-033: เอา `ipfsCid` ออกจาก storage → issue 800,668 → 470,362 gas (−41%), deploy contract ใหม่ `0xFbcE…25e2`, ลบข้อมูล e2e รุ่นแรก, `demo:e2e` ผ่านอีกรอบ (revoke ต้องพึ่ง reconcile)
