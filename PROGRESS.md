@@ -68,6 +68,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-22` แก้ผล `/impeccable audit` (P1+P2): line-height ไทย 1.65 ที่ token `text-*`, placeholder 6.85:1, skip link ทุกหน้า public (header ย้ายออกจาก `<main>`), ตารางเลื่อนด้วยคีย์บอร์ดได้ + caption/scope, มือถือพับเมนูรองเป็น "เมนูเพิ่มเติม", lazy-load หน้าสถาบัน/แอดมิน (entry 810 → 513 KB)
 - `2026-10-22` W5 E1: Playwright `apps/web/e2e/core-flow.spec.ts` (ออกใบ → ผู้เรียนเห็น → verify ✅ → เพิกถอน → verify ❌ บนโหมดเดโม) + CI job `e2e`; E4: `docs/demo-script.md` (เตรียมงาน, สคริปต์ 10 นาที, แผนสำรอง)
 - `2026-10-22` W5 E2: ตารางด่านความปลอดภัย `docs/security-tests.md`; test ใหม่ — ทุก API route ที่ต้อง login ตอบ 401 + schema ปฏิเสธ `status`/`role` (`routes.test.ts`), `scrub.test.ts`, pgTAP A อ่าน/แก้ใบรับรองและผลงานของ B ไม่ได้ (`0009_cross_user_read`)
 - `2026-10-21` pg_cron + pg_net เปิดแล้ว, job `reconcile-txs` ทุก 2 นาที (secret ใน Vault) — API ตอบ 200; merge PR #21 (security headers) ตรวจบน prod ครบ 6 headers ทุก route ไม่มี CSP violation

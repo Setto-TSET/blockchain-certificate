@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { PlaceholderPage } from '../components/PlaceholderPage'
 import { StatusPage } from '../components/StatusPage'
@@ -12,18 +12,20 @@ import { PublicInstitutionPage } from '../features/public/PublicInstitutionPage'
 import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
 import { SearchPage } from '../features/public/SearchPage'
 import { VerifyPage } from '../features/public/VerifyPage'
-import { InstitutionsPage } from '../features/admin/InstitutionsPage'
-import { RequestsPage } from '../features/admin/RequestsPage'
 import { DocumentsPage } from '../features/me/DocumentsPage'
 import { ProfilePage } from '../features/me/ProfilePage'
 import { UploadPage } from '../features/me/UploadPage'
-import { InstitutionInfoPage } from '../features/institution/InstitutionInfoPage'
-import { IssuedPage } from '../features/institution/IssuedPage'
-import { IssuePage } from '../features/institution/IssuePage'
 import { MyInstitutionsPage } from '../features/institution/MyInstitutionsPage'
-import { RegisterInstitutionPage } from '../features/institution/RegisterInstitutionPage'
 import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, type NavItem } from './nav'
 import { ZoneLayout } from './ZoneLayout'
+
+// Institution and staff screens load on demand: a verifier opening /verify from a QR never downloads them.
+const InstitutionInfoPage = lazy(() => import('../features/institution/InstitutionInfoPage').then((m) => ({ default: m.InstitutionInfoPage })))
+const IssuePage = lazy(() => import('../features/institution/IssuePage').then((m) => ({ default: m.IssuePage })))
+const IssuedPage = lazy(() => import('../features/institution/IssuedPage').then((m) => ({ default: m.IssuedPage })))
+const RegisterInstitutionPage = lazy(() => import('../features/institution/RegisterInstitutionPage').then((m) => ({ default: m.RegisterInstitutionPage })))
+const InstitutionsPage = lazy(() => import('../features/admin/InstitutionsPage').then((m) => ({ default: m.InstitutionsPage })))
+const RequestsPage = lazy(() => import('../features/admin/RequestsPage').then((m) => ({ default: m.RequestsPage })))
 
 const ME_ROLES: UserRole[] = ['learner', 'educator', 'institution_admin']
 const STAFF: UserRole[] = ['platform_admin', 'super_admin']
@@ -74,7 +76,7 @@ export const routes: RouteObject[] = [
     children: zoneChildren(ME_NAV, (_item, page) => page, ME_PAGES),
   },
   // Must come before /institution/:instId, or "register" would be read as an institution id.
-  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><RegisterInstitutionPage /></RequireRole> },
+  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><Suspense fallback={<p className="p-8">กำลังโหลด…</p>}><RegisterInstitutionPage /></Suspense></RequireRole> },
   {
     path: '/institution/:instId',
     element: (
