@@ -26,7 +26,7 @@ function row(p: Partial<CertRow> = {}): CertRow {
     created_at: "2026-10-19T00:00:00Z", ...p,
   };
 }
-const notOnChain: Verdict = { status: 0, cert: { docHash: "0x" + "0".repeat(64), studentIdHash: "0x", issuer: "0x", issuedAt: 0n, revoked: false, revokedAt: 0n, ipfsCid: "" } };
+const notOnChain: Verdict = { status: 0, cert: { docHash: "0x" + "0".repeat(64), studentIdHash: "0x", issuer: "0x", issuedAt: 0n, revoked: false, revokedAt: 0n } };
 
 function deps(store: Partial<Store>, over: Partial<IssueDeps> = {}, verdict: Verdict = notOnChain) {
   const updates: unknown[][] = [];

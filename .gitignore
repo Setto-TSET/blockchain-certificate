@@ -13,3 +13,4 @@ supabase/.branches/
 .superpowers
 contracts/coverage.json
 contracts/coverage/
+.vercel

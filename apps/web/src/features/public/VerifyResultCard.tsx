@@ -57,10 +57,12 @@ export function VerifyResultCard({ result }: { result: VerifyResult }) {
                 <dd><a href={`${explorer}/tx/${tx}`} target="_blank" rel="noreferrer" className="underline">{shortValue(tx, 10, 8)}</a></dd>
               </div>
             )}
-            <div>
-              <dt className="font-sans text-ink-soft">ที่จัดเก็บไฟล์แบบกระจาย (IPFS CID)</dt>
-              <dd><a href={`${gateway}/${result.chain.ipfs_cid}`} target="_blank" rel="noreferrer" className="break-all underline">{result.chain.ipfs_cid}</a></dd>
-            </div>
+            {result.certificate?.ipfs_cid && (
+              <div>
+                <dt className="font-sans text-ink-soft">ที่จัดเก็บไฟล์แบบกระจาย (IPFS CID)</dt>
+                <dd><a href={`${gateway}/${result.certificate.ipfs_cid}`} target="_blank" rel="noreferrer" className="break-all underline">{result.certificate.ipfs_cid}</a></dd>
+              </div>
+            )}
             <div>
               <dt className="font-sans text-ink-soft">กระเป๋าดิจิทัลของสถาบัน (issuer)</dt>
               <dd className="break-all">{result.chain.issuer}</dd>

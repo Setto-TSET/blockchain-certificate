@@ -36,6 +36,15 @@
   --font-display: "Anuphan", "IBM Plex Sans Thai", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans Thai", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* DESIGN_SYSTEM §7.1: Tailwind's text-* sizes carry their own line-height (sm 1.43, lg 1.56);
+     Thai needs ≥ 1.65 for body sizes. xl and up are headings (1.35 via h1–h3 or set here). */
+  --text-xs--line-height: 1.65;
+  --text-sm--line-height: 1.65;
+  --text-base--line-height: 1.65;
+  --text-lg--line-height: 1.65;
+  --text-xl--line-height: 1.35;
+  --text-2xl--line-height: 1.35;
+  --text-3xl--line-height: 1.35;
 }
 
 @theme {
@@ -55,6 +64,7 @@ html {
 h1, h2, h3 { line-height: 1.35; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 ::selection { background: var(--ink); color: var(--surface); }
+::placeholder { color: var(--ink-soft); opacity: 1; }
 
 /* DESIGN_SYSTEM.md §1 Motion — quiet arrival for pages and route changes */
 @keyframes enter {

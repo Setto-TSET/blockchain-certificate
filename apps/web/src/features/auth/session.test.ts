@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
-import { homePath, isOtpSession, isStaff, needsOtp, otpAgeSec, sessionAmr, type Membership, type Profile } from './session'
+import { homePath, isOtpSession, isStaff, isTestAccount, needsOtp, otpAgeSec, sessionAmr, type Membership, type Profile } from './session'
 
 function fakeSession(amr: { method: string }[]): Session {
   const payload = btoa(JSON.stringify({ sub: 'u1', amr })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
@@ -48,5 +48,16 @@ describe('otpAgeSec', () => {
   it('null without a code proof or session', () => {
     expect(otpAgeSec(tok([{ method: 'password', timestamp: 1 }]))).toBeNull()
     expect(otpAgeSec(null)).toBeNull()
+  })
+})
+
+describe('isTestAccount', () => {
+  it('needs VITE_TEST_OTP_BYPASS and the exact test domain', () => {
+    expect(isTestAccount('platform1@certchain.test')).toBe(false)
+    vi.stubEnv('VITE_TEST_OTP_BYPASS', 'true')
+    expect(isTestAccount(' Platform1@CertChain.test ')).toBe(true)
+    expect(isTestAccount('x@certchain.test.evil.com')).toBe(false)
+    expect(isTestAccount('boss@gmail.com')).toBe(false)
+    vi.unstubAllEnvs()
   })
 })

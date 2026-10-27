@@ -8,7 +8,7 @@ import { AuthCard } from './AuthCard'
 import { DemoPicker } from './DemoPicker'
 import { fetchAuthBundle, resendSignupOtp, sendLoginOtp, signInWithPassword, signOut, verifySignupOtp } from './authService'
 import { OtpForm } from './OtpForm'
-import { homePath, isStaff, needsOtp } from './session'
+import { homePath, isStaff, isTestAccount, needsOtp } from './session'
 
 type Variant = 'user' | 'admin'
 
@@ -35,6 +35,8 @@ export function LoginPage({ variant = 'user' }: { variant?: Variant }) {
     if (!otpDone && needsOtp(profile, memberships)) {
       const sent = await sendLoginOtp(mail)
       if (!sent.ok) return setError(sent.code)
+      // D-032: a test account's session already carries the code proof, so skip the code page.
+      if (isTestAccount(mail)) return navigate(from ?? homePath(profile), { replace: true })
       navigate('/login/otp', { state: { from, sent: true } })
       return
     }

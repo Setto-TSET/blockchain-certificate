@@ -16,7 +16,7 @@ const UID = `0x${'ab'.repeat(32)}`
 
 const verified: VerifyResult = {
   status: 'verified',
-  chain: { issuer: '0xIssuer', issued_at: '2026-10-01T00:00:00Z', revoked: false, ipfs_cid: 'bafyexample', contract_address: '0xContract' },
+  chain: { issuer: '0xIssuer', issued_at: '2026-10-01T00:00:00Z', revoked: false, contract_address: '0xContract' },
   certificate: {
     id: ID, cert_uid: UID, activity_name: 'ค่ายพัฒนาทักษะการเขียนโปรแกรม', recipient_name: 'ธนกร ใจดี',
     institution: { name: 'วิทยาลัยตัวอย่าง', logo_url: null }, issued_by_name: 'สุดารัตน์ วงศ์ศรี',
@@ -62,6 +62,8 @@ describe('/verify', () => {
     expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' })).toBeInTheDocument()
     expect(screen.getByText('ค่ายพัฒนาทักษะการเขียนโปรแกรม')).toBeInTheDocument()
     expect(screen.getByText('วิทยาลัยตัวอย่าง')).toBeInTheDocument()
+    // D-033: the CID comes from the certificate row, not the chain
+    expect(screen.getByRole('link', { name: 'bafyexample' })).toHaveAttribute('href', expect.stringMatching(/\/bafyexample$/))
   })
 
   it('refuses a malformed code without calling the API', async () => {

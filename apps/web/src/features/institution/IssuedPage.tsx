@@ -42,10 +42,11 @@ export function IssuedPage() {
       {q.isError && <FormError code="network_error" />}
       {q.data?.rows.length === 0 && <p>ยังไม่มีใบรับรองที่ออก</p>}
       {q.data && q.data.rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg bg-surface shadow-card">
+        <div role="region" aria-labelledby="issued-caption" tabIndex={0} className="overflow-x-auto rounded-lg bg-surface shadow-card">
           <table className="w-full min-w-[40rem] text-left">
+            <caption id="issued-caption" className="sr-only">ใบรับรองที่ออกแล้ว</caption>
             <thead className="border-b border-rule">
-              <tr><th className="p-3">ผู้รับ</th><th className="p-3">ชื่อกิจกรรม/หลักสูตร</th><th className="p-3">วันที่ออก</th><th className="p-3">สถานะ</th><th className="p-3"><span className="sr-only">การทำรายการ</span></th></tr>
+              <tr><th scope="col" className="p-3">ผู้รับ</th><th scope="col" className="p-3">ชื่อกิจกรรม/หลักสูตร</th><th scope="col" className="p-3">วันที่ออก</th><th scope="col" className="p-3">สถานะ</th><th scope="col" className="p-3"><span className="sr-only">การทำรายการ</span></th></tr>
             </thead>
             <tbody>
               {q.data.rows.map((c) => (

@@ -8,7 +8,7 @@ import { revokeCertificate, revokeSchema } from "./revoke";
 const ID = "22222222-2222-4222-8222-222222222222";
 const caller = { id: "u-issuer", email: undefined, role: "educator" as const, otp: true, token: "t", authAt: 0 };
 const base = { id: ID, cert_uid: certUidOf(ID), institution_id: "i1", issued_by: "u-issuer", status: "verified" } as CertRow;
-const chain = (revoked: boolean, status: 0 | 1 | 2 = 1): Verdict => ({ status, cert: { docHash: "0x", studentIdHash: "0x", issuer: "0x", issuedAt: 1n, revoked, revokedAt: 0n, ipfsCid: "c" } });
+const chain = (revoked: boolean, status: 0 | 1 | 2 = 1): Verdict => ({ status, cert: { docHash: "0x", studentIdHash: "0x", issuer: "0x", issuedAt: 1n, revoked, revokedAt: 0n } });
 const issuerOnly = { canIssue: async () => true, isInstAdmin: async () => false };
 const input = { certificate_id: ID, reason: "ข้อมูลผิด" };
 

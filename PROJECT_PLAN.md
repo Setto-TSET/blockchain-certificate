@@ -690,7 +690,7 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 contract CertificateRegistry is Ownable {
     struct Certificate {
         bytes32 docHash;        // sha256 ของไฟล์
-        string  ipfsCid;
+        // ipfsCid ไม่เก็บใน storage (D-033) — อยู่ใน event CertificateIssued + DB
         address issuer;
         bytes32 studentIdHash;  // keccak256(student uuid) ไม่เก็บข้อมูลส่วนตัวตรง ๆ
         uint64  issuedAt;
@@ -721,7 +721,7 @@ contract CertificateRegistry is Ownable {
         require(approvedIssuers[issuer], "issuer not approved");
         require(certs[certUid].issuedAt == 0, "exists");
         require(hashToCertUid[docHash] == bytes32(0), "hash exists");
-        certs[certUid] = Certificate(docHash, ipfsCid, issuer, studentIdHash, uint64(block.timestamp), false, 0, "");
+        certs[certUid] = Certificate(docHash, issuer, studentIdHash, uint64(block.timestamp), false, 0, "");
         hashToCertUid[docHash] = certUid;
         emit CertificateIssued(certUid, issuer, docHash, ipfsCid);
     }
@@ -828,7 +828,7 @@ Input: `{ institution_id, template_id, items: [...] }` (มาจาก CSV ท�
 อ่าน balance system wallet → บันทึก `system_wallet_state` → ต่ำกว่า `wallet_min_eth` → notify super_admin + email
 
 ### `claim-certificates` (trigger เมื่ออีเมลยืนยัน / เรียกซ้ำได้)
-> ทำจริง (D-032): ไม่มี route — trigger `on_auth_user_created_claim` บน `auth.users` (migration 0009) และจับคู่ผู้รับตอนออกใบเฉพาะบัญชีที่ยืนยันอีเมลแล้ว (`confirmed_profile_id`)
+> ทำจริง (D-034): ไม่มี route — trigger `on_auth_user_created_claim` บน `auth.users` (migration 0009) และจับคู่ผู้รับตอนออกใบเฉพาะบัญชีที่ยืนยันอีเมลแล้ว (`confirmed_profile_id`)
 
 หา `certificates` ที่ `student_id is null and student_email = <email ที่ยืนยันแล้ว>` → set `student_id, claimed_at, status verified` → notify
 
@@ -1069,7 +1069,7 @@ ETHERSCAN_API_KEY=
 | บัญชีถูกลบโดย admin | ผู้ใช้ | email |
 
 ### 11.3 การทำงาน
-- ทำจริง (D-032): `notifier()` มีเมธอดตามเหตุการณ์ (`certIssued`, `certRevoked`, `institutionDecision`) ซึ่งเรียก insert + อีเมลตามด้านล่าง; ส่งไม่สำเร็จไม่ทำให้ route ล้ม
+- ทำจริง (D-034): `notifier()` มีเมธอดตามเหตุการณ์ (`certIssued`, `certRevoked`, `institutionDecision`) ซึ่งเรียก insert + อีเมลตามด้านล่าง; ส่งไม่สำเร็จไม่ทำให้ route ล้ม
 - ฟังก์ชันกลาง `apps/api/src/lib/notify.ts`: `notify({ userId, type, title, body, link, email?: boolean })` → insert `notifications` → ถ้า `email` = true ส่งผ่าน Resend แล้ว update `email_sent`
 - API routes ที่มีอยู่ (`issue-certificate`, `revoke-certificate`, `approve-institution`) เรียก `notify()` เมื่อสำเร็จ
 - เพิ่ม API route `notifications-mark-read` (หรือให้ client update ตรงผ่าน RLS ก็ได้)

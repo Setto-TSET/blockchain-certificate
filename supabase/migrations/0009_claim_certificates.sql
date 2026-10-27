@@ -1,4 +1,4 @@
--- 0009_claim_certificates.sql — claim flow for recipients without an account (PROJECT_PLAN §12.4, D-032)
+-- 0009_claim_certificates.sql — claim flow for recipients without an account (PROJECT_PLAN §12.4, D-034)
 
 -- 1. Recipient lookup for issue-certificate: only an account whose email is CONFIRMED.
 --    profiles rows exist from signup (handle_new_user), before confirmation; matching those would let anyone pre-register

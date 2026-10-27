@@ -23,7 +23,7 @@
 | Reauthentication | รหัสยืนยันตัวตนสำหรับทำรายการสำคัญใน CertChain | `supabase/templates/reauthentication.html` |
 
 ## Authentication → Attack Protection (หรือ Bot and Abuse Protection)
-- [ ] เปิด **Enable CAPTCHA protection** → Provider **Turnstile** → ใส่ Secret Key เดียวกับ `TURNSTILE_SECRET_KEY`
+- [x] เปิด **Enable CAPTCHA protection** → Provider **Turnstile** → ใส่ Secret Key เดียวกับ `TURNSTILE_SECRET_KEY`
   - จำเป็น: ทาง login ผ่าน `/api/login` นับครั้งที่ผิดได้ แต่ anon key เป็นค่าสาธารณะ ใครก็เรียก Supabase ตรงได้ CAPTCHA คือสิ่งที่กันทางนั้น (D-024)
   - เว็บต้องมี `VITE_TURNSTILE_SITE_KEY` ไม่งั้น Supabase ปฏิเสธ (`captcha_failed`)
   - Supabase บังคับ token กับทุกคำขอ auth (สมัคร, เข้าสู่ระบบ, ส่งรหัสทางอีเมล, ส่งรหัสซ้ำ) — `authService` ขอ token จาก `lib/captcha` ทุกครั้ง และทุกหน้าที่เรียกต้องวาง `<CaptchaWidget />` (มีแล้วใน `AuthCard` และ `RegisterPage`)

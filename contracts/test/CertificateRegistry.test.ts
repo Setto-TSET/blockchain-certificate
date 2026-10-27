@@ -92,7 +92,6 @@ describe("CertificateRegistry", () => {
       const [status, c] = await reg.verify(id("c1"));
       expect(status).to.equal(1n);
       expect(c.docHash).to.equal(id("h1"));
-      expect(c.ipfsCid).to.equal("cid1");
       expect(c.issuer).to.equal(issuer.address);
       expect(c.studentIdHash).to.equal(id("s1"));
       expect(c.revoked).to.equal(false);
@@ -174,7 +173,7 @@ describe("CertificateRegistry", () => {
       const { reg } = await loadFixture(withCert);
       const [status, c] = await reg.verifyByHash(id("h1"));
       expect(status).to.equal(1n);
-      expect(c.ipfsCid).to.equal("cid1");
+      expect(c.docHash).to.equal(id("h1"));
     });
     it("returns 2 by hash after revocation", async () => {
       const { reg, system } = await loadFixture(withCert);

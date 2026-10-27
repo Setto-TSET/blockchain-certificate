@@ -1,6 +1,6 @@
 # W4 D2 — อีเมลแจ้งเตือน + claim flow (ยืดข้อ 1–2)
 
-วันที่: 2026-10-21 · spec: `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md` §3 (ยืด 1–2) · ตัดสินใจ: D-032
+วันที่: 2026-10-21 · spec: `docs/superpowers/specs/2026-10-13-mvp-timeline-design.md` §3 (ยืด 1–2) · ตัดสินใจ: D-034
 
 ## ขอบเขต
 - ทำ: อีเมล + แจ้งเตือนในแอป เมื่อออกใบรับรอง / เพิกถอน / อนุมัติ-ไม่อนุมัติ-ระงับสถาบัน; ผูกใบให้ผู้รับที่สมัครทีหลังเมื่อยืนยันอีเมล
@@ -11,7 +11,7 @@
 2. ✅ `apps/api/src/lib/mailer.ts` (Resend HTTP API), `emails.ts` (template ไทย, escape), `notify.ts` (`notifier()` + `supabaseNotifyStore`)
 3. ✅ เรียก notifier ใน `issue` (รวม retry), `revoke`, `institution`, `reconcile` — เฉพาะเมื่อ conditional update เปลี่ยนสถานะได้จริง
 4. ✅ `studentIdByEmail` เรียก `confirmed_profile_id` (ด่านความปลอดภัย: บัญชีที่ยังไม่ยืนยันรับใบไม่ได้)
-5. ✅ เอกสาร: `docs/api.md`, `docs/database.md`, PROJECT_PLAN §7/§11.3, D-032, PROGRESS
+5. ✅ เอกสาร: `docs/api.md`, `docs/database.md`, PROJECT_PLAN §7/§11.3, D-034, PROGRESS
 
 ## เกณฑ์ผ่าน
 - `pnpm -C apps/api test` + `typecheck` ผ่าน; pgTAP 0001–0009 ผ่าน

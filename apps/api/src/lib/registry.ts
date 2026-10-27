@@ -1,7 +1,7 @@
 import { type Contract, keccak256, toUtf8Bytes } from "ethers";
 import { registry, type TxLike, type TxPlan } from "./chain";
 
-export type ChainCert = { docHash: string; studentIdHash: string; issuer: string; issuedAt: bigint; revoked: boolean; revokedAt: bigint; ipfsCid: string };
+export type ChainCert = { docHash: string; studentIdHash: string; issuer: string; issuedAt: bigint; revoked: boolean; revokedAt: bigint };
 export type Verdict = { status: 0 | 1 | 2; cert: ChainCert };
 export type IssueArgs = { certUid: string; docHash: string; ipfsCid: string; issuer: string; studentIdHash: string };
 export type Registry = {
@@ -34,7 +34,7 @@ function verdict(raw: unknown): Verdict {
   if (status !== 0 && status !== 1 && status !== 2) throw new Error("bad verify status");
   return {
     status,
-    cert: { docHash: c.docHash, studentIdHash: c.studentIdHash, issuer: c.issuer, issuedAt: c.issuedAt, revoked: c.revoked, revokedAt: c.revokedAt, ipfsCid: c.ipfsCid },
+    cert: { docHash: c.docHash, studentIdHash: c.studentIdHash, issuer: c.issuer, issuedAt: c.issuedAt, revoked: c.revoked, revokedAt: c.revokedAt },
   };
 }
 

@@ -25,6 +25,7 @@
 | `POST /api/public-portfolio` | ใครก็ได้ (มีลิงก์ `/p/:slug`) | ไม่ | 60/นาที/IP |
 | `POST /api/login` | ใครก็ได้ (Turnstile ตรวจโดย Supabase Auth) | ไม่ | 30/นาที/IP + ผิดเกิน 5 ครั้ง/15 นาที ต่อ IP+อีเมล |
 | `POST /api/cron/reconcile-txs` | pg_cron เท่านั้น | — | — |
+| `POST /api/test-otp` | บัญชีทดสอบ `@certchain.test` ที่เข้าสู่ระบบด้วยรหัสผ่านแล้ว — ปิดอยู่ (`404`) ถ้า `TEST_OTP_BYPASS` ไม่ใช่ `true` | — | 20/นาที/IP |
 
 ## upload-file
 อัปโหลดไฟล์เข้าแฟ้มสะสมผลงาน (§12.13, §15.13) **สแกนในหน่วยความจำก่อน** ผ่านแล้วจึงเขียน Storage + DB
@@ -55,7 +56,7 @@
 - Input: `institution_id` (uuid), `recipient_name` (1–120), `activity_name` (1–120), `description` (≤ 1000, ไม่บังคับ), `student_email` (อีเมล), `category` (`activity|academic|training|skill|award|other`, ไม่บังคับ), `expires_at` (ISO datetime, ไม่บังคับ), `idempotency_key` (uuid)
 - Output `201`: `{ id, cert_uid, status, tx_hash, cid }`
 - ส่ง `idempotency_key` เดิมซ้ำจะได้ผลเดิม (ผู้ออกคนเดิม); คนอื่นใช้คีย์เดียวกัน → `409 idempotency_conflict`
-- ถ้าอีเมลตรงกับบัญชีที่**ยืนยันอีเมลแล้ว** ใบจะเป็น `verified` ทันที ไม่งั้น `unclaimed` แล้วระบบผูกใบให้เองเมื่อเจ้าของอีเมลยืนยันอีเมล (ดู "การรับใบ" ท้ายเอกสาร, 0009, D-032)
+- ถ้าอีเมลตรงกับบัญชีที่**ยืนยันอีเมลแล้ว** ใบจะเป็น `verified` ทันที ไม่งั้น `unclaimed` แล้วระบบผูกใบให้เองเมื่อเจ้าของอีเมลยืนยันอีเมล (ดู "การรับใบ" ท้ายเอกสาร, 0009, D-034)
 - Error: `400 invalid_input`, `403 reauth_required | otp_required | forbidden`, `409 institution_not_ready | idempotency_conflict`, `502 issue_failed`, `503 chain_pending`
 
 ## retry-chain-tx
@@ -78,7 +79,7 @@
 - Input (อย่างใดอย่างหนึ่ง):
   - JSON: `{ id: uuid, turnstile }` หรือ `{ cert_uid: "0x…64 hex", turnstile }`
   - `multipart/form-data`: ฟิลด์ `file` (PDF ≤ 4 MB ขึ้นต้น `%PDF-`) และ `turnstile`
-- Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issuer, issued_at, revoked, ipfs_cid, contract_address } | null, certificate: <ข้อมูลสาธารณะ> | null }`
+- Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issuer, issued_at, revoked, contract_address } | null, certificate: <ข้อมูลสาธารณะ รวม ipfs_cid> | null }` — CID มาจาก DB ไม่ใช่เชน (D-033); `chain` ยืนยันไฟล์ผ่าน `docHash`
   - `unverified`: เชนไม่รู้จัก (`chain` และ `certificate` เป็น `null`)
   - `certificate` เป็น `null` ถ้า hash ใน DB ไม่ตรงกับเชน
 - Error: `400 invalid_input | file_invalid | captcha_failed`, `403 captcha_failed`, `429 rate_limited`, `500 internal_error` (อ่านเชน/DB ไม่ได้ — ไม่ใช่ `503 chain_pending`)
@@ -114,7 +115,7 @@
   - approve/revoke_issuer ที่ปิดจากเชนไม่รู้ผู้อนุมัติ จึงไม่เขียน `approved_by`
 - Error: `401 unauthorized` (ไม่มี/ผิด secret), `405 method_not_allowed`
 
-## การแจ้งเตือน (`src/lib/notify.ts`, D-032)
+## การแจ้งเตือน (`src/lib/notify.ts`, D-034)
 ทำหลังเขียนสถานะสำเร็จแล้ว **ไม่ทำให้ route ล้ม** ถ้าส่งไม่สำเร็จ (log อย่างเดียว); ผู้ที่เปลี่ยนสถานะได้จริง (route หรือ reconcile) เป็นผู้แจ้ง จึงไม่แจ้งซ้ำ
 - แถว `notifications` ในแอป + อีเมลผ่าน Resend HTTP API (`RESEND_API_KEY`, `EMAIL_FROM`, ลิงก์จาก `APP_URL`) ถ้า `profiles.notify_email` เปิดอยู่ แล้วตั้ง `email_sent = true`; ไม่มีคีย์ = ไม่ส่งอีเมล (dev)
 - บัญชีที่ถูกลบหรือระงับไม่ได้รับอะไร; template ภาษาไทย escape ค่าจาก DB ทุกช่อง; timeout 5 วินาที
@@ -141,8 +142,10 @@
 2. `pnpm -C apps/api fill-nonce-gap --fill` — ส่ง tx โอนเข้ากระเป๋าตัวเอง 0 ETH ที่ nonce = `latest` ด้วย fee x1.5 แล้วรอ 1 confirmation (พิมพ์เฉพาะ tx hash)
 3. รันซ้ำจนกว่า `latest` = `pending`; ต้องมี `SEPOLIA_RPC_URL` และ `SYSTEM_WALLET_PRIVATE_KEY` ใน `.env`
 
-## ตั้ง cron (ผู้ใช้ทำเองใน Supabase SQL Editor)
+## ตั้ง cron (Supabase SQL Editor หรือ `supabase db query --linked -f`)
 secret อยู่ใน Vault ไม่อยู่ใน git (D-008) — ตั้ง `CRON_SECRET` ค่าเดียวกันใน Vercel env ด้วย
+
+✅ ตั้งบน project จริงแล้ว 2026-10-21: `pg_cron` 1.6.4 + `pg_net` 0.20.4, job `reconcile-txs` (jobid 1) ทุก 2 นาที — รอบแรก API ตอบ `200`. ตรวจผลล่าสุด: `select status_code, content, created from net._http_response order by created desc limit 5;`
 
 ```sql
 -- รันครั้งเดียวต่อ project (ผู้ใช้ทำเอง — ห้าม commit ค่าจริง)
@@ -157,4 +160,13 @@ select cron.schedule('reconcile-txs', '*/2 * * * *', $$
 $$);
 ```
 
-ถ้า `pg_cron` / `pg_net` ยังไม่เปิด: Dashboard → Database → Extensions เปิดทั้งสอง
+ถ้า `pg_cron` / `pg_net` ยังไม่เปิด: Dashboard → Database → Extensions เปิดทั้งสอง (หรือ `create extension if not exists pg_cron with schema pg_catalog; create extension if not exists pg_net with schema extensions;`)
+
+ตั้งซ้ำ/เปลี่ยน secret: ใช้ `vault.update_secret(id, value)` ถ้ามีชื่อนั้นแล้ว และ `cron.unschedule('reconcile-txs')` ก่อน `cron.schedule` ใหม่
+
+## test-otp
+ทางลัดข้ามรหัสยืนยันทางอีเมลสำหรับบัญชีทดสอบ (D-032, รายชื่อบัญชีใน `docs/test-accounts.md`)
+- Input: header `Authorization` ของ session ที่ได้จากรหัสผ่าน ไม่มี body
+- ลำดับ: `TEST_OTP_BYPASS !== "true"` → `404 not_found` → ตรวจ token → อีเมลต้องลงท้าย `@certchain.test` → `generateLink(magiclink)` (ไม่ส่งอีเมล) → `verifyOtp(token_hash)` → ตอบ `{ access_token, refresh_token }` ที่ `amr` เป็น `magiclink` (ผ่านทั้ง 2FA และ reauth 300 วินาทีของ D-021)
+- เว็บเรียกแทน `sendLoginOtp` เมื่อ `VITE_TEST_OTP_BYPASS=true` และอีเมลเป็นบัญชีทดสอบ
+- Error: `401 unauthorized`, `403 forbidden` (ไม่ใช่บัญชีทดสอบ), `404 not_found`, `429 rate_limited`

@@ -1,0 +1,2 @@
+# false positive: env flag name, not a key (reworded in the next commit)
+392c1a0adc9463b80f32f16eca2f17864f555fb4:docs/test-accounts.md:generic-api-key:20
