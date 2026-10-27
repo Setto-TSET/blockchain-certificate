@@ -36,7 +36,8 @@ jobs:
       - run: pnpm test
       - run: pnpm build
   e2e:
-    runs-on: ubuntu-latest
+    # Playwright 1.57 cannot install chromium deps on ubuntu-latest (26.04) yet
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
