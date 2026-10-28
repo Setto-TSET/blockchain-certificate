@@ -9,9 +9,9 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** W4 ของ MVP — W4 D1 merge แล้ว (PR #16); ส่วนหน้าแรกแบบ directory ย้ายจาก PR #15 อยู่ใน PR ใหม่; ถัดไป W4 D2 (ยืดข้อ 1–2) หรือ W5
-- **กำลังทำ:** ย้ายของจาก PR #15 (D-031): migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles` แทน `search_public`), หน้าแรก directory, `/search`, `/org/:id` — PR #15 ปิดหลัง PR นี้ merge
-- **PR:** #4–#14, #16, #18 merge เข้า `main` แล้ว (ล่าสุด 2026-10-21)
+- **Phase:** W5 ของ MVP — W4 D1 + directory (#16, #17), W5 E1/E2/E4 + audit (#23–#25) merge แล้ว; W4 D2 (ยืดข้อ 1–2) อยู่ใน PR ที่รอ merge
+- **กำลังทำ:** W4 D2 (D-034): migration 0009 (ผูกใบเมื่อยืนยันอีเมล, จับคู่ผู้รับเฉพาะบัญชีที่ยืนยันแล้ว), `notify.ts` + อีเมล Resend เมื่อออก/เพิกถอน/อนุมัติ-ระงับสถาบัน — plan `docs/superpowers/plans/2026-10-21-w4-d2-notify-claim.md`; หลัง merge 0009 apply ผ่าน Supabase GitHub integration และต้องตั้ง `RESEND_API_KEY` บน Vercel `certchain-api`
+- **PR:** #4–#14, #16–#18, #21, #23–#25 merge เข้า `main` แล้ว (ล่าสุด 2026-10-22)
 - **งานถัดไป (ทำทันทีเมื่อเปิด session):** W5 (Playwright E1, checklist ความปลอดภัย E2, demo script E4) → 👤 ยืนยัน Rate Limits 300/5 นาที + ทดสอบสมัครด้วยอีเมลจริง → ลบ "สถาบันทดสอบ e2e…" ก่อนเดโม → ปิด `TEST_OTP_BYPASS` ก่อนเดโมจริง
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
@@ -62,12 +62,15 @@
 | ทดสอบ C2 end-to-end (ลงทะเบียน → อนุมัติ → ออกใบ + reauth → เพิกถอน) บน Supabase local + Hardhat | เครื่องนี้ไม่มี Docker | ตอนเปิด Docker / ต่อ Supabase จริง |
 | อีเมลแจ้ง login จากอุปกรณ์ใหม่ (§11) | นอก MVP | หลัง MVP (ข้อมูลอยู่ใน `login_events` แล้ว) |
 | ยังไม่ซ่อม nonce gap อัตโนมัติ | ใช้สคริปต์มือ `fill-nonce-gap` พอสำหรับ MVP | ถ้า gap เกิดซ้ำ ให้ตรวจจับใน reconcile |
+| `update-recipient` (แก้อีเมลผู้รับของใบที่ยังไม่ถูกผูก) | พิมพ์อีเมลผิดให้เพิกถอนแล้วออกใหม่ (D-034) | หลัง MVP |
+| อีเมลจาก `onboarding@resend.dev` ส่งได้เฉพาะเจ้าของบัญชี Resend | ยังไม่มีโดเมน | 👤 ยืนยันโดเมนใน Resend แล้วเปลี่ยน `EMAIL_FROM` |
 | เรียก `create-wallet` หลังสมัคร | เลื่อนออกจาก MVP (D-022) | หลัง MVP |
 
 ---
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-27` W4 D2: migration 0009 (`confirmed_profile_id`, trigger ผูกใบเมื่อยืนยันอีเมล, `cert_owner_status`), `notify.ts` + `mailer.ts` + `emails.ts` (ในแอป + อีเมล Resend) ต่อเข้า issue/retry/revoke/approve/reconcile, แก้ช่องโหว่จับคู่ผู้รับกับบัญชีที่ยังไม่ยืนยัน, D-034
 - `2026-10-22` แก้ผล `/impeccable audit` (P1+P2): line-height ไทย 1.65 ที่ token `text-*`, placeholder 6.85:1, skip link ทุกหน้า public (header ย้ายออกจาก `<main>`), ตารางเลื่อนด้วยคีย์บอร์ดได้ + caption/scope, มือถือพับเมนูรองเป็น "เมนูเพิ่มเติม", lazy-load หน้าสถาบัน/แอดมิน (entry 810 → 513 KB)
 - `2026-10-22` W5 E1: Playwright `apps/web/e2e/core-flow.spec.ts` (ออกใบ → ผู้เรียนเห็น → verify ✅ → เพิกถอน → verify ❌ บนโหมดเดโม) + CI job `e2e`; E4: `docs/demo-script.md` (เตรียมงาน, สคริปต์ 10 นาที, แผนสำรอง)
 - `2026-10-22` W5 E2: ตารางด่านความปลอดภัย `docs/security-tests.md`; test ใหม่ — ทุก API route ที่ต้อง login ตอบ 401 + schema ปฏิเสธ `status`/`role` (`routes.test.ts`), `scrub.test.ts`, pgTAP A อ่าน/แก้ใบรับรองและผลงานของ B ไม่ได้ (`0009_cross_user_read`)

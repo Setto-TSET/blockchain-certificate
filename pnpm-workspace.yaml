@@ -5,3 +5,4 @@ onlyBuiltDependencies:
   - supabase
 overrides:
   source-map-js: "^1.2.2"
+  undici@8: "^8.12.3"

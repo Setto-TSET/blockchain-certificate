@@ -828,6 +828,8 @@ Input: `{ institution_id, template_id, items: [...] }` (มาจาก CSV ท�
 อ่าน balance system wallet → บันทึก `system_wallet_state` → ต่ำกว่า `wallet_min_eth` → notify super_admin + email
 
 ### `claim-certificates` (trigger เมื่ออีเมลยืนยัน / เรียกซ้ำได้)
+> ทำจริง (D-034): ไม่มี route — trigger `on_auth_user_created_claim` บน `auth.users` (migration 0009) และจับคู่ผู้รับตอนออกใบเฉพาะบัญชีที่ยืนยันอีเมลแล้ว (`confirmed_profile_id`)
+
 หา `certificates` ที่ `student_id is null and student_email = <email ที่ยืนยันแล้ว>` → set `student_id, claimed_at, status verified` → notify
 
 ### `update-recipient` (POST, ต้อง `is_inst_admin` หรือ issuer เจ้าของใบ)
@@ -1067,6 +1069,7 @@ ETHERSCAN_API_KEY=
 | บัญชีถูกลบโดย admin | ผู้ใช้ | email |
 
 ### 11.3 การทำงาน
+- ทำจริง (D-034): `notifier()` มีเมธอดตามเหตุการณ์ (`certIssued`, `certRevoked`, `institutionDecision`) ซึ่งเรียก insert + อีเมลตามด้านล่าง; ส่งไม่สำเร็จไม่ทำให้ route ล้ม
 - ฟังก์ชันกลาง `apps/api/src/lib/notify.ts`: `notify({ userId, type, title, body, link, email?: boolean })` → insert `notifications` → ถ้า `email` = true ส่งผ่าน Resend แล้ว update `email_sent`
 - API routes ที่มีอยู่ (`issue-certificate`, `revoke-certificate`, `approve-institution`) เรียก `notify()` เมื่อสำเร็จ
 - เพิ่ม API route `notifications-mark-read` (หรือให้ client update ตรงผ่าน RLS ก็ได้)

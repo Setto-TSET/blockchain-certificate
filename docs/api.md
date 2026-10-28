@@ -56,7 +56,7 @@
 - Input: `institution_id` (uuid), `recipient_name` (1–120), `activity_name` (1–120), `description` (≤ 1000, ไม่บังคับ), `student_email` (อีเมล), `category` (`activity|academic|training|skill|award|other`, ไม่บังคับ), `expires_at` (ISO datetime, ไม่บังคับ), `idempotency_key` (uuid)
 - Output `201`: `{ id, cert_uid, status, tx_hash, cid }`
 - ส่ง `idempotency_key` เดิมซ้ำจะได้ผลเดิม (ผู้ออกคนเดิม); คนอื่นใช้คีย์เดียวกัน → `409 idempotency_conflict`
-- ถ้าอีเมลตรงกับนักศึกษาที่มีบัญชี ใบจะเป็น `verified` ทันที ไม่งั้น `unclaimed`
+- ถ้าอีเมลตรงกับบัญชีที่**ยืนยันอีเมลแล้ว** ใบจะเป็น `verified` ทันที ไม่งั้น `unclaimed` แล้วระบบผูกใบให้เองเมื่อเจ้าของอีเมลยืนยันอีเมล (ดู "การรับใบ" ท้ายเอกสาร, 0009, D-034)
 - Error: `400 invalid_input`, `403 reauth_required | otp_required | forbidden`, `409 institution_not_ready | idempotency_conflict`, `502 issue_failed`, `503 chain_pending`
 
 ## retry-chain-tx
@@ -114,6 +114,27 @@
   - ใบ `pending` > 15 นาทีที่ไม่มี tx ค้าง (ตายก่อนส่ง) → `failed`
   - approve/revoke_issuer ที่ปิดจากเชนไม่รู้ผู้อนุมัติ จึงไม่เขียน `approved_by`
 - Error: `401 unauthorized` (ไม่มี/ผิด secret), `405 method_not_allowed`
+
+## การแจ้งเตือน (`src/lib/notify.ts`, D-034)
+ทำหลังเขียนสถานะสำเร็จแล้ว **ไม่ทำให้ route ล้ม** ถ้าส่งไม่สำเร็จ (log อย่างเดียว); ผู้ที่เปลี่ยนสถานะได้จริง (route หรือ reconcile) เป็นผู้แจ้ง จึงไม่แจ้งซ้ำ
+- แถว `notifications` ในแอป + อีเมลผ่าน Resend HTTP API (`RESEND_API_KEY`, `EMAIL_FROM`, ลิงก์จาก `APP_URL`) ถ้า `profiles.notify_email` เปิดอยู่ แล้วตั้ง `email_sent = true`; ไม่มีคีย์ = ไม่ส่งอีเมล (dev)
+- บัญชีที่ถูกลบหรือระงับไม่ได้รับอะไร; template ภาษาไทย escape ค่าจาก DB ทุกช่อง; timeout 5 วินาที
+
+| เหตุการณ์ | ผู้รับ | ช่องทาง |
+|---|---|---|
+| ออกใบรับรอง (`issue-certificate`, `retry-chain-tx`, reconcile) | ผู้รับที่มีบัญชี / ยังไม่มีบัญชี | ในแอป + อีเมล / อีเมลอย่างเดียว พร้อมลิงก์ `/verify/<id>` และ "สร้างบัญชี" |
+| เพิกถอน (`revoke-certificate`, reconcile) | ผู้รับ | ในแอป + อีเมล (มีเหตุผล) / อีเมลอย่างเดียว |
+| อนุมัติ / ไม่อนุมัติ / ระงับสถาบัน (`approve-institution`, reconcile) | เจ้าของบัญชีสถาบัน + ผู้ดูแลสถาบันที่ active | ในแอป + อีเมล (ไม่อนุมัติ = ระงับโดยไม่เคยอนุมัติ, D-030) |
+| ผูกใบเมื่อยืนยันอีเมล (trigger 0009) | เจ้าของบัญชี | ในแอปอย่างเดียว 1 แถวต่อครั้ง (อีเมลได้ไปแล้วตอนออกใบ) |
+
+ข้อจำกัด: ยังไม่มีโดเมนที่ยืนยันกับ Resend → ผู้ส่ง `onboarding@resend.dev` ส่งได้เฉพาะอีเมลเจ้าของบัญชี Resend (พอสำหรับเดโม); กระดิ่ง/หน้า `/notifications` อยู่ในรายการยืดข้อ 8
+
+## การรับใบของผู้ที่ยังไม่มีบัญชี (claim, 0009)
+- `confirmed_profile_id(email)` (service role): หาบัญชีที่ยืนยันอีเมลแล้วเท่านั้น — แถว `profiles` เกิดตั้งแต่สมัคร ถ้าจับคู่บัญชีที่ยังไม่ยืนยัน คนอื่นจะสมัครด้วยอีเมลผู้รับดักไว้ก่อนได้
+- trigger `on_auth_user_created_claim` บน `auth.users` (insert หรือ `email_confirmed_at`/`email` เปลี่ยน): ผูก `student_id` + `claimed_at` ให้ใบที่ `student_id is null` และ `student_email` ตรงกัน; `unclaimed` → `verified`, `revoked` คงเดิม
+- trigger `cert_owner_status` บน `certificates`: ใบที่มีเจ้าของแล้วเป็น `unclaimed` ไม่ได้ (กันกรณีผูกใบระหว่างที่ยังออกใบไม่เสร็จ)
+- `studentIdHash` บนเชนไม่เปลี่ยน (D-020); ไม่มี route `claim-certificates` แยก เพราะ trigger ทำงานทุกครั้งที่ยืนยันอีเมล ไม่ขึ้นกับว่าเว็บเรียก route หรือไม่
+- แก้อีเมลผู้รับของใบที่ยังไม่ถูกผูก (`update-recipient`) ยังไม่ทำ: พิมพ์อีเมลผิดให้เพิกถอนแล้วออกใหม่
 
 ## ซ่อม nonce gap (runbook)
 อาการ: tx ใหม่ค้าง `pending` ต่อเนื่องแล้ว reconcile ปิดเป็น `failed` ทั้งที่กระเป๋าระบบมีเงิน — มักเกิดจาก nonce ที่จองไว้แต่ไม่เคยถูกส่ง ทำให้ tx ถัดไปทั้งหมดคิวรออยู่หลังช่องว่าง (retry ได้ nonce ที่สูงกว่า จึงไม่ช่วย)

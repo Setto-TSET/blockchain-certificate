@@ -2,6 +2,7 @@ import { authzFor, requireUser } from "../src/lib/auth";
 import { sendTx } from "../src/lib/chain";
 import { rateLimit } from "../src/lib/guards";
 import { ApiError, json, withHandler } from "../src/lib/handler";
+import { notifier } from "../src/lib/notify";
 import { contractRegistry } from "../src/lib/registry";
 import { revokeCertificate, revokeSchema } from "../src/lib/revoke";
 import { supabaseStore } from "../src/lib/store";
@@ -12,7 +13,7 @@ const handle = withHandler(async (req) => {
   await rateLimit(`revoke:${c.id}`, 20, 60);
   const parsed = revokeSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) throw new ApiError(400, "invalid_input");
-  return json(await revokeCertificate(c, authzFor(c.token), parsed.data, { store: supabaseStore(), reg: contractRegistry(), send: sendTx }));
+  return json(await revokeCertificate(c, authzFor(c.token), parsed.data, { store: supabaseStore(), reg: contractRegistry(), send: sendTx, notify: notifier() }));
 });
 
 export { handle as POST, handle as OPTIONS };

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "./handler";
 import type { Registry } from "./registry";
 import type { InstRow } from "./store";
-import { fakeStore } from "./testing";
+import { fakeStore, recordingNotifier } from "./testing";
 import { approvalSchema, registerInstitution, registerSchema, setInstitutionApproval } from "./institution";
 
 const staff = { id: "u-staff", email: undefined, role: "platform_admin" as const, otp: true, token: "t", authAt: 0 };
@@ -12,6 +12,7 @@ const ADDR = "0x" + "2".repeat(40);
 function setup(inst: InstRow | null, approvedOnChain: boolean, o: { pendingTx?: boolean; updateOk?: boolean; claimed?: string } = {}) {
   const { pendingTx = false, updateOk = true, claimed } = o;
   const calls: unknown[][] = [];
+  const { notify, sent } = recordingNotifier();
   const issuerPlan = vi.fn(() => ({ preflight: async () => 1n, send: async () => ({ hash: "0xa", wait: async () => null }) }));
   const reg = { isApprovedIssuer: async () => approvedOnChain, issuerPlan } as unknown as Registry;
   const d = {
@@ -23,9 +24,9 @@ function setup(inst: InstRow | null, approvedOnChain: boolean, o: { pendingTx?: 
       closeRequests: async (...a) => { calls.push(["close", ...a]); },
       audit: async (e) => { calls.push(["audit", e.action]); },
     }),
-    reg, send: vi.fn(async () => ({ txHash: "0xa", gasUsed: 1n })), newAddress: () => ADDR,
+    reg, send: vi.fn(async () => ({ txHash: "0xa", gasUsed: 1n })), newAddress: () => ADDR, notify,
   };
-  return { d, calls, issuerPlan };
+  return { d, calls, issuerPlan, sent };
 }
 
 describe("approvalSchema", () => {
@@ -170,5 +171,32 @@ describe("registerInstitution", () => {
     expect(registerSchema.safeParse({ ...input, website: "javascript:alert(1)" }).success).toBe(false);
     expect(registerSchema.safeParse({ ...input, website: "https://ex.ac.th" }).success).toBe(true);
     expect(registerSchema.safeParse({ ...input, extra: 1 }).success).toBe(false);
+  });
+});
+
+describe("setInstitutionApproval notifications", () => {
+  it("approving a pending institution notifies once, after the write", async () => {
+    const { d, sent } = setup(pending, false);
+    await setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d);
+    expect(sent).toEqual([["institutionDecision", "i1"]]);
+  });
+  it("already approved: no notification", async () => {
+    const { d, sent } = setup({ ...pending, status: "approved", wallet_address: ADDR }, true);
+    await setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d);
+    expect(sent).toEqual([]);
+  });
+  it("reject / suspend passes the reason; repeating a suspend does not notify again", async () => {
+    const first = setup(pending, false);
+    await setInstitutionApproval(staff, { institution_id: "i1", approve: false, reason: "เอกสารไม่ครบ" }, first.d);
+    expect(first.sent).toEqual([["institutionDecision", "i1", "เอกสารไม่ครบ"]]);
+    const again = setup({ ...pending, status: "suspended" }, false);
+    await setInstitutionApproval(staff, { institution_id: "i1", approve: false }, again.d);
+    expect(again.sent).toEqual([]);
+  });
+  it("chain_pending: nothing written, nothing sent (reconcile notifies later)", async () => {
+    const { d, sent } = setup(pending, false);
+    d.send.mockRejectedValueOnce(new ApiError(409, "chain_pending"));
+    await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d)).rejects.toMatchObject({ code: "chain_pending" });
+    expect(sent).toEqual([]);
   });
 });

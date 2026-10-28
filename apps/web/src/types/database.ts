@@ -439,6 +439,9 @@ isOneToOne: true
 "check_rate_limit":
 { Args: { "p_key": string,"p_limit": number,"p_window": string }; Returns: boolean
                            },
+"confirmed_profile_id":
+{ Args: { "p_email": string }; Returns: string
+                           },
 "is_inst_admin":
 { Args: { "inst": string }; Returns: boolean
                            },

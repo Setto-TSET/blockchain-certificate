@@ -3,11 +3,12 @@ import { z } from "zod";
 import type { Caller } from "./auth";
 import type { sendTx } from "./chain";
 import { ApiError } from "./handler";
+import type { Notifier } from "./notify";
 import type { Registry } from "./registry";
 import type { Store } from "./store";
 
 export const approvalSchema = z.object({ institution_id: z.uuid(), approve: z.boolean(), reason: z.string().trim().max(500).optional() }).strict();
-type Deps = { store: Store; reg: Registry; send: typeof sendTx; newAddress?: () => string };
+type Deps = { store: Store; reg: Registry; send: typeof sendTx; newAddress?: () => string; notify: Notifier };
 // D-022: the institution address only identifies the issuer on-chain (custodial). The key is never stored.
 const randomAddress = () => Wallet.createRandom().address;
 
@@ -35,6 +36,7 @@ export async function setInstitutionApproval(c: Caller, input: z.infer<typeof ap
     guard(await d.store.updateInstitution(inst.id, { status: "approved", approved_at: new Date().toISOString(), approved_by: c.id }, ["pending", "suspended", "approved"]));
     await d.store.closeRequests(inst.id, "approved", c.id, undefined);
     await d.store.audit({ actor_id: c.id, action: "institution.approve", target_type: "institution", target_id: inst.id, meta: { tx_hash: txHash } });
+    if (inst.status !== "approved") await d.notify.institutionDecision(inst.id);
     return { id: inst.id, status: "approved" as const, wallet_address: addr, tx_hash: txHash };
   }
 
@@ -45,6 +47,7 @@ export async function setInstitutionApproval(c: Caller, input: z.infer<typeof ap
   guard(await d.store.updateInstitution(inst.id, { status: "suspended" }, ["pending", "approved", "suspended"]));
   await d.store.closeRequests(inst.id, "suspended", c.id, input.reason);
   await d.store.audit({ actor_id: c.id, action: "institution.suspend", target_type: "institution", target_id: inst.id, meta: { tx_hash: txHash } });
+  if (inst.status !== "suspended") await d.notify.institutionDecision(inst.id, input.reason);
   return { id: inst.id, status: "suspended" as const, wallet_address: inst.wallet_address, tx_hash: txHash };
 }
 

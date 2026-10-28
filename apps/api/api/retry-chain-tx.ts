@@ -4,6 +4,7 @@ import { sendTx } from "../src/lib/chain";
 import { rateLimit } from "../src/lib/guards";
 import { ApiError, json, withHandler } from "../src/lib/handler";
 import { retryCertificate } from "../src/lib/issue";
+import { notifier } from "../src/lib/notify";
 import { pinFile } from "../src/lib/pinata";
 import { contractRegistry } from "../src/lib/registry";
 import { renderCertificate } from "../src/lib/render";
@@ -18,7 +19,7 @@ const handle = withHandler(async (req) => {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) throw new ApiError(400, "invalid_input");
   return json(await retryCertificate(c, authzFor(c.token), parsed.data.certificate_id, {
-    store: supabaseStore(), reg: contractRegistry(), send: sendTx, pin: pinFile, render: renderCertificate,
+    store: supabaseStore(), reg: contractRegistry(), send: sendTx, pin: pinFile, render: renderCertificate, notify: notifier(),
   }));
 });
 
