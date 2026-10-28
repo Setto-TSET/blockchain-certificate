@@ -78,8 +78,10 @@
 - ต้องมี Turnstile token (`turnstile`) ทุกครั้ง
 - Input (อย่างใดอย่างหนึ่ง):
   - JSON: `{ id: uuid, turnstile }` หรือ `{ cert_uid: "0x…64 hex", turnstile }`
-  - `multipart/form-data`: ฟิลด์ `file` (PDF ≤ 4 MB ขึ้นต้น `%PDF-`) และ `turnstile`
-- Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issuer, issued_at, revoked, contract_address } | null, certificate: <ข้อมูลสาธารณะ รวม ipfs_cid> | null }` — CID มาจาก DB ไม่ใช่เชน (D-033); `chain` ยืนยันไฟล์ผ่าน `docHash`
+  - JSON แบบชุด (D-035, ที่เว็บใช้): `{ doc_hashes: ["64 hex", …], ids: [uuid, …], turnstile }` — SHA-256 ที่เบราว์เซอร์คำนวณเอง + รหัสที่อ่านจาก QR ของไฟล์ที่ hash ไม่อยู่บนเชน; รวมกัน 1–20 รายการ นับเป็น 1 request (rate limit + Turnstile)
+  - `multipart/form-data`: ฟิลด์ `file` (PDF ≤ 4 MB ขึ้นต้น `%PDF-`) และ `turnstile` — เก็บไว้ให้ client เก่า เว็บไม่ส่งไฟล์แล้ว
+- Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issuer, issued_at, revoked, contract_address, doc_hash } | null, certificate: <ข้อมูลสาธารณะ รวม ipfs_cid> | null }` — CID มาจาก DB ไม่ใช่เชน (D-033); `chain.doc_hash` (64 hex) ให้เบราว์เซอร์ตรวจต้นฉบับที่ดึงจาก IPFS ก่อนใช้เทียบ
+  - แบบชุดตอบ `{ hashes: [<ผลข้างบน>…], ids: [<ผลข้างบน>…] }` เรียงตามลำดับที่ส่งมา
   - `unverified`: เชนไม่รู้จัก (`chain` และ `certificate` เป็น `null`)
   - `certificate` เป็น `null` ถ้า hash ใน DB ไม่ตรงกับเชน
 - Error: `400 invalid_input | file_invalid | captcha_failed`, `403 captcha_failed`, `429 rate_limited`, `500 internal_error` (อ่านเชน/DB ไม่ได้ — ไม่ใช่ `503 chain_pending`)
