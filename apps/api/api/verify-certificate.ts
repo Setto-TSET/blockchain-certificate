@@ -2,14 +2,14 @@ import { clientIp, rateLimit, requireTurnstile } from "../src/lib/guards";
 import { ApiError, json, withHandler } from "../src/lib/handler";
 import { contractRegistry } from "../src/lib/registry";
 import { supabaseStore } from "../src/lib/store";
-import { MAX_VERIFY_FILE, type VerifyQuery, verifyCertificate, verifyHashes, verifySchema } from "../src/lib/verify";
+import { MAX_VERIFY_FILE, type VerifyQuery, type VerifyBatch, verifyBatch, verifyCertificate, verifySchema } from "../src/lib/verify";
 
 const handle = withHandler(async (req) => {
   if (req.method !== "POST") throw new ApiError(405, "method_not_allowed");
   const ip = clientIp(req);
   await rateLimit(`verify:${ip}`, 30, 60);
 
-  let q: VerifyQuery | { doc_hashes: string[] };
+  let q: VerifyQuery | VerifyBatch;
   let token: unknown;
   if ((req.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
     if (Number(req.headers.get("content-length") ?? 0) > MAX_VERIFY_FILE + 64 * 1024) throw new ApiError(400, "file_invalid");
@@ -23,11 +23,11 @@ const handle = withHandler(async (req) => {
     if (!parsed.success) throw new ApiError(400, "invalid_input");
     token = parsed.data.turnstile;
     const b = parsed.data;
-    q = "id" in b ? { id: b.id } : "cert_uid" in b ? { cert_uid: b.cert_uid } : { doc_hashes: b.doc_hashes };
+    q = "id" in b ? { id: b.id } : "cert_uid" in b ? { cert_uid: b.cert_uid } : { doc_hashes: b.doc_hashes, ids: b.ids };
   }
   await requireTurnstile(token, ip);
   const d = { store: supabaseStore(), reg: contractRegistry() };
-  if ("doc_hashes" in q) return json({ results: await verifyHashes(q.doc_hashes, d) });
+  if ("doc_hashes" in q) return json(await verifyBatch(q, d));
   return json(await verifyCertificate(q, d));
 });
 

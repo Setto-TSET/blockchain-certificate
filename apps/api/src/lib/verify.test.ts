@@ -3,7 +3,7 @@ import { sha256Hex } from "./crypto";
 import { certUidOf, docHashOf, type Registry, type Verdict } from "./registry";
 import type { PublicCert } from "./store";
 import { fakeStore } from "./testing";
-import { MAX_VERIFY_FILE, MAX_VERIFY_HASHES, verifyCertificate, verifyHashes, verifySchema } from "./verify";
+import { MAX_VERIFY_FILE, MAX_VERIFY_BATCH, verifyBatch, verifyCertificate, verifySchema } from "./verify";
 
 const ID = "22222222-2222-4222-8222-222222222222";
 const HASH = "ab".repeat(32);
@@ -69,31 +69,35 @@ describe("verifyCertificate", () => {
   });
 });
 
-describe("verifyHashes", () => {
-  it("answers every hash in the order given", async () => {
+describe("verifyBatch", () => {
+  it("answers every hash and id in the order given", async () => {
     const other = "cd".repeat(32);
     const reg = {
       verifyByHash: async (h: string) => (h === docHashOf(HASH) ? onChain(2) : onChain(0)),
+      verify: async (u: string) => (u === certUidOf(ID) ? onChain(1) : onChain(0)),
     } as unknown as Registry;
     const d = { ...deps(onChain(1)), reg };
-    const r = await verifyHashes([other, HASH], d);
-    expect(r.map((x) => x.status)).toEqual(["unverified", "revoked"]);
+    const r = await verifyBatch({ doc_hashes: [other, HASH], ids: [ID] }, d);
+    expect(r.hashes.map((x) => x.status)).toEqual(["unverified", "revoked"]);
+    expect(r.ids.map((x) => x.status)).toEqual(["verified"]);
   });
 });
 
 describe("verifySchema", () => {
   const t = { turnstile: "x" };
-  it("accepts 1..MAX_VERIFY_HASHES hex hashes", () => {
-    expect(verifySchema.safeParse({ doc_hashes: [HASH], ...t }).success).toBe(true);
-    expect(verifySchema.safeParse({ doc_hashes: Array(MAX_VERIFY_HASHES).fill(HASH), ...t }).success).toBe(true);
+  it("accepts 1..MAX_VERIFY_BATCH hashes and ids in total", () => {
+    expect(verifySchema.safeParse({ doc_hashes: [HASH], ids: [], ...t }).success).toBe(true);
+    expect(verifySchema.safeParse({ doc_hashes: [], ids: [ID], ...t }).success).toBe(true);
+    expect(verifySchema.safeParse({ doc_hashes: Array(MAX_VERIFY_BATCH - 1).fill(HASH), ids: [ID], ...t }).success).toBe(true);
   });
   it("rejects empty, too many, malformed, and extra fields", () => {
     for (const bad of [
-      { doc_hashes: [], ...t },
-      { doc_hashes: Array(MAX_VERIFY_HASHES + 1).fill(HASH), ...t },
-      { doc_hashes: ["xyz"], ...t },
-      { doc_hashes: [HASH], status: "verified", ...t },
-      { doc_hashes: [HASH] },
+      { doc_hashes: [], ids: [], ...t },
+      { doc_hashes: Array(MAX_VERIFY_BATCH).fill(HASH), ids: [ID], ...t },
+      { doc_hashes: ["xyz"], ids: [], ...t },
+      { doc_hashes: [], ids: ["not-a-uuid"], ...t },
+      { doc_hashes: [HASH], ids: [], status: "verified", ...t },
+      { doc_hashes: [HASH], ids: [] },
     ]) expect(verifySchema.safeParse(bad).success).toBe(false);
   });
 });

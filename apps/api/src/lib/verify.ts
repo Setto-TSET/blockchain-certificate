@@ -15,14 +15,20 @@ export type VerifyResult = {
   certificate: PublicCert | null;
 };
 export const MAX_VERIFY_FILE = 4 * 1024 * 1024; // Vercel request body limit is 4.5 MB
-export const MAX_VERIFY_HASHES = 20; // one request for every file in a ZIP (one Turnstile token, one rate-limit hit)
+export const MAX_VERIFY_BATCH = 20; // one request for every file in a ZIP (one Turnstile token, one rate-limit hit)
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
 
 /** JSON body of POST /api/verify-certificate (the PDF upload is multipart and checked separately). */
 export const verifySchema = z.union([
   z.object({ id: z.uuid(), turnstile: z.string() }).strict(),
   z.object({ cert_uid: z.string().regex(/^0x[0-9a-fA-F]{64}$/), turnstile: z.string() }).strict(),
-  z.object({ doc_hashes: z.array(z.string().regex(/^[0-9a-fA-F]{64}$/)).min(1).max(MAX_VERIFY_HASHES), turnstile: z.string() }).strict(),
+  // Batch (D-035): hashes of files read in the browser, plus link ids read from QR codes of files whose hash
+  // is not on chain (a modified copy). One request per upload, so one Turnstile token.
+  z.object({
+    doc_hashes: z.array(z.string().regex(/^[0-9a-fA-F]{64}$/)).max(MAX_VERIFY_BATCH),
+    ids: z.array(z.uuid()).max(MAX_VERIFY_BATCH),
+    turnstile: z.string(),
+  }).strict().refine((b) => b.doc_hashes.length + b.ids.length > 0 && b.doc_hashes.length + b.ids.length <= MAX_VERIFY_BATCH),
 ]);
 
 export async function verifyCertificate(q: VerifyQuery, d: { store: Store; reg: Registry; now?: () => Date; contract?: string }): Promise<VerifyResult> {
@@ -61,7 +67,13 @@ export async function verifyCertificate(q: VerifyQuery, d: { store: Store; reg: 
   };
 }
 
-/** Many browser-computed hashes in one call; results keep the input order. */
-export function verifyHashes(hashes: string[], d: Parameters<typeof verifyCertificate>[1]): Promise<VerifyResult[]> {
-  return Promise.all(hashes.map((doc_hash) => verifyCertificate({ doc_hash }, d)));
+export type VerifyBatch = { doc_hashes: string[]; ids: string[] };
+
+/** Browser-computed hashes and QR ids in one call; each answer list keeps its input order. */
+export async function verifyBatch(b: VerifyBatch, d: Parameters<typeof verifyCertificate>[1]): Promise<{ hashes: VerifyResult[]; ids: VerifyResult[] }> {
+  const [hashes, ids] = await Promise.all([
+    Promise.all(b.doc_hashes.map((doc_hash) => verifyCertificate({ doc_hash }, d))),
+    Promise.all(b.ids.map((id) => verifyCertificate({ id }, d))),
+  ]);
+  return { hashes, ids };
 }
