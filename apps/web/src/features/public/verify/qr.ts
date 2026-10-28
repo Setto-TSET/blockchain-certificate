@@ -15,13 +15,14 @@ function crop(img: Raster, x0: number, y0: number, w: number, h: number): Raster
   return { data, width: w, height: h }
 }
 
-// jsQR's binariser misses some blurred or noisy photos at full size that it reads once scaled down.
-const SCALES = [1, 0.5, 0.35]
+// jsQR's binariser misses some blurred or noisy photos at full size that it reads once scaled down, and the
+// modules of a small image (a thumbnail, a chat-app copy) need scaling up.
+const scalesFor = (img: Raster) => (img.width < 700 ? [1, 2, 0.5] : [1, 0.5, 0.35])
 
-function scan(img: Raster, x0: number, y0: number, scales = SCALES): QrHit | null {
+function scan(img: Raster, x0: number, y0: number, scales = scalesFor(img)): QrHit | null {
   for (const k of scales) {
     const w = Math.round(img.width * k)
-    if (w < 120) continue
+    if (w < 120 || w > 4000) continue
     const src = k === 1 ? img : resize(img, w)
     const r = jsQR(src.data, src.width, src.height, { inversionAttempts: 'attemptBoth' })
     if (!r) continue

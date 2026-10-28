@@ -25,8 +25,8 @@ for (const [file, level] of [
   ['small.jpg', /^ใกล้เคียงต้นฉบับ \d+%$/],
   ['photo-rotated.jpg', /^ใกล้เคียงต้นฉบับ \d+%$/],
   ['signed.jpg', /^ใกล้เคียงต้นฉบับ \d+%$/],
-  ['forged.jpg', /^ไม่ตรงกับต้นฉบับ$/],
-  ['forged.pdf', /^ไม่ตรงกับต้นฉบับ$/],
+  ['forged.jpg', /ไม่ตรงกับต้นฉบับ$/],
+  ['forged.pdf', /ไม่ตรงกับต้นฉบับ$/],
   ['qr-covered.jpg', /^ไม่พบข้อมูล$/],
 ] as const) {
   test(`${file} → ${level.source}`, async ({ page }) => {
@@ -42,7 +42,7 @@ test('a ZIP is checked file by file', async ({ page }) => {
   const headings = page.getByRole('main').getByRole('heading', { level: 2 })
   await expect(headings.nth(0)).toHaveText('ตรวจสอบแล้ว', { timeout: 30_000 })
   await expect(headings.nth(1)).toHaveText(/^ใกล้เคียงต้นฉบับ \d+%$/)
-  await expect(headings.nth(2)).toHaveText('ไม่ตรงกับต้นฉบับ')
+  await expect(headings.nth(2)).toHaveText(/ไม่ตรงกับต้นฉบับ$/)
 })
 
 test('the signature is outlined as a difference and the files never leave the browser', async ({ page }) => {

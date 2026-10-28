@@ -98,6 +98,17 @@ describe('image', () => {
     expect(r.score).toBeLessThan(1)
   })
 
+  it('a one-letter change inside a field fails it, though the page score barely moves', () => {
+    const tweaked = draw(page(), 70, 51, 4, 4, 255) // a small white patch inside the name bar
+    const r = compareImages(page(), tweaked, [NAME])
+    expect(r.regions[0]!.ok).toBe(false)
+  })
+
+  it('a field shifted by a pixel or two as a whole still passes', () => {
+    const r = compareImages(page(), shift(page(), { x: 2, y: -1 }), [NAME])
+    expect(r.regions[0]!.ok).toBe(true)
+  })
+
   it('bestShift undoes a small offset', () => {
     const moved = shift(page(), { x: -3, y: 2 })
     expect(bestShift(page(), moved)).toEqual({ x: 3, y: -2 })

@@ -150,25 +150,37 @@ function ncc(a: Gray, b: Gray, m: number): number {
  * The QR code is small, so a warp from its corners can be off by a little scale or rotation across the page.
  * Coordinate descent over shift, scale (±3%) and rotation (±1.5°) on blurred copies, keeping whatever correlates best.
  */
-export function refine(a: Gray, b: Gray): Gray {
+export type Fit = { s: number; r: number; d: Point }
+
+/** Apply a fit found at one resolution to an image `k` times as wide. */
+export function applyFit(g: Gray, f: Fit, k = 1): Gray {
+  return shift(scaleRotate(g, f.s, f.r), { x: Math.round(f.d.x * k), y: Math.round(f.d.y * k) })
+}
+
+export function refine(a: Gray, b: Gray): Fit {
   const A = blur(a)
   const B = blur(b)
-  let p = { s: 1, r: 0, d: { x: 0, y: 0 } }
+  let p: Fit = { s: 1, r: 0, d: { x: 0, y: 0 } }
   const score = (q: typeof p) => ncc(A, shift(scaleRotate(B, q.s, q.r), q.d), 8)
   let best = score(p)
-  for (let round = 0; round < 2; round++) {
+  const steps = [
+    { scale: [0.97, 0.98, 0.99, 0.995, 1.005, 1.01, 1.02, 1.03], deg: [-1.5, -1, -0.5, -0.25, 0.25, 0.5, 1, 1.5] },
+    { scale: [0.99, 0.995, 1.005, 1.01], deg: [-0.5, -0.25, 0.25, 0.5] },
+    { scale: [0.998, 0.999, 1.001, 1.002], deg: [-0.1, -0.05, 0.05, 0.1] },
+  ]
+  for (const step of steps) {
     const d = bestShift(A, scaleRotate(B, p.s, p.r))
     if (score({ ...p, d }) > best) { p = { ...p, d }; best = score(p) }
-    for (const s of [0.97, 0.98, 0.99, 0.995, 1.005, 1.01, 1.02, 1.03].map((k) => p.s * k)) {
+    for (const s of step.scale.map((k) => p.s * k)) {
       const v = score({ ...p, s })
       if (v > best) { best = v; p = { ...p, s } }
     }
-    for (const r of [-1.5, -1, -0.5, -0.25, 0.25, 0.5, 1, 1.5].map((deg) => p.r + (deg * Math.PI) / 180)) {
+    for (const r of step.deg.map((deg) => p.r + (deg * Math.PI) / 180)) {
       const v = score({ ...p, r })
       if (v > best) { best = v; p = { ...p, r } }
     }
   }
-  return shift(scaleRotate(b, p.s, p.r), p.d)
+  return p
 }
 
 export function shift(g: Gray, d: Point): Gray {
@@ -211,11 +223,47 @@ export type ImageCompare = {
 }
 
 export const TILE_OK = 0.6
-export const REGION_OK = 0.6
+export const FIELD_OK = 0.55 // docs/experiments/verify-robustness.md: genuine copies ≥ 0.61, one-letter forgeries ≤ 0.46
+export const FINE_WIDTH = 842 // 1 px per pt of the template: a changed vowel mark is still several pixels
 const CONTENT_VAR = 40 // variance above this = something is printed in the tile
+const WIN = 8
+const STEP = 4
+const FIELD_SHIFT = 3
 
-/** Both images must already be the same size and lined up (warped onto the original's frame). */
-export function compareImages(original: Gray, copy: Gray, regions: Region[]): ImageCompare {
+/**
+ * Worst local SSIM inside a field, over 8×8 windows where either side has ink. A whole-field average hides a
+ * one-letter change; the worst window does not.
+ */
+export function fieldSsim(a: Gray, b: Gray, box: Box): number {
+  const x0 = Math.floor(box.x0 * a.w)
+  const y0 = Math.floor(box.y0 * a.h)
+  const x1 = Math.ceil(box.x1 * a.w)
+  const y1 = Math.ceil(box.y1 * a.h)
+  // What is left of the page-wide fit differs across the page; the field as a whole may move a few pixels, but
+  // never its letters one by one.
+  let d = { x: 0, y: 0 }
+  let bestNcc = -Infinity
+  for (let dy = -FIELD_SHIFT; dy <= FIELD_SHIFT; dy++)
+    for (let dx = -FIELD_SHIFT; dx <= FIELD_SHIFT; dx++) {
+      const s = stats(a, b, x0, y0, x1, y1, dx, dy)
+      const v = s.cov / Math.sqrt(Math.max(1e-6, s.va * s.vb))
+      if (v > bestNcc) { bestNcc = v; d = { x: dx, y: dy } }
+    }
+  let worst = 1
+  for (let y = y0; y + WIN <= y1; y += STEP)
+    for (let x = x0; x + WIN <= x1; x += STEP) {
+      const s = stats(a, b, x, y, x + WIN, y + WIN, d.x, d.y)
+      if (s.va <= CONTENT_VAR && s.vb <= CONTENT_VAR) continue
+      worst = Math.min(worst, ssimOf(s))
+    }
+  return worst
+}
+
+/**
+ * Both pairs must already be the same size and lined up (warped onto the original's frame): `original`/`copy`
+ * at WORK_WIDTH for the page grid, `fine` at FINE_WIDTH for the fields.
+ */
+export function compareImages(original: Gray, copy: Gray, regions: Region[], fine: { original: Gray; copy: Gray } = { original, copy }): ImageCompare {
   const a = blur(stretch(original))
   const b = blur(stretch(copy))
   const tw = a.w / GRID.cols
@@ -231,12 +279,14 @@ export function compareImages(original: Gray, copy: Gray, regions: Region[]): Im
     }
   const printed = tiles.filter((t) => t.content)
   const score = printed.length ? printed.filter((t) => t.ssim >= TILE_OK).length / printed.length : 0
+  const fa = blur(stretch(fine.original))
+  const fb = blur(stretch(fine.copy))
   return {
     score,
     tiles,
     regions: regions.map((r) => {
-      const ssim = ssimBox(a, b, r.box)
-      return { name: r.name, ssim, ok: ssim >= REGION_OK }
+      const ssim = fieldSsim(fa, fb, r.box)
+      return { name: r.name, ssim, ok: ssim >= FIELD_OK }
     }),
   }
 }

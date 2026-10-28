@@ -1,7 +1,7 @@
 import type { Result } from '../../auth/session'
 import type { VerifyBatchResult, VerifyResult } from '../../../services/verify'
 import { sha256Hex } from './hash'
-import { affineFrom3, compareImages, refine, toGray, type ImageCompare } from './image'
+import { affineFrom3, applyFit, compareImages, FINE_WIDTH, refine, toGray, WORK_WIDTH, type ImageCompare } from './image'
 import { intake, IntakeError, type Item, type Kind, type Skip } from './intake'
 import { fetchOriginal, type OriginalError } from './original'
 import { readQr, type QrHit } from './qr'
@@ -122,8 +122,12 @@ export async function checkFiles(files: File[], ask: Ask, onStep: (s: string) =>
       continue
     }
     const a = toGray(o.page.image)
-    const b = refine(a, toGray(lined))
-    const image = compareImages(a, b, FIELDS)
+    const b = toGray(lined)
+    const fit = refine(a, b)
+    const image = compareImages(a, applyFit(b, fit), FIELDS, {
+      original: toGray(o.page.image, FINE_WIDTH),
+      copy: applyFit(toGray(lined, FINE_WIDTH), fit, FINE_WIDTH / WORK_WIDTH),
+    })
     const text = r.it.kind === 'pdf' && r.page.text && o.page.text ? compareText(o.page.text, r.page.text) : null
     const e = { byHash, byId, image, text }
     outcomes.push({
