@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { sha256Hex } from "./crypto";
 import { ApiError } from "./handler";
 import { certUidOf, docHashOf, type Registry, type Verdict } from "./registry";
@@ -5,15 +6,24 @@ import type { PublicCert, Store } from "./store";
 
 
 export type VerifyStatus = "verified" | "unverified" | "revoked" | "expired";
-export type VerifyQuery = { id: string } | { cert_uid: string } | { file: Uint8Array };
+export type VerifyQuery = { id: string } | { cert_uid: string } | { file: Uint8Array } | { doc_hash: string };
 export type VerifyResult = {
   status: VerifyStatus;
   // The CID is not on chain (D-033): read certificate.ipfs_cid; chain.docHash still proves the file.
-  chain: { issuer: string; issued_at: string; revoked: boolean; contract_address: string } | null;
+  // doc_hash lets a client check an original it fetched from IPFS against the chain before comparing files to it.
+  chain: { issuer: string; issued_at: string; revoked: boolean; contract_address: string; doc_hash: string } | null;
   certificate: PublicCert | null;
 };
 export const MAX_VERIFY_FILE = 4 * 1024 * 1024; // Vercel request body limit is 4.5 MB
+export const MAX_VERIFY_HASHES = 20; // one request for every file in a ZIP (one Turnstile token, one rate-limit hit)
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
+
+/** JSON body of POST /api/verify-certificate (the PDF upload is multipart and checked separately). */
+export const verifySchema = z.union([
+  z.object({ id: z.uuid(), turnstile: z.string() }).strict(),
+  z.object({ cert_uid: z.string().regex(/^0x[0-9a-fA-F]{64}$/), turnstile: z.string() }).strict(),
+  z.object({ doc_hashes: z.array(z.string().regex(/^[0-9a-fA-F]{64}$/)).min(1).max(MAX_VERIFY_HASHES), turnstile: z.string() }).strict(),
+]);
 
 export async function verifyCertificate(q: VerifyQuery, d: { store: Store; reg: Registry; now?: () => Date; contract?: string }): Promise<VerifyResult> {
   let v: Verdict;
@@ -21,6 +31,11 @@ export async function verifyCertificate(q: VerifyQuery, d: { store: Store; reg: 
   if ("file" in q) {
     if (q.file.length > MAX_VERIFY_FILE || !PDF_MAGIC.every((b, i) => q.file[i] === b)) throw new ApiError(400, "file_invalid");
     const hex = sha256Hex(q.file);
+    v = await d.reg.verifyByHash(docHashOf(hex));
+    by = { doc_hash: hex };
+  } else if ("doc_hash" in q) {
+    // Hashed in the browser (D-035): the file itself never leaves the user's device.
+    const hex = q.doc_hash.toLowerCase();
     v = await d.reg.verifyByHash(docHashOf(hex));
     by = { doc_hash: hex };
   } else {
@@ -40,7 +55,13 @@ export async function verifyCertificate(q: VerifyQuery, d: { store: Store; reg: 
     chain: {
       issuer: v.cert.issuer, issued_at: new Date(Number(v.cert.issuedAt) * 1000).toISOString(),
       revoked: v.cert.revoked, contract_address: d.contract ?? process.env.CONTRACT_ADDRESS ?? "",
+      doc_hash: v.cert.docHash.toLowerCase().replace(/^0x/, ""),
     },
     certificate,
   };
+}
+
+/** Many browser-computed hashes in one call; results keep the input order. */
+export function verifyHashes(hashes: string[], d: Parameters<typeof verifyCertificate>[1]): Promise<VerifyResult[]> {
+  return Promise.all(hashes.map((doc_hash) => verifyCertificate({ doc_hash }, d)));
 }

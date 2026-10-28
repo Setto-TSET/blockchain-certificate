@@ -3,7 +3,7 @@ import { sha256Hex } from "./crypto";
 import { certUidOf, docHashOf, type Registry, type Verdict } from "./registry";
 import type { PublicCert } from "./store";
 import { fakeStore } from "./testing";
-import { MAX_VERIFY_FILE, verifyCertificate } from "./verify";
+import { MAX_VERIFY_FILE, MAX_VERIFY_HASHES, verifyCertificate, verifyHashes, verifySchema } from "./verify";
 
 const ID = "22222222-2222-4222-8222-222222222222";
 const HASH = "ab".repeat(32);
@@ -29,7 +29,7 @@ describe("verifyCertificate", () => {
     const r = await verifyCertificate({ id: ID }, deps(onChain(1), pub, seen));
     expect(seen).toEqual([`uid:${certUidOf(ID)}`]);
     expect(r.status).toBe("verified");
-    expect(r.chain).toEqual({ issuer: "0x" + "1".repeat(40), issued_at: new Date(1_760_000_000_000).toISOString(), revoked: false, contract_address: "0xC" });
+    expect(r.chain).toEqual({ issuer: "0x" + "1".repeat(40), issued_at: new Date(1_760_000_000_000).toISOString(), revoked: false, contract_address: "0xC", doc_hash: HASH });
     expect(r.certificate?.activity_name).toBe("ค่าย");
   });
   it("not on chain → unverified and no DB data even if a row exists", async () => {
@@ -60,5 +60,40 @@ describe("verifyCertificate", () => {
   });
   it("never returns personal identifiers (no studentIdHash, ids or emails)", async () => {
     expect(JSON.stringify(await verifyCertificate({ id: ID }, deps(onChain(1))))).not.toMatch(/student|email|issued_by"|owner|9999/);
+  });
+  it("by doc_hash (hashed in the browser): verifyByHash without the file", async () => {
+    const seen: string[] = [];
+    const r = await verifyCertificate({ doc_hash: HASH.toUpperCase() }, deps(onChain(1), pub, seen));
+    expect(seen).toEqual([`hash:${docHashOf(HASH)}`]);
+    expect(r.status).toBe("verified");
+  });
+});
+
+describe("verifyHashes", () => {
+  it("answers every hash in the order given", async () => {
+    const other = "cd".repeat(32);
+    const reg = {
+      verifyByHash: async (h: string) => (h === docHashOf(HASH) ? onChain(2) : onChain(0)),
+    } as unknown as Registry;
+    const d = { ...deps(onChain(1)), reg };
+    const r = await verifyHashes([other, HASH], d);
+    expect(r.map((x) => x.status)).toEqual(["unverified", "revoked"]);
+  });
+});
+
+describe("verifySchema", () => {
+  const t = { turnstile: "x" };
+  it("accepts 1..MAX_VERIFY_HASHES hex hashes", () => {
+    expect(verifySchema.safeParse({ doc_hashes: [HASH], ...t }).success).toBe(true);
+    expect(verifySchema.safeParse({ doc_hashes: Array(MAX_VERIFY_HASHES).fill(HASH), ...t }).success).toBe(true);
+  });
+  it("rejects empty, too many, malformed, and extra fields", () => {
+    for (const bad of [
+      { doc_hashes: [], ...t },
+      { doc_hashes: Array(MAX_VERIFY_HASHES + 1).fill(HASH), ...t },
+      { doc_hashes: ["xyz"], ...t },
+      { doc_hashes: [HASH], status: "verified", ...t },
+      { doc_hashes: [HASH] },
+    ]) expect(verifySchema.safeParse(bad).success).toBe(false);
   });
 });
