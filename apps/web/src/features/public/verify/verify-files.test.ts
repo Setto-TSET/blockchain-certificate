@@ -1,0 +1,166 @@
+import { describe, expect, it, vi } from 'vitest'
+import { zipSync } from 'fflate'
+import type { VerifyResult } from '../../../services/verify'
+import { affineFrom3, bestShift, compareImages, shift, type Gray, type ImageCompare } from './image'
+import { intake, IntakeError, LIMITS, sniff } from './intake'
+import { compareText, idFromText, normalizeThai } from './text'
+import { decide } from './verdict'
+
+const PDF = new TextEncoder().encode('%PDF-1.7 x')
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0])
+
+describe('intake', () => {
+  it('sniffs magic bytes, not names', () => {
+    expect(sniff(PDF)).toBe('pdf')
+    expect(sniff(PNG)).toBe('png')
+    expect(sniff(JPEG)).toBe('jpeg')
+    expect(sniff(new TextEncoder().encode('hello'))).toBeNull()
+  })
+
+  it('unpacks a ZIP, skipping folders, macOS metadata, nested ZIPs and other files', () => {
+    const inner = zipSync({ 'x.pdf': PDF })
+    const zip = zipSync({ 'a.pdf': PDF, 'scans/b.jpg': JPEG, '__MACOSX/._a.pdf': PDF, 'inner.zip': inner, 'readme.txt': new TextEncoder().encode('hi') })
+    const r = intake([{ name: 'certs.zip', bytes: zip }])
+    expect(r.items.map((i) => [i.name, i.kind])).toEqual([['certs.zip/a.pdf', 'pdf'], ['certs.zip/scans/b.jpg', 'jpeg']])
+    expect(r.skipped).toEqual([{ name: 'certs.zip/inner.zip', reason: 'nested_zip' }, { name: 'certs.zip/readme.txt', reason: 'unsupported' }])
+  })
+
+  it('caps the number of files per check', () => {
+    const files = Array.from({ length: LIMITS.zipEntries + 2 }, (_, i) => ({ name: `${i}.pdf`, bytes: PDF }))
+    const r = intake(files)
+    expect(r.items).toHaveLength(LIMITS.zipEntries)
+    expect(r.skipped.map((s) => s.reason)).toEqual(['too_many', 'too_many'])
+  })
+
+  it('refuses a ZIP bomb and a broken ZIP', () => {
+    const big = new Uint8Array(LIMITS.fileBytes - 1) // compresses to almost nothing
+    const bomb = zipSync(Object.fromEntries(Array.from({ length: 4 }, (_, i) => [`${i}.pdf`, big])))
+    expect(() => intake([{ name: 'bomb.zip', bytes: bomb }])).toThrow(IntakeError)
+    const broken = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3])
+    expect(() => intake([{ name: 'x.zip', bytes: broken }])).toThrowError('verify_zip_invalid')
+  })
+})
+
+describe('text', () => {
+  it('normalises Thai mark order and spacing', () => {
+    expect(normalizeThai('ท่ี')).toBe(normalizeThai('ที่')) // "ที่" with marks swapped
+    expect(normalizeThai(' ใบ  รับรอง\n')).toBe('ใบรับรอง')
+  })
+
+  it('finds the printed certificate id', () => {
+    expect(idFromText('รหัสใบรับรอง 3F0C2B1A-1111-4222-8333-444455556666')).toBe('3f0c2b1a-1111-4222-8333-444455556666')
+    expect(idFromText('ไม่มีรหัส')).toBeNull()
+  })
+
+  it('equal only when the whole text matches; lists the original lines the copy lacks', () => {
+    const original = 'มหาวิทยาลัยตัวอย่าง\nธนกร ใจดี\nค่ายเขียนโปรแกรม'
+    expect(compareText(original, 'มหาวิทยาลัยตัวอย่าง ธนกร ใจดี ค่ายเขียนโปรแกรม')).toEqual({ equal: true, missing: [] })
+    expect(compareText(original, 'มหาวิทยาลัยตัวอย่าง\nสมชาย ปลอม\nค่ายเขียนโปรแกรม')).toEqual({ equal: false, missing: ['ธนกร ใจดี'] })
+    expect(compareText(original, `${original}\nเพิ่มเติม`).equal).toBe(false)
+    expect(compareText(original, '').equal).toBe(false)
+  })
+})
+
+// A synthetic "certificate": white page with dark bars where text would be.
+function page(w = 160, h = 120, bars: [number, number, number, number][] = [[20, 20, 120, 8], [30, 50, 100, 10], [20, 80, 80, 6]]): Gray {
+  const px = new Float32Array(w * h).fill(255)
+  for (const [x0, y0, bw, bh] of bars)
+    for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) px[y * w + x] = (x * 7 + y * 3) % 2 ? 20 : 60
+  return { w, h, px }
+}
+const draw = (g: Gray, x0: number, y0: number, bw: number, bh: number, v = 0): Gray => {
+  const px = Float32Array.from(g.px)
+  for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) px[y * g.w + x] = v
+  return { ...g, px }
+}
+const NAME = { name: 'ผู้รับ', box: { x0: 30 / 160, y0: 50 / 120, x1: 130 / 160, y1: 60 / 120 } }
+
+describe('image', () => {
+  it('identical pages match everywhere', () => {
+    const r = compareImages(page(), page(), [NAME])
+    expect(r.score).toBe(1)
+    expect(r.tiles.some((t) => t.differs)).toBe(false)
+    expect(r.regions[0]!.ok).toBe(true)
+  })
+
+  it('a signature on blank paper is shown as a difference but does not lower the score', () => {
+    const signed = draw(page(), 100, 95, 40, 3)
+    const r = compareImages(page(), signed, [NAME])
+    expect(r.score).toBe(1)
+    expect(r.tiles.some((t) => t.differs && !t.content)).toBe(true)
+  })
+
+  it('a different name fails its field', () => {
+    const forged = draw(draw(page(), 30, 50, 100, 10, 255), 30, 52, 60, 6, 0)
+    const r = compareImages(page(), forged, [NAME])
+    expect(r.regions[0]!.ok).toBe(false)
+    expect(r.score).toBeLessThan(1)
+  })
+
+  it('bestShift undoes a small offset', () => {
+    const moved = shift(page(), { x: -3, y: 2 })
+    expect(bestShift(page(), moved)).toEqual({ x: 3, y: -2 })
+  })
+
+  it('affineFrom3 maps the three points exactly (rotation + scale + move)', () => {
+    const src: [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }] = [{ x: 10, y: 10 }, { x: 50, y: 12 }, { x: 8, y: 52 }]
+    const dst: typeof src = [{ x: 100, y: 200 }, { x: 180, y: 200 }, { x: 100, y: 280 }]
+    const [a, b, c, d, e, f] = affineFrom3(src, dst)
+    for (const [i, p] of src.entries()) {
+      expect(a * p.x + c * p.y + e).toBeCloseTo(dst[i]!.x, 6)
+      expect(b * p.x + d * p.y + f).toBeCloseTo(dst[i]!.y, 6)
+    }
+    expect(() => affineFrom3([src[0], src[0], src[0]], dst)).toThrow()
+  })
+})
+
+describe('decide', () => {
+  const found: VerifyResult = { status: 'verified', chain: { issuer: '0x1', issued_at: '', revoked: false, contract_address: '', doc_hash: 'ab' }, certificate: null }
+  const none: VerifyResult = { status: 'unverified', chain: null, certificate: null }
+  const img = (score: number, fieldsOk = true): ImageCompare => ({ score, tiles: [], regions: [{ name: 'ผู้รับ', ssim: fieldsOk ? 0.9 : 0.2, ok: fieldsOk }] })
+
+  it('only a hash on chain is the original — whatever the pixels say', () => {
+    expect(decide({ byHash: found, byId: null, image: null, text: null })).toBe('original')
+    expect(decide({ byHash: { ...found, status: 'revoked' }, byId: null, image: null, text: null })).toBe('original')
+    expect(decide({ byHash: none, byId: found, image: img(1), text: { equal: true, missing: [] } })).not.toBe('original')
+  })
+
+  it('levels of a copy', () => {
+    expect(decide({ byHash: none, byId: null, image: null, text: null })).toBe('not_found')
+    expect(decide({ byHash: none, byId: found, image: null, text: null })).toBe('no_compare')
+    expect(decide({ byHash: none, byId: found, image: img(0.97), text: { equal: true, missing: [] } })).toBe('content_match')
+    expect(decide({ byHash: none, byId: found, image: img(0.97), text: null })).toBe('similar')
+    expect(decide({ byHash: none, byId: found, image: img(0.85), text: null })).toBe('similar')
+    expect(decide({ byHash: none, byId: found, image: img(0.6), text: null })).toBe('mismatch')
+  })
+
+  it('a copied QR on another certificate is a mismatch: a field differs, or the text differs', () => {
+    expect(decide({ byHash: none, byId: found, image: img(0.95, false), text: null })).toBe('mismatch')
+    expect(decide({ byHash: none, byId: found, image: img(0.99), text: { equal: false, missing: ['ธนกร ใจดี'] } })).toBe('mismatch')
+  })
+})
+
+describe('fetchOriginal', () => {
+  const body = new TextEncoder().encode('%PDF-original')
+  const res = (b: Uint8Array | null, status = 200) => Promise.resolve(new Response(b as BodyInit | null, { status }))
+
+  it('accepts a gateway answer only when its hash matches the chain, trying the next gateway', async () => {
+    const { fetchOriginal } = await import('./original')
+    const { sha256Hex } = await import('./hash')
+    const hash = await sha256Hex(body)
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+
+    fetchMock.mockImplementationOnce(() => res(null, 429)).mockImplementationOnce(() => res(body))
+    const ok = await fetchOriginal('bafyx', hash)
+    expect(ok.ok).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    fetchMock.mockReset().mockImplementation(() => res(new TextEncoder().encode('%PDF-tampered')))
+    expect(await fetchOriginal('bafyx', hash)).toEqual({ ok: false, code: 'original_mismatch' })
+
+    fetchMock.mockReset().mockImplementation(() => Promise.reject(new TypeError('offline')))
+    expect(await fetchOriginal('bafyx', hash)).toEqual({ ok: false, code: 'original_unavailable' })
+    fetchMock.mockRestore()
+  })
+})

@@ -17,20 +17,28 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 }
 
 /** One verify outcome (GLOSSARY §2). The status comes from the chain; facts come from the matching DB copy. */
-export function VerifyResultCard({ result }: { result: VerifyResult }) {
+export function VerifyResultCard({ result, headingId = 'verify-result' }: { result: VerifyResult; headingId?: string }) {
   const s = SEAL_STATUS[result.status]
-  const c = result.certificate
-  const tx = c?.tx_hash_revoke ?? c?.tx_hash_issue
   return (
-    <section aria-labelledby="verify-result" className="flex flex-col gap-5 rounded-lg border border-rule bg-surface p-6 shadow-card">
+    <section aria-labelledby={headingId} className="flex flex-col gap-5 rounded-lg border border-rule bg-surface p-6 shadow-card">
       <div className="flex flex-wrap items-center gap-5" aria-live="polite">
         <StatusSeal key={result.status} status={result.status} size={112} />
         <div>
-          <h2 id="verify-result" className="font-display text-2xl">{s.label}</h2>
+          <h2 id={headingId} className="font-display text-2xl">{s.label}</h2>
           <p className="text-ink-soft">{s.detail}</p>
         </div>
       </div>
+      <CertificateFacts result={result} />
+    </section>
+  )
+}
 
+/** What the chain and the matching DB row say about a certificate: shared by the original-file card and copies (D-035). */
+export function CertificateFacts({ result }: { result: VerifyResult }) {
+  const c = result.certificate
+  const tx = c?.tx_hash_revoke ?? c?.tx_hash_issue
+  return (
+    <>
       {c && (
         <dl className="grid gap-4 border-t border-rule pt-4 sm:grid-cols-2">
           <Fact label="ชื่อกิจกรรม/หลักสูตร" value={c.activity_name} />
@@ -76,6 +84,6 @@ export function VerifyResultCard({ result }: { result: VerifyResult }) {
           </dl>
         </details>
       )}
-    </section>
+    </>
   )
 }
