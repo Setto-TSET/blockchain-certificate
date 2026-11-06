@@ -22,6 +22,10 @@
 | bucket private + signed URL | ✅ | `0006_portfolio_private.test.sql`; `publicPortfolio.test.ts` (URL อายุ 10 นาที) |
 | login ผิด > 5 ครั้ง / 15 นาที → 429 (นับฝั่ง server) | ✅ | `apps/api/src/lib/login.test.ts` |
 | error ไม่บอกว่าอีเมลมีบัญชีหรือไม่ | ✅ | `login.test.ts` (รหัสผิด = ไม่มีบัญชี = `invalid_credentials`) |
+| ไฟล์ที่ hash ไม่ตรงกับเชน ไม่ได้ตรา ✅ ไม่ว่าภาพจะเหมือนแค่ไหน (D-035) | ✅ | `apps/web/src/features/public/verify/verify-files.test.ts` (`decide`), `apps/web/e2e/verify-files.spec.ts` |
+| ใบปลอมที่ก๊อป QR ของใบจริงไปแปะ (ชื่อคนละคน, แก้สระ 1 ตัว, แก้ชื่อกิจกรรม) → ไม่ตรงกับต้นฉบับ (D-035) | ✅ | `apps/web/e2e/verify-files.spec.ts`, `docs/experiments/verify-robustness.md` 8/8 |
+| ต้นฉบับจาก IPFS ใช้เทียบได้เฉพาะเมื่อ SHA-256 ตรงกับเชน; ไฟล์ผู้ใช้ไม่ถูกส่งออกจากเบราว์เซอร์ (D-035) | ✅ | `verify-files.test.ts` (`fetchOriginal`), `verify-files.spec.ts` |
+| ZIP bomb / ZIP เสีย / ZIP ซ้อน ถูกปฏิเสธในเบราว์เซอร์ (D-035) | ✅ | `verify-files.test.ts` (`intake`) |
 | verify 30 req/นาที/IP + Turnstile | ✅ | `apps/api/src/lib/guards.test.ts`; CAPTCHA บังคับบน prod (ไม่มี token → `captcha_failed`, 2026-10-21) |
 | `/p/:slug` ไม่เปิดอีเมล/ที่อยู่/ผลงานส่วนตัว | ✅ | `apps/api/src/lib/publicPortfolio.test.ts` ("never leaks…") |
 | anon ไม่เห็น `owner_id`/`wallet_address` ของสถาบัน | ✅ | `0008_public_directory.test.sql`; ตรวจบน prod 2026-10-21 (`42501`) |

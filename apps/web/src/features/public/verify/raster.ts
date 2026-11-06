@@ -1,0 +1,92 @@
+import type { Affine } from './image'
+import type { Kind } from './intake'
+
+/**
+ * Browser-only decoding (D-035): images through createImageBitmap, PDFs through pdf.js (loaded on demand, so
+ * pages other than /verify never download it). Everything stays on the device.
+ */
+export type Raster = { data: Uint8ClampedArray; width: number; height: number }
+export type Page = { image: Raster; text: string | null }
+
+const MAX_SIDE = 2400 // enough for a QR code on a phone photo; bigger only costs time
+export const PDF_WIDTH = 1684 // 2× the template's 842 pt width
+
+function canvas(w: number, h: number) {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const ctx = c.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw new Error('canvas unavailable')
+  ctx.fillStyle = '#fff' // paper, also under transparent PNG pixels
+  ctx.fillRect(0, 0, w, h)
+  return { c, ctx }
+}
+
+async function decodeImage(bytes: Uint8Array, kind: Exclude<Kind, 'pdf'>): Promise<Page> {
+  const bmp = await createImageBitmap(new Blob([bytes as BlobPart], { type: `image/${kind}` }), { imageOrientation: 'from-image' })
+  const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height))
+  const w = Math.round(bmp.width * k)
+  const h = Math.round(bmp.height * k)
+  const { ctx } = canvas(w, h)
+  ctx.drawImage(bmp, 0, 0, w, h)
+  bmp.close()
+  return { image: ctx.getImageData(0, 0, w, h), text: null }
+}
+
+// The legacy build carries polyfills: the modern one needs JS features (e.g. Map#getOrInsertComputed) that
+// many phones and older desktop browsers do not have yet.
+let pdfjs: Promise<typeof import('pdfjs-dist')> | null = null
+function loadPdfjs() {
+  pdfjs ??= Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]).then(([lib, worker]) => {
+    lib.GlobalWorkerOptions.workerSrc = worker.default
+    return lib
+  })
+  return pdfjs
+}
+
+/** First page only: every CertChain certificate is one page. */
+async function decodePdf(bytes: Uint8Array): Promise<Page> {
+  const lib = await loadPdfjs()
+  // A copy keeps the caller's bytes intact (pdf.js transfers the buffer to its worker). No XFA, no wasm decoders.
+  const task = lib.getDocument({ data: bytes.slice(), enableXfa: false, useWasm: false, stopAtErrors: false })
+  const doc = await task.promise
+  try {
+    const page = await doc.getPage(1)
+    const base = page.getViewport({ scale: 1 })
+    const viewport = page.getViewport({ scale: PDF_WIDTH / base.width })
+    const { c, ctx } = canvas(Math.round(viewport.width), Math.round(viewport.height))
+    await page.render({ canvas: c, canvasContext: ctx, viewport }).promise
+    const content = await page.getTextContent()
+    const text = content.items.map((i) => ('str' in i ? i.str + (i.hasEOL ? '\n' : '') : '')).join('')
+    return { image: ctx.getImageData(0, 0, c.width, c.height), text }
+  } finally {
+    await task.destroy()
+  }
+}
+
+export function decode(bytes: Uint8Array, kind: Kind): Promise<Page> {
+  return kind === 'pdf' ? decodePdf(bytes) : decodeImage(bytes, kind)
+}
+
+/** Scale to `w` wide, keeping the aspect ratio. */
+export function resize(img: Raster, w: number): Raster {
+  const h = Math.max(1, Math.round((img.height * w) / img.width))
+  const src = canvas(img.width, img.height)
+  src.ctx.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0)
+  const out = canvas(w, h)
+  out.ctx.imageSmoothingQuality = 'high'
+  out.ctx.drawImage(src.c, 0, 0, w, h)
+  return out.ctx.getImageData(0, 0, w, h)
+}
+
+/** Draw `img` through `m` (copy pixels → original pixels) onto a w×h white page. */
+export function warp(img: Raster, m: Affine, w: number, h: number): Raster {
+  const src = canvas(img.width, img.height)
+  src.ctx.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0)
+  const out = canvas(w, h)
+  out.ctx.imageSmoothingQuality = 'high'
+  out.ctx.setTransform(...m)
+  out.ctx.drawImage(src.c, 0, 0)
+  out.ctx.setTransform(1, 0, 0, 1, 0, 0)
+  return out.ctx.getImageData(0, 0, w, h)
+}

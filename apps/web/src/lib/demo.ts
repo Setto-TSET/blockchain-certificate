@@ -7,7 +7,7 @@ import type { ProfilePatch } from '../services/profile'
 import type { AdminInstitution, ApprovalResult } from '../services/admin'
 import type { PublicPortfolio } from '../services/publicPortfolio'
 import type { PublicInstitution, PublicPerson } from '../services/public'
-import type { VerifyQuery, VerifyResult } from '../services/verify'
+import type { VerifyBatchResult, VerifyQuery, VerifyResult } from '../services/verify'
 
 /**
  * Demo mode (D-028): browse every screen without the API or database, for previews and screenshots.
@@ -26,6 +26,12 @@ export const DEMO_ROLES: { role: DemoRole; label: string; hint: string }[] = [
 
 export const DEMO_INST_ID = '00000000-0000-4000-8000-0000000000d1'
 const INST_ID = DEMO_INST_ID
+// The demo original (public/demo/certificate.pdf, made with apps/api scripts/render-sample.ts) of certificate c1,
+// so /verify can compare modified copies without IPFS (D-035). Other demo certificates have no original file.
+export const DEMO_CID = 'demo'
+export const DEMO_ORIGINAL_URL = '/demo/certificate.pdf'
+const DEMO_DOC_HASH = '0f892808f16688ea8e98e5b0ff80042a7b67dc5c886d2abbd8ab799c5cb32112'
+const DEMO_ORIGINAL_ID = '00000000-0000-4000-8000-0000000000c1'
 const KEY = 'certchain-demo-role'
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
@@ -225,13 +231,22 @@ export const demo = {
     if (!c) return ok({ status: 'unverified', chain: null, certificate: null })
     return ok({
       status: c.status === 'revoked' ? 'revoked' : 'verified',
-      chain: { issuer: '0x5a1F0000000000000000000000000000000Dem0', issued_at: c.issued_at ?? now(), revoked: c.status === 'revoked', contract_address: '0xDemo' },
+      chain: { issuer: '0x5a1F0000000000000000000000000000000Dem0', issued_at: c.issued_at ?? now(), revoked: c.status === 'revoked', contract_address: '0xDemo', doc_hash: c.id === DEMO_ORIGINAL_ID ? DEMO_DOC_HASH : '0'.repeat(64) },
       certificate: {
         id: c.id, cert_uid: '0xdemo', activity_name: c.activity_name, recipient_name: c.recipient_name,
         institution: { name: institution.name, logo_url: null }, issued_by_name: 'สุดารัตน์ วงศ์ศรี',
-        issued_at: c.issued_at, expires_at: null, ipfs_cid: 'bafy-demo', tx_hash_issue: '0xdemo', tx_hash_revoke: c.status === 'revoked' ? '0xdemo' : null,
+        issued_at: c.issued_at, expires_at: null, ipfs_cid: c.id === DEMO_ORIGINAL_ID ? DEMO_CID : null, tx_hash_issue: '0xdemo', tx_hash_revoke: c.status === 'revoked' ? '0xdemo' : null,
       },
     })
+  },
+  async verifyBatch(b: { doc_hashes: string[]; ids: string[] }): Promise<Result<VerifyBatchResult>> {
+    const one = async (q: VerifyQuery) => {
+      const r = await this.verify(q)
+      return r.ok ? r.data : ({ status: 'unverified', chain: null, certificate: null } as const)
+    }
+    // No real file has its hash on the demo chain, except the demo original itself.
+    const hashes = await Promise.all(b.doc_hashes.map((h) => (h === DEMO_DOC_HASH ? one({ id: DEMO_ORIGINAL_ID }) : one({ cert_uid: h }))))
+    return ok({ hashes, ids: await Promise.all(b.ids.map((id) => one({ id }))) })
   },
   async publicPortfolio(slug: string): Promise<Result<PublicPortfolio>> {
     await wait(400)

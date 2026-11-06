@@ -9,9 +9,9 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** W5 ของ MVP — W4 D1 + directory (#16, #17), W5 E1/E2/E4 + audit (#23–#25) merge แล้ว; W4 D2 (ยืดข้อ 1–2) อยู่ใน PR ที่รอ merge
-- **กำลังทำ:** W4 D2 (D-034): migration 0009 (ผูกใบเมื่อยืนยันอีเมล, จับคู่ผู้รับเฉพาะบัญชีที่ยืนยันแล้ว), `notify.ts` + อีเมล Resend เมื่อออก/เพิกถอน/อนุมัติ-ระงับสถาบัน — plan `docs/superpowers/plans/2026-10-21-w4-d2-notify-claim.md`; หลัง merge 0009 apply ผ่าน Supabase GitHub integration และต้องตั้ง `RESEND_API_KEY` บน Vercel `certchain-api`
-- **PR:** #4–#14, #16–#18, #21, #23–#25 merge เข้า `main` แล้ว (ล่าสุด 2026-10-22)
+- **Phase:** W5 ของ MVP — W4 D1 + directory (#16, #17), W5 E1/E2/E4 + audit (#23–#25), W4 D2 (#26) merge แล้ว; ตรวจสอบไฟล์ที่ถูกแก้ (D-035) อยู่ใน PR ที่รอ merge
+- **กำลังทำ:** ตรวจสอบไฟล์ที่ถูกแก้ (D-035): `/verify` รับ ZIP / PDF ที่บันทึกใหม่ / รูปถ่าย-สแกน / ลายเซ็นทับ ประมวลผลในเบราว์เซอร์ เทียบกับต้นฉบับจาก IPFS — plan `docs/superpowers/plans/2026-10-28-verify-modified-files.md`; ผลทดลอง `docs/experiments/verify-robustness.md`. ค้างจาก #26: 👤 ตั้ง `RESEND_API_KEY` + `EMAIL_FROM` บน Vercel `certchain-api`
+- **PR:** #4–#14, #16–#18, #21, #23–#26 merge เข้า `main` แล้ว (ล่าสุด 2026-10-28)
 - **งานถัดไป (ทำทันทีเมื่อเปิด session):** W5 (Playwright E1, checklist ความปลอดภัย E2, demo script E4) → 👤 ยืนยัน Rate Limits 300/5 นาที + ทดสอบสมัครด้วยอีเมลจริง → ลบ "สถาบันทดสอบ e2e…" ก่อนเดโม → ปิด `TEST_OTP_BYPASS` ก่อนเดโมจริง
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
@@ -70,6 +70,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-10-28` D-035 ตรวจสอบไฟล์ที่ถูกแก้: API `{ doc_hashes, ids }` + `chain.doc_hash`, QR ระดับ H 120pt + quiet zone (ใบใหม่), เว็บ `features/public/verify/` (intake ZIP, hash, QR, pdf.js legacy, เทียบข้อความ+ภาพ, ระดับผล 4 แบบ ไม่มี ✅), demo original `public/demo/certificate.pdf`, Playwright 12 กรณี + การทดลอง 28 กรณี (ใบปลอม 8/8), merge #26 (W4 D2)
 - `2026-10-27` W4 D2: migration 0009 (`confirmed_profile_id`, trigger ผูกใบเมื่อยืนยันอีเมล, `cert_owner_status`), `notify.ts` + `mailer.ts` + `emails.ts` (ในแอป + อีเมล Resend) ต่อเข้า issue/retry/revoke/approve/reconcile, แก้ช่องโหว่จับคู่ผู้รับกับบัญชีที่ยังไม่ยืนยัน, D-034
 - `2026-10-22` แก้ผล `/impeccable audit` (P1+P2): line-height ไทย 1.65 ที่ token `text-*`, placeholder 6.85:1, skip link ทุกหน้า public (header ย้ายออกจาก `<main>`), ตารางเลื่อนด้วยคีย์บอร์ดได้ + caption/scope, มือถือพับเมนูรองเป็น "เมนูเพิ่มเติม", lazy-load หน้าสถาบัน/แอดมิน (entry 810 → 513 KB)
 - `2026-10-22` W5 E1: Playwright `apps/web/e2e/core-flow.spec.ts` (ออกใบ → ผู้เรียนเห็น → verify ✅ → เพิกถอน → verify ❌ บนโหมดเดโม) + CI job `e2e`; E4: `docs/demo-script.md` (เตรียมงาน, สคริปต์ 10 นาที, แผนสำรอง)
