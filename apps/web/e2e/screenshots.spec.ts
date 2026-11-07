@@ -1,0 +1,113 @@
+import { test, type Page } from '@playwright/test'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+/**
+ * Screenshots of every built page for every role (W5 E5, THESIS_MAP ch. 4), from demo mode's realistic sample
+ * data, desktop and phone. Not part of CI; run it on purpose:
+ *   RUN_SCREENSHOTS=1 pnpm -C apps/web exec playwright test e2e/screenshots.spec.ts
+ * Writes docs/screenshots/*.jpg (index: docs/screenshots/README.md).
+ */
+test.skip(!process.env.RUN_SCREENSHOTS, 'set RUN_SCREENSHOTS=1 to run')
+test.setTimeout(10 * 60_000)
+
+const OUT = join(import.meta.dirname, '../../../docs/screenshots')
+const FIX = join(import.meta.dirname, 'fixtures', 'verify')
+const INST = '00000000-0000-4000-8000-0000000000d1'
+const CERT = '00000000-0000-4000-8000-0000000000c1'
+const REVOKED = '00000000-0000-4000-8000-0000000000c3'
+const DESKTOP = { width: 1366, height: 900 }
+const PHONE = { width: 390, height: 844 }
+
+async function shot(page: Page, name: string, phone = false) {
+  // Let entrance motion and lazy chunks settle so the picture is the page at rest.
+  await page.waitForLoadState('load')
+  await page.waitForTimeout(1200)
+  // Headless fullPage capture leaves parts below the first screen unpainted, so grow the viewport to the page instead.
+  const size = page.viewportSize()!
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  await page.setViewportSize({ width: size.width, height: Math.max(size.height, height) })
+  await page.waitForTimeout(1000)
+  await page.screenshot({ path: join(OUT, `${name}${phone ? '-mobile' : ''}.jpg`), type: 'jpeg', quality: 80 })
+  await page.setViewportSize(size)
+}
+
+async function visit(page: Page, path: string, name: string, phoneToo = false) {
+  await page.setViewportSize(DESKTOP)
+  await page.goto(path)
+  await shot(page, name)
+  if (phoneToo) {
+    await page.setViewportSize(PHONE)
+    await page.goto(path)
+    await shot(page, name, true)
+  }
+}
+
+async function asRole(page: Page, label: string, login = '/login') {
+  await page.setViewportSize(DESKTOP)
+  await page.goto(login)
+  await page.getByRole('button', { name: new RegExp(label) }).click()
+  await page.waitForURL(/\/(me|institution|admin)\//)
+}
+
+async function verifyFile(page: Page, file: string, name: string) {
+  for (const [size, phone] of [[DESKTOP, false], [PHONE, true]] as const) {
+    await page.setViewportSize(size)
+    await page.goto('/verify')
+    await page.getByLabel(/ไฟล์ใบรับรอง/).setInputFiles(join(FIX, file))
+    await page.getByRole('main').getByRole('button', { name: 'ตรวจสอบใบรับรอง', exact: true }).click()
+    await page.getByRole('main').getByRole('heading', { level: 2 }).first().waitFor({ timeout: 30_000 })
+    await shot(page, name, phone)
+  }
+}
+
+test('screenshots', async ({ page }) => {
+  mkdirSync(OUT, { recursive: true })
+  // Scroll-triggered entrance motion would leave sections below the fold blank in a full-page shot.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+
+  // บุคคลทั่วไป (ไม่ต้องเข้าสู่ระบบ)
+  await visit(page, '/', '01-public-home', true)
+  await visit(page, '/search?q=ธนกร', '02-public-search')
+  await visit(page, `/org/${INST}`, '03-public-institution')
+  await visit(page, '/p/demo0slug2', '04-public-portfolio', true)
+  await visit(page, '/verify', '05-verify-form')
+  await visit(page, `/verify/${CERT}`, '06-verify-verified', true)
+  await visit(page, `/verify/${REVOKED}`, '07-verify-revoked')
+  await verifyFile(page, 'signed.jpg', '08-verify-photo-signed')
+  await verifyFile(page, 'forged.jpg', '09-verify-forged')
+  await visit(page, '/register', '10-register')
+  await visit(page, '/login', '11-login')
+  await visit(page, '/admin/login', '12-admin-login')
+
+  // นักเรียน/นักศึกษา
+  await asRole(page, 'นักเรียน/นักศึกษา')
+  await visit(page, '/me/documents', '20-learner-documents', true)
+  await visit(page, '/me/upload', '21-learner-upload')
+  await visit(page, '/me/profile', '22-learner-profile')
+  await visit(page, '/me/institutions', '23-learner-institutions')
+  await visit(page, '/institution/register', '24-register-institution')
+
+  // ผู้มีสิทธิ์ออกใบรับรอง
+  await asRole(page, 'ผู้มีสิทธิ์ออกใบรับรอง')
+  await visit(page, `/institution/${INST}/issue`, '30-issuer-issue', true)
+  await page.getByLabel('ชื่อกิจกรรม/หลักสูตร').fill('อบรมการพัฒนาเว็บแอปพลิเคชันด้วย React')
+  await page.getByRole('button', { name: 'ถัดไป' }).click()
+  await page.getByLabel('ชื่อ-นามสกุลผู้รับ').fill('ณัฐธิดา พรหมมา')
+  await page.getByLabel('อีเมลผู้รับ').fill('nattida@example.com')
+  await shot(page, '31-issuer-issue-recipient', true)
+  await page.setViewportSize(DESKTOP)
+  await page.getByRole('button', { name: 'ถัดไป' }).click()
+  await shot(page, '32-issuer-issue-confirm')
+  await visit(page, `/institution/${INST}/issued`, '33-issuer-issued', true)
+
+  // ผู้ดูแลสถาบัน
+  await asRole(page, 'ผู้ดูแลสถาบัน')
+  await visit(page, `/institution/${INST}/info`, '40-inst-admin-info')
+  await visit(page, `/institution/${INST}/issued`, '41-inst-admin-issued')
+
+  // เจ้าหน้าที่ระบบ
+  await asRole(page, 'เจ้าหน้าที่ระบบ', '/admin/login')
+  await visit(page, '/admin/requests', '50-staff-requests', true)
+  await visit(page, '/admin/institutions', '51-staff-institutions')
+})

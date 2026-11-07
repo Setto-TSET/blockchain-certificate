@@ -100,7 +100,7 @@ function cert(id: string, name: string, email: string, activity: string, status:
 
 let portfolio: PortfolioItem[] = [
   { id: 'p1', title: 'รายงานโครงงานระบบจองห้องประชุม', file_url: 'demo/p1.pdf', mime_type: 'application/pdf', size_bytes: 1_843_200, is_public: true, created_at: days(20) },
-  { id: 'p2', title: 'เกียรติบัตรจากภายนอก (สแกน)', file_url: 'demo/p2.jpg', mime_type: 'image/jpeg', size_bytes: 612_000, is_public: false, created_at: days(5) },
+  { id: 'p2', title: 'ใบรับรองจากหน่วยงานภายนอก (สแกน)', file_url: 'demo/p2.jpg', mime_type: 'image/jpeg', size_bytes: 612_000, is_public: false, created_at: days(5) },
 ]
 
 // Institutions waiting for staff (admin pages)
