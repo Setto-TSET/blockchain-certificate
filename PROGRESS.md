@@ -70,6 +70,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-11-07` `docs/test-results.md`: ผลจริงทุกชุด (API 284, เว็บ 142, pgTAP 143, contract 32 + coverage 100/98.08%, Playwright 13 = 614 ผ่านหมด), gas เดี่ยว vs ชุด, การทดลองไฟล์ที่ถูกแก้, กราฟ `docs/diagrams/07–09`; script `pnpm -C apps/api bench:verify <id> 100` ให้ผู้ใช้วัดเวลาตอบบน prod; merge #29
 - `2026-11-07` ไดอะแกรมสำหรับเล่ม `docs/diagrams.md` (Mermaid): ER ข้อมูลหลัก + ตารางการทำงาน จาก schema จริง 0001–0009, sequence ออกใบ / ตรวจจากลิงก์ / ตรวจจากไฟล์ (D-035) / เพิกถอน จากโค้ดจริง; PNG 2x + SVG ใน `docs/diagrams/` (`bash scripts/render-diagrams.sh`); merge #28
 - `2026-11-06` W5 E5: ภาพหน้าจอ 34 ภาพทุกบทบาท (เดสก์ท็อป + มือถือ) `docs/screenshots/` + `e2e/screenshots.spec.ts`; ตาราง Phase ตรงของจริง (🟡 = MVP เสร็จ รอยืนยัน checkpoint); merge #27; ข้อมูลเดโมเลิกใช้คำ "เกียรติบัตร"
 - `2026-10-28` D-035 ตรวจสอบไฟล์ที่ถูกแก้: API `{ doc_hashes, ids }` + `chain.doc_hash`, QR ระดับ H 120pt + quiet zone (ใบใหม่), เว็บ `features/public/verify/` (intake ZIP, hash, QR, pdf.js legacy, เทียบข้อความ+ภาพ, ระดับผล 4 แบบ ไม่มี ✅), demo original `public/demo/certificate.pdf`, Playwright 12 กรณี + การทดลอง 28 กรณี (ใบปลอม 8/8), merge #26 (W4 D2)
