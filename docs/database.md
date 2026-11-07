@@ -5,27 +5,7 @@
 
 ## ER diagram
 
-```mermaid
-erDiagram
-  auth_users ||--|| profiles : "สร้างอัตโนมัติเมื่อสมัคร"
-  profiles ||--o{ institutions : "owner_id"
-  institutions ||--o{ institution_members : ""
-  profiles ||--o{ institution_members : "user_id"
-  institutions ||--o{ invitations : ""
-  profiles ||--o| wallets : ""
-  institutions ||--o{ certificates : ""
-  profiles ||--o{ certificates : "student_id / issued_by"
-  certificate_templates |o--o{ certificates : "template_id"
-  institutions ||--o{ certificate_templates : ""
-  profiles ||--o{ portfolio_items : "student_id"
-  institutions ||--o{ verification_requests : ""
-  institutions ||--o{ institution_docs : ""
-  institutions ||--o{ issue_jobs : ""
-  issue_jobs ||--o{ issue_job_items : ""
-  certificates |o--o{ issue_job_items : "certificate_id"
-  profiles ||--o{ notifications : ""
-  profiles ||--o{ login_events : ""
-```
+ER diagram พร้อมคอลัมน์สำคัญ (ทำจาก schema หลัง 0001–0009) อยู่ที่ `docs/diagrams.md` §1–2 และภาพสำหรับเล่มอยู่ที่ `docs/diagrams/01-er-core.png` กับ `02-er-operations.png` เก็บไว้ที่เดียวเพื่อไม่ให้สองที่ไม่ตรงกัน
 
 ตารางที่ไม่มีความสัมพันธ์: `audit_logs` (อ้างถึงสิ่งต่าง ๆ ผ่าน `target_type`+`target_id`), `chain_txs` (`ref_id`), `system_wallet_state` (แถวเดียว), `rate_limits`, `system_config`
 
