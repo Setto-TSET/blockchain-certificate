@@ -19,3 +19,6 @@ contracts/coverage/
 env
 env.*
 
+
+# impeccable review captures (local only)
+.impeccable/review/

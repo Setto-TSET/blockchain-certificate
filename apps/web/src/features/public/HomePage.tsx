@@ -2,23 +2,31 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { animate, createScope, onScroll, stagger } from 'animejs'
+import { SectionLabel } from '../../components/ui/SectionLabel'
 import { prefersReducedMotion } from '../../lib/motion'
 import { listInstitutions, searchPeople } from '../../services/public'
-import { CardGrid, InstitutionCard, PersonCard, PublicHeader, SearchBox } from './directory'
+import { CardGrid, InstitutionCard, PersonCard, PublicFooter, PublicHeader, SearchBox } from './directory'
 import { VerifyDemo } from './VerifyDemo'
 
+/** The three-step story. Tones cycle grey → lime → dark like Positivus service cards. */
 const STEPS = [
-  { title: 'สถาบันออกใบรับรอง', body: 'ลายนิ้วมือไฟล์ของใบรับรองแต่ละใบถูกบันทึกไว้บนบล็อกเชน ซึ่งแก้ย้อนหลังไม่ได้' },
-  { title: 'ผู้รับเก็บไว้ในแฟ้มสะสมผลงาน', body: 'ใบรับรองอยู่รวมกับผลงานที่อัปโหลดเอง พร้อมแชร์ลิงก์ให้ผู้อื่นดู' },
-  { title: 'ใครก็ตรวจสอบได้', body: 'อัปโหลดไฟล์ต้นฉบับหรือเปิดลิงก์ตรวจสอบ แล้วเห็นผลทันทีโดยไม่ต้องมีบัญชี' },
-]
+  { title: 'สถาบันออกใบรับรอง', body: 'ลายนิ้วมือไฟล์ของใบรับรองแต่ละใบถูกบันทึกไว้บนบล็อกเชน ซึ่งแก้ย้อนหลังไม่ได้', tone: 'grey' },
+  { title: 'ผู้รับเก็บไว้ในแฟ้มสะสมผลงาน', body: 'ใบรับรองอยู่รวมกับผลงานที่อัปโหลดเอง พร้อมแชร์ลิงก์ให้ผู้อื่นดู', tone: 'brand' },
+  { title: 'ใครก็ตรวจสอบได้', body: 'อัปโหลดไฟล์ต้นฉบับหรือเปิดลิงก์ตรวจสอบ แล้วเห็นผลทันทีโดยไม่ต้องมีบัญชี', tone: 'dark' },
+] as const
+const STEP_LOOK = {
+  grey: { card: 'bg-surface text-ink', label: 'brand' },
+  brand: { card: 'bg-brand text-ink', label: 'grey' },
+  dark: { card: 'on-dark bg-ink text-on-dark', label: 'brand' },
+} as const
 const PREVIEW = 6
 
-function SectionHead({ id, title, more }: { id: string; title: string; more?: boolean }) {
+function SectionHead({ id, title, lead, more }: { id: string; title: string; lead: string; more?: boolean }) {
   return (
-    <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
-      <h2 id={id} className="font-display text-2xl md:text-3xl">{title}</h2>
-      {more && <Link to="/search" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">ดูทั้งหมด</Link>}
+    <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-center md:gap-10">
+      <SectionLabel id={id} className="shrink-0 text-[2.25rem] md:text-[2.5rem]">{title}</SectionLabel>
+      <p className="max-w-[48ch]">{lead}</p>
+      {more && <Link to="/search" className="inline-flex min-h-11 shrink-0 items-center font-medium underline md:ml-auto">ดูทั้งหมด</Link>}
     </div>
   )
 }
@@ -33,23 +41,24 @@ export function HomePage() {
   useLayoutEffect(() => {
     if (prefersReducedMotion()) return
     const scope = createScope({ root }).add(() => {
-      // Headline rises out of a mask line by line, then the copy and search arrive.
+      // One authored moment: the headline rises out of its mask, then the sample document unfolds and its seal stamps.
       animate('[data-line]', { y: ['110%', '0%'], duration: 800, delay: stagger(110), ease: 'out(4)' })
       animate('[data-fade]', { opacity: [0, 1], y: [14, 0], duration: 600, delay: stagger(90, { start: 280 }), ease: 'out(3)' })
-      // Lower down, once: the register hairlines rule in and the demo document unfolds, then the seal stamps.
-      const once = (target: string) => ({ autoplay: onScroll({ target, enter: 'bottom-=12% top', repeat: false }) })
-      animate('[data-rule]', { scaleX: [0, 1], duration: 700, delay: stagger(120), ease: 'out(3)', ...once('[data-steps]') })
-      animate('[data-step]', { opacity: [0, 1], y: [16, 0], duration: 600, delay: stagger(120, { start: 150 }), ease: 'out(3)', ...once('[data-steps]') })
       animate('[data-card]', {
         clipPath: ['inset(0% 0% 100% 0%)', 'inset(0% 0% 0% 0%)'],
         opacity: [0, 1],
         duration: 900,
+        delay: 450,
         ease: 'out(4)',
-        ...once('[data-card]'),
         onComplete: (a) => {
           for (const t of a.targets) (t as HTMLElement).style.clipPath = ''
           setDemoReady(true)
         },
+      })
+      // Lower down, once: the step cards drop onto their block shadows.
+      animate('[data-step]', {
+        opacity: [0, 1], y: [24, 0], duration: 600, delay: stagger(120), ease: 'out(3)',
+        autoplay: onScroll({ target: '[data-steps]', enter: 'bottom-=12% top', repeat: false }),
       })
     })
     return () => { scope.revert() }
@@ -59,53 +68,71 @@ export function HomePage() {
   const ppl = people.data ?? []
 
   return (
-    <main ref={root} className="mx-auto flex max-w-6xl flex-col px-4 md:px-8">
+    <main ref={root} className="mx-auto flex max-w-[1240px] flex-col px-4 md:px-10">
       <PublicHeader />
 
-      <section className="flex flex-col gap-6 py-12 md:py-20">
-        <h1 className="font-display text-4xl leading-[1.35] text-balance md:text-6xl">
-          <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]"><span data-line className="block">แฟ้มสะสมผลงานและใบรับรอง</span></span>
-          <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]"><span data-line className="block">ที่ใครก็ตรวจสอบได้</span></span>
-        </h1>
-        <p data-fade className="max-w-[52ch] text-lg text-ink-soft">
-          ดูแฟ้มสะสมผลงานที่เจ้าของเปิดให้ทุกคน และสถาบันที่เข้าร่วม ใบรับรองทุกใบบันทึกไว้บนบล็อกเชน ไม่ต้องมีบัญชีก็ดูได้
-        </p>
-        <div data-fade><SearchBox /></div>
+      <section className="grid items-center gap-12 py-10 md:py-16 lg:grid-cols-[1.05fr_1fr]">
+        <div className="flex flex-col gap-7">
+          <h1 className="text-[2.375rem] leading-[1.3] sm:text-[2.6875rem] md:text-[3.75rem]">
+            {/* Deliberate line breaks: Thai has no spaces, so the browser would split ผล|งาน mid-phrase. */}
+            <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]"><span data-line className="block whitespace-nowrap">แฟ้มสะสมผลงาน</span></span>
+            <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]"><span data-line className="block whitespace-nowrap">และใบรับรอง</span></span>
+            <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]">
+              <span data-line className="block whitespace-nowrap"><span className="rounded-sm bg-brand px-2">ที่ใครก็ตรวจสอบได้</span></span>
+            </span>
+          </h1>
+          <p data-fade className="max-w-[48ch] text-lg md:text-xl">
+            ดูแฟ้มสะสมผลงานที่เจ้าของเปิดให้ทุกคน และสถาบันที่เข้าร่วม ใบรับรองทุกใบบันทึกไว้บนบล็อกเชน ไม่ต้องมีบัญชีก็ดูได้
+          </p>
+          <div data-fade className="flex flex-wrap gap-3">
+            <Link to="/verify" className="inline-flex min-h-14 items-center rounded-md bg-ink px-8 text-lg font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
+              ตรวจสอบใบรับรอง
+            </Link>
+          </div>
+          <div data-fade><SearchBox /></div>
+        </div>
+        <VerifyDemo ready={demoReady} />
       </section>
 
-      <section aria-labelledby="orgs" className="pb-16">
-        <SectionHead id="orgs" title="สถาบันที่เข้าร่วม" more={inst.length > PREVIEW} />
+      <section aria-labelledby="how" className="py-12 md:py-16" data-steps>
+        <SectionHead id="how" title="ทำงานอย่างไร" lead="จากสถาบันถึงผู้ตรวจสอบ ใบรับรองหนึ่งใบผ่านสามขั้นนี้ และทุกขั้นพิสูจน์ได้ด้วยบล็อกเชน" />
+        <ol className="grid gap-8 md:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <li key={s.title} data-step className={`flex min-h-[260px] flex-col justify-between gap-8 rounded-lg p-8 shadow-card md:p-10 ${STEP_LOOK[s.tone].card}`}>
+              <h3 className="flex flex-col items-start gap-1 text-[1.625rem] md:text-[1.875rem]">
+                <SectionLabel as="span" tone={STEP_LOOK[s.tone].label}>ขั้นที่ {i + 1}</SectionLabel>
+                <SectionLabel as="span" tone={STEP_LOOK[s.tone].label}>{s.title}</SectionLabel>
+              </h3>
+              <p className="text-lg">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="orgs" className="py-12 md:py-16">
+        <SectionHead id="orgs" title="สถาบันที่เข้าร่วม" lead="สถาบันที่ผ่านการอนุมัติจากเจ้าหน้าที่ระบบแล้วเท่านั้นจึงออกใบรับรองได้" more={inst.length > PREVIEW} />
         <CardGrid loading={institutions.isPending} error={institutions.isError} count={inst.length} empty={<p>ยังไม่มีสถาบันที่เข้าร่วม</p>}>
           {inst.slice(0, PREVIEW).map((i) => <InstitutionCard key={i.id} inst={i} />)}
         </CardGrid>
       </section>
 
-      <section aria-labelledby="people" className="pb-16">
-        <SectionHead id="people" title="แฟ้มสะสมผลงาน" more={ppl.length > PREVIEW} />
+      <section aria-labelledby="people" className="py-12 md:py-16">
+        <SectionHead id="people" title="แฟ้มสะสมผลงาน" lead="แฟ้มที่เจ้าของเปิดให้ทุกคนดู พร้อมใบรับรองที่ตรวจสอบได้" more={ppl.length > PREVIEW} />
         <CardGrid loading={people.isPending} error={people.isError} count={ppl.length}
           empty={<p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน <Link to="/register" className="underline">สมัครใช้งาน</Link> แล้วสร้างแฟ้มของคุณเป็นคนแรก</p>}>
           {ppl.slice(0, PREVIEW).map((p) => <PersonCard key={p.slug} person={p} />)}
         </CardGrid>
       </section>
 
-      <section aria-labelledby="how" className="grid items-start gap-12 border-t border-rule py-16 md:grid-cols-[1fr_1fr]" data-steps>
-        <div>
-          <h2 id="how" className="mb-8 font-display text-2xl md:text-3xl">ทำงานอย่างไร</h2>
-          <ol className="flex flex-col gap-8">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="flex flex-col gap-3">
-                <span data-rule aria-hidden="true" className="block h-px origin-left bg-ink" />
-                <div data-step className="flex flex-col gap-1">
-                  <p className="font-mono text-sm text-ink-soft">ขั้นที่ {i + 1}</p>
-                  <h3 className="font-display text-xl">{s.title}</h3>
-                  <p className="text-ink-soft">{s.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <VerifyDemo ready={demoReady} />
+      <section aria-labelledby="cta" className="my-12 flex flex-col items-start gap-6 rounded-lg bg-surface p-8 shadow-card md:my-16 md:p-14">
+        <h2 id="cta" className="text-[2rem] md:text-[2.5rem]">มีใบรับรองอยู่ในมือ?</h2>
+        <p className="max-w-[52ch] text-lg">อัปโหลดไฟล์ PDF หรือสแกนคิวอาร์โค้ดบนใบรับรอง แล้วรู้ผลในไม่กี่วินาที ไม่ต้องสมัครใช้งาน</p>
+        <Link to="/verify" className="inline-flex min-h-14 items-center rounded-md bg-ink px-8 text-lg font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
+          ตรวจสอบใบรับรอง
+        </Link>
       </section>
+
+      <PublicFooter />
     </main>
   )
 }

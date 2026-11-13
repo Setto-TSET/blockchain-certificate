@@ -1,21 +1,23 @@
 @import "tailwindcss";
 
-/* DESIGN_SYSTEM.md §2 — the only place colour values live */
+/* DESIGN_SYSTEM.md §2 — the only place colour values live (Positivus world, D-034) */
 :root {
-  --paper: #EFF2F5;
-  --surface: #FFFFFF;
-  --surface-sunk: #E4E9EE;
-  --ink: #16283F;
-  --ink-soft: #4A5C72;
-  --muted: #8496A9;
-  --rule: #CBD5DF;
-  --seal: #0E7C66;
+  --paper: #FFFFFF;        /* page ground */
+  --surface: #F3F3F3;      /* Positivus Grey: cards, panels */
+  --surface-sunk: #E7E7E7; /* dropzones, zebra rows */
+  --ink: #191A23;          /* Positivus Dark: text, borders, block shadow, primary button */
+  --ink-soft: #3A3B45;
+  --muted: #6B6C76;        /* >= 4.5:1 on white and on Grey */
+  --rule: #191A23;         /* borders are ink in this world */
+  --brand: #B9FF66;        /* Positivus Green: heading labels, highlights, feature fields. Never text on white. */
+  --on-dark: #FFFFFF;
+  --seal: #1B6B3A;         /* verified only; deep green so it never reads as the brand lime */
   --void: #8C1D2E;
   --amber: #A66A15;
-  --focus: #1F6FEB;
-  --r-sm: 4px;
-  --r-md: 8px;
-  --r-lg: 12px;
+  --focus: #191A23;
+  --r-sm: 7px;             /* labels, tags */
+  --r-md: 14px;            /* buttons, inputs */
+  --r-lg: clamp(24px, 3.2vw, 45px); /* cards */
 }
 
 @theme inline {
@@ -30,16 +32,21 @@
   --color-void: var(--void);
   --color-amber: var(--amber);
   --color-focus: var(--focus);
+  --color-brand: var(--brand);
+  --color-on-dark: var(--on-dark);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
-  --font-display: "Anuphan", "IBM Plex Sans Thai", system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans Thai", system-ui, sans-serif;
+  /* Space Grotesk has no Thai glyphs: Thai falls through to Noto Sans Thai per character */
+  --font-display: "Space Grotesk", "Noto Sans Thai", system-ui, sans-serif;
+  --font-sans: "Space Grotesk", "Noto Sans Thai", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 @theme {
-  --shadow-card: 0 1px 2px rgba(22, 40, 63, .06), 0 4px 12px rgba(22, 40, 63, .04);
+  /* Positivus card: 1px ink border drawn as a ring + solid block shadow 5px down */
+  --shadow-card: 0 0 0 1px var(--ink), 0 5px 0 1px var(--ink);
+  --shadow-press: 0 0 0 1px var(--ink), 0 2px 0 1px var(--ink);
 }
 
 html {
@@ -53,8 +60,18 @@ html {
   line-break: normal;
 }
 h1, h2, h3 { line-height: 1.35; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-::selection { background: var(--ink); color: var(--surface); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.on-dark :focus-visible { outline-color: var(--brand); }
+::selection { background: var(--brand); color: var(--ink); }
+body { font-size: 1rem; }
+@media (min-width: 768px) { body { font-size: 1.125rem; } }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+a { text-underline-offset: 4px; }
+html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper); border-radius: 999px; }
+::-webkit-scrollbar-track { background: var(--paper); }
+.tabular { font-variant-numeric: tabular-nums; }
 
 /* DESIGN_SYSTEM.md §1 Motion — quiet arrival for pages and route changes */
 @keyframes enter {

@@ -19,7 +19,7 @@ export function TextField({ label, hint, errorCode, id, className = '', type, ..
           type={isPassword && reveal ? 'text' : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`min-h-11 w-full rounded-md border border-rule bg-surface px-3 text-base ${isPassword ? 'pr-12' : ''} ${className}`}
+          className={`min-h-12 w-full rounded-md border border-ink bg-paper px-4 text-base ${isPassword ? 'pr-12' : ''} ${className}`}
           {...rest}
         />
         {isPassword && (

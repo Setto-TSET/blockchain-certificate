@@ -11,7 +11,7 @@ import type { Profile } from '../auth/session'
 import { useAuth } from '../auth/useAuth'
 import { parseSkills } from './skills'
 
-const fieldClass = 'min-h-11 rounded-md border border-rule bg-surface px-3 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
 type Visibility = Profile['visibility']
 
 export function ProfilePage() {

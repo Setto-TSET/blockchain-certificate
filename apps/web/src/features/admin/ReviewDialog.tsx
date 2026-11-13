@@ -21,7 +21,7 @@ const COPY: Record<ReviewAction, { title: string; button: string; done: string; 
     note: 'ระบบจะยกเลิกสิทธิ์การออกใบรับรองของสถาบันบนบล็อกเชน ใบรับรองที่ออกไปแล้วจะแสดงเป็น "ถูกเพิกถอน" จนกว่าจะอนุมัติอีกครั้ง',
   },
 }
-const fieldClass = 'min-h-11 rounded-md border border-rule bg-surface px-3 py-2 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 py-2 text-base'
 
 /** approve-institution with reauth (D-021). Reject and suspend both send approve:false (no "rejected" status, D-030). */
 export function ReviewDialog({ inst, action, onClose, onDone, ensure }: {

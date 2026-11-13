@@ -12,7 +12,7 @@ const ROLE_CARDS = [
 
 const STRENGTH_LABEL = ['ยังไม่ผ่านเกณฑ์', 'พอใช้', 'ดี', 'แข็งแรง'] as const
 
-const selectClass = 'min-h-11 rounded-md border border-rule bg-surface px-3 text-base'
+const selectClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
 const linkButton = 'inline-flex min-h-11 items-center rounded-md px-4 font-medium'
 
 export const registerSteps: WizardStep<RegisterData>[] = [
@@ -138,7 +138,7 @@ export const registerSteps: WizardStep<RegisterData>[] = [
         <p className="font-display text-3xl">ยินดีต้อนรับสู่ CertChain!</p>
         <p>เริ่มจากสิ่งที่คุณต้องการได้เลย</p>
         <div className="flex flex-wrap gap-3">
-          <Link to="/me/profile" className={`${linkButton} bg-ink text-surface`}>เติมข้อมูลส่วนตัว</Link>
+          <Link to="/me/profile" className={`${linkButton} bg-ink text-on-dark`}>เติมข้อมูลส่วนตัว</Link>
           <Link to="/me/upload" className={`${linkButton} border border-rule bg-surface`}>อัปโหลดผลงานแรก</Link>
           <Link to="/me/institutions" className={`${linkButton} border border-rule bg-surface`}>เข้าร่วมสถาบัน</Link>
         </div>

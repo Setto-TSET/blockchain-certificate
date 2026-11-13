@@ -11,7 +11,7 @@ import { useReauth } from '../auth/useReauth'
 
 const REVOKE_REASONS = ['ข้อมูลในใบรับรองไม่ถูกต้อง', 'ออกให้ผู้รับผิดคน', 'ผู้รับไม่มีสิทธิ์ได้รับ', 'ออกซ้ำ'] as const
 const OTHER = 'อื่น ๆ'
-const fieldClass = 'min-h-11 rounded-md border border-rule bg-surface px-3 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('th-TH', { dateStyle: 'medium' }) : '—')
 
 export function IssuedPage() {

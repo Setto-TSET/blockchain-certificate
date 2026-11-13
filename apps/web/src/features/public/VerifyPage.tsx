@@ -95,7 +95,7 @@ export function VerifyPage() {
                 type="file"
                 accept=".pdf,application/pdf"
                 onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError(null) }}
-                className="min-h-11 rounded-md border border-rule bg-surface p-2 text-base"
+                className="min-h-11 rounded-md border border-ink bg-paper p-2 text-base"
               />
               <p className="text-sm text-ink-soft">ใช้ไฟล์ที่ดาวน์โหลดจากปุ่ม "ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)" ไฟล์ที่ถูกแก้ไขหรือสแกนใหม่จะตรวจสอบไม่ผ่าน</p>
             </div>

@@ -24,7 +24,7 @@ export function DemoPicker({ staffOnly = false }: { staffOnly?: boolean }) {
                 setDemoRole(r.role)
                 navigate(START[r.role], { replace: true })
               }}
-              className="flex min-h-11 w-full flex-col items-start rounded-md border border-rule bg-surface p-4 text-left"
+              className="flex min-h-11 w-full flex-col items-start rounded-md border border-ink bg-paper p-4 text-left"
             >
               <span className="font-semibold">{r.label}</span>
               <span className="text-ink-soft">{r.hint}</span>
@@ -38,7 +38,7 @@ export function DemoPicker({ staffOnly = false }: { staffOnly?: boolean }) {
 
 export function DemoBanner() {
   return (
-    <p role="status" className="border-b-4 border-amber bg-ink px-4 py-2 text-center font-medium text-surface">
+    <p role="status" className="border-b-4 border-amber bg-ink px-4 py-2 text-center font-medium text-on-dark">
       โหมดเดโม — ข้อมูลทั้งหมดเป็นข้อมูลตัวอย่าง ไม่ได้บันทึกลงระบบหรือบล็อกเชนจริง
     </p>
   )

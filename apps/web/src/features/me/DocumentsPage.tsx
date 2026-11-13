@@ -77,7 +77,7 @@ export function DocumentsPage() {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-2xl">ผลงาน</h2>
-          <Link to="/me/upload" className="inline-flex min-h-11 items-center rounded-md bg-ink px-4 text-surface">อัปโหลดผลงาน</Link>
+          <Link to="/me/upload" className="inline-flex min-h-11 items-center rounded-md bg-ink px-4 text-on-dark">อัปโหลดผลงาน</Link>
         </div>
         {items.isPending && <p>กำลังโหลด…</p>}
         {items.isError && <FormError code="network_error" />}

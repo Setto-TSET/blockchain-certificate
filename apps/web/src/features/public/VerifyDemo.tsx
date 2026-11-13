@@ -73,7 +73,7 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
         ref={cardRef}
         onPointerMove={tilt}
         onPointerLeave={untilt}
-        className="flex flex-col gap-5 rounded-lg border border-rule bg-surface p-6 shadow-card [transform-style:preserve-3d]"
+        className="flex flex-col gap-5 rounded-lg bg-paper p-6 shadow-card md:p-8 [transform-style:preserve-3d]"
       >
         <div className="flex items-baseline justify-between gap-3 border-b border-rule pb-3">
           <p className="font-medium">ใบรับรอง-ตัวอย่าง.pdf</p>
@@ -110,7 +110,7 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
                 type="button"
                 aria-pressed={s === status}
                 onClick={() => choose(s)}
-                className="min-h-11 rounded-md border border-rule px-3 text-base transition-[background-color,border-color,transform] duration-150 hover:border-ink-soft active:scale-[.97] aria-pressed:border-ink aria-pressed:bg-surface-sunk aria-pressed:font-semibold"
+                className="min-h-11 rounded-md border border-ink px-4 text-base transition-[background-color,transform] duration-150 ease-out hover:bg-surface active:translate-y-px aria-pressed:bg-brand aria-pressed:font-semibold"
               >
                 {SEAL_STATUS[s].label}
               </button>

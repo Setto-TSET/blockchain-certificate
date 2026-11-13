@@ -32,7 +32,7 @@ export function OtpInput({ value, onChange, disabled, autoFocus }: Props) {
           autoFocus={autoFocus && i === 0}
           disabled={disabled}
           value={value[i] ?? ''}
-          className="h-12 w-11 rounded-md border border-rule bg-surface text-center font-mono text-xl"
+          className="h-12 w-11 rounded-md border border-ink bg-paper text-center font-mono text-xl"
           onFocus={() => {
             if (i > latest.current.length) focusAt(latest.current.length)
           }}

@@ -14,7 +14,7 @@ import { checkIssueDetails, checkRecipient, expiresIso, type IssueForm } from '.
 const CATEGORY_LABEL: Record<IssueForm['category'], string> = {
   activity: 'กิจกรรม', academic: 'วิชาการ', training: 'การอบรม', skill: 'ทักษะ', award: 'รางวัล', other: 'อื่น ๆ',
 }
-const fieldClass = 'min-h-11 rounded-md border border-rule bg-surface px-3 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
 
 export function IssuePage() {
   const { instId = '' } = useParams()
