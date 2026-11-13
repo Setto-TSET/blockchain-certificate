@@ -9,10 +9,10 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** W5 ของ MVP — ทุก PR ถึง #27 merge แล้ว (D-035 ตรวจสอบไฟล์ที่ถูกแก้); E1/E2/E4/E5 เสร็จ เหลือ E3 + เตรียมเดโม
-- **กำลังทำ:** W5 E5: อัปเดตตาราง Phase ให้ตรงของจริง + ภาพหน้าจอทุกบทบาท `docs/screenshots/` (ถ่ายซ้ำด้วย `e2e/screenshots.spec.ts`). 👤 ค้าง: ตั้ง `RESEND_API_KEY` + `EMAIL_FROM` บน Vercel `certchain-api`; ลองตรวจรูปถ่ายใบจริงบน prod (IPFS CORS, D-035)
-- **PR:** #4–#14, #16–#18, #21, #23–#27 merge เข้า `main` แล้ว (ล่าสุด 2026-11-06)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** W5 (Playwright E1, checklist ความปลอดภัย E2, demo script E4) → 👤 ยืนยัน Rate Limits 300/5 นาที + ทดสอบสมัครด้วยอีเมลจริง → ลบ "สถาบันทดสอบ e2e…" ก่อนเดโม → ปิด `TEST_OTP_BYPASS` ก่อนเดโมจริง
+- **Phase:** W5 ของ MVP — โค้ดและเอกสารสำหรับเล่มเสร็จ ทุก PR ถึง #31 merge แล้ว; เหลือเตรียมเดโมบน prod (งานฝั่ง 👤 เป็นหลัก) และตัดสินใจ E3
+- **กำลังทำ:** เตรียมเดโม 16 พ.ย. ตามเช็กลิสต์ใน `docs/demo-script.md` (ตรวจ prod 2026-11-10: เว็บ + API ขึ้น, D-035 deploy แล้ว; หน้าแรกยังมี "สถาบันทดสอบ e2e…" และยังไม่มีแฟ้มสะสมผลงานสาธารณะ)
+- **PR:** #4–#14, #16–#18, #21, #23–#31 merge เข้า `main` แล้ว (ล่าสุด 2026-11-10); ไม่มี PR ค้าง
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** ไล่เช็กลิสต์ `docs/demo-script.md` ข้อ ข–ฉ กับผู้ใช้ → เมื่อผู้ใช้ส่งผล `bench:verify` / Lighthouse / ภาพ Etherscan + IPFS ให้เติมลง `docs/test-results.md` และ THESIS_MAP → ถ้าตรวจรูปถ่ายบน prod ได้ "เทียบกับต้นฉบับไม่ได้" ให้ตั้ง dedicated IPFS gateway (`VITE_IPFS_GATEWAY` + CSP) → รอผู้ใช้ยืนยัน checkpoint ของ Phase ที่เป็น 🟡
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
@@ -20,7 +20,10 @@
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
 | Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); ✅ CAPTCHA (2026-10-21); 👤 เหลือยืนยัน Rate Limits 300/5 นาที และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
-| `.env` ที่ root ของ checkout หลัก | 👤 กรอก 16 ค่า (สร้างไฟล์แล้ว, `WALLET_ENC_KEY`/`CRON_SECRET` สุ่มให้แล้ว) | 2026-10-15 |
+| เตรียมเดโม 16 พ.ย. | 👤 ทำตามเช็กลิสต์ `docs/demo-script.md`: ตัดสินใจ E3 + บัญชีบนเวที, เติม ETH, ตั้ง `RESEND_API_KEY`/`EMAIL_FROM`, ลบสถาบันทดสอบ e2e (SQL อยู่ในเช็กลิสต์), ซ้อมบน prod, วิดีโอสำรอง | 2026-11-10 |
+| ตรวจรูปถ่ายบน prod (D-035) | 👤 ยังไม่เคยลองกับ IPFS จริง — ถ้าได้ "เทียบกับต้นฉบับไม่ได้" ต้องตั้ง dedicated gateway | 2026-10-28 |
+| ข้อมูลสำหรับเล่มที่ต้องใช้ prod | 👤 `bench:verify` 100 ครั้ง, Lighthouse, ภาพ Etherscan / IPFS / อีเมล, ภาพหน้าเว็บบน prod URL | 2026-11-07 |
+| checkpoint ของ Phase ที่เป็น 🟡 (0, 2, 3, 5, 6, 7, 9) | 👤 ยืนยันว่าผ่าน แล้ว Claude เปลี่ยนเป็น ✅ | 2026-11-06 |
 
 ## ✅ Phase ที่ผ่านแล้ว
 
@@ -49,8 +52,9 @@
 | Contract address (Sepolia) | `0xFbcE5F3961356B84E637D0A84eCb5199181b25e2` (รุ่นที่ 2, D-033, 2026-10-21; owner = system wallet; ยังไม่ verify บน Etherscan) — รุ่นแรก `0xCDb8…9b80` เลิกใช้ |
 | System wallet address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (Sepolia, 2026-10-21; ใบเดียวกับ deployer; key ใน `.env` + สำรองที่ `.env.wallet-backup`) |
 | Deployer address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (ใบเดียวกับ system wallet — testnet เท่านั้น; ก่อนหน้านี้ key หาย 2 ใบ) |
-| Migrations ที่ push แล้ว | `0001`–`0008` (ตรวจด้วย `supabase migration list --linked` 2026-10-21; 0003–0008 apply ผ่าน Supabase GitHub integration ตอน merge เข้า `main`) |
-| API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (Vercel `certchain-api`, 2026-10-21); env: Supabase 3 ค่า, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, `TEST_OTP_BYPASS`; ยังไม่มีค่า chain/Pinata/Turnstile |
+| Migrations ที่ push แล้ว | `0001`–`0008` (ตรวจด้วย `supabase migration list --linked` 2026-10-21); `0009` ควร apply ผ่าน Supabase GitHub integration ตอน merge #26 (2026-10-28) แต่**ยังไม่ได้ตรวจ** |
+| API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (`/api/health` ตอบ 200 เมื่อ 2026-11-10); env ที่ตั้งแล้วตาม changelog 2026-10-21: Supabase, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, ค่าเชน, `PINATA_JWT`, Turnstile, `TEST_OTP_BYPASS` (ยังเปิดอยู่); ยังไม่ได้ตั้ง `RESEND_API_KEY` / `EMAIL_FROM` |
+| เว็บ prod | `https://blockchain-certificate-2lxu.vercel.app` (Vercel `certchain-web`; ตรวจ 2026-11-10: เป็นรุ่นที่มี D-035, CSP มี `gateway.pinata.cloud` + `ipfs.io`) |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
 
 ## 🧾 หนี้ทางเทคนิค / TODO ที่ตั้งใจข้ามไว้ก่อน
@@ -70,6 +74,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-11-10` merge #31 (คู่มือการใช้งาน); `docs/demo-script.md`: เช็กลิสต์เตรียมเดโมรวมที่เดียว (ตัดสินใจ, ตั้งค่า prod, ซ้อม, ข้อมูลสำหรับเล่ม, เช้าวันเดโม, คำถามกรรมการ) + สคริปต์ช่วงตรวจสอบใช้ D-035 (รูปถ่าย/ใบปลอม แทน "แก้ 1 จุด → ไม่พบข้อมูล" ซึ่งไม่จริงแล้ว) + SQL ลบสถาบันทดสอบ; PROGRESS สถานะ/ตาราง "รอผู้ใช้"/ของจริง ตรงกับที่ตรวจบน prod
 - `2026-11-09` `docs/user-guide.md`: คู่มือการใช้งานแยกตามบทบาท (บุคคลทั่วไป, สมัคร/เข้าสู่ระบบ, ผู้เรียน/ครู, ผู้มีสิทธิ์ออกใบรับรอง, ผู้ดูแลสถาบัน, เจ้าหน้าที่ระบบ) จากภาพหน้าจอและข้อความจริงในหน้าเว็บ + รายการที่ MVP ยังไม่มี; merge #30
 - `2026-11-07` `docs/test-results.md`: ผลจริงทุกชุด (API 284, เว็บ 142, pgTAP 143, contract 32 + coverage 100/98.08%, Playwright 13 = 614 ผ่านหมด), gas เดี่ยว vs ชุด, การทดลองไฟล์ที่ถูกแก้, กราฟ `docs/diagrams/07–09`; script `pnpm -C apps/api bench:verify <id> 100` ให้ผู้ใช้วัดเวลาตอบบน prod; merge #29
 - `2026-11-07` ไดอะแกรมสำหรับเล่ม `docs/diagrams.md` (Mermaid): ER ข้อมูลหลัก + ตารางการทำงาน จาก schema จริง 0001–0009, sequence ออกใบ / ตรวจจากลิงก์ / ตรวจจากไฟล์ (D-035) / เพิกถอน จากโค้ดจริง; PNG 2x + SVG ใน `docs/diagrams/` (`bash scripts/render-diagrams.sh`); merge #28
