@@ -8,7 +8,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 export function BackButton({ fallback = '/', className = '' }: { fallback?: string; className?: string }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  if (pathname === '/') return null
+  // Home has nothing behind it; sign-in routes are a popup over home and close with their own button.
+  if (pathname === '/' || pathname.startsWith('/login') || pathname === '/admin/login') return null
 
   const goBack = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0

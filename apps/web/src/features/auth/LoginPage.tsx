@@ -90,14 +90,17 @@ export function LoginPage({ variant = 'user' }: { variant?: Variant }) {
   }
 
   return (
-    <AuthCard title={variant === 'admin' ? 'เข้าสู่ระบบสำหรับเจ้าหน้าที่ระบบ' : 'เข้าสู่ระบบ'}>
+    <AuthCard
+      title={variant === 'admin' ? 'เข้าสู่ระบบสำหรับเจ้าหน้าที่ระบบ' : 'เข้าสู่ระบบ'}
+      lead={variant === 'admin' ? undefined : 'จัดการแฟ้มสะสมผลงานและใบรับรองของคุณ'}
+    >
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <TextField label="อีเมล" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <TextField label="รหัสผ่าน" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <FormError code={error} />
-        <Button type="submit" loading={busy}>เข้าสู่ระบบ</Button>
+        <Button type="submit" loading={busy} className="mt-2 w-full">เข้าสู่ระบบ</Button>
       </form>
-      {variant === 'user' && <p>ยังไม่มีบัญชี <Link to="/register" className="underline">สมัครใช้งาน</Link></p>}
+      {variant === 'user' && <p className="text-center">ยังไม่มีบัญชี <Link to="/register" className="font-medium underline">สมัครใช้งาน</Link></p>}
     </AuthCard>
   )
 }
