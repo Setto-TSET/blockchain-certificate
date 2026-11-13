@@ -3,15 +3,15 @@
 > **Claude Code: อ่านไฟล์นี้เป็นอันดับแรกทุก session และอัปเดตทุกครั้งที่จบงานย่อย**
 > เก็บให้สั้น — ประวัติเก่าย้ายไปท้ายไฟล์ (Changelog) แบบบรรทัดเดียวต่อรายการ
 
-อัปเดตล่าสุด: `2026-10-21` โดย: `Claude`
+อัปเดตล่าสุด: `2026-11-13` โดย: `Claude`
 
 ---
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** W5 ของ MVP — โค้ดและเอกสารสำหรับเล่มเสร็จ ทุก PR ถึง #31 merge แล้ว; เหลือเตรียมเดโมบน prod (งานฝั่ง 👤 เป็นหลัก) และตัดสินใจ E3
+- **Phase:** W5 ของ MVP — โค้ดและเอกสารสำหรับเล่มเสร็จ ทุก PR ถึง #33 merge แล้ว; เหลือเตรียมเดโมบน prod (งานฝั่ง 👤 เป็นหลัก); E3 ตัดสินแล้ว (D-036)
 - **กำลังทำ:** เตรียมเดโม 16 พ.ย. ตามเช็กลิสต์ `docs/demo-script.md` — ตัดสินแล้ว (D-036): ใช้ Supabase project เดิม, บัญชีบนเวทีทาง A (ปิด bypass + อีเมลจริง), Supabase Auth ส่งอีเมลผ่าน Gmail SMTP; 👤 ทำข้อ ข-1 (App Password → SMTP → `demo:set-email` → ปิด bypass) และข้อ ค–ง
-- **PR:** #4–#14, #16–#18, #21, #23–#32 merge เข้า `main` แล้ว (ล่าสุด 2026-11-13)
+- **PR:** #4–#14, #16–#18, #21, #23–#33 merge เข้า `main` แล้ว (ล่าสุด 2026-11-13)
 - **งานถัดไป (ทำทันทีเมื่อเปิด session):** ไล่เช็กลิสต์ `docs/demo-script.md` ข้อ ข–ฉ กับผู้ใช้ → เมื่อผู้ใช้ส่งผล `bench:verify` / Lighthouse / ภาพ Etherscan + IPFS ให้เติมลง `docs/test-results.md` และ THESIS_MAP → ถ้าตรวจรูปถ่ายบน prod ได้ "เทียบกับต้นฉบับไม่ได้" ให้ตั้ง dedicated IPFS gateway (`VITE_IPFS_GATEWAY` + CSP) → รอผู้ใช้ยืนยัน checkpoint ของ Phase ที่เป็น 🟡
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
@@ -20,7 +20,7 @@
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
 | Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); ✅ CAPTCHA (2026-10-21); 👤 เหลือยืนยัน Rate Limits 300/5 นาที และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
-| เตรียมเดโม 16 พ.ย. | 👤 ทำตามเช็กลิสต์ `docs/demo-script.md`: ข้อ ข-1 (Gmail App Password, ตั้ง SMTP, `demo:set-email`, ปิด `TEST_OTP_BYPASS`), เติม ETH, ตั้ง `RESEND_API_KEY`/`EMAIL_FROM`, ลบสถาบันทดสอบ e2e (SQL อยู่ในเช็กลิสต์), ซ้อมบน prod, วิดีโอสำรอง | 2026-11-10 |
+| เตรียมเดโม 16 พ.ย. | 👤 ทำตามเช็กลิสต์ `docs/demo-script.md`: ข้อ ข-1 (Gmail App Password, ตั้ง SMTP, `demo:set-email`, ปิด `TEST_OTP_BYPASS`), เติม ETH (ไม่เร่ง: 0.0374 ETH พอสำหรับเดโม; เติมกันพลาด 0.05–0.1 ภายใน 15 พ.ย.), ตั้ง `RESEND_API_KEY`/`EMAIL_FROM`, ลบสถาบันทดสอบ e2e (SQL อยู่ในเช็กลิสต์), ซ้อมบน prod, วิดีโอสำรอง | 2026-11-10 |
 | ตรวจรูปถ่ายบน prod (D-035) | 👤 ยังไม่เคยลองกับ IPFS จริง — ถ้าได้ "เทียบกับต้นฉบับไม่ได้" ต้องตั้ง dedicated gateway | 2026-10-28 |
 | ข้อมูลสำหรับเล่มที่ต้องใช้ prod | 👤 `bench:verify` 100 ครั้ง, Lighthouse, ภาพ Etherscan / IPFS / อีเมล, ภาพหน้าเว็บบน prod URL | 2026-11-07 |
 | checkpoint ของ Phase ที่เป็น 🟡 (0, 2, 3, 5, 6, 7, 9) | 👤 ยืนยันว่าผ่าน แล้ว Claude เปลี่ยนเป็น ✅ | 2026-11-06 |
@@ -40,7 +40,7 @@
 | 8 Notif+settings | 🔄 | 2026-10-28 | แจ้งเตือนในแอป (แถว DB) + อีเมล; กระดิ่ง/`/notifications`/ตั้งค่า ยังไม่ทำ (ยืดข้อ 8) |
 | 9 Testing | 🟡 | 2026-10-28 | vitest api/web, pgTAP, Playwright core flow + ไฟล์ที่ถูกแก้, `docs/security-tests.md`, การทดลอง `docs/experiments/` |
 | 9.5 Wallet paid (optional) | ⬜ | | |
-| 10 Prod + เอกสาร | 🔄 | 2026-11-06 | ภาพหน้าจอทุกบทบาท `docs/screenshots/` (E5); เหลือ E3 (prod แยก?), ภาพบน prod URL, วิดีโอสำรอง |
+| 10 Prod + เอกสาร | 🔄 | 2026-11-06 | ภาพหน้าจอทุกบทบาท `docs/screenshots/` (E5); E3 ตัดสินแล้ว: ใช้ project เดิม (D-036); เหลือภาพบน prod URL, วิดีโอสำรอง |
 
 (⬜ ยังไม่ทำ / 🔄 กำลังทำ / 🟡 ขอบเขต MVP เสร็จ รอผู้ใช้ยืนยัน checkpoint / ✅ ผ่าน checkpoint แล้ว)
 
@@ -50,7 +50,7 @@
 |---|---|
 | Supabase project (dev) | `pnynjlyxlzsauinsqiog` (ชื่อ `blockchain-certificate`, ap-southeast-1; link ไว้ที่ checkout หลัก) |
 | Contract address (Sepolia) | `0xFbcE5F3961356B84E637D0A84eCb5199181b25e2` (รุ่นที่ 2, D-033, 2026-10-21; owner = system wallet; ยังไม่ verify บน Etherscan) — รุ่นแรก `0xCDb8…9b80` เลิกใช้ |
-| System wallet address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (Sepolia, 2026-10-21; ใบเดียวกับ deployer; key ใน `.env` + สำรองที่ `.env.wallet-backup`) |
+| System wallet address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (Sepolia, 2026-10-21; ใบเดียวกับ deployer; key ใน `.env` + สำรองที่ `.env.wallet-backup`); ยอด 0.0374 SepoliaETH (2026-11-13) |
 | Deployer address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (ใบเดียวกับ system wallet — testnet เท่านั้น; ก่อนหน้านี้ key หาย 2 ใบ) |
 | Migrations ที่ push แล้ว | `0001`–`0008` (ตรวจด้วย `supabase migration list --linked` 2026-10-21); `0009` ควร apply ผ่าน Supabase GitHub integration ตอน merge #26 (2026-10-28) แต่**ยังไม่ได้ตรวจ** |
 | API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (`/api/health` ตอบ 200 เมื่อ 2026-11-10); env ที่ตั้งแล้วตาม changelog 2026-10-21: Supabase, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, ค่าเชน, `PINATA_JWT`, Turnstile, `TEST_OTP_BYPASS` (ยังเปิดอยู่); ยังไม่ได้ตั้ง `RESEND_API_KEY` / `EMAIL_FROM` |
@@ -74,6 +74,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-11-13` merge #33 (D-036); เช็กยอด system wallet 0.0374 SepoliaETH ผ่าน RPC publicnode, gas Sepolia ขณะนั้น 17 wei — ออก ~79 ใบที่ 1 gwei, ~7 ใบที่ 10 gwei
 - `2026-11-13` D-036: ใช้ Supabase project เดิม, บัญชีบนเวทีทาง A, Supabase Auth → Gmail SMTP; `pnpm -C apps/api demo:set-email` ย้ายบัญชีเดโมไปอีเมลจริง; เช็กลิสต์ข้อ ข-1, `setup-auth.md` (Gmail SMTP), `test-accounts.md`, `security-tests.md`; merge #32
 - `2026-11-10` merge #31 (คู่มือการใช้งาน); `docs/demo-script.md`: เช็กลิสต์เตรียมเดโมรวมที่เดียว (ตัดสินใจ, ตั้งค่า prod, ซ้อม, ข้อมูลสำหรับเล่ม, เช้าวันเดโม, คำถามกรรมการ) + สคริปต์ช่วงตรวจสอบใช้ D-035 (รูปถ่าย/ใบปลอม แทน "แก้ 1 จุด → ไม่พบข้อมูล" ซึ่งไม่จริงแล้ว) + SQL ลบสถาบันทดสอบ; PROGRESS สถานะ/ตาราง "รอผู้ใช้"/ของจริง ตรงกับที่ตรวจบน prod
 - `2026-11-09` `docs/user-guide.md`: คู่มือการใช้งานแยกตามบทบาท (บุคคลทั่วไป, สมัคร/เข้าสู่ระบบ, ผู้เรียน/ครู, ผู้มีสิทธิ์ออกใบรับรอง, ผู้ดูแลสถาบัน, เจ้าหน้าที่ระบบ) จากภาพหน้าจอและข้อความจริงในหน้าเว็บ + รายการที่ MVP ยังไม่มี; merge #30
