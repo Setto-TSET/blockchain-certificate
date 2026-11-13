@@ -35,9 +35,14 @@ scripts/         seed, benchmark, ทดสอบ
 pnpm install
 cp .env.example .env          # กรอกค่าตามคู่มือใน WORKFLOW.md §0.2
 pnpm -C apps/web dev          # เปิด http://localhost:5173
-pnpm -C apps/api dev          # รัน API ในเครื่อง (vercel dev)
+pnpm -C apps/api dev          # รัน API ในเครื่อง (vercel dev — ต้อง vercel login)
+pnpm -C apps/api dev:local    # รัน API ในเครื่องบน Node ล้วน ไม่ต้อง login (http://localhost:3000)
 pnpm -C contracts test
 ```
+
+ทดสอบในเครื่องก่อน deploy: ตั้ง `.env` ให้ `APP_URL=http://localhost:5173`, `VITE_API_URL=http://localhost:3000`
+และใช้ Turnstile test key (`VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA`, `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA`)
+⚠️ เครื่อง local ต่อ Supabase + contract Sepolia **ตัวเดียวกับ production** — ข้อมูลที่สร้างตอนทดสอบจะเห็นบนเว็บจริงด้วย
 
 ขั้นตอนติดตั้งแบบละเอียด: `WORKFLOW.md` Phase 0–1
 

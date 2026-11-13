@@ -46,6 +46,12 @@ React+TS (ยืนยัน) | Node.js API บน Vercel | Supabase (Postgres/A
 - UI ทุกหน้าตาม `DESIGN_SYSTEM.md`: ใช้ token (ห้าม hex ตรง), ใช้ component กลางที่มีอยู่, line-height ไทย ≥1.65, ตัวอักษร ≥16px, โฟกัสคีย์บอร์ดต้องเห็น
 - ห้าม commit `.env` / private key
 
+## รันในเครื่อง (ผู้ใช้สั่ง "เปิด/รัน local" → ทำให้เลย ไม่ต้องถาม)
+`export PATH=~/.local/bin:$PATH` (pnpm อยู่ที่นี่) → `pnpm test` ต้องเขียวทั้งหมด → รัน background 2 ตัว: `pnpm -C apps/api dev:local` (API :3000, ไม่ต้อง vercel login) และ `pnpm -C apps/web dev` (เว็บ http://localhost:5173) → เช็ก `curl localhost:3000/api/health` + `:5173` แล้วแจ้งลิงก์
+- `.env` ที่ root = copy จาก `env` + `APP_URL`/`VITE_API_URL` เป็น localhost + Turnstile test key (ดู `README.md`)
+- ⚠️ local ใช้ Supabase + contract Sepolia **ตัวเดียวกับ production** — ข้อมูลทดสอบโผล่บนเว็บจริง
+- ลองจนพอใจ → push branch → PR → merge `main` → Vercel (เว็บ `blockchain-certificate-2lxu`, `certchain-api`) + Supabase migration ขึ้นเอง
+
 ## ประหยัด token — กติกาบังคับ
 1. **อย่าอ่านไฟล์ซ้ำ** ถ้าเนื้อหายังอยู่ใน context session นี้
 2. อ่านเอกสารเป็น**ส่วน** (grep/section) ไม่ใช่ทั้งไฟล์ — ไฟล์ plan ยาว ~1,500 บรรทัด

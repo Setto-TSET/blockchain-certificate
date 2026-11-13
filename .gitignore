@@ -14,3 +14,8 @@ supabase/.branches/
 contracts/coverage.json
 contracts/coverage/
 .vercel
+
+# env files copied without leading dot (contain secrets)
+env
+env.*
+
