@@ -30,7 +30,7 @@
 | `/p/:slug` ไม่เปิดอีเมล/ที่อยู่/ผลงานส่วนตัว | ✅ | `apps/api/src/lib/publicPortfolio.test.ts` ("never leaks…") |
 | anon ไม่เห็น `owner_id`/`wallet_address` ของสถาบัน | ✅ | `0008_public_directory.test.sql`; ตรวจบน prod 2026-10-21 (`42501`) |
 | Security headers: CSP, HSTS, X-Frame-Options | ✅ | `apps/web/vercel.json`; ตรวจบน prod ครบ 7 route ไม่มี CSP violation (PR #21) |
-| secrets prod แยกจาก dev | ⚠️ | ใช้ Supabase project เดียวกันทั้ง dev/prod — รอตัดสินใจ (ข้อจำกัดในบท 5 ถ้าไม่แยก) |
+| secrets prod แยกจาก dev | ⚠️ | ตัดสินแล้วว่าไม่แยก (D-036, 2026-11-13): ใช้ Supabase project เดียวทั้ง dev/prod ด้วยเวลาและ free tier — ลบข้อมูลทดสอบก่อนเดโม, ปิด `TEST_OTP_BYPASS`; เขียนเป็นข้อจำกัดในบทที่ 5 |
 | Supabase: รหัสผ่าน ≥ 8 + ตัวอักษรและตัวเลข, confirm email | ✅ | `supabase/config.toml` + Dashboard (`docs/setup-auth.md`); รหัสอ่อนถูกปฏิเสธจริง (`weak_password`, 2026-10-21) |
 | leaked-password protection | ⚠️ | ฟีเจอร์ของ Supabase แผนเสียเงิน — เขียนเป็นข้อจำกัด |
 
@@ -48,5 +48,5 @@
 | เรียก API ที่ต้อง login โดยไม่มี JWT → 401 | ✅ | `apps/api/src/routes.test.ts` — ครบ 6 route + cron ไม่มี secret → 401; test ล้มถ้ามี route ใหม่ที่ไม่ได้จัดว่า protected/public |
 
 ## ข้อควรรู้ก่อนเดโม
-- `TEST_OTP_BYPASS` เปิดอยู่บน prod (D-032) — ระหว่างนั้นบัญชี `@certchain.test` เหลือแค่รหัสผ่าน ต้องปิดก่อนเดโมจริง
+- `TEST_OTP_BYPASS` เปิดอยู่บน prod (D-032) — ระหว่างนั้นบัญชี `@certchain.test` เหลือแค่รหัสผ่าน ต้องปิดก่อนเดโมจริง (D-036 ทาง A: ปิดและใช้อีเมลจริง ขั้นตอนใน `docs/demo-script.md` ข้อ ข-1)
 - pgTAP (`supabase/tests`) รันใน CI job `db` เท่านั้น (เครื่อง dev ไม่มี Docker)

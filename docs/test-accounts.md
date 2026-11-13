@@ -15,6 +15,9 @@
 | `learner1–3@certchain.test` | learner | มหาวิทยาลัยตัวอย่าง (member) | แฟ้มสะสมผลงาน, รับใบรับรอง |
 | `learner4–5@certchain.test` | learner | — | ผู้เรียนที่ยังไม่อยู่ในสถาบัน |
 
+## ย้ายบัญชีไปอีเมลจริง (เดโมบนเวที, D-036)
+`pnpm -C apps/api demo:set-email <อีเมลเดิม> <อีเมลใหม่> --allow-remote` เปลี่ยนอีเมลทั้ง Auth (ยืนยันแล้ว) และ `profiles.email` โดยบทบาท สถาบัน และใบรับรองยังอยู่ ใช้ alias `+` ของ Gmail ได้ (เช่น `name+issuer@gmail.com`) บัญชีที่ย้ายแล้วไม่ได้ลงท้าย `@certchain.test` จึงไม่ข้ามรหัสยืนยันอีกต่อไป
+
 ## ข้ามรหัสยืนยันทางอีเมล
 อีเมล `@certchain.test` รับรหัสไม่ได้ จึงมีทางลัดสำหรับบัญชีทดสอบเท่านั้น (D-032) — ต้องเปิด **ทั้งสองฝั่ง**
 - API: ตั้ง `TEST_OTP_BYPASS` เป็น `true` (Vercel project `certchain-api` หรือ `.env` ตอนรัน `vercel dev`)

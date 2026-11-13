@@ -11,9 +11,14 @@
 - [ ] Site URL: URL ของ `certchain-web` บน Vercel
 - [ ] Redirect URLs: เพิ่ม `http://localhost:5173`
 
-## Authentication → Emails → SMTP Settings (Resend)
-- [ ] Enable custom SMTP: host `smtp.resend.com`, port `465`, user `resend`, password = `RESEND_API_KEY`
-- [ ] Sender: ค่าเดียวกับ `EMAIL_FROM` ใน `.env` (ยังไม่มีโดเมน: ใช้ `onboarding@resend.dev` ส่งได้เฉพาะอีเมลเจ้าของบัญชี Resend)
+## Authentication → Emails → SMTP Settings (Gmail, D-036)
+ใช้ Gmail แทน Resend ตั้งแต่ 2026-11-13 เพราะยังไม่มีโดเมน และ `onboarding@resend.dev` ส่งได้เฉพาะอีเมลเจ้าของบัญชี Resend จึงส่งรหัสยืนยันให้ผู้ใช้คนอื่นไม่ได้
+- [ ] Enable custom SMTP
+- [ ] Sender email: อีเมล Gmail ที่ใช้ส่ง · Sender name: `CertChain`
+- [ ] Host `smtp.gmail.com` · Port `465` · Username: อีเมล Gmail เดียวกัน · Password: App Password 16 ตัวของบัญชีนั้น (ต้องเปิดการยืนยันแบบ 2 ขั้นตอนก่อน; ไม่ใช่รหัสผ่าน Gmail ปกติ)
+- [ ] Minimum interval between emails: 60 วินาที (ค่าเดิม)
+- ข้อจำกัด: Gmail ส่งได้ราว 500 ฉบับต่อวัน พอสำหรับเดโมและการทดสอบ เมื่อมีโดเมนแล้วค่อยย้ายกลับไป Resend (host `smtp.resend.com`, port `465`, user `resend`, password = `RESEND_API_KEY`, sender = `EMAIL_FROM`)
+- อีเมลแจ้งเตือนเรื่องใบรับรอง (`apps/api` → Resend HTTP API) ไม่ได้ผ่าน SMTP นี้ ยังใช้ `RESEND_API_KEY` + `EMAIL_FROM` บน Vercel `certchain-api`
 
 ## Authentication → Emails → Templates (คัดลอกทั้งไฟล์ไปวาง)
 | Template | Subject | เนื้อหา |
