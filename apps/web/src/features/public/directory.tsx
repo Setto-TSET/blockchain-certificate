@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { BackButton } from '../../components/BackButton'
 import { animate, stagger } from 'animejs'
 import { thaiDate } from '../../lib/format'
 import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
@@ -9,6 +10,7 @@ import { fullName, type PublicInstitution, type PublicPerson } from '../../servi
 /** Wordmark + sign-in links shared by every page a visitor can open without an account. */
 export function PublicHeader() {
   return (
+    <>
     <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 border-b border-rule">
       <Link to="/" className="font-display text-xl">CertChain</Link>
       <nav aria-label="เมนูสาธารณะ" className="flex flex-wrap items-center gap-1">
@@ -17,6 +19,8 @@ export function PublicHeader() {
         <Link to="/register" className="inline-flex min-h-11 items-center px-2 font-medium underline-offset-4 hover:underline">สมัครใช้งาน</Link>
       </nav>
     </header>
+    <BackButton className="-mx-2 mt-2" />
+    </>
   )
 }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { BackButton } from '../components/BackButton'
 import { Button } from '../components/ui/Button'
 import { signOut } from '../features/auth/authService'
 import { useAuth } from '../features/auth/useAuth'
@@ -66,6 +67,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
         <Button variant="secondary" loading={busy} onClick={() => void logout()} className="mt-auto">ออกจากระบบ</Button>
       </aside>
       <main id="main" className="p-4 md:p-8">
+        <BackButton fallback={zone === 'institution' ? `/institution/${instId}/dashboard` : `/${zone}/dashboard`} className="-mx-2 mb-4" />
         <div key={pathname} className="animate-enter">
           <Outlet />
         </div>

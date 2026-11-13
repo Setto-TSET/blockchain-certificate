@@ -1,3 +1,4 @@
+import { BackButton } from '../../components/BackButton'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { TextField } from '../../components/ui/TextField'
@@ -62,6 +63,7 @@ export function RegisterInstitutionPage() {
   ]
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
+      <BackButton fallback="/me/dashboard" className="-mx-2" />
       <h1 className="font-display text-3xl">ลงทะเบียนสถาบัน</h1>
       <Wizard steps={steps} initial={EMPTY_INSTITUTION} storageKey="institution-register-draft" />
     </main>
