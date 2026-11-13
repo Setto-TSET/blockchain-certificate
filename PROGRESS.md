@@ -20,7 +20,7 @@
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
 | Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); ✅ CAPTCHA (2026-10-21); 👤 เหลือยืนยัน Rate Limits 300/5 นาที และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
-| เตรียมเดโม 16 พ.ย. | 👤 ทำตามเช็กลิสต์ `docs/demo-script.md`: ข้อ ข-1 (Gmail App Password, ตั้ง SMTP, `demo:set-email` โดย `learner1` = อีเมลเจ้าของ Resend, ตั้ง `RESEND_API_KEY`/`EMAIL_FROM`, ปิด `TEST_OTP_BYPASS`), เติม ETH (ไม่เร่ง: 0.0374 ETH พอสำหรับเดโม; เติมกันพลาด 0.05–0.1 ภายใน 15 พ.ย.), ลบสถาบันทดสอบ e2e (SQL อยู่ในเช็กลิสต์), ซ้อมบน prod, วิดีโอสำรอง | 2026-11-10 |
+| เตรียมเดโม 16 พ.ย. | 👤 ทำตามเช็กลิสต์ `docs/demo-script.md`: ข้อ ข-1 (✅ Gmail SMTP ใช้ได้ 2026-11-13; เหลือ `demo:set-email` โดย `learner1` = อีเมลเจ้าของ Resend, ตั้ง `RESEND_API_KEY`/`EMAIL_FROM`, ปิด `TEST_OTP_BYPASS`), เติม ETH (ไม่เร่ง: 0.0374 ETH พอสำหรับเดโม; เติมกันพลาด 0.05–0.1 ภายใน 15 พ.ย.), ลบสถาบันทดสอบ e2e (SQL อยู่ในเช็กลิสต์), ซ้อมบน prod, วิดีโอสำรอง | 2026-11-10 |
 | ตรวจรูปถ่ายบน prod (D-035) | 👤 ยังไม่เคยลองกับ IPFS จริง — ถ้าได้ "เทียบกับต้นฉบับไม่ได้" ต้องตั้ง dedicated gateway | 2026-10-28 |
 | ข้อมูลสำหรับเล่มที่ต้องใช้ prod | 👤 `bench:verify` 100 ครั้ง, Lighthouse, ภาพ Etherscan / IPFS / อีเมล, ภาพหน้าเว็บบน prod URL | 2026-11-07 |
 | checkpoint ของ Phase ที่เป็น 🟡 (0, 2, 3, 5, 6, 7, 9) | 👤 ยืนยันว่าผ่าน แล้ว Claude เปลี่ยนเป็น ✅ | 2026-11-06 |
@@ -74,6 +74,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-11-13` Supabase Auth ส่งรหัสผ่าน Gmail SMTP ได้แล้ว (สมัครได้รหัสทางอีเมล) หลังแก้ 535 BadCredentials — บันทึกใน TROUBLESHOOTING
 - `2026-11-13` เลือกโชว์อีเมลแจ้งเตือนบนเวที (ทาง ข): `learner1` ใช้อีเมลเจ้าของ Resend ตรงตัว + ตั้ง `RESEND_API_KEY`; เช็กลิสต์ ข-1 เพิ่มข้อ 5 และ 8
 - `2026-11-13` merge #33 (D-036); เช็กยอด system wallet 0.0374 SepoliaETH ผ่าน RPC publicnode, gas Sepolia ขณะนั้น 17 wei — ออก ~79 ใบที่ 1 gwei, ~7 ใบที่ 10 gwei
 - `2026-11-13` D-036: ใช้ Supabase project เดิม, บัญชีบนเวทีทาง A, Supabase Auth → Gmail SMTP; `pnpm -C apps/api demo:set-email` ย้ายบัญชีเดโมไปอีเมลจริง; เช็กลิสต์ข้อ ข-1, `setup-auth.md` (Gmail SMTP), `test-accounts.md`, `security-tests.md`; merge #32

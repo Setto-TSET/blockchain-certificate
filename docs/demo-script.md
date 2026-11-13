@@ -19,9 +19,9 @@
 - [x] **โชว์อีเมลแจ้งเตือนเรื่องใบรับรองบนเวที: ทาง ข** ตั้ง `RESEND_API_KEY` และให้บัญชี `learner1` ใช้อีเมลเจ้าของบัญชี Resend ตรงตัว (ตัดสิน 2026-11-13)
 
 ### ข-1. ทำตามการตัดสินใจ (👤 ตามลำดับ)
-1. [ ] **Gmail App Password:** บัญชี Google ที่จะใช้ส่ง (แนะนำสร้าง Gmail ใหม่ไว้ใช้กับโปรเจกต์นี้โดยเฉพาะ) → เปิด "การยืนยันแบบ 2 ขั้นตอน" → myaccount.google.com/apppasswords → สร้างรหัสสำหรับ "CertChain" (ได้รหัส 16 ตัว) **อย่าส่งรหัสนี้ในแชต**
-2. [ ] **Supabase Dashboard → Authentication → Emails → SMTP Settings** ตั้งตาม `docs/setup-auth.md` หัวข้อ "SMTP Settings (Gmail)" แล้วกด Save
-3. [ ] **ลองส่ง:** เข้าสู่ระบบด้วยบัญชี super_admin ที่ `/admin/login` รหัสยืนยัน 6 หลักต้องมาที่อีเมลภายใน 1 นาที และผู้ส่งเป็น Gmail ที่ตั้งไว้ (ถ้าไม่มา ดูโฟลเดอร์สแปม และ Auth logs ใน Dashboard)
+1. [x] **Gmail App Password:** บัญชี Google ที่จะใช้ส่ง (แนะนำสร้าง Gmail ใหม่ไว้ใช้กับโปรเจกต์นี้โดยเฉพาะ) → เปิด "การยืนยันแบบ 2 ขั้นตอน" → myaccount.google.com/apppasswords → สร้างรหัสสำหรับ "CertChain" (ได้รหัส 16 ตัว) **อย่าส่งรหัสนี้ในแชต**
+2. [x] **Supabase Dashboard → Authentication → Emails → SMTP Settings** ตั้งตาม `docs/setup-auth.md` หัวข้อ "SMTP Settings (Gmail)" แล้วกด Save
+3. [x] **ลองส่ง:** (ผ่าน 2026-11-13: สมัครใช้งานแล้วรหัสเข้าอีเมล ถ้าได้ 535 ดู TROUBLESHOOTING) เข้าสู่ระบบด้วยบัญชี super_admin ที่ `/admin/login` รหัสยืนยัน 6 หลักต้องมาที่อีเมลภายใน 1 นาที และผู้ส่งเป็น Gmail ที่ตั้งไว้ (ถ้าไม่มา ดูโฟลเดอร์สแปม และ Auth logs ใน Dashboard)
 4. [ ] **ย้ายบัญชีเดโมไปอีเมลจริง** ด้วย alias `+` ของ Gmail เดียวกัน (ทุกฉบับเข้ากล่องเดียว) รันในเครื่องที่มี `.env` ของ prod:
    ```
    pnpm -C apps/api demo:set-email educator2@certchain.test <gmail>+issuer@gmail.com --allow-remote
