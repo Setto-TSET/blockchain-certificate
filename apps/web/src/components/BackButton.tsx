@@ -9,7 +9,7 @@ export function BackButton({ fallback = '/', className = '' }: { fallback?: stri
   const navigate = useNavigate()
   const { pathname } = useLocation()
   // Home has nothing behind it; sign-in routes are a popup over home and close with their own button.
-  if (pathname === '/' || pathname.startsWith('/login') || pathname === '/admin/login') return null
+  if (pathname === '/' || pathname.startsWith('/login') || pathname === '/admin/login' || pathname === '/register') return null
 
   const goBack = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0

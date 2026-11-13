@@ -28,7 +28,8 @@ export type WizardStep<T> = {
 
 type Draft<T> = { index: number; data: Partial<T> }
 
-type Props<T> = { steps: WizardStep<T>[]; initial: T; storageKey?: string; draftOmit?: (keyof T)[] }
+/** `bare`: no card chrome, for a wizard that already sits inside a popup or card (no nested cards). */
+type Props<T> = { steps: WizardStep<T>[]; initial: T; storageKey?: string; draftOmit?: (keyof T)[]; bare?: boolean }
 
 function readDraft<T>(key?: string): Draft<T> | null {
   if (!key) return null
@@ -49,7 +50,7 @@ function removeDraft(key?: string) {
   }
 }
 
-export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit = [] }: Props<T>) {
+export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit = [], bare = false }: Props<T>) {
   const [data, setDataState] = useState<T>(initial)
   const [index, setIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -152,7 +153,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
       {step.render(ctx)}
       <FormError code={error} />
       {showControls && (
-        <div className="sticky bottom-0 flex gap-3 bg-surface py-3 md:static">
+        <div className={`sticky bottom-0 flex gap-3 py-3 md:static ${bare ? 'bg-paper' : 'bg-surface'}`}>
           {reachable(index - 1) && <Button type="button" variant="secondary" onClick={back}>ย้อนกลับ</Button>}
           <Button type="submit" loading={submitting}>{step.nextLabel ?? 'ถัดไป'}</Button>
         </div>
@@ -162,29 +163,30 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
 
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="ขั้นตอน" className="flex flex-col gap-2">
-        <p className="font-medium md:hidden">ขั้นที่ {index + 1}/{steps.length}: {step.title}</p>
-        <div className="flex gap-1 md:hidden" aria-hidden="true">
-          {steps.map((s, i) => <span key={s.id} className={`h-2 w-2 rounded-full ${i <= index ? 'bg-ink' : 'bg-rule'}`} />)}
-        </div>
-        <ol className="hidden flex-wrap gap-4 md:flex">
-          {steps.map((s, i) => (
-            <li key={s.id}>
-              {reachable(i) ? (
-                <button type="button" className="underline" onClick={() => setIndex(i)}>{i + 1}. {s.title}</button>
-              ) : (
-                <span aria-current={i === index ? 'step' : undefined} className={i === index ? 'font-semibold' : 'text-ink-soft'}>
-                  {i + 1}. {s.title}
-                </span>
-              )}
-            </li>
-          ))}
+      <nav aria-label="ขั้นตอน" className="flex flex-col gap-3">
+        {/* Positivus step chips: done = ink, current = lime, ahead = outline. Reachable chips are buttons. */}
+        <ol className="flex items-center gap-1.5">
+          {steps.map((s, i) => {
+            const look = i === index ? 'bg-brand text-ink' : i < index ? 'bg-ink text-on-dark' : 'bg-paper text-ink-soft'
+            const chip = `inline-flex size-9 shrink-0 items-center sm:size-10 justify-center rounded-full border border-ink font-medium tabular ${look}`
+            return (
+              <li key={s.id} className="flex items-center gap-1.5">
+                {i > 0 && <span aria-hidden="true" className={`h-px w-3 sm:w-5 ${i <= index ? 'bg-ink' : 'bg-muted'}`} />}
+                {reachable(i) ? (
+                  <button type="button" className={`${chip} transition-colors duration-150 hover:bg-brand hover:text-ink`} onClick={() => setIndex(i)} aria-label={`ขั้นที่ ${i + 1}: ${s.title}`}>{i + 1}</button>
+                ) : (
+                  <span className={chip} aria-current={i === index ? 'step' : undefined} aria-label={`ขั้นที่ ${i + 1}: ${s.title}`}>{i + 1}</span>
+                )}
+              </li>
+            )
+          })}
         </ol>
+        <p className="text-sm text-ink-soft">ขั้นที่ {index + 1}/{steps.length}: {step.title}</p>
         {storageKey && saved && !step.final && <p aria-live="polite" className="text-sm text-ink-soft">บันทึกร่างแล้ว</p>}
       </nav>
       {showControls ? (
         <form
-          className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card"
+          className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card'}
           onSubmit={(e: FormEvent) => {
             e.preventDefault()
             void next()
@@ -193,7 +195,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
           {body}
         </form>
       ) : (
-        <div className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card">{body}</div>
+        <div className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card'}>{body}</div>
       )}
     </div>
   )

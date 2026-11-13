@@ -22,7 +22,7 @@ export const registerSteps: WizardStep<RegisterData>[] = [
     description: 'บทบาทกำหนดเมนูและสิ่งที่คุณทำได้ในระบบ',
     validate: validateRole,
     render: ({ data, setData }) => (
-      <fieldset className="grid gap-4 md:grid-cols-2">
+      <fieldset className="grid gap-4">
         <legend className="sr-only">บทบาท</legend>
         {ROLE_CARDS.map((card) => (
           <label

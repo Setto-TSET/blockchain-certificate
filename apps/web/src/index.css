@@ -62,6 +62,8 @@ html {
 h1, h2, h3 { line-height: 1.35; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .on-dark :focus-visible { outline-color: var(--brand); }
+/* Headings that receive focus programmatically (wizard steps, route changes) are not controls. */
+[tabindex="-1"]:focus { outline: none; }
 ::selection { background: var(--brand); color: var(--ink); }
 body { font-size: 1rem; }
 @media (min-width: 768px) { body { font-size: 1.125rem; } }

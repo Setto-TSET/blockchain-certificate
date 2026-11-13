@@ -59,7 +59,7 @@ export function AuthCard({ title, lead, children }: { title: string; lead?: stri
             </div>
           </div>
 
-          <div className="relative hidden p-3 md:block">
+          <div className="relative hidden p-3 md:sticky md:top-0 md:block md:self-start">
             <img
               src={illustration}
               alt=""
