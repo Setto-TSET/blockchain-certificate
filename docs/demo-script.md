@@ -16,6 +16,7 @@
 - [x] **E3: ฐานข้อมูลของเดโม** ใช้ Supabase project เดิม (`pnynjlyxlzsauinsqiog`) ไม่แยก prod — เขียนเป็นข้อจำกัดในบทที่ 5
 - [x] **บัญชีที่ใช้บนเวที: ทาง A** ปิด `TEST_OTP_BYPASS` และใช้อีเมลจริง โชว์รหัสยืนยัน 6 หลักบนเวทีได้
 - [x] **ตัวส่งอีเมลของ Supabase Auth: Gmail SMTP** แทน SMTP ของ Resend เพราะ `onboarding@resend.dev` ส่งได้เฉพาะเจ้าของบัญชี Resend จึงส่งรหัสยืนยันให้บัญชีเดโมหลายบัญชีไม่ได้
+- [x] **โชว์อีเมลแจ้งเตือนเรื่องใบรับรองบนเวที: ทาง ข** ตั้ง `RESEND_API_KEY` และให้บัญชี `learner1` ใช้อีเมลเจ้าของบัญชี Resend ตรงตัว (ตัดสิน 2026-11-13)
 
 ### ข-1. ทำตามการตัดสินใจ (👤 ตามลำดับ)
 1. [ ] **Gmail App Password:** บัญชี Google ที่จะใช้ส่ง (แนะนำสร้าง Gmail ใหม่ไว้ใช้กับโปรเจกต์นี้โดยเฉพาะ) → เปิด "การยืนยันแบบ 2 ขั้นตอน" → myaccount.google.com/apppasswords → สร้างรหัสสำหรับ "CertChain" (ได้รหัส 16 ตัว) **อย่าส่งรหัสนี้ในแชต**
@@ -24,19 +25,20 @@
 4. [ ] **ย้ายบัญชีเดโมไปอีเมลจริง** ด้วย alias `+` ของ Gmail เดียวกัน (ทุกฉบับเข้ากล่องเดียว) รันในเครื่องที่มี `.env` ของ prod:
    ```
    pnpm -C apps/api demo:set-email educator2@certchain.test <gmail>+issuer@gmail.com --allow-remote
-   pnpm -C apps/api demo:set-email learner1@certchain.test  <gmail>+learner@gmail.com --allow-remote
+   pnpm -C apps/api demo:set-email learner1@certchain.test  <อีเมลเจ้าของบัญชี Resend ตรงตัว> --allow-remote
    ```
    - บทบาท สถาบัน และใบรับรองของบัญชียังอยู่เหมือนเดิม รหัสผ่านยังเป็น `SEED_DEV_PASSWORD`
    - เจ้าหน้าที่ระบบบนเวทีใช้บัญชี super_admin ที่เป็นอีเมลจริงอยู่แล้ว
-   - ถ้าอยากโชว์อีเมลแจ้งเตือนเรื่องใบรับรองด้วย ผู้รับต้องเป็นอีเมลเจ้าของบัญชี Resend ตรงตัว (ข้อจำกัดของ `onboarding@resend.dev`) ให้ใช้อีเมลนั้นแทน `+learner`
-5. [ ] **ปิด `TEST_OTP_BYPASS`:** Vercel `certchain-api` ลบหรือตั้งเป็น `false`, Vercel `certchain-web` ลบ `VITE_TEST_OTP_BYPASS` → Redeploy ทั้งสอง project
-6. [ ] **ลองเข้าสู่ระบบบัญชีเดโมทั้ง 2 บัญชี** ด้วยรหัสจากอีเมลจริง ผ่านทั้งคู่ = เสร็จ
+   - `learner1` ต้องใช้อีเมลเจ้าของบัญชี Resend **ตรงตัว** ไม่ใช่ alias `+` เพราะ `onboarding@resend.dev` ส่งถึงอีเมลนั้นเท่านั้น
+   - ⚠️ ถ้าอีเมลเจ้าของ Resend เป็นอีเมลเดียวกับบัญชี super_admin script จะไม่ยอม (อีเมลซ้ำ) ทางแก้ที่ง่ายสุด: สมัคร Resend ใหม่ด้วย Gmail ที่สร้างไว้ส่ง SMTP ในข้อ 1 แล้วใช้ API key ของบัญชีนั้น จากนั้น `learner1` = Gmail นั้นตรงตัว และ `educator2` = `<gmail>+issuer@gmail.com`
+5. [ ] **ตั้งอีเมลแจ้งเตือน:** Vercel `certchain-api` ตั้ง `RESEND_API_KEY` (ของบัญชี Resend ในข้อ 4) และ `EMAIL_FROM` = `CertChain <onboarding@resend.dev>` (Redeploy พร้อมข้อ 6 ได้)
+6. [ ] **ปิด `TEST_OTP_BYPASS`:** Vercel `certchain-api` ลบหรือตั้งเป็น `false`, Vercel `certchain-web` ลบ `VITE_TEST_OTP_BYPASS` → Redeploy ทั้งสอง project
+7. [ ] **ลองเข้าสู่ระบบบัญชีเดโมทั้ง 2 บัญชี** ด้วยรหัสจากอีเมลจริง
+8. [ ] **ลองอีเมลแจ้งเตือน:** ใช้ `educator2` ออกใบรับรองให้ `learner1` 1 ใบ อีเมลแจ้งต้องเข้ากล่องของ `learner1` (ถ้าไม่เข้า ดู log ของ Vercel `certchain-api` หาบรรทัด `mail send failed: <status>`) ผ่านข้อ 7–8 = เสร็จ
 
 ### ค. ตั้งค่าและข้อมูลบน prod
 - [ ] 👤 กระเป๋าระบบ `0x1741…1b13` มี Sepolia ETH อย่างน้อย 0.02 (ดูยอดที่ Etherscan, เติมจาก faucet)
-- [ ] 👤 ตั้ง `RESEND_API_KEY` และ `EMAIL_FROM` (`onboarding@resend.dev`) บน Vercel `certchain-api` แล้ว Redeploy
-  - ถ้าไม่ตั้ง ระบบยังออกใบได้ แต่ไม่ส่งอีเมลแจ้งผู้รับ
-  - `onboarding@resend.dev` ส่งได้เฉพาะอีเมลของเจ้าของบัญชี Resend ถ้าจะโชว์อีเมลบนเวที ผู้รับต้องเป็นอีเมลนั้น
+- [ ] 👤 `RESEND_API_KEY` / `EMAIL_FROM`: ย้ายไปอยู่ในข้อ ข-1 ข้อ 5 แล้ว (ถ้าไม่ตั้ง ระบบยังออกใบได้ แต่ไม่ส่งอีเมลแจ้งผู้รับ)
 - [ ] 👤 ตรวจว่า migration 0009 อยู่บนฐานข้อมูลจริง: `supabase migration list --linked` (ควร apply เองตอน merge #26 แต่ยังไม่ได้ตรวจ)
 - [ ] 👤 ยืนยัน Rate Limits ใน Supabase Dashboard เป็น 300 ครั้งต่อ 5 นาที (`docs/setup-auth.md`)
 - [ ] **ลบข้อมูลทดสอบ:** หน้าแรกบน prod ยังแสดง "สถาบันทดสอบ e2e 2026-10-21T15:00" อยู่ (ตรวจ 2026-11-10) ต้องลบสถาบันนี้และใบของมัน
