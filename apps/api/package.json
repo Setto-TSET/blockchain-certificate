@@ -9,7 +9,8 @@
     "init-chain": "tsx --env-file-if-exists=../../.env scripts/init-chain-state.ts",
     "fill-nonce-gap": "tsx --env-file-if-exists=../../.env scripts/fill-nonce-gap.ts",
     "demo:e2e": "tsx --env-file-if-exists=../../.env scripts/demo-e2e.ts",
-    "bench:verify": "tsx --env-file-if-exists=../../.env scripts/bench-verify.ts"
+    "bench:verify": "tsx --env-file-if-exists=../../.env scripts/bench-verify.ts",
+    "demo:set-email": "tsx --env-file-if-exists=../../.env scripts/set-demo-email.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.0",
