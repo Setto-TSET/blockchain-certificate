@@ -57,7 +57,12 @@
 
 ## ปัญหาที่เจอจริง (บันทึกใหม่ด้านบนสุดของส่วนนี้)
 
-<!-- ยังไม่มี -->
+## สมัครใช้งานได้ 500 หลังเปลี่ยน Supabase Auth ไป Gmail SMTP (2026-11-13, ยังไม่จบ)
+- อาการ: `POST /auth/v1/signup` ตอบ 500 `{"code":"unexpected_failure","message":"Error sending confirmation email"}`; Supabase Logs > Auth: `535 5.7.8 Username and Password not accepted` (BadCredentials) จาก `gsmtp`
+- ไม่ใช่สาเหตุ: ข้อความ CSP `connect-src ... data:,`, `No available adapters`, `OTS parsing error ... WOFF`, 401 ใน Network มาจาก iframe ของ Cloudflare Turnstile (`normal?lang=th`) ไม่เกี่ยวกับการสมัคร
+- คำเตือน "Check your SMTP provider ... designed for sending personal rather than transactional email" ของ Supabase ขึ้นทุกครั้งที่ใช้ Gmail เป็นแค่คำเตือน กด Save ต่อได้
+- เช็กแล้ว (ยังได้ 535 สองรอบ): host `smtp.gmail.com` port 465, สร้าง App Password ใหม่ วางโดยไม่มีช่องว่าง, Username = Gmail เต็ม, Sender = Gmail เดียวกัน
+- สิ่งที่เหลือให้เช็ก: บัญชีที่สร้าง App Password ตรงกับ Username จริงไหม, บัญชี Workspace ที่ปิด App Password, ค่าถูกบันทึกจริงหลังกดยืนยันคำเตือน; ทางสำรอง: SMTP ของบริการ transactional ที่ยืนยันผู้ส่งรายอีเมลได้โดยไม่ต้องมีโดเมน (เช่น Brevo)
 
 ## Vercel API: FUNCTION_INVOCATION_FAILED ทุก route (2026-10-21)
 - อาการ: `/api/health` ตอบ 500 `FUNCTION_INVOCATION_FAILED`; log: `SyntaxError: Cannot use import statement outside a module`
