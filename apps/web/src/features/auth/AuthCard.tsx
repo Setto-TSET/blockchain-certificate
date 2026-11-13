@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import illustration from '../../assets/auth-illustration.jpg'
 import { CaptchaWidget } from '../../components/Turnstile'
@@ -25,19 +25,26 @@ export function AuthCard({ title, lead, children }: { title: string; lead?: stri
     else d.setAttribute('open', '') // jsdom
   }, [])
 
-  const close = () => navigate('/', { replace: true })
+  const [closing, setClosing] = useState(false)
+  // Play the exit (index.css .auth-pop) before leaving; the timer is the fallback when no animation runs.
+  const close = () => {
+    if (closing) return
+    setClosing(true)
+    window.setTimeout(() => navigate('/', { replace: true }), 190)
+  }
 
   return (
     <>
-      {Backdrop && <div inert aria-hidden="true"><Suspense fallback={null}><Backdrop /></Suspense></div>}
+      {Backdrop && <div inert aria-hidden="true"><Suspense fallback={null}><Backdrop still /></Suspense></div>}
       <dialog
         ref={ref}
         aria-labelledby="auth-title"
+        data-closing={closing || undefined}
         onCancel={(e) => { e.preventDefault(); close() }}
-        className="m-auto w-[min(64rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-auto rounded-lg bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55 backdrop:backdrop-blur-[2px]"
+        className="auth-pop m-auto w-[min(64rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-auto rounded-lg bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
       >
         <div className="grid md:grid-cols-[1fr_1.05fr]">
-          <div className="relative flex flex-col gap-6 p-6 sm:p-10 md:p-12">
+          <div className="auth-stagger relative flex flex-col justify-center gap-6 p-6 sm:p-10 md:p-12">
             <button
               type="button"
               onClick={close}
@@ -59,13 +66,14 @@ export function AuthCard({ title, lead, children }: { title: string; lead?: stri
             </div>
           </div>
 
-          <div className="relative hidden p-3 md:sticky md:top-0 md:block md:self-start">
+          <div className="auth-art relative hidden p-3 md:sticky md:top-0 md:block md:h-[min(780px,calc(100dvh-1.5rem))] md:self-start">
             <img
               src={illustration}
               alt=""
-              width={972}
-              height={941}
-              className="h-full max-h-[640px] w-full rounded-[calc(var(--r-lg)-12px)] border border-ink object-cover object-[60%_50%]"
+              width={1024}
+              height={1280}
+              decoding="async"
+              className="h-full w-full rounded-[calc(var(--r-lg)-12px)] border border-ink object-cover object-[40%_45%]"
             />
             <button
               type="button"

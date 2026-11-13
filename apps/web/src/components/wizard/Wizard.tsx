@@ -146,8 +146,9 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
 
   const ctx: WizardCtx<T> = { data, setData, next, back, submitting }
   const showControls = !step.ownControls && !step.final
+  // Keyed by step so each step fades in when it replaces the previous one (index.css .animate-step).
   const body = (
-    <>
+    <div key={step.id} className="animate-step flex flex-col gap-4">
       <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl">{step.title}</h2>
       <p className="text-ink-soft">{step.description}</p>
       {step.render(ctx)}
@@ -158,7 +159,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
           <Button type="submit" loading={submitting}>{step.nextLabel ?? 'ถัดไป'}</Button>
         </div>
       )}
-    </>
+    </div>
   )
 
   return (

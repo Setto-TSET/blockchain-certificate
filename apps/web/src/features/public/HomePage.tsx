@@ -32,14 +32,14 @@ function SectionHead({ id, title, lead, more }: { id: string; title: string; lea
 }
 
 /** Public home (D-031): visitors browse portfolios and member institutions without an account. */
-export function HomePage() {
+export function HomePage({ still = false }: { still?: boolean }) {
   const root = useRef<HTMLElement>(null)
-  const [demoReady, setDemoReady] = useState(prefersReducedMotion)
+  const [demoReady, setDemoReady] = useState(() => still || prefersReducedMotion())
   const institutions = useQuery({ queryKey: ['public', 'institutions', ''], queryFn: () => listInstitutions() })
   const people = useQuery({ queryKey: ['public', 'people', ''], queryFn: () => searchPeople() })
 
   useLayoutEffect(() => {
-    if (prefersReducedMotion()) return
+    if (still || prefersReducedMotion()) return
     const scope = createScope({ root }).add(() => {
       // One authored moment: the headline rises out of its mask, then the sample document unfolds and its seal stamps.
       animate('[data-line]', { y: ['110%', '0%'], duration: 800, delay: stagger(110), ease: 'out(4)' })
@@ -62,7 +62,7 @@ export function HomePage() {
       })
     })
     return () => { scope.revert() }
-  }, [])
+  }, [still])
 
   const inst = institutions.data ?? []
   const ppl = people.data ?? []

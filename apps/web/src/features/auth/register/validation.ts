@@ -3,7 +3,8 @@ import { CONSENT_VERSION } from '../../../lib/consent'
 import type { SignUpMeta } from '../authService'
 
 export type RegisterData = {
-  role: '' | 'learner' | 'educator'
+  /** 'institution' is UI-only: the staff member opening an institution account signs up as an educator, then registers the institution. */
+  role: '' | 'learner' | 'educator' | 'institution'
   first_name: string
   last_name: string
   education_level: '' | 'secondary' | 'higher' | 'other'
@@ -25,7 +26,7 @@ export function validateRole(d: RegisterData): true | string {
 export function validatePersonal(d: RegisterData): true | string {
   if (!d.first_name.trim() || !d.last_name.trim()) return 'name_required'
   if (d.role === 'learner' && !d.education_level) return 'education_level_required'
-  if (d.role === 'educator' && !d.position.trim()) return 'position_required'
+  if (d.role !== 'learner' && !d.position.trim()) return 'position_required'
   return true
 }
 

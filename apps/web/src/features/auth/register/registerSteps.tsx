@@ -6,8 +6,9 @@ import { OtpForm } from '../OtpForm'
 import { normalizeEmail, passwordStrength, toSignUpMeta, validateAccount, validatePersonal, validateRole, type RegisterData } from './validation'
 
 const ROLE_CARDS = [
-  { value: 'learner', title: 'นักเรียน/นักศึกษา', desc: 'เก็บผลงานและใบรับรองที่ได้รับไว้ในแฟ้มสะสมผลงาน แชร์ให้ผู้อื่นตรวจสอบได้' },
-  { value: 'educator', title: 'ครู/อาจารย์', desc: 'มีแฟ้มสะสมผลงานของตัวเอง และออกใบรับรองในนามสถาบันได้เมื่อได้รับสิทธิ์' },
+  { value: 'learner', title: 'นักเรียน/นักศึกษา', desc: 'เก็บใบรับรองและผลงานไว้ในแฟ้มสะสมผลงาน แชร์ให้ผู้อื่นตรวจสอบ' },
+  { value: 'educator', title: 'ครู/อาจารย์', desc: 'มีแฟ้มสะสมผลงาน และออกใบรับรองเมื่อได้รับสิทธิ์จากสถาบัน' },
+  { value: 'institution', title: 'สถาบัน', desc: 'เปิดบัญชีให้สถาบันเพื่อออกใบรับรอง ต้องรอเจ้าหน้าที่ระบบอนุมัติ' },
 ] as const
 
 const STRENGTH_LABEL = ['ยังไม่ผ่านเกณฑ์', 'พอใช้', 'ดี', 'แข็งแรง'] as const
@@ -22,16 +23,21 @@ export const registerSteps: WizardStep<RegisterData>[] = [
     description: 'บทบาทกำหนดเมนูและสิ่งที่คุณทำได้ในระบบ',
     validate: validateRole,
     render: ({ data, setData }) => (
-      <fieldset className="grid gap-4">
+      <fieldset className="grid gap-2.5">
         <legend className="sr-only">บทบาท</legend>
         {ROLE_CARDS.map((card) => (
           <label
             key={card.value}
-            className="flex cursor-pointer flex-col gap-2 rounded-lg border-2 border-rule p-4 has-[:checked]:border-ink has-[:checked]:bg-surface-sunk has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus"
+            className="group flex cursor-pointer items-center gap-3 rounded-md border border-ink px-4 py-3 transition-colors duration-150 hover:bg-surface has-[:checked]:bg-brand has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
           >
             <input type="radio" name="role" value={card.value} checked={data.role === card.value} onChange={() => setData({ role: card.value })} className="sr-only" />
-            <span className="font-display text-xl">{card.title}</span>
-            <span className="text-ink-soft">{card.desc}</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-medium leading-snug">{card.title}</span>
+              <span className="text-sm leading-relaxed text-ink-soft group-has-[:checked]:text-ink">{card.desc}</span>
+            </span>
+            <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full border border-ink bg-paper">
+              <span className="size-2.5 scale-0 rounded-full bg-ink transition-transform duration-150 group-has-[:checked]:scale-100" />
+            </span>
           </label>
         ))}
       </fieldset>
@@ -133,14 +139,19 @@ export const registerSteps: WizardStep<RegisterData>[] = [
     title: 'เสร็จสิ้น',
     description: 'บัญชีของคุณพร้อมใช้งานแล้ว',
     final: true,
-    render: () => (
+    render: ({ data }) => (
       <div className="flex flex-col gap-4">
         <p className="font-display text-3xl">ยินดีต้อนรับสู่ CertChain!</p>
-        <p>เริ่มจากสิ่งที่คุณต้องการได้เลย</p>
+        {data.role === 'institution' ? (
+          <p>ขั้นต่อไป ลงทะเบียนสถาบันเพื่อขอสิทธิ์ออกใบรับรอง เจ้าหน้าที่ระบบจะตรวจสอบก่อนอนุมัติ</p>
+        ) : (
+          <p>เริ่มจากสิ่งที่คุณต้องการได้เลย</p>
+        )}
         <div className="flex flex-wrap gap-3">
-          <Link to="/me/profile" className={`${linkButton} bg-ink text-on-dark`}>เติมข้อมูลส่วนตัว</Link>
-          <Link to="/me/upload" className={`${linkButton} border border-rule bg-surface`}>อัปโหลดผลงานแรก</Link>
-          <Link to="/me/institutions" className={`${linkButton} border border-rule bg-surface`}>เข้าร่วมสถาบัน</Link>
+          {data.role === 'institution' && <Link to="/institution/register" className={`${linkButton} bg-ink text-on-dark`}>ลงทะเบียนสถาบัน</Link>}
+          <Link to="/me/profile" className={`${linkButton} ${data.role === 'institution' ? 'border border-ink' : 'bg-ink text-on-dark'}`}>เติมข้อมูลส่วนตัว</Link>
+          <Link to="/me/upload" className={`${linkButton} border border-ink`}>อัปโหลดผลงานแรก</Link>
+          {data.role !== 'institution' && <Link to="/me/institutions" className={`${linkButton} border border-ink`}>เข้าร่วมสถาบัน</Link>}
         </div>
       </div>
     ),
