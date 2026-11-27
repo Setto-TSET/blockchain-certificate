@@ -1,4 +1,4 @@
-import { DEMO } from '../lib/demo'
+import { DEMO, demoFixtures } from '../lib/demo'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { InstStatus } from './institutions'
@@ -33,7 +33,20 @@ export type InstitutionDashboard = {
 }
 
 export async function getInstitutionDashboard(instId: string): Promise<InstitutionDashboard> {
-  if (DEMO) return { name: 'สถาบันตัวอย่าง', status: 'approved', certs: { ...ZERO_CERTS, verified: 3 }, recent: [], members: { active: 1, pending: 0, recent: [] } }
+  if (DEMO) {
+    const inst = demoFixtures.institution()
+    const certs = demoFixtures.issued()
+    const members = demoFixtures.people().filter((p) => p.membership)
+    return {
+      name: inst.name, status: inst.status,
+      certs: countBy(certs, 'status', ZERO_CERTS),
+      recent: certs.slice(0, 5).map((c) => ({ id: c.id, activity_name: c.activity_name, recipient_name: c.recipient_name, status: c.status, issued_at: c.issued_at, created_at: c.created_at })),
+      members: {
+        active: members.length, pending: 0,
+        recent: members.map((m) => ({ user_id: m.profile.id, name: `${m.profile.first_name} ${m.profile.last_name}`, member_role: m.membership!.member_role as MemberRole, joined_at: m.joined_at })),
+      },
+    }
+  }
   const [inst, certs, recent, members] = await Promise.all([
     supabase.from('institutions').select('name, status').eq('id', instId).maybeSingle(),
     supabase.from('certificates').select('status').eq('institution_id', instId).limit(10000),
@@ -99,7 +112,17 @@ export function monthBars(rows: { issued_at: string | null; revoked_at: string |
 
 export async function getAdminDashboard(now = new Date()): Promise<AdminDashboard> {
   const months = lastMonths(12, now)
-  if (DEMO) return { users: { ...ZERO_ROLES, learner: 5 }, online: 1, institutions: { ...ZERO_INST, approved: 1 }, certs: ZERO_CERTS, months: monthBars([], months) }
+  if (DEMO) {
+    const certs = demoFixtures.issued()
+    const inst = demoFixtures.institution()
+    return {
+      users: countBy(demoFixtures.people().map((p) => p.profile), 'role', ZERO_ROLES),
+      online: 1,
+      institutions: { ...ZERO_INST, [inst.status]: 1 },
+      certs: countBy(certs, 'status', ZERO_CERTS),
+      months: monthBars(certs.map((c) => ({ issued_at: c.issued_at, revoked_at: c.status === 'revoked' ? c.issued_at : null })), months),
+    }
+  }
   const since = `${months[0]}-01T00:00:00Z`
   const onlineSince = new Date(now.getTime() - ONLINE_WINDOW_MS).toISOString()
   const [users, online, insts, certs, dated] = await Promise.all([

@@ -11,18 +11,21 @@ const MONTH = (key: string) => new Date(`${key}-01T00:00:00`).toLocaleDateString
 /** Monthly issued / revoked bars, drawn with plain elements (no chart library) and a table fallback for screen readers. */
 function MonthChart({ bars }: { bars: MonthBar[] }) {
   const max = Math.max(1, ...bars.map((b) => Math.max(b.issued, b.revoked)))
+  if (bars.every((b) => b.issued === 0 && b.revoked === 0)) {
+    return <p className="rounded-md bg-surface p-6 text-ink-soft">ยังไม่มีการออกหรือเพิกถอนใบรับรองใน 12 เดือนนี้</p>
+  }
   return (
     <figure className="flex flex-col gap-4">
       <div aria-hidden="true" className="flex h-48 items-end gap-2 border-b border-ink">
         {bars.map((b) => (
           <div key={b.month} className="flex h-full flex-1 items-end justify-center gap-1">
-            <span className="w-1/2 max-w-5 rounded-t-sm border border-ink bg-brand" style={{ height: `${(b.issued / max) * 100}%` }} title={`${b.issued}`} />
-            <span className="w-1/2 max-w-5 rounded-t-sm bg-ink" style={{ height: `${(b.revoked / max) * 100}%` }} title={`${b.revoked}`} />
+            {b.issued > 0 && <span className="w-1/2 max-w-5 rounded-t-sm border border-ink bg-brand" style={{ height: `${(b.issued / max) * 100}%` }} title={`${b.issued}`} />}
+            {b.revoked > 0 && <span className="w-1/2 max-w-5 rounded-t-sm bg-ink" style={{ height: `${(b.revoked / max) * 100}%` }} title={`${b.revoked}`} />}
           </div>
         ))}
       </div>
-      <div aria-hidden="true" className="flex gap-2 text-center text-xs text-ink-soft">
-        {bars.map((b) => <span key={b.month} className="flex-1">{MONTH(b.month)}</span>)}
+      <div aria-hidden="true" className="flex gap-2 text-center text-sm text-ink-soft max-sm:[&>span:not(:nth-child(3n))]:invisible">
+        {bars.map((b) => <span key={b.month} className="min-w-0 flex-1 overflow-visible whitespace-nowrap">{MONTH(b.month)}</span>)}
       </div>
       <figcaption className="flex flex-wrap gap-5 text-sm">
         <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-sm border border-ink bg-brand" />ออกใบรับรอง</span>
@@ -56,7 +59,7 @@ export function AdminDashboardPage() {
         <StatCard tone="dark" label="คำขออนุมัติสถาบัน" value={d.institutions.pending} note={d.institutions.pending > 0 ? <Link to="../requests" relative="path" className="underline">ไปที่คำขออนุมัติ</Link> : 'ไม่มีคำขอค้าง'} />
       </div>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section aria-labelledby="monthly" className="flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-card md:p-8">
           <h2 id="monthly" className="text-[1.625rem]">ใบรับรองรายเดือน</h2>
           <MonthChart bars={d.months} />
@@ -70,7 +73,7 @@ export function AdminDashboardPage() {
               </div>
             ))}
           </dl>
-          <p className="text-sm text-ink-soft">สถาบัน: {(Object.keys(d.institutions) as (keyof typeof d.institutions)[]).map((s) => `${INST_STATUS_LABEL[s]} ${d.institutions[s]}`).join(' · ')}</p>
+          <p className="text-ink-soft">สถาบัน: {(Object.keys(d.institutions) as (keyof typeof d.institutions)[]).map((s) => `${INST_STATUS_LABEL[s]} ${d.institutions[s]}`).join(' · ')}</p>
         </section>
       </div>
     </section>

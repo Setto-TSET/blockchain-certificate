@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialog'
+import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { CERT_STATUS_LABEL } from '../../lib/labels'
 import { listIssued, PAGE_SIZE, retryCertificate, revokeCertificate, type IssuedCert } from '../../services/certificates'
 import { useReauth } from '../auth/useReauth'
@@ -53,7 +54,7 @@ export function IssuedPage() {
                   <td className="p-3">{c.recipient_name}<br /><span className="text-sm text-ink-soft">{c.student_email}</span></td>
                   <td className="min-w-48 p-3">{c.activity_name}</td>
                   <td className="whitespace-nowrap p-3">{date(c.issued_at ?? c.created_at)}</td>
-                  <td className="whitespace-nowrap p-3">{CERT_STATUS_LABEL[c.status]}</td>
+                  <td className="whitespace-nowrap p-3"><CertStatusBadge status={c.status} /></td>
                   <td className="p-3">
                     {(c.status === 'verified' || c.status === 'unclaimed') && <Button variant="secondary" onClick={() => setRevoking(c)}>เพิกถอน</Button>}
                     {c.status === 'failed' && <Button variant="secondary" loading={busyId === c.id} onClick={() => void retry(c)}>ลองอีกครั้ง</Button>}

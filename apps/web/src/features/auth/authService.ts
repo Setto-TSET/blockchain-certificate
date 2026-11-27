@@ -13,6 +13,7 @@ const CODE_MAP: Record<string, string> = {
   user_already_exists: 'email_already_registered',
   email_exists: 'email_already_registered',
   weak_password: 'weak_password',
+  same_password: 'same_password',
   validation_failed: 'invalid_email',
 }
 
@@ -133,6 +134,31 @@ export async function resendSignupOtp(email: string): Promise<Result> {
   const captchaToken = await takeCaptcha()
   const { error } = await supabase.auth.resend({ type: 'signup', email, options: { captchaToken } })
   return error ? fail(error) : { ok: true, data: undefined }
+}
+
+// ===== Forgot password (D-035): emailed 6-digit recovery code → new password =====
+
+/** Always reports success for a well-formed email, so the form never reveals whether an account exists. */
+export async function sendPasswordResetCode(email: string): Promise<Result> {
+  if (DEMO) return { ok: false, code: 'demo_unavailable' }
+  const captchaToken = await takeCaptcha()
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { captchaToken })
+  if (error && toCode(error) !== 'user_not_found') return fail(error)
+  return { ok: true, data: undefined }
+}
+
+export async function verifyRecoveryOtp(email: string, token: string): Promise<Result<{ userId: string }>> {
+  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'recovery' })
+  if (error || !data.user) return fail(error)
+  return { ok: true, data: { userId: data.user.id } }
+}
+
+/** Sets the new password on the recovery session, then signs out everywhere so the user signs in again (2FA applies). */
+export async function setNewPassword(password: string): Promise<Result> {
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) return fail(error)
+  await supabase.auth.signOut({ scope: 'global' })
+  return { ok: true, data: undefined }
 }
 
 export async function signOut(): Promise<void> {

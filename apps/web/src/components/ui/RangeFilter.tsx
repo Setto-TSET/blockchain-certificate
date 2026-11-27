@@ -10,7 +10,7 @@ export function rangeSince(r: Range, now = new Date()): string | undefined {
 
 export function RangeFilter({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
   return (
-    <div role="group" aria-label="ช่วงเวลา" className="inline-flex flex-wrap gap-1 rounded-md border border-ink bg-paper p-1">
+    <div role="group" aria-label="ช่วงเวลา" className="inline-flex flex-wrap gap-1 self-start rounded-md border border-ink bg-paper p-1">
       {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
         <button
           key={r}

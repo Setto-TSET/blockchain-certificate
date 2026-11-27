@@ -58,7 +58,7 @@ describe('/admin/requests', () => {
     await user.click(within(dialog).getByRole('button', { name: 'อนุมัติสถาบัน' }))
     expect(ensure).toHaveBeenCalled()
     expect(setInstitutionApproval).toHaveBeenCalledWith('i1', true, undefined)
-    expect(await screen.findByRole('dialog', { name: '✅ อนุมัติสถาบันแล้ว' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'อนุมัติสถาบันแล้ว' })).toBeInTheDocument()
   })
 
   it('rejecting needs a reason', async () => {
@@ -95,7 +95,7 @@ describe('/admin/requests', () => {
     wrap(<RequestsPage />)
     await user.click(await screen.findByRole('button', { name: 'อนุมัติสถาบัน' }))
     await user.click(within(screen.getByRole('dialog', { name: 'อนุมัติสถาบัน' })).getByRole('button', { name: 'อนุมัติสถาบัน' }))
-    expect(await screen.findByRole('dialog', { name: '❌ กำลังบันทึกลงบล็อกเชน' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'กำลังบันทึกลงบล็อกเชน' })).toBeInTheDocument()
   })
 
   it('empty list says so', async () => {
@@ -130,6 +130,6 @@ describe('/admin/institutions', () => {
     await user.type(within(dialog).getByLabelText('เหตุผล'), 'ออกใบรับรองไม่ตรงความจริง')
     await user.click(within(dialog).getByRole('button', { name: 'ระงับสถาบัน' }))
     expect(setInstitutionApproval).toHaveBeenCalledWith('i1', false, 'ออกใบรับรองไม่ตรงความจริง')
-    expect(await screen.findByRole('dialog', { name: '✅ ระงับสถาบันแล้ว' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'ระงับสถาบันแล้ว' })).toBeInTheDocument()
   })
 })

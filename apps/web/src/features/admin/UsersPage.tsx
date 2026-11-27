@@ -66,7 +66,7 @@ export function UsersPage() {
 
       {q.isPending && <p>กำลังโหลด…</p>}
       {q.isError && <FormError code="network_error" />}
-      {q.data?.length === 0 && <p className="text-ink-soft">ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข</p>}
+      {q.data?.length === 0 && <p className="text-ink-soft">{applied.trim() || role ? 'ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข ลองเปลี่ยนคำค้นหรือบทบาท' : 'ยังไม่มีผู้ใช้ในระบบ'}</p>}
       {q.data && q.data.length > 0 && (
         <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
           <table className="w-full min-w-[48rem] text-left">

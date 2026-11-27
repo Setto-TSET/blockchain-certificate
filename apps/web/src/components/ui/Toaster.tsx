@@ -1,3 +1,4 @@
+import { CheckIcon, CrossIcon } from './Icons'
 import { useEffect, useState } from 'react'
 import { dismissToast, subscribeToasts, type Toast } from '../../lib/notify'
 
@@ -9,13 +10,15 @@ export function Toaster() {
       {items.map((t) => (
         <div key={t.id} role={t.kind === 'error' ? 'alert' : 'status'}
           className={`flex items-start gap-3 rounded-md border-l-4 bg-surface p-3 shadow-card ${t.kind === 'success' ? 'border-seal' : 'border-void'}`}>
-          <span aria-hidden="true">{t.kind === 'success' ? '✅' : '❌'}</span>
+          <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-ink ${t.kind === 'success' ? 'bg-brand text-ink' : 'bg-paper text-void'}`}>
+            {t.kind === 'success' ? <CheckIcon size={16} /> : <CrossIcon size={16} />}
+          </span>
           <div className="flex-1">
             <p className="font-semibold">{t.title}</p>
             {t.detail && <p>{t.detail}</p>}
             {t.action && <p className="text-ink-soft">{t.action}</p>}
           </div>
-          <button type="button" onClick={() => dismissToast(t.id)} className="min-h-11 min-w-11 rounded-md" aria-label="ปิดข้อความ">✕</button>
+          <button type="button" onClick={() => dismissToast(t.id)} className="grid min-h-11 min-w-11 place-items-center rounded-md hover:bg-surface-sunk" aria-label="ปิดข้อความ"><CrossIcon size={18} /></button>
         </div>
       ))}
     </div>

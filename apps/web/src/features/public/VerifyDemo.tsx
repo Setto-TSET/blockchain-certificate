@@ -77,11 +77,11 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
       >
         <div className="flex items-baseline justify-between gap-3 border-b border-rule pb-3">
           <p className="font-medium">ใบรับรอง-ตัวอย่าง.pdf</p>
-          <p className="text-sm text-ink-soft">ตัวอย่าง</p>
+          <p className="text-ink-soft">ตัวอย่าง</p>
         </div>
 
         <div>
-          <p className="text-sm text-ink-soft">ลายนิ้วมือไฟล์</p>
+          <p className="text-ink-soft">ลายนิ้วมือไฟล์</p>
           <code ref={hashRef} className="block break-all font-mono text-sm leading-relaxed text-ink tabular-nums">
             {SAMPLE_HASH[status]}
           </code>
@@ -102,7 +102,7 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
         </div>
 
         <div className="border-t border-rule pt-4">
-          <p id="seal-picker" className="mb-2 text-sm text-ink-soft">ลองดูผลการตรวจสอบแต่ละแบบ</p>
+          <p id="seal-picker" className="mb-2 text-ink-soft">ลองดูผลการตรวจสอบแต่ละแบบ</p>
           <div role="group" aria-labelledby="seal-picker" className="flex flex-wrap gap-2">
             {STATUSES.map((s) => (
               <button

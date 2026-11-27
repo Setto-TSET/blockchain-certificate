@@ -38,7 +38,7 @@ export function DemoPicker({ staffOnly = false }: { staffOnly?: boolean }) {
 
 export function DemoBanner() {
   return (
-    <p role="status" className="border-b-4 border-amber bg-ink px-4 py-2 text-center font-medium text-on-dark">
+    <p role="status" data-demo-banner className="border-b-4 border-amber bg-ink px-4 py-2 text-center font-medium text-on-dark">
       โหมดเดโม — ข้อมูลทั้งหมดเป็นข้อมูลตัวอย่าง ไม่ได้บันทึกลงระบบหรือบล็อกเชนจริง
     </p>
   )

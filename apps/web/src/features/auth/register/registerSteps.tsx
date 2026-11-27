@@ -33,7 +33,7 @@ export const registerSteps: WizardStep<RegisterData>[] = [
             <input type="radio" name="role" value={card.value} checked={data.role === card.value} onChange={() => setData({ role: card.value })} className="sr-only" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-medium leading-snug">{card.title}</span>
-              <span className="text-sm leading-relaxed text-ink-soft group-has-[:checked]:text-ink">{card.desc}</span>
+              <span className="leading-relaxed text-ink-soft group-has-[:checked]:text-ink">{card.desc}</span>
             </span>
             <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full border border-ink bg-paper">
               <span className="size-2.5 scale-0 rounded-full bg-ink transition-transform duration-150 group-has-[:checked]:scale-100" />
@@ -102,7 +102,7 @@ export const registerSteps: WizardStep<RegisterData>[] = [
             <div className="flex flex-1 gap-1" aria-hidden="true">
               {[1, 2, 3].map((n) => <span key={n} className={`h-2 flex-1 rounded-sm ${strength >= n ? 'bg-ink' : 'bg-rule'}`} />)}
             </div>
-            <span className="text-sm">ความปลอดภัยของรหัสผ่าน: {STRENGTH_LABEL[strength]}</span>
+            <span>ความปลอดภัยของรหัสผ่าน: {STRENGTH_LABEL[strength]}</span>
           </div>
           <label className="flex min-h-11 items-start gap-3">
             <input type="checkbox" className="mt-1 h-5 w-5" checked={data.consent} onChange={(e) => setData({ consent: e.target.checked })} />

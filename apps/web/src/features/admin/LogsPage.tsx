@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -59,6 +59,17 @@ export function LogsPage() {
   }), [audit.data, logins.data, chain.data, certs.data, q])
 
   const active = { audit, logins, chain, certificates: certs, summary }[tab]
+  const exportable = tab === 'summary' ? Boolean(summary.data)
+    : ({ audit: view.audit, logins: view.logins, chain: view.chain, certificates: view.certs }[tab]?.length ?? 0) > 0
+  const onTabKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const i = TABS.findIndex((t) => t.id === tab)
+    const next = e.key === 'ArrowRight' ? (i + 1) % TABS.length : e.key === 'ArrowLeft' ? (i - 1 + TABS.length) % TABS.length
+      : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : -1
+    if (next < 0) return
+    e.preventDefault()
+    setTab(TABS[next]!.id)
+    document.getElementById(`tab-${TABS[next]!.id}`)?.focus()
+  }
   const exportCsv = <T,>(category: ExportCategory, rows: T[], columns: CsvColumn<T>[]) => {
     downloadCsv(`${category}-${range}-${new Date().toISOString().slice(0, 10)}.csv`, rows, columns)
     void recordExport(category, rows.length, range)
@@ -93,12 +104,13 @@ export function LogsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader title="ประวัติการทำรายการและรายงาน" lead="รวมบันทึกทุกหมวดของระบบไว้ที่เดียว กรองตามช่วงเวลาและส่งออกเป็น CSV ได้" actions={<Button variant="secondary" onClick={doExport} disabled={!active.data}>ส่งออก CSV</Button>} />
+      <PageHeader title="ประวัติการทำรายการและรายงาน" lead="รวมบันทึกทุกหมวดของระบบไว้ที่เดียว กรองตามช่วงเวลาและส่งออกเป็น CSV ได้" actions={<Button variant="secondary" onClick={doExport} disabled={!exportable}>ส่งออก CSV</Button>} />
 
       <div role="tablist" aria-label="หมวดบันทึก" className="flex flex-wrap gap-2">
         {TABS.map((t) => (
-          <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="log-panel" onClick={() => setTab(t.id)}
-            className="min-h-11 rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-surface aria-selected:bg-brand">
+          <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="log-panel" tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setTab(t.id)} onKeyDown={onTabKey}
+            className="min-h-11 rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-surface aria-selected:bg-ink aria-selected:text-on-dark">
             {t.label}
           </button>
         ))}
@@ -148,7 +160,7 @@ export function LogsPage() {
           </div>
         )}
       </div>
-      <p className="text-sm text-ink-soft">แต่ละหมวดแสดงสูงสุด 1,000 รายการล่าสุดในช่วงเวลาที่เลือก การส่งออกทุกครั้งถูกบันทึกไว้ในประวัติการทำรายการ</p>
+      <p className="text-ink-soft">แต่ละหมวดแสดงสูงสุด 1,000 รายการล่าสุดในช่วงเวลาที่เลือก การส่งออกทุกครั้งถูกบันทึกไว้ในประวัติการทำรายการ</p>
     </section>
   )
 }

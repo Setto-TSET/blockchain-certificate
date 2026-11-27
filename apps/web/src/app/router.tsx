@@ -5,6 +5,7 @@ import { PlaceholderPage } from '../components/PlaceholderPage'
 import { StatusPage } from '../components/StatusPage'
 import { RequireMemberRole, RequireRole, RequireSession } from '../features/auth/guards'
 import { LoginOtpPage } from '../features/auth/LoginOtpPage'
+import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import type { MemberRole, UserRole } from '../features/auth/session'
 import { RegisterPage } from '../features/auth/register/RegisterPage'
@@ -88,6 +89,7 @@ export const routes: RouteObject[] = [
   { path: '/register', element: <RegisterPage /> },
   { path: '/join/:code', element: <JoinPage /> },
   { path: '/login', element: <LoginPage /> },
+  { path: '/login/forgot', element: <ForgotPasswordPage /> },
   { path: '/login/otp', element: <RequireSession><LoginOtpPage /></RequireSession> },
   { path: '/admin/login', element: <LoginPage variant="admin" /> },
   {

@@ -5,7 +5,8 @@ import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { TextField } from '../../components/ui/TextField'
 import { Wizard, type WizardStep } from '../../components/wizard/Wizard'
-import { CERT_STATUS_LABEL } from '../../lib/labels'
+import { CertStatusBadge } from '../../components/CertStatusBadge'
+import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
 import { issueCertificate, retryCertificate, type IssueResult } from '../../services/certificates'
 import { getInstitution } from '../../services/institutions'
 import { useReauth } from '../auth/useReauth'
@@ -134,10 +135,11 @@ function IssueOutcome({ instId, result, onRetried }: { instId: string; result: I
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="font-display text-2xl">
-        {ok ? '✅ ออกใบรับรองแล้ว' : result.status === 'failed' ? '❌ บันทึกลงบล็อกเชนไม่สำเร็จ' : '⏳ กำลังบันทึกลงบล็อกเชน'}
+      <p className="inline-flex items-center gap-3 font-display text-2xl">
+        {ok ? <CheckIcon size={28} className="text-seal" /> : result.status === 'failed' ? <CrossIcon size={28} className="text-void" /> : <ClockIcon size={28} className="text-amber" />}
+        {ok ? 'ออกใบรับรองแล้ว' : result.status === 'failed' ? 'บันทึกลงบล็อกเชนไม่สำเร็จ' : 'กำลังบันทึกลงบล็อกเชน'}
       </p>
-      <p>สถานะ: {CERT_STATUS_LABEL[result.status]}</p>
+      <p className="inline-flex items-center gap-2">สถานะ: <CertStatusBadge status={result.status} /></p>
       {result.status === 'pending' && <p>ตรวจสถานะได้ที่หน้าใบรับรองที่ออกแล้ว ไม่ต้องออกใบรับรองซ้ำ</p>}
       <FormError code={error} />
       <div className="flex flex-wrap gap-3">

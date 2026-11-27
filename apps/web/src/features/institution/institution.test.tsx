@@ -43,7 +43,7 @@ describe('IssuedPage', () => {
     vi.mocked(listIssued).mockResolvedValue({ total: 3, rows: [cert({}), cert({ id: 'c2', status: 'revoked' }), cert({ id: 'c3', status: 'failed' })] } as never)
     renderAt('/institution/i1/issued', <IssuedPage />)
     const rows = await screen.findAllByRole('row')
-    expect(within(rows[1]!).getByText('✅ ตรวจสอบแล้ว')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('ตรวจสอบแล้ว')).toBeInTheDocument()
     expect(within(rows[1]!).getByRole('button', { name: 'เพิกถอน' })).toBeInTheDocument()
     expect(within(rows[2]!).queryByRole('button')).toBeNull()
     expect(within(rows[3]!).getByRole('button', { name: 'ลองอีกครั้ง' })).toBeInTheDocument()
@@ -63,7 +63,7 @@ describe('IssuedPage', () => {
     await user.click(screen.getByRole('button', { name: 'เพิกถอนใบรับรอง' }))
     expect(ensure).toHaveBeenCalled()
     expect(revokeCertificate).toHaveBeenCalledWith('c1', 'ผู้รับขอยกเลิก')
-    expect(await screen.findByText('✅ เพิกถอนใบรับรองแล้ว')).toBeInTheDocument()
+    expect(await screen.findByText('เพิกถอนใบรับรองแล้ว')).toBeInTheDocument()
   })
 
   it('revoke is not sent when reauth is cancelled', async () => {
@@ -97,7 +97,7 @@ describe('IssuePage', () => {
     await fillAndSubmit(user)
     expect(await screen.findByText('เชื่อมต่อไม่สำเร็จ')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'ออกใบรับรอง' }))
-    expect(await screen.findByText('✅ ออกใบรับรองแล้ว')).toBeInTheDocument()
+    expect(await screen.findByText('ออกใบรับรองแล้ว')).toBeInTheDocument()
     const [first, second] = vi.mocked(issueCertificate).mock.calls.map((c) => c[0])
     expect(first?.idempotency_key).toBeTruthy()
     expect(second?.idempotency_key).toBe(first?.idempotency_key)

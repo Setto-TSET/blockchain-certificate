@@ -39,8 +39,8 @@ export function TextField({ label, hint, errorCode, id, className = '', type, ..
           </button>
         )}
       </div>
-      {hint && !error && <p id={`${inputId}-hint`} className="text-sm text-ink-soft">{hint}</p>}
-      {error && <p id={`${inputId}-err`} className="text-sm font-semibold">{error.title}</p>}
+      {hint && !error && <p id={`${inputId}-hint`} className="text-ink-soft">{hint}</p>}
+      {error && <p id={`${inputId}-err`} className="font-semibold">{error.title}</p>}
     </div>
   )
 }

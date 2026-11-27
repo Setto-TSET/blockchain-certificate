@@ -8,7 +8,7 @@ export type DialogResult = { ok: true; title: string; detail?: string } | { ok: 
 export function ResultDialog({ result, onClose, retry }: { result: DialogResult | null; onClose: () => void; retry?: () => void }) {
   const m = result && !result.ok ? msgOf(result.code) : null
   return (
-    <Dialog open={result !== null} title={result?.ok ? `✅ ${result.title}` : `❌ ${m?.title ?? ''}`} onClose={onClose}>
+    <Dialog open={result !== null} title={result?.ok ? result.title : (m?.title ?? '')} onClose={onClose}>
       {result?.ok ? result.detail && <p>{result.detail}</p> : m && (
         <>
           <p>{m.detail}</p>

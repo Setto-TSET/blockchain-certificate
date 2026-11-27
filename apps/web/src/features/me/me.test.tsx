@@ -102,7 +102,7 @@ describe('DocumentsPage', () => {
     vi.mocked(listPortfolio).mockResolvedValue([{ id: 'p1', title: 'โครงงาน', file_url: 'u1/a.pdf', mime_type: 'application/pdf', size_bytes: 2048, is_public: true, created_at: '2026-10-02T00:00:00Z' }])
     renderWith(<DocumentsPage />)
     expect(await screen.findByText('ค่ายวิทย์')).toBeInTheDocument()
-    expect(screen.getByText('✅ ตรวจสอบแล้ว')).toBeInTheDocument()
+    expect(screen.getByText('ตรวจสอบแล้ว')).toBeInTheDocument()
     expect(await screen.findByText('โครงงาน')).toBeInTheDocument()
     expect(screen.getByText('2 KB', { exact: false })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'ตรวจสอบใบรับรอง' })).toHaveAttribute('href', '/verify/c1')

@@ -1,4 +1,4 @@
-import { DEMO } from '../lib/demo'
+import { DEMO, demoFixtures } from '../lib/demo'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { Result } from '../features/auth/session'
@@ -12,7 +12,12 @@ export type Invitation = { id: string; code: string; member_role: MemberRole; em
 
 /** Institution admins read members and their profiles through RLS (0001 "inst admin read", "inst admin read members"). */
 export async function listMembers(instId: string): Promise<Member[]> {
-  if (DEMO) return []
+  if (DEMO) {
+    return demoFixtures.people().filter((p) => p.membership).map((p) => ({
+      user_id: p.profile.id, name: `${p.profile.first_name} ${p.profile.last_name}`, email: p.profile.email,
+      member_role: p.membership!.member_role as MemberRole, status: 'active' as const, joined_at: p.joined_at,
+    }))
+  }
   const { data, error } = await supabase
     .from('institution_members')
     .select('user_id, member_role, status, joined_at, profiles!institution_members_user_id_fkey(first_name, last_name, email)')

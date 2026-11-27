@@ -1,3 +1,4 @@
+import { CheckIcon, CrossIcon } from '../../components/ui/Icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type DragEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -80,7 +81,7 @@ export function UploadPage() {
           {rows.map((r) => (
             <li key={r.key} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface p-3 shadow-card">
               <span className="min-w-0 flex-1 truncate">{r.file.name} <span className="text-sm text-ink-soft">({formatBytes(r.file.size)})</span></span>
-              <span>{STATE_LABEL[r.state]}</span>
+              <span className={`inline-flex items-center gap-2 ${r.state === 'failed' ? 'text-void' : ''}`}>{r.state === 'done' && <CheckIcon size={18} className="text-seal" />}{r.state === 'failed' && <CrossIcon size={18} />}{STATE_LABEL[r.state]}</span>
               {r.state === 'failed' && r.code && <span className="w-full text-sm">{msgOf(r.code).title} — {msgOf(r.code).action ?? msgOf(r.code).detail}</span>}
               {!running && r.state !== 'done' && r.state !== 'uploading' && (
                 <button type="button" className="min-h-11 underline" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>นำออก</button>
@@ -102,6 +103,6 @@ export function UploadPage() {
 const STATE_LABEL: Record<Row['state'], string> = {
   waiting: 'รออัปโหลด',
   uploading: 'กำลังอัปโหลด…',
-  done: '✅ สำเร็จ',
-  failed: '❌ ไม่สำเร็จ',
+  done: 'สำเร็จ',
+  failed: 'ไม่สำเร็จ',
 }

@@ -15,10 +15,10 @@ export function PublicHeader() {
       <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
         <BrandMark />CertChain
       </Link>
-      <nav aria-label="เมนูสาธารณะ" className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Link to="/verify" className="inline-flex min-h-11 items-center px-3 font-medium hover:underline">ตรวจสอบใบรับรอง</Link>
-        <Link to="/login" className="inline-flex min-h-11 items-center px-3 font-medium hover:underline">เข้าสู่ระบบ</Link>
-        <Link to="/register" className="inline-flex min-h-12 items-center rounded-md border border-ink px-5 font-medium transition-colors duration-150 hover:bg-brand">สมัครใช้งาน</Link>
+      <nav aria-label="เมนูสาธารณะ" className="flex w-full items-center justify-between gap-x-1 sm:w-auto sm:justify-end sm:gap-x-2">
+        <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">ตรวจสอบใบรับรอง</Link>
+        <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">เข้าสู่ระบบ</Link>
+        <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:min-h-12 sm:px-5">สมัครใช้งาน</Link>
       </nav>
     </header>
     <BackButton className="-mx-2 mt-2" />
@@ -118,7 +118,7 @@ export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
       <Link to={`/org/${inst.id}`} className={card}>
         <span className="font-display text-lg">{inst.name}</span>
         <span className="text-ink-soft">{inst.address}</span>
-        <span className="mt-auto pt-2 text-sm text-ink-soft">เข้าร่วมเมื่อ {thaiDate(inst.approved_at)}</span>
+        <span className="mt-auto pt-2 text-ink-soft">เข้าร่วมเมื่อ {thaiDate(inst.approved_at)}</span>
       </Link>
     </li>
   )
@@ -134,7 +134,7 @@ export function PersonCard({ person }: { person: PublicPerson }) {
         <span className="flex min-w-0 flex-col gap-1">
           <span className="font-display text-lg">{name}</span>
           {where && <span className="text-ink-soft">{where}</span>}
-          <span className="text-sm text-ink-soft">ใบรับรอง {person.cert_count} ใบ</span>
+          <span className="text-ink-soft">ใบรับรอง {person.cert_count} ใบ</span>
         </span>
       </Link>
     </li>

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
-import { CERT_STATUS_LABEL } from '../../lib/labels'
+import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { notifyResult } from '../../lib/notify'
 import { deletePortfolioItem, listPortfolio, listReceived, setItemPublic, signedUrl, type PortfolioItem } from '../../services/portfolio'
 import { useAuth } from '../auth/useAuth'
@@ -67,7 +67,7 @@ export function DocumentsPage() {
                 <p className="font-semibold">{c.activity_name}</p>
                 <p className="text-ink-soft">{c.institution_name} · {date(c.issued_at)}</p>
               </div>
-              <span>{CERT_STATUS_LABEL[c.status]}</span>
+              <CertStatusBadge status={c.status} />
               <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center underline">ตรวจสอบใบรับรอง</Link>
             </li>
           ))}

@@ -99,10 +99,12 @@ export function HomePage({ still = false }: { still?: boolean }) {
         <ol className="grid gap-8 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s.title} data-step className={`flex min-h-[260px] flex-col justify-between gap-8 rounded-lg p-8 shadow-card md:p-10 ${STEP_LOOK[s.tone].card}`}>
-              <h3 className="flex flex-col items-start gap-1 text-[1.625rem] md:text-[1.875rem]">
-                <SectionLabel as="span" tone={STEP_LOOK[s.tone].label}>ขั้นที่ {i + 1}</SectionLabel>
-                <SectionLabel as="span" tone={STEP_LOOK[s.tone].label}>{s.title}</SectionLabel>
-              </h3>
+              <div className="flex flex-col items-start gap-4">
+                <span aria-hidden="true" className="font-display text-[3.5rem] leading-none tabular">{String(i + 1).padStart(2, '0')}</span>
+                <h3 aria-label={`ขั้นที่ ${i + 1} ${s.title}`} className="text-[1.625rem] md:text-[1.75rem]">
+                  <SectionLabel as="span" tone={STEP_LOOK[s.tone].label}>{s.title}</SectionLabel>
+                </h3>
+              </div>
               <p className="text-lg">{s.body}</p>
             </li>
           ))}

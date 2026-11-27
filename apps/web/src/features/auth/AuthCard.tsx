@@ -14,7 +14,7 @@ const Backdrop = import.meta.env.MODE === 'test'
  * The route stays /login, /login/otp or /admin/login so guards, redirects and email links keep working;
  * the page underneath is inert. Native <dialog>: focus trap and Esc come from the browser.
  */
-export function AuthCard({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
+export function AuthCard({ title, lead, aside, children }: { title: string; lead?: string; aside?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const navigate = useNavigate()
 
@@ -41,10 +41,10 @@ export function AuthCard({ title, lead, children }: { title: string; lead?: stri
         aria-labelledby="auth-title"
         data-closing={closing || undefined}
         onCancel={(e) => { e.preventDefault(); close() }}
-        className="auth-pop m-auto w-[min(64rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-auto rounded-lg bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
+        className="auth-pop m-auto w-[min(64rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-auto rounded-lg md:overflow-hidden bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
       >
         <div className="grid md:grid-cols-[1fr_1.05fr]">
-          <div className="auth-stagger relative flex flex-col justify-center gap-6 p-6 sm:p-10 md:p-12">
+          <div className="auth-stagger relative flex flex-col justify-center gap-5 p-6 pb-8 sm:p-10 md:max-h-[calc(100dvh-1.5rem)] md:justify-start md:overflow-y-auto md:px-12 md:py-9">
             <button
               type="button"
               onClick={close}
@@ -59,6 +59,7 @@ export function AuthCard({ title, lead, children }: { title: string; lead?: stri
             <div className="flex flex-col gap-2">
               <h1 id="auth-title" className="text-[2rem] md:text-[2.5rem]">{title}</h1>
               {lead && <p className="text-ink-soft">{lead}</p>}
+              {aside}
             </div>
             <div className="flex flex-col gap-4">
               {children}

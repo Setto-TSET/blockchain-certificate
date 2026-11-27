@@ -97,6 +97,7 @@ export function LoginPage({ variant = 'user' }: { variant?: Variant }) {
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <TextField label="อีเมล" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <TextField label="รหัสผ่าน" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        {variant === 'user' && <Link to="/login/forgot" className="-mt-2 self-end font-medium underline">ลืมรหัสผ่าน</Link>}
         <FormError code={error} />
         <Button type="submit" loading={busy} className="mt-2 w-full">เข้าสู่ระบบ</Button>
       </form>

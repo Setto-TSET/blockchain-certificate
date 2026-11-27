@@ -137,6 +137,14 @@ export function MembersPage() {
         </section>
       )}
 
+      {members.data && active.length === 0 && (
+        <div className="flex flex-col items-start gap-3 rounded-lg bg-surface p-6 shadow-card">
+          <p className="text-lg font-medium">ยังไม่มีสมาชิกคนอื่นในสถาบันนี้</p>
+          <p>สร้างรหัสเชิญแล้วส่งให้ครูหรือเจ้าหน้าที่ เพื่อให้เข้าร่วมและออกใบรับรองได้</p>
+          <Button onClick={() => setInviting(true)}>สร้างรหัสเชิญ</Button>
+        </div>
+      )}
+
       {active.length > 0 && (
         <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
           <table className="w-full min-w-[44rem] text-left">
@@ -174,7 +182,9 @@ export function MembersPage() {
 
       <section aria-labelledby="invites" className="flex flex-col gap-3">
         <h2 id="invites" className="text-[1.625rem]">รหัสเชิญที่สร้างไว้</h2>
-        {invitations.data?.length === 0 && <p className="text-ink-soft">ยังไม่มีรหัสเชิญ</p>}
+        {invitations.isPending && <p>กำลังโหลด…</p>}
+        {invitations.isError && <FormError code="network_error" />}
+        {invitations.data?.length === 0 && <p className="text-ink-soft">ยังไม่มีรหัสเชิญ กด "สร้างรหัสเชิญ" ด้านบนเพื่อเริ่ม</p>}
         {invitations.data && invitations.data.length > 0 && (
           <ul className="flex flex-col">
             {invitations.data.map((i) => {

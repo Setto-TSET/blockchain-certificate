@@ -117,7 +117,7 @@ export function VerifyPage() {
                       </svg>
                     </span>
                     <span className="text-lg font-medium break-all">{file ? file.name : <>เลือกไฟล์ใบรับรอง <span className="whitespace-nowrap">หรือลากมาวางที่นี่</span></>}</span>
-                    <span id="verify-file-label" className="text-sm text-ink-soft">ไฟล์ใบรับรอง (PDF ไม่เกิน 4 MB)</span>
+                    <span id="verify-file-label" className="text-ink-soft">ไฟล์ใบรับรอง (PDF ไม่เกิน 4 MB)</span>
                     <input
                       id="verify-file"
                       type="file"
@@ -127,7 +127,7 @@ export function VerifyPage() {
                       className="sr-only"
                     />
                   </label>
-                  <p className="text-sm text-ink-soft">ใช้ไฟล์ที่ดาวน์โหลดจากปุ่ม "ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)" ไฟล์ที่ถูกแก้ไขหรือสแกนใหม่จะตรวจสอบไม่ผ่าน</p>
+                  <p className="text-ink-soft">ใช้ไฟล์ที่ดาวน์โหลดจากปุ่ม "ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)" ไฟล์ที่ถูกแก้ไขหรือสแกนใหม่จะตรวจสอบไม่ผ่าน</p>
                 </>
               ) : (
                 <TextField
@@ -154,12 +154,12 @@ export function VerifyPage() {
                   <StatusSeal status={st} size={52} stamp={false} />
                   <span className="flex flex-col">
                     <span className="font-medium">{SEAL_STATUS[st].label}</span>
-                    <span className="text-sm text-ink-soft">{SEAL_STATUS[st].detail}</span>
+                    <span className="text-ink-soft">{SEAL_STATUS[st].detail}</span>
                   </span>
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-ink-soft">แต่ละผลแยกกันด้วยรูปทรงและสัญลักษณ์ ไม่ได้ดูจากสีอย่างเดียว</p>
+            <p className="text-ink-soft">แต่ละผลแยกกันด้วยรูปทรงและสัญลักษณ์ ไม่ได้ดูจากสีอย่างเดียว</p>
           </aside>
         </div>
       )}

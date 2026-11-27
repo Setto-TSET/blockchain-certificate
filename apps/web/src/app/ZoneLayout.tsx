@@ -31,21 +31,21 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
   }
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[260px_1fr]">
+    <div className="min-h-[calc(100dvh-var(--demo-h))] md:grid md:grid-cols-[260px_1fr]">
       <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
-      <aside className="flex flex-col gap-5 border-b border-ink bg-paper p-4 md:sticky md:top-0 md:h-screen md:overflow-y-auto md:border-r md:border-b-0 md:p-6">
+      <aside className="flex flex-col gap-5 border-b border-ink bg-paper p-4 md:sticky md:top-0 md:h-[calc(100dvh-var(--demo-h))] md:overflow-y-auto md:border-r md:border-b-0 md:p-6">
         <Link to="/" className="inline-flex items-center gap-2 font-display text-xl font-bold"><BrandMark className="size-7" />CertChain</Link>
         <div className="rounded-md bg-surface p-3">
           <p className="font-display text-lg leading-snug">{title}</p>
-          <p className="text-sm text-ink-soft">{profile.first_name} {profile.last_name} · {roleLabel}</p>
+          <p className="text-ink-soft">{profile.first_name} {profile.last_name}<br /><span className="whitespace-nowrap">{roleLabel}</span></p>
         </div>
         <nav aria-label="เมนูหลัก">
-          <ul className="flex gap-1 overflow-x-auto md:flex-col">
+          <ul className="flex flex-wrap gap-1 md:flex-col md:flex-nowrap">
             {items.map((item) => (
               <li key={item.path}>
                 <NavLink
                   to={item.path}
-                  className={({ isActive }) => `flex min-h-11 items-center whitespace-nowrap rounded-md border px-3 py-2 leading-snug transition-colors duration-150 md:whitespace-normal ${isActive ? 'border-ink bg-brand font-medium' : 'border-transparent hover:bg-surface'}`}
+                  className={({ isActive }) => `flex min-h-11 items-center whitespace-nowrap rounded-md border px-3 py-2 leading-snug transition-colors duration-150 md:whitespace-normal [text-wrap:pretty] ${isActive ? 'border-ink bg-brand font-medium' : 'border-transparent hover:bg-surface'}`}
                 >
                   {item.label}
                 </NavLink>
@@ -65,8 +65,8 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
             </ul>
           </nav>
         )}
-        {zone === 'institution' && <Link to="/me/dashboard" className="underline">กลับไปแฟ้มสะสมผลงานของฉัน</Link>}
-        <Button variant="secondary" loading={busy} onClick={() => void logout()} className="mt-auto">ออกจากระบบ</Button>
+        {zone === 'institution' && <Link to="/me/dashboard" className="underline [text-wrap:pretty]">กลับไปแฟ้มสะสมผลงานของฉัน</Link>}
+        <Button variant="secondary" loading={busy} onClick={() => void logout()} className="min-h-11 self-start px-4 md:mt-auto md:min-h-12 md:self-stretch">ออกจากระบบ</Button>
       </aside>
       <main id="main" className="min-w-0 p-4 md:p-10">
         <BackButton fallback={zone === 'institution' ? `/institution/${instId}/dashboard` : `/${zone}/dashboard`} className="-mx-2 mb-4" />

@@ -75,6 +75,8 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
       const copy: Partial<T> = { ...data }
       for (const key of omitKey.split(',').filter(Boolean)) delete copy[key as keyof T]
       try {
+        // Nothing typed yet = no draft worth announcing (or storing).
+        if (index === 0 && JSON.stringify(data) === JSON.stringify(initial)) return
         sessionStorage.setItem(storageKey, JSON.stringify({ index, data: copy }))
         setSaved(true)
       } catch {
@@ -82,7 +84,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
       }
     }, 500)
     return () => clearTimeout(timer)
-  }, [data, index, storageKey, pendingDraft, step.final, omitKey])
+  }, [data, index, storageKey, pendingDraft, step.final, omitKey, initial])
 
   const reachable = (i: number) => i >= 0 && i < index && steps.slice(i + 1, index + 1).every((s) => !s.lockBack && !s.final)
 
@@ -182,8 +184,10 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
             )
           })}
         </ol>
-        <p className="text-sm text-ink-soft">ขั้นที่ {index + 1}/{steps.length}: {step.title}</p>
-        {storageKey && saved && !step.final && <p aria-live="polite" className="text-sm text-ink-soft">บันทึกร่างแล้ว</p>}
+        <p className="flex flex-wrap gap-x-3 text-ink-soft">
+          <span>ขั้นที่ {index + 1}/{steps.length}: {step.title}</span>
+          {storageKey && saved && !step.final && <span aria-live="polite">· บันทึกร่างแล้ว</span>}
+        </p>
       </nav>
       {showControls ? (
         <form

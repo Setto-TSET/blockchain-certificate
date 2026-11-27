@@ -4,7 +4,8 @@ import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
 import { thaiDate } from '../../lib/format'
-import { CERT_STATUS_LABEL, MEMBER_ROLE_LABEL } from '../../lib/labels'
+import { CertStatusBadge } from '../../components/CertStatusBadge'
+import { MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { getInstitutionDashboard } from '../../services/dashboard'
 import { useAuth } from '../auth/useAuth'
 
@@ -45,7 +46,7 @@ export function InstitutionDashboardPage() {
         <StatCard tone="dark" label="บันทึกไม่สำเร็จ" value={d.certs.failed} note={d.certs.failed > 0 ? 'ลองบันทึกอีกครั้งได้ที่หน้าใบรับรองที่ออกแล้ว' : undefined} />
       </div>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section aria-labelledby="recent-certs" className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
             <h2 id="recent-certs" className="text-[1.625rem]">ใบรับรองล่าสุด</h2>
@@ -59,7 +60,7 @@ export function InstitutionDashboardPage() {
                     <span className="font-medium">{c.activity_name}</span>
                     <span className="text-sm text-ink-soft">{c.recipient_name ?? '—'}</span>
                   </span>
-                  <span className="text-sm">{CERT_STATUS_LABEL[c.status]} · {thaiDate(c.issued_at ?? c.created_at)}</span>
+                  <span className="inline-flex items-center gap-3"><CertStatusBadge status={c.status} /><span className="text-ink-soft">{thaiDate(c.issued_at ?? c.created_at)}</span></span>
                 </li>
               ))}
             </ul>

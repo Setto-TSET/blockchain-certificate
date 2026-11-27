@@ -29,8 +29,8 @@ export const MEMBER_ROLE_LABEL: Record<MemberRole, string> = {
 
 // GLOSSARY.md §2 + §7
 export const CERT_STATUS_LABEL: Record<CertStatus, string> = {
-  verified: '✅ ตรวจสอบแล้ว',
-  revoked: '❌ ถูกเพิกถอน',
+  verified: 'ตรวจสอบแล้ว',
+  revoked: 'ถูกเพิกถอน',
   unclaimed: 'รอผู้รับเข้าใช้งาน',
   pending: 'กำลังบันทึกลงบล็อกเชน',
   failed: 'บันทึกไม่สำเร็จ',

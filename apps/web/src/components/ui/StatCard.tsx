@@ -8,7 +8,7 @@ export function StatCard({ label, value, note, tone = 'grey' }: { label: string;
     <div className={`flex flex-col gap-1 rounded-lg p-6 shadow-card ${TONE[tone]}`}>
       <p className="font-medium">{label}</p>
       <p className="font-display text-[2.5rem] leading-tight tabular">{typeof value === 'number' ? value.toLocaleString('th-TH') : value}</p>
-      {note && <p className={`text-sm ${tone === 'dark' ? 'text-on-dark/80' : 'text-ink-soft'}`}>{note}</p>}
+      {note && <p className={`${tone === 'dark' ? 'text-on-dark/80' : 'text-ink-soft'}`}>{note}</p>}
     </div>
   )
 }

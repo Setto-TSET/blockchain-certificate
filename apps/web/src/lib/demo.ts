@@ -275,3 +275,11 @@ export const demo = {
     return ok(undefined)
   },
 }
+
+/** One set of sample facts for every demo screen (dashboards, members, users) so numbers never contradict each other. */
+export const demoFixtures = {
+  institution: () => ({ ...institution }),
+  issued: (): IssuedCert[] => issued.map((c) => ({ ...c })),
+  people: (): { key: DemoRole; profile: Profile; membership: Membership | null; joined_at: string }[] =>
+    (Object.keys(profiles) as DemoRole[]).map((key, i) => ({ key, profile: profiles[key], membership: memberships[key][0] ?? null, joined_at: days(120 - i * 25) })),
+}
