@@ -67,6 +67,10 @@ const INSTITUTION_PAGES: Pages = {
 }
 const ADMIN_PAGES: Pages = {
   dashboard: <AdminDashboardPage />,
+  // Staff keep their own profile and files too (same pages as the learner zone, inside the staff shell).
+  profile: <ProfilePage />,
+  upload: <UploadPage />,
+  documents: <DocumentsPage />,
   users: <UsersPage />,
   admins: <AdminsPage />,
   logs: <LogsPage />,

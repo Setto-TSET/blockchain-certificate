@@ -102,7 +102,7 @@ export function ProfileMenu() {
           <IdleBar />
 
           <div className="flex flex-col gap-2 border-t border-rule p-4">
-            <Link to="/me/profile" className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูและแก้ไขโปรไฟล์</Link>
+            <Link to={profile.role === 'platform_admin' || profile.role === 'super_admin' ? '/admin/profile' : '/me/profile'} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูและแก้ไขโปรไฟล์</Link>
             {shareLink && <Link to={shareLink} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูหน้าที่ผู้อื่นเห็น</Link>}
             <button type="button" disabled={busy} onClick={() => void logout()}
               className="flex min-h-12 items-center justify-center rounded-md border border-void font-medium text-void transition-colors duration-150 hover:bg-void hover:text-on-dark disabled:opacity-60">

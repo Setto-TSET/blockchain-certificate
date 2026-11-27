@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { CertThumb, DocMarkBadge, markOf, type DocMark } from '../../components/CertThumb'
 import { FileTypeTiles, ICON } from '../../components/FileTypeTiles'
 import { ShareBox } from '../../components/ShareBox'
@@ -49,6 +49,7 @@ export function DocumentsPage() {
   const certs = useQuery({ queryKey: ['received', uid], queryFn: () => listReceived(uid), enabled: Boolean(uid) })
   const items = useQuery({ queryKey: ['portfolio', uid], queryFn: () => listPortfolio(uid), enabled: Boolean(uid) })
   const [open, setOpen] = useState<Doc | null>(null)
+  const staffZone = useLocation().pathname.startsWith('/admin')
   const [filter, setFilter] = useState<'' | 'ok' | 'item' | 'revoked'>('')
   const [layout, setLayout] = useState<'cards' | 'table'>('cards')
   const [picking, setPicking] = useState(false)
@@ -96,7 +97,7 @@ export function DocumentsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader title="ตรวจสอบเอกสาร" lead={
+      <PageHeader title={staffZone ? 'ไฟล์ของฉัน' : 'ตรวจสอบเอกสาร'} lead={
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-center gap-1.5"><DocMarkBadge mark="ok" size="sm" />ผ่านการยืนยันจากสถาบันบนบล็อกเชน</span>
             <span className="inline-flex items-center gap-1.5"><DocMarkBadge mark="unknown" size="sm" />เอกสารจากภายนอกที่ยังไม่ผ่านการตรวจสอบ</span>
@@ -109,7 +110,7 @@ export function DocumentsPage() {
       {certs.data && items.data && docs.length === 0 && (
         <div className="flex flex-col gap-2 rounded-lg bg-surface p-6 shadow-card">
           <p className="text-lg font-medium">ยังไม่มีเอกสาร</p>
-          <p>เกียรติบัตรที่สถาบันอัปโหลดให้อีเมลของคุณจะแสดงที่นี่ หรือ <Link to="/me/upload" className="underline">อัปโหลดเกียรติบัตรจากภายนอก</Link></p>
+          <p>เกียรติบัตรที่สถาบันอัปโหลดให้อีเมลของคุณจะแสดงที่นี่ หรือ <Link to="../upload" relative="path" className="underline">อัปโหลดไฟล์จากภายนอก</Link></p>
         </div>
       )}
       {docs.length > 0 && (

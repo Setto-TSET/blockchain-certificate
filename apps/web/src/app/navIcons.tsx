@@ -27,7 +27,7 @@ const DRAWN: Record<string, ReactNode> = {
 const BY_PATH: Record<string, Record<string, string>> = {
   me: { dashboard: 'dashboard', profile: 'person', upload: 'upload', documents: 'docCheck', institutions: 'building', settings: 'settings' },
   institution: { dashboard: 'dashboard', info: 'building', issue: 'upload', issued: 'payments', revoke: 'revoke', members: 'people', audit: 'history', jobs: 'stack', templates: 'template' },
-  admin: { dashboard: 'dashboard', institutions: 'building', users: 'people', requests: 'eventAvailable', logs: 'history', files: 'folder', admins: 'shield', system: 'settings' },
+  admin: { profile: 'person', upload: 'upload', documents: 'docCheck', dashboard: 'dashboard', institutions: 'building', users: 'people', requests: 'eventAvailable', logs: 'history', files: 'folder', admins: 'shield', system: 'settings' },
 }
 
 export function NavIcon({ zone, path, className = 'size-6' }: { zone: string; path: string; className?: string }) {

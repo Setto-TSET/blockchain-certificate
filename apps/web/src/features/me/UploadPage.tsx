@@ -2,7 +2,7 @@ import { thaiDate } from '../../lib/format'
 import { CheckIcon, CrossIcon } from '../../components/ui/Icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type DragEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialog'
 import { msgOf } from '../../lib/messages'
@@ -59,11 +59,13 @@ export function UploadPage() {
     add(e.dataTransfer.files)
   }
 
+  // Same page in the staff zone (/admin/upload) is named after the staff menu.
+  const staffZone = useLocation().pathname.startsWith('/admin')
   const pending = rows.some((r) => r.state === 'waiting' || r.state === 'failed')
 
   return (
     <section className="flex max-w-2xl flex-col gap-4">
-      <h1 className="font-display text-3xl">อัปโหลดเกียรติบัตร</h1>
+      <h1 className="font-display text-3xl">{staffZone ? 'อัปโหลดไฟล์' : 'อัปโหลดเกียรติบัตร'}</h1>
       <p className="text-ink-soft">รับไฟล์ PDF, PNG และ JPG ขนาดไม่เกิน 4 MB ต่อไฟล์ พื้นที่รวม 50 MB ต่อบัญชี</p>
       <div
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
@@ -96,7 +98,7 @@ export function UploadPage() {
       <p className="text-ink-soft">ไฟล์ที่อัปโหลดเองจะมีเครื่องหมาย ? ในหน้าตรวจสอบเอกสาร เพราะยังไม่ได้รับการยืนยันจากสถาบันบนบล็อกเชน</p>
       <div className="flex flex-wrap gap-3">
         <Button onClick={() => void start()} loading={running} disabled={!pending}>อัปโหลด</Button>
-        <Link to="/me/documents" className="inline-flex min-h-11 items-center underline">ไปที่ตรวจสอบเอกสาร</Link>
+        <Link to="../documents" relative="path" className="inline-flex min-h-11 items-center underline">ไปที่ไฟล์ของฉัน</Link>
       </div>
       <ResultDialog result={result} onClose={() => setResult(null)} />
     </section>

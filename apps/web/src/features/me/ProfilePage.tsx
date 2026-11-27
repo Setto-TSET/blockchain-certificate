@@ -39,6 +39,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const files = useQuery({ queryKey: ['portfolio', profile.id], queryFn: () => listPortfolio(profile.id) })
+  const staff = profile.role === 'platform_admin' || profile.role === 'super_admin'
   const set = (patch: Partial<typeof f>) => setF((v) => ({ ...v, ...patch }))
   const refresh = () => qc.invalidateQueries({ queryKey: ['auth-bundle'] })
 
@@ -52,7 +53,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       first_name: f.first_name.trim(), last_name: f.last_name.trim(), address: f.address.trim() || null, phone: f.phone.trim() || null,
       bio: f.bio.trim() || null, skills: parseSkills(f.skills), university: f.university.trim() || null,
       ...(profile.role === 'learner' ? { education_level: f.education_level } : {}),
-      ...(profile.role === 'educator' ? { position: f.position.trim() || null } : {}),
+      ...(profile.role === 'educator' || staff ? { position: f.position.trim() || null } : {}),
     }), 'บันทึกข้อมูลส่วนตัวแล้ว')
     setBusy(false)
     if (r.ok) await refresh()
@@ -81,8 +82,8 @@ function ProfileForm({ profile }: { profile: Profile }) {
           </div>
 
           <div className="flex flex-col gap-4">
-            <h2 className="font-display text-xl">ข้อมูลการศึกษา</h2>
-            <TextField label="สถานศึกษา" autoComplete="organization" value={f.university} onChange={(e) => set({ university: e.target.value })} maxLength={200} />
+            <h2 className="font-display text-xl">{staff ? 'ข้อมูลการทำงาน' : 'ข้อมูลการศึกษา'}</h2>
+            <TextField label={staff ? 'หน่วยงาน' : 'สถานศึกษา'} autoComplete="organization" value={f.university} onChange={(e) => set({ university: e.target.value })} maxLength={200} />
             {profile.role === 'learner' && (
               <label className="flex flex-col gap-1">
                 <span className="font-medium">กำลังศึกษา</span>
@@ -93,7 +94,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
                 </select>
               </label>
             )}
-            {profile.role === 'educator' && (
+            {(profile.role === 'educator' || staff) && (
               <TextField label="ตำแหน่ง" value={f.position} onChange={(e) => set({ position: e.target.value })} maxLength={100} />
             )}
             <TextField label="ทักษะ (ไม่บังคับ)" hint="คั่นแต่ละทักษะด้วยเครื่องหมายจุลภาค เช่น การเขียนโปรแกรม, ภาษาอังกฤษ (สูงสุด 20 ทักษะ)" value={f.skills} onChange={(e) => set({ skills: e.target.value })} />
