@@ -51,7 +51,7 @@ describe('navigation rules', () => {
 describe('routes', () => {
   it('learner reaches their zone', async () => {
     renderAt('/me/dashboard', 'learner')
-    expect(await screen.findByRole('heading', { level: 1, name: 'ภาพรวม' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /^สวัสดี/ })).toBeInTheDocument()
   })
   it('learner is forbidden from /admin', async () => {
     renderAt('/admin/dashboard', 'learner')

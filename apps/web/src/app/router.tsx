@@ -26,6 +26,7 @@ import { MembersPage } from '../features/institution/MembersPage'
 import { InstitutionsPage } from '../features/admin/InstitutionsPage'
 import { RequestsPage } from '../features/admin/RequestsPage'
 import { DocumentsPage } from '../features/me/DocumentsPage'
+import { MeDashboardPage } from '../features/me/MeDashboardPage'
 import { ProfilePage } from '../features/me/ProfilePage'
 import { UploadPage } from '../features/me/UploadPage'
 import { AuditPage } from '../features/institution/AuditPage'
@@ -45,6 +46,7 @@ const ANY_MEMBER: MemberRole[] = ['owner', 'admin', 'issuer', 'member']
 /** Built pages by nav path; the rest stay placeholders until their phase. */
 type Pages = Partial<Record<string, ReactNode>>
 const ME_PAGES: Pages = {
+  dashboard: <MeDashboardPage />,
   documents: <DocumentsPage />,
   upload: <UploadPage />,
   profile: <ProfilePage />,
