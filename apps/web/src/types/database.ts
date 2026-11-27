@@ -307,14 +307,14 @@ isOneToOne: false
                   ]
                 },"portfolio_items": {
                   Row: {
-                    "created_at": string | null,"doc_hash": string | null,"file_url": string,"id": string,"is_public": boolean | null,"mime_type": string | null,"scan_status": string,"size_bytes": number,"student_id": string,"title": string | null
+                    "created_at": string | null,"doc_hash": string | null,"file_url": string,"id": string,"is_public": boolean | null,"mime_type": string | null,"scan_status": string,"size_bytes": number,"student_id": string,"title": string | null,"review_status": string,"reviewed_at": string | null,"reviewed_by": string | null,"reviewed_by_label": string | null,"review_note": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string | null,"doc_hash"?: string | null,"file_url": string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id": string,"title"?: string | null
+                    "created_at"?: string | null,"doc_hash"?: string | null,"file_url": string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id": string,"title"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewed_by_label"?: string | null,"review_note"?: string | null
                   }
                   Update: {
-                    "created_at"?: string | null,"doc_hash"?: string | null,"file_url"?: string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id"?: string,"title"?: string | null
+                    "created_at"?: string | null,"doc_hash"?: string | null,"file_url"?: string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id"?: string,"title"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewed_by_label"?: string | null,"review_note"?: string | null
                   }
                   Relationships: [
                     {

@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { AuthContext, type AuthState } from '../auth/useAuth'
 import type { Profile } from '../auth/session'
-import { listInstitutionsForAdmin, listUsers, listVerifyQueue, manageUser, setInstitutionApproval, type AdminInstitution, type AdminUser } from '../../services/admin'
+import { listInstitutionsForAdmin, listReviewQueue, listUsers, listVerifyQueue, manageUser, reviewFile, setInstitutionApproval, type AdminInstitution, type AdminUser } from '../../services/admin'
 import { UsersPage } from './UsersPage'
 import { InstitutionsPage } from './InstitutionsPage'
 import { RequestsPage } from './RequestsPage'
@@ -16,6 +16,7 @@ import { adminStatusLabel } from './status'
 vi.mock('../../services/admin', async (orig) => ({
   ...(await orig<typeof import('../../services/admin')>()),
   listInstitutionsForAdmin: vi.fn(), setInstitutionApproval: vi.fn(), listVerifyQueue: vi.fn(), manageUser: vi.fn(), listUsers: vi.fn(), setUserSuspended: vi.fn(),
+  listReviewQueue: vi.fn(), reviewFile: vi.fn(),
 }))
 const ensure = vi.fn(async () => true)
 vi.mock('../auth/useReauth', () => ({ useReauth: () => ({ ensure, dialog: null }) }))
@@ -43,6 +44,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   ensure.mockResolvedValue(true)
   vi.mocked(listVerifyQueue).mockResolvedValue([])
+  vi.mocked(listReviewQueue).mockResolvedValue([])
 })
 
 describe('adminStatusLabel', () => {
@@ -120,6 +122,26 @@ describe('/admin/requests (book figs 45–48)', () => {
     expect(ensure).toHaveBeenCalledTimes(1)
     expect(manageUser).toHaveBeenCalledWith({ action: 'verify', user_id: member().id, approve: true })
     expect(setInstitutionApproval).toHaveBeenCalledWith('i1', true, undefined)
+  })
+
+  it('เอกสาร tab (D-043): preview, reject needs a reason, then the file leaves the queue', async () => {
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
+    vi.mocked(listReviewQueue).mockResolvedValue([{ id: 'f1', title: 'เกียรติบัตรค่ายภาษา', mime_type: 'image/png', size_bytes: 2048, created_at: '2026-11-28T00:00:00Z', owner_id: 'u1', owner_name: 'ธนกร ใจดี', owner_avatar: null, url: 'https://signed/x.png' }])
+    vi.mocked(reviewFile).mockResolvedValue({ ok: true, data: { id: 'f1', review_status: 'rejected' } })
+    const user = userEvent.setup()
+    wrap(<RequestsPage />)
+    await user.click(await screen.findByRole('tab', { name: /เอกสาร/ }))
+    expect(screen.queryByText('โรงเรียนตัวอย่างวิทยา')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'ดูไฟล์ เกียรติบัตรค่ายภาษา' }))
+    expect(screen.getByText(/อัปโหลดโดย ธนกร ใจดี/, { selector: 'p' })).toBeInTheDocument()
+    await user.click(within(screen.getByRole('dialog', { name: 'เกียรติบัตรค่ายภาษา' })).getByRole('button', { name: 'ปฏิเสธ' }))
+    const dlg = screen.getByRole('dialog', { name: 'ต้องการปฏิเสธเอกสารนี้หรือไม่' })
+    await user.click(within(dlg).getByRole('button', { name: 'ยืนยัน' }))
+    expect(within(dlg).getByRole('alert')).toHaveTextContent('ยังไม่ได้กรอกเหตุผล')
+    await user.type(within(dlg).getByLabelText('เหตุผล'), 'ภาพไม่ชัด')
+    await user.click(within(dlg).getByRole('button', { name: 'ยืนยัน' }))
+    expect(reviewFile).toHaveBeenCalledWith('f1', false, 'ภาพไม่ชัด')
+    expect(await screen.findByRole('dialog', { name: 'ทำการเปลี่ยนสถานะเรียบร้อย' })).toBeInTheDocument()
   })
 
   it('empty list says so', async () => {

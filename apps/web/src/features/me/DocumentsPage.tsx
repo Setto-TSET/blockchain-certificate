@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { CertThumb, DocMarkBadge, markOf, type DocMark } from '../../components/CertThumb'
 import { FileTypeTiles, ICON } from '../../components/FileTypeTiles'
 import { ShareBox } from '../../components/ShareBox'
+import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
@@ -18,12 +19,16 @@ import { formatBytes } from './skills'
 
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 const STATUS_TEXT: Record<DocMark, string> = { ok: 'ผ่านการยืนยัน', unknown: 'ไม่พบข้อมูลในระบบ', revoked: 'ถูกเพิกถอน' }
+/** Uploaded files are reviewed by platform staff (D-043): pending "?", verified "✓", rejected "✕". */
+const ITEM_TEXT: Record<DocMark, string> = { ok: 'ผ่านการตรวจสอบ', unknown: 'รอตรวจสอบยืนยัน', revoked: 'ไม่ผ่านการตรวจสอบ' }
+const itemMark = (i: PortfolioItem): DocMark => (i.review_status === 'verified' ? 'ok' : i.review_status === 'rejected' ? 'revoked' : 'unknown')
+const statusText = (d: Doc) => (d.kind === 'cert' ? STATUS_TEXT[markOf(d.cert.status)] : ITEM_TEXT[itemMark(d.item)])
 
 /** One tile on the page: a certificate from an institution (on chain) or a file the student uploaded (not on chain → "?"). */
 type Doc = { kind: 'cert'; cert: ReceivedCert } | { kind: 'item'; item: PortfolioItem }
 const docKey = (d: Doc) => (d.kind === 'cert' ? `c:${d.cert.id}` : `i:${d.item.id}`)
 const docTitle = (d: Doc) => (d.kind === 'cert' ? d.cert.activity_name : d.item.title)
-const docMark = (d: Doc): DocMark => (d.kind === 'cert' ? markOf(d.cert.status) : 'unknown')
+const docMark = (d: Doc): DocMark => (d.kind === 'cert' ? markOf(d.cert.status) : itemMark(d.item))
 const shareableCert = (c: ReceivedCert) => c.status === 'verified' || c.status === 'revoked'
 
 /** Save a file under its own name; cross-origin URLs that refuse fetch fall back to opening in a tab. */
@@ -50,7 +55,7 @@ export function DocumentsPage() {
   const items = useQuery({ queryKey: ['portfolio', uid], queryFn: () => listPortfolio(uid), enabled: Boolean(uid) })
   const [open, setOpen] = useState<Doc | null>(null)
   const staffZone = useLocation().pathname.startsWith('/admin')
-  const [filter, setFilter] = useState<'' | 'ok' | 'item' | 'revoked'>('')
+  const [filter, setFilter] = useState<'' | DocMark>('')
   const [layout, setLayout] = useState<'cards' | 'table'>('cards')
   const [picking, setPicking] = useState(false)
   const [deleting, setDeleting] = useState<PortfolioItem | null>(null)
@@ -65,8 +70,8 @@ export function DocumentsPage() {
     ...(items.data ?? []).map((item): Doc => ({ kind: 'item', item })),
   ]
 
-  const shown = docs.filter((d) => !filter || (filter === 'item' ? d.kind === 'item' : d.kind === 'cert' && docMark(d) === filter))
-  const countOf = (f: typeof filter) => docs.filter((d) => !f || (f === 'item' ? d.kind === 'item' : d.kind === 'cert' && docMark(d) === f)).length
+  const shown = docs.filter((d) => !filter || docMark(d) === filter)
+  const countOf = (f: typeof filter) => docs.filter((d) => !f || docMark(d) === f).length
 
   const openItem = async (item: PortfolioItem) => {
     // Open the tab synchronously so pop-up blockers allow it, then point it at the signed URL.
@@ -100,8 +105,8 @@ export function DocumentsPage() {
       <PageHeader title={staffZone ? 'ไฟล์ของฉัน' : 'ตรวจสอบเอกสาร'} lead={
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-center gap-1.5"><DocMarkBadge mark="ok" size="sm" />ผ่านการยืนยันจากสถาบันบนบล็อกเชน</span>
-            <span className="inline-flex items-center gap-1.5"><DocMarkBadge mark="unknown" size="sm" />เอกสารจากภายนอกที่ยังไม่ผ่านการตรวจสอบ</span>
-            <span className="inline-flex items-center gap-1.5"><DocMarkBadge mark="revoked" size="sm" />ถูกสถาบันเพิกถอน</span>
+            <span className="inline-flex items-center gap-1.5"><DocMarkBadge mark="unknown" size="sm" />ไฟล์ที่อัปโหลดเอง รอเจ้าหน้าที่ตรวจสอบ</span>
+            <span className="inline-flex items-center gap-1.5"><DocMarkBadge mark="revoked" size="sm" />ถูกเพิกถอนหรือไม่ผ่านการตรวจสอบ</span>
           </span>
         }
         actions={<Button onClick={() => setPicking(true)} disabled={docs.length === 0}>แชร์</Button>} />
@@ -117,9 +122,9 @@ export function DocumentsPage() {
         <>
           <FileTypeTiles label="ประเภทเอกสาร" value={filter} onChange={setFilter} tiles={[
             { id: '', label: 'เอกสารทั้งหมด', count: countOf(''), icon: ICON.all, tone: 'ink' },
-            { id: 'ok', label: 'ผ่านการยืนยัน', count: countOf('ok'), icon: ICON.cert, tone: 'brand', note: 'เกียรติบัตรจากสถาบัน' },
-            { id: 'item', label: 'อัปโหลดเอง', count: countOf('item'), icon: ICON.upload, tone: 'grey', note: 'ยังไม่ผ่านการตรวจสอบ' },
-            { id: 'revoked', label: 'ถูกเพิกถอน', count: countOf('revoked'), icon: ICON.revoked, tone: 'paper' },
+            { id: 'ok', label: 'ผ่านการยืนยัน', count: countOf('ok'), icon: ICON.cert, tone: 'brand', note: 'จากสถาบันหรือเจ้าหน้าที่ตรวจแล้ว' },
+            { id: 'unknown', label: 'รอตรวจสอบ', count: countOf('unknown'), icon: ICON.upload, tone: 'grey', note: 'ไฟล์ที่อัปโหลดเอง' },
+            { id: 'revoked', label: 'ไม่ผ่าน / ถูกเพิกถอน', count: countOf('revoked'), icon: ICON.revoked, tone: 'paper' },
           ]} />
           <div role="group" aria-label="รูปแบบการแสดง" className="inline-flex gap-1 self-end rounded-md border border-ink bg-paper p-1">
             {([['cards', 'การ์ด'], ['table', 'ตาราง']] as const).map(([v, l]) => (
@@ -136,7 +141,7 @@ export function DocumentsPage() {
               <button type="button" onClick={() => setOpen(d)} className="flex w-full flex-col gap-2 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
                 {d.kind === 'cert'
                   ? <CertThumb cid={d.cert.ipfs_cid} mime={d.cert.mime_type} status={d.cert.status} />
-                  : <CertThumb mime={d.item.mime_type} status={null} />}
+                  : <CertThumb mime={d.item.mime_type} status={null} mark={itemMark(d.item)} />}
                 <span className="font-medium leading-snug">{docTitle(d)}</span>
                 <span className="text-ink-soft">{d.kind === 'cert' ? d.cert.institution_name : 'อัปโหลดเอง'}</span>
               </button>
@@ -157,7 +162,7 @@ export function DocumentsPage() {
                   <td className="p-4 font-medium">{docTitle(d)}</td>
                   <td className="p-4">{d.kind === 'cert' ? d.cert.institution_name : 'อัปโหลดเอง'}</td>
                   <td className="whitespace-nowrap p-4">{thaiDate(d.kind === 'cert' ? d.cert.issued_at : d.item.created_at)}</td>
-                  <td className="p-4"><span className="inline-flex items-center gap-2"><DocMarkBadge mark={docMark(d)} />{STATUS_TEXT[docMark(d)]}</span></td>
+                  <td className="p-4"><span className="inline-flex items-center gap-2"><DocMarkBadge mark={docMark(d)} />{statusText(d)}</span></td>
                   <td className="p-4 text-right"><Button variant="secondary" className="min-h-11 px-4" onClick={() => setOpen(d)}>ดูรายละเอียด</Button></td>
                 </tr>
               ))}
@@ -172,7 +177,7 @@ export function DocumentsPage() {
           <div className="flex flex-col gap-4">
             {open.kind === 'cert'
               ? <CertThumb cid={open.cert.ipfs_cid} mime={open.cert.mime_type} status={open.cert.status} />
-              : <CertThumb mime={open.item.mime_type} status={null} />}
+              : <CertThumb mime={open.item.mime_type} status={null} mark={itemMark(open.item)} />}
             <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[9rem_1fr]">
               <dt className="font-medium">กิจกรรม</dt><dd>{docTitle(open)}</dd>
               <dt className="font-medium">ชื่อ-นามสกุล</dt><dd>{ownerName || '—'}</dd>
@@ -187,7 +192,14 @@ export function DocumentsPage() {
                 </>
               )}
               <dt className="font-medium">สถานะเอกสาร</dt>
-              <dd className="inline-flex items-center gap-2"><DocMarkBadge mark={docMark(open)} />{STATUS_TEXT[docMark(open)]}</dd>
+              <dd className="flex flex-col gap-1">
+                {open.kind === 'item' && open.item.review_status === 'verified'
+                  ? <VerifiedStatus verified by={open.item.reviewed_by_label} at={open.item.reviewed_at} />
+                  : <span className="inline-flex items-center gap-2"><DocMarkBadge mark={docMark(open)} />{statusText(open)}</span>}
+                {open.kind === 'item' && open.item.review_status === 'rejected' && (
+                  <span className="text-ink-soft">{open.item.reviewed_by_label ? `ตรวจโดย ${open.item.reviewed_by_label}` : ''}{open.item.review_note ? ` · เหตุผล: ${open.item.review_note}` : ''}</span>
+                )}
+              </dd>
               <dt className="font-medium">วันที่</dt><dd>{thaiDate(open.kind === 'cert' ? open.cert.issued_at : open.item.created_at)}</dd>
               {open.kind === 'item' && <><dt className="font-medium">ขนาดไฟล์</dt><dd>{formatBytes(open.item.size_bytes)}</dd></>}
             </dl>

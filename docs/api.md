@@ -214,3 +214,8 @@ $$);
 - explorer ล่ม → `source_ok: false` + รายการว่าง (ยอดคงเหลือจาก RPC ยังแสดง), ไม่ตอบ error
 - rate limit 30 ครั้ง/นาที/คน; ส่งออก CSV หมวด `wallet` ผ่าน `record-export`
 
+## review-file (D-043)
+- staff (`platform_admin`, `super_admin`): `{ action: 'list' }` → `{ items[{ id, title, mime_type, size_bytes, created_at, owner_id, owner_name, owner_avatar, url (signed 10 นาที) }] }` คิวไฟล์ที่ผู้ใช้อัปโหลดเองและยังไม่ได้ตรวจ (เก่าก่อน, สูงสุด 100)
+- `{ action: 'decide', id, approve, note? }` → `review_status` = `verified|rejected` + `reviewed_by_label` ("เจ้าหน้าที่ระบบ · ชื่อ"); ปฏิเสธต้องมี `note` (`400 reject_reason_required`); ตรวจไฟล์ตัวเองไม่ได้ (`409 review_own_file`); ตัดสินซ้ำ → `409 already_reviewed` (compare-and-set บน `pending`) → audit `file.verify` / `file.reject`
+- เจ้าของเห็นผลในหน้า ตรวจสอบเอกสาร: รอตรวจสอบ (?) / ผ่านการตรวจสอบ (✓ + ผู้ตรวจ) / ไม่ผ่าน (✕ + เหตุผล)
+

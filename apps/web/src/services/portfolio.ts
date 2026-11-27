@@ -8,7 +8,10 @@ export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024 // same as apps/api scan.ts (Ver
 export const ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg'
 const BUCKET = 'portfolio'
 
-export type PortfolioItem = { id: string; title: string; file_url: string; mime_type: string | null; size_bytes: number; is_public: boolean; created_at: string | null }
+export type PortfolioItem = {
+  id: string; title: string; file_url: string; mime_type: string | null; size_bytes: number; is_public: boolean; created_at: string | null
+  review_status?: string; reviewed_by_label?: string | null; reviewed_at?: string | null; review_note?: string | null
+}
 export type ReceivedCert = { id: string; activity_name: string; status: CertStatus; issued_at: string | null; institution_name: string; ipfs_cid?: string | null; cert_uid?: string | null; mime_type?: string | null }
 
 export function uploadPortfolioFile(file: File, title: string, onProgress?: (pct: number) => void): Promise<Result<{ id: string; path: string }>> {
@@ -24,7 +27,7 @@ export async function listPortfolio(userId: string): Promise<PortfolioItem[]> {
   if (DEMO) return demo.listPortfolio()
   const { data, error } = await supabase
     .from('portfolio_items')
-    .select('id, title, file_url, mime_type, size_bytes, is_public, created_at')
+    .select('id, title, file_url, mime_type, size_bytes, is_public, created_at, review_status, reviewed_by_label, reviewed_at, review_note')
     .eq('student_id', userId)
     .order('created_at', { ascending: false })
   if (error) throw error

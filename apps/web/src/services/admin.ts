@@ -104,3 +104,19 @@ export function setUserSuspended(user_id: string, suspend: boolean, reason?: str
 export function managePlatformAdmin(action: 'add' | 'remove', email: string): Promise<Result<{ user_id: string; role: UserRole; invited: boolean }>> {
   return callApi('manage-platform-admin', { action, email })
 }
+
+// ===== D-043 document review (uploaded files) =====
+export type ReviewItem = {
+  id: string; title: string | null; mime_type: string | null; size_bytes: number; created_at: string | null
+  owner_id: string; owner_name: string; owner_avatar: string | null; url: string | null
+}
+export async function listReviewQueue(): Promise<ReviewItem[]> {
+  if (DEMO) return []
+  const r = await callApi<{ items: ReviewItem[] }>('review-file', { action: 'list' })
+  if (!r.ok) throw new Error(r.code)
+  return r.data.items
+}
+export function reviewFile(id: string, approve: boolean, note?: string): Promise<Result<{ id: string; review_status: 'verified' | 'rejected' }>> {
+  if (DEMO) return Promise.resolve({ ok: false, code: 'demo_unavailable' })
+  return callApi('review-file', note ? { action: 'decide', id, approve, note } : { action: 'decide', id, approve })
+}

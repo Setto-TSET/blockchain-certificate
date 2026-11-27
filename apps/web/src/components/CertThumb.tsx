@@ -38,12 +38,12 @@ function CertGlyph() {
 }
 
 /** Thumbnail tile: image files show themselves (from IPFS), everything else the drawn certificate; status mark in the corner. */
-export function CertThumb({ cid, mime, status, className = '' }: { cid?: string | null; mime?: string | null; status: CertStatus | null | undefined; className?: string }) {
+export function CertThumb({ cid, mime, status, mark, className = '' }: { cid?: string | null; mime?: string | null; status: CertStatus | null | undefined; mark?: DocMark; className?: string }) {
   const image = !!cid && !!mime && mime.startsWith('image/')
   return (
     <div className={`relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-ink bg-surface-sunk ${className}`}>
       {image ? <img src={`${gateway}/${cid}`} alt="" loading="lazy" className="size-full object-cover" /> : <CertGlyph />}
-      <span className="absolute right-2 top-2"><DocMarkBadge mark={markOf(status)} /></span>
+      <span className="absolute right-2 top-2"><DocMarkBadge mark={mark ?? markOf(status)} /></span>
     </div>
   )
 }
