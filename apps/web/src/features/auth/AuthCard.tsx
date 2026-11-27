@@ -44,7 +44,7 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
         className="auth-pop m-auto w-[min(64rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-auto rounded-lg md:overflow-hidden bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
       >
         <div className="grid md:grid-cols-[1fr_1.05fr]">
-          <div className="auth-stagger relative flex flex-col justify-center gap-5 p-6 pb-8 sm:p-10 md:max-h-[calc(100dvh-1.5rem)] md:justify-start md:overflow-y-auto md:px-12 md:py-9">
+          <div className="auth-stagger relative flex flex-col justify-[safe_center] gap-5 p-6 pb-8 sm:p-10 md:max-h-[calc(100dvh-1.5rem)] md:overflow-y-auto md:px-12 md:py-9">
             <button
               type="button"
               onClick={close}

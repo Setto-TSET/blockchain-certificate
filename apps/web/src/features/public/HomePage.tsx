@@ -11,7 +11,7 @@ import { VerifyDemo } from './VerifyDemo'
 /** The three-step story. Tones cycle grey → lime → dark like Positivus service cards. */
 const STEPS = [
   { title: 'สถาบันออกใบรับรอง', body: 'ลายนิ้วมือไฟล์ของใบรับรองแต่ละใบถูกบันทึกไว้บนบล็อกเชน ซึ่งแก้ย้อนหลังไม่ได้', tone: 'grey' },
-  { title: 'ผู้รับเก็บไว้ในแฟ้มสะสมผลงาน', body: 'ใบรับรองอยู่รวมกับผลงานที่อัปโหลดเอง พร้อมแชร์ลิงก์ให้ผู้อื่นดู', tone: 'brand' },
+  { title: 'ผู้รับเก็บไว้ในแฟ้มสะสมผลงาน', keep: 'แฟ้มสะสมผลงาน', body: 'ใบรับรองอยู่รวมกับผลงานที่อัปโหลดเอง พร้อมแชร์ลิงก์ให้ผู้อื่นดู', tone: 'brand' },
   { title: 'ใครก็ตรวจสอบได้', body: 'อัปโหลดไฟล์ต้นฉบับหรือเปิดลิงก์ตรวจสอบ แล้วเห็นผลทันทีโดยไม่ต้องมีบัญชี', tone: 'dark' },
 ] as const
 const STEP_LOOK = {
@@ -102,7 +102,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
               <div className="flex flex-col items-start gap-4">
                 <span aria-hidden="true" className="font-display text-[3.5rem] leading-none tabular">{String(i + 1).padStart(2, '0')}</span>
                 <h3 aria-label={`ขั้นที่ ${i + 1} ${s.title}`} className="text-[1.625rem] md:text-[1.75rem]">
-                  <SectionLabel as="span" tone={STEP_LOOK[s.tone].label}>{s.title}</SectionLabel>
+                  <SectionLabel as="span" tone={STEP_LOOK[s.tone].label}>{'keep' in s ? <>{s.title.slice(0, -s.keep.length)}<span className="whitespace-nowrap">{s.keep}</span></> : s.title}</SectionLabel>
                 </h3>
               </div>
               <p className="text-lg">{s.body}</p>
