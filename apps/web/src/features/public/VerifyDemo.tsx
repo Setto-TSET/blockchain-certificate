@@ -37,7 +37,9 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
       onUpdate: () => {
         const settled = Math.floor(progress.p)
         let out = target.slice(0, settled)
-        for (let i = settled; i < target.length; i++) out += HEX[Math.floor(Math.random() * 16)]
+        // Decorative scramble only; crypto keeps Sonar S2245 quiet and costs nothing here.
+        const noise = crypto.getRandomValues(new Uint8Array(Math.max(0, target.length - settled)))
+        for (let i = settled; i < target.length; i++) out += HEX[noise[i - settled]! % 16]
         el.textContent = out
       },
       onComplete: () => {

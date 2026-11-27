@@ -22,3 +22,8 @@ env.*
 
 # impeccable review captures (local only)
 .impeccable/review/
+
+# local SonarQube credentials
+.sonar.local
+.scannerwork/
+.scannerwork-coverage/

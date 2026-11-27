@@ -45,3 +45,11 @@ pnpm -C contracts test
 ⚠️ เครื่อง local ต่อ Supabase + contract Sepolia **ตัวเดียวกับ production** — ข้อมูลที่สร้างตอนทดสอบจะเห็นบนเว็บจริงด้วย
 
 แชร์ให้เครื่องอื่นในวงแลนเดียวกัน: ตั้ง `VITE_SUPABASE_URL`/`SUPABASE_URL`/`VITE_API_URL`/`APP_URL` ใน `.env.local` เป็น IP วงแลนของเครื่อง → รัน `scripts\lan-share.ps1 on` แบบ Administrator (ส่งต่อพอร์ต 5173/3000 เข้า WSL + เปิด firewall เฉพาะวงแลน) → รันเว็บด้วย `--host 0.0.0.0` → เปิด `http://<IP>:5173`; รีสตาร์ทเครื่องแล้วต้องรันสคริปต์ใหม่ (IP ของ WSL เปลี่ยน); ปิดด้วย `scripts\lan-share.ps1 off`
+
+## ตรวจคุณภาพโค้ดด้วย SonarQube (ในเครื่อง)
+
+- เซิร์ฟเวอร์: container `certchain-sonarqube` (image `sonarqube:community`) ที่ http://localhost:9000 — สั่งเปิดอีกครั้งด้วย `docker start certchain-sonarqube`
+- รหัสผู้ดูแลและ token อยู่ใน `.sonar.local` (gitignore แล้ว ห้าม commit)
+- สแกน: `bash scripts/sonar-scan.sh` → รัน test พร้อม coverage ทั้ง `apps/web` และ `apps/api` แล้วส่งผลให้ SonarQube และรอ Quality Gate
+- ตั้งค่าอยู่ที่ `sonar-project.properties` (ไม่นับไฟล์ที่ generate, สคริปต์ dev และ contracts ไม่นับใน coverage)
+

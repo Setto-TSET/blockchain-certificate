@@ -186,8 +186,9 @@ function PrivacyDialog({ open, profile, onClose, onSaved }: { open: boolean; pro
           <legend className="mb-1 font-medium">ระดับการเปิดเผยโปรไฟล์</legend>
           {(['public', 'link_only', 'private'] as const).map((v) => (
             <label key={v} className="flex min-h-11 items-start gap-3">
-              <input type="radio" name="visibility" className="mt-1 h-5 w-5" checked={choice === v} onChange={() => setChoice(v)} />
-              <span><strong>{VISIBILITY_LABEL[v]}</strong><br /><span className="text-ink-soft">{VISIBILITY_HINT[v]}</span></span>
+              <input type="radio" name="visibility" className="mt-1 h-5 w-5" checked={choice === v} onChange={() => setChoice(v)}
+                aria-label={VISIBILITY_LABEL[v]} aria-describedby={`vis-hint-${v}`} />
+              <span><strong>{VISIBILITY_LABEL[v]}</strong><br /><span id={`vis-hint-${v}`} className="text-ink-soft">{VISIBILITY_HINT[v]}</span></span>
             </label>
           ))}
         </fieldset>

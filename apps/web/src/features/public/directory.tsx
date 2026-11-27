@@ -1,5 +1,5 @@
 import { DocMarkBadge } from '../../components/CertThumb'
-import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BackButton } from '../../components/BackButton'
 import { animate, stagger } from 'animejs'
@@ -67,6 +67,9 @@ export function PublicFooter() {
 
 export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultValue?: string; autoFocus?: boolean }) {
   const navigate = useNavigate()
+  const field = useRef<HTMLInputElement>(null)
+  // Focus on arrival when the page asks for it (programmatic instead of the autoFocus attribute — Sonar S9379).
+  useEffect(() => { if (autoFocus) field.current?.focus() }, [autoFocus])
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const q = String(new FormData(e.currentTarget).get('q') ?? '').trim()
@@ -77,7 +80,7 @@ export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultVal
       <label htmlFor="q" className="font-medium">ค้นหาแฟ้มสะสมผลงานหรือสถาบัน</label>
       <div className="flex gap-2">
         <input
-          id="q" name="q" type="search" defaultValue={defaultValue} autoFocus={autoFocus} placeholder="ชื่อ-นามสกุล หรือชื่อสถาบัน"
+          ref={field} id="q" name="q" type="search" defaultValue={defaultValue} placeholder="ชื่อ-นามสกุล หรือชื่อสถาบัน"
           className="min-h-12 min-w-0 flex-1 rounded-md border border-ink bg-paper px-4 text-base"
         />
         <button type="submit" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">

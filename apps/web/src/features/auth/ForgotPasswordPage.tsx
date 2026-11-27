@@ -1,3 +1,4 @@
+import { looksLikeEmail } from '../../lib/email'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
@@ -26,7 +27,7 @@ export function ForgotPasswordPage() {
   const sendCode = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (!/^\S+@\S+\.\S+$/.test(mail)) return setError('invalid_email')
+    if (!looksLikeEmail(mail)) return setError('invalid_email')
     setBusy(true)
     const r = await sendPasswordResetCode(mail)
     setBusy(false)

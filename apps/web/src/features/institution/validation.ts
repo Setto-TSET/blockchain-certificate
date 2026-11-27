@@ -1,8 +1,8 @@
 // Message codes live in lib/messages.ts. Pure checks so wizards and tests share them.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+import { looksLikeEmail } from '../../lib/email'
 
 export function validEmail(v: string): boolean {
-  return EMAIL.test(v.trim())
+  return looksLikeEmail(v.trim())
 }
 
 /** Facebook page link: https only, facebook.com or fb.com (book fig 17). */

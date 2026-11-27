@@ -70,6 +70,8 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-11-28` SonarQube Community ใน Docker (`certchain-sonarqube`, :9000) + `scripts/sonar-scan.sh` + coverage (vitest v8): รอบแรก 8 issue (regex backtracking 3, PRNG 1, autoFocus 2, label 1, parseInt 1) แก้หมด → 0 bug / 0 vulnerability / 0 code smell / 0 hotspot, rating A ทุกด้าน, duplication 0%, coverage 54.2%, Quality Gate ผ่าน (new coverage 84.8%)
+
 - `2026-11-28` D-043 ตรวจเอกสารที่อัปโหลด: หน้าคำขอยืนยันสถานะแยกแท็บ ทั้งหมด/สมาชิก/สถาบัน/เอกสาร, ดูตัวอย่าง ยืนยัน/ปฏิเสธ+เหตุผล (route `review-file`, migration 0019); หน้าอัปโหลดมีหลอด 0–100%, ตัวอย่างไฟล์, แก้ชื่อก่อนอัปโหลด, แจ้งเตือนมุมขวาล่าง "รอตรวจสอบยืนยัน"
 
 - `2026-11-28` D-042 บัญชีเจ้าหน้าที่ผ่านการยืนยันอัตโนมัติ; สถาบันยืนยันสมาชิกได้ (อนุมัติคำขอ/ปุ่มยืนยันสถานะ); ทุกที่แสดง "ยืนยันโดย …" + ติ๊กบนการ์ดหน้าแรก; migration 0018

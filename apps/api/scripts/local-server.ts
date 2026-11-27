@@ -14,8 +14,10 @@ const API_DIR = resolve(process.cwd(), "api"); // run from apps/api (pnpm -C app
 
 function resolveRoute(pathname: string): string | null {
   if (!pathname.startsWith("/api/")) return null;
-  const rel = pathname.slice("/api/".length).replace(/\/+$/, "");
-  if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(rel)) return null; // no traversal
+  let rel = pathname.slice("/api/".length);
+  while (rel.endsWith("/")) rel = rel.slice(0, -1);
+  // No traversal: every segment is a plain route name (checked per segment, so no backtracking regex).
+  if (!rel || !rel.split("/").every((seg) => /^[a-z0-9-]+$/.test(seg))) return null;
   const file = join(API_DIR, `${rel}.ts`);
   return existsSync(file) ? file : null;
 }
