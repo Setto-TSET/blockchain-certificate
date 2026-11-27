@@ -28,7 +28,7 @@ export function PublicPortfolioPage() {
   }
 
   const { profile: p, certificates, items } = q.data.data
-  const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim()
+  const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || 'ไม่เปิดเผยชื่อ'
   const roleLabel = USER_ROLE_LABEL[p.role as UserRole] ?? ''
   const about = [roleLabel, p.position, p.university, p.education_level ? EDUCATION_LEVEL_LABEL[p.education_level as keyof typeof EDUCATION_LEVEL_LABEL] : null].filter(Boolean).join(' · ')
 
@@ -41,6 +41,7 @@ export function PublicPortfolioPage() {
         <div className="flex flex-col gap-3">
           <SectionLabel as="h1" className="text-[2.25rem] md:text-[3rem]">{name}</SectionLabel>
           {about && <p className="text-lg text-ink-soft">{about}</p>}
+          {(p.address || p.phone) && <p>{[p.address, p.phone].filter(Boolean).join(' · ')}</p>}
           {p.bio && <p className="max-w-[60ch] whitespace-pre-line">{p.bio}</p>}
           {p.skills.length > 0 && (
             <ul aria-label="ทักษะ" className="flex flex-wrap gap-2">

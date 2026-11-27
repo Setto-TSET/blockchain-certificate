@@ -1,3 +1,4 @@
+import { thaiDate } from '../../lib/format'
 import { CheckIcon, CrossIcon } from '../../components/ui/Icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type DragEvent } from 'react'
@@ -91,9 +92,11 @@ export function UploadPage() {
         </ul>
       )}
 
+      <p><span className="font-medium">วันที่อัปโหลด</span> {thaiDate(new Date().toISOString())}</p>
+      <p className="text-ink-soft">ไฟล์ที่อัปโหลดเองจะมีเครื่องหมาย ? ในหน้าตรวจสอบเอกสาร เพราะยังไม่ได้รับการยืนยันจากสถาบันบนบล็อกเชน</p>
       <div className="flex flex-wrap gap-3">
         <Button onClick={() => void start()} loading={running} disabled={!pending}>อัปโหลด</Button>
-        <Link to="/me/documents" className="inline-flex min-h-11 items-center underline">ไปที่แฟ้มสะสมผลงาน</Link>
+        <Link to="/me/documents" className="inline-flex min-h-11 items-center underline">ไปที่ตรวจสอบเอกสาร</Link>
       </div>
       <ResultDialog result={result} onClose={() => setResult(null)} />
     </section>

@@ -12,13 +12,25 @@ export const shareSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), item_id: z.uuid(), expires_in_days: z.union([z.literal(7), z.literal(30), z.null()]) }).strict(),
   z.object({ action: z.literal("revoke"), id: z.uuid() }).strict(),
   z.object({ action: z.literal("list"), item_id: z.uuid() }).strict(),
+  // Book fig 31 (D-039): several documents under one link.
+  z.object({
+    action: z.literal("create_bundle"),
+    item_ids: z.array(z.uuid()).max(20), cert_ids: z.array(z.uuid()).max(20),
+    expires_in_days: z.union([z.literal(7), z.literal(30), z.null()]),
+  }).strict().refine((v) => v.item_ids.length + v.cert_ids.length > 0),
 ]);
 export const openSchema = z.object({ token: z.string().regex(/^[A-Za-z0-9]{22}$/) }).strict();
 
 export type ShareItem = { id: string; student_id: string; title: string | null; mime_type: string | null; size_bytes: number; created_at: string | null; file_url: string; deleted_at: string | null };
-export type ShareRow = { id: string; token: string; item_id: string; owner_id: string; expires_at: string | null; revoked_at: string | null; view_count: number };
+export type ShareRow = {
+  id: string; token: string; item_id: string | null; owner_id: string; expires_at: string | null; revoked_at: string | null; view_count: number;
+  item_ids?: string[]; cert_ids?: string[];
+};
+export type ShareCert = { id: string; student_id: string | null; activity_name: string; institution_name: string; status: string; ipfs_cid: string | null; mime_type: string | null };
 export type SharesDb = {
   item(id: string): Promise<ShareItem | null>;
+  items(ids: string[]): Promise<ShareItem[]>;
+  certs(ids: string[]): Promise<ShareCert[]>;
   insert(row: Omit<ShareRow, "id" | "view_count" | "revoked_at">): Promise<ShareRow>;
   byId(id: string): Promise<ShareRow | null>;
   byToken(token: string): Promise<ShareRow | null>;
@@ -48,6 +60,18 @@ export async function manageShare(c: Caller, input: z.infer<typeof shareSchema>,
     await d.db.audit({ actor_id: c.id, action: "share.create", target_type: "portfolio_item", target_id: item.id, meta: { expires_at } });
     return { id: row.id, token: row.token, url: `${d.appUrl.replace(/\/$/, "")}/s/${row.token}`, expires_at };
   }
+  if (input.action === "create_bundle") {
+    const items = await d.db.items(input.item_ids);
+    const certs = await d.db.certs(input.cert_ids);
+    // Every id must be the caller's own, live document; anything else is "not found" (no hint that it exists).
+    const okItems = items.filter((i) => i.student_id === c.id && !i.deleted_at);
+    const okCerts = certs.filter((x) => x.student_id === c.id && (x.status === "verified" || x.status === "revoked"));
+    if (okItems.length !== new Set(input.item_ids).size || okCerts.length !== new Set(input.cert_ids).size) throw new ApiError(404, "not_found");
+    const expires_at = input.expires_in_days ? new Date(now.getTime() + input.expires_in_days * 86_400_000).toISOString() : null;
+    const row = await d.db.insert({ token: (d.token ?? newToken)(), item_id: null, owner_id: c.id, expires_at, item_ids: okItems.map((i) => i.id), cert_ids: okCerts.map((x) => x.id) });
+    await d.db.audit({ actor_id: c.id, action: "share.create_bundle", target_type: "profile", target_id: c.id, meta: { items: okItems.length, certs: okCerts.length, expires_at } });
+    return { id: row.id, token: row.token, url: `${d.appUrl.replace(/\/$/, "")}/s/${row.token}`, expires_at };
+  }
   if (input.action === "list") {
     const rows = await d.db.listFor(input.item_id, c.id);
     return { links: rows.map((r) => ({ id: r.id, url: `${d.appUrl.replace(/\/$/, "")}/s/${r.token}`, expires_at: r.expires_at, revoked_at: r.revoked_at, view_count: r.view_count, created_at: r.created_at, last_viewed_at: r.last_viewed_at })) };
@@ -56,7 +80,7 @@ export async function manageShare(c: Caller, input: z.infer<typeof shareSchema>,
   if (!row || row.owner_id !== c.id) throw new ApiError(404, "not_found");
   if (!row.revoked_at) {
     await d.db.revoke(row.id, now.toISOString());
-    await d.db.audit({ actor_id: c.id, action: "share.revoke", target_type: "portfolio_item", target_id: row.item_id });
+    await d.db.audit({ actor_id: c.id, action: "share.revoke", target_type: row.item_id ? "portfolio_item" : "profile", target_id: row.item_id ?? c.id });
   }
   return { id: row.id, revoked: true };
 }
@@ -66,22 +90,46 @@ export async function openShare(input: z.infer<typeof openSchema>, d: { db: Shar
   const now = d.now ?? new Date();
   const row = await d.db.byToken(input.token);
   if (!row || row.revoked_at || (row.expires_at && new Date(row.expires_at) <= now)) throw new ApiError(404, "share_unavailable");
+  if (!row.item_id) return openBundle(row, d.db, now);
   const item = await d.db.item(row.item_id);
   if (!item || item.deleted_at) throw new ApiError(404, "share_unavailable");
   const url = await d.db.signUrl(item.file_url, URL_TTL_SEC);
   if (!url) throw new ApiError(404, "share_unavailable");
   await d.db.countView(row.id, now.toISOString(), row.view_count).catch(() => undefined);
   return {
+    kind: "file" as const,
     title: item.title || "ผลงาน", mime_type: item.mime_type, size_bytes: Number(item.size_bytes), created_at: item.created_at,
     owner_name: await d.db.ownerName(item.student_id), url, expires_at: row.expires_at,
   };
 }
 
+/** Bundle preview (book fig 32): files with short-lived URLs, certificates by id for /verify. Trashed files simply drop out. */
+async function openBundle(row: ShareRow, db: SharesDb, now: Date) {
+  const [items, certs] = await Promise.all([db.items(row.item_ids ?? []), db.certs(row.cert_ids ?? [])]);
+  const files = (await Promise.all(items.filter((i) => !i.deleted_at && i.student_id === row.owner_id).map(async (i) => {
+    const url = await db.signUrl(i.file_url, URL_TTL_SEC);
+    return url ? [{ id: i.id, title: i.title || "ผลงาน", mime_type: i.mime_type, size_bytes: Number(i.size_bytes), created_at: i.created_at, url }] : [];
+  }))).flat();
+  const docs = certs.filter((x) => x.student_id === row.owner_id && (x.status === "verified" || x.status === "revoked"))
+    .map((x) => ({ id: x.id, activity_name: x.activity_name, institution_name: x.institution_name, status: x.status, ipfs_cid: x.ipfs_cid, mime_type: x.mime_type }));
+  if (files.length + docs.length === 0) throw new ApiError(404, "share_unavailable");
+  await db.countView(row.id, now.toISOString(), row.view_count).catch(() => undefined);
+  return { kind: "bundle" as const, owner_name: await db.ownerName(row.owner_id), expires_at: row.expires_at, files, certificates: docs };
+}
+
 export function supabaseSharesDb(db: SupabaseClient): SharesDb {
   const must = <T>(r: { data: T; error: unknown }): T => { if (r.error) throw new Error("shares db error"); return r.data; };
-  const ROW = "id,token,item_id,owner_id,expires_at,revoked_at,view_count";
+  const ROW = "id,token,item_id,owner_id,expires_at,revoked_at,view_count,item_ids,cert_ids";
+  const ITEM = "id,student_id,title,mime_type,size_bytes,created_at,file_url,deleted_at";
   return {
-    async item(id) { return must(await db.from("portfolio_items").select("id,student_id,title,mime_type,size_bytes,created_at,file_url,deleted_at").eq("id", id).maybeSingle()) as ShareItem | null; },
+    async item(id) { return must(await db.from("portfolio_items").select(ITEM).eq("id", id).maybeSingle()) as ShareItem | null; },
+    async items(ids) { return ids.length ? (must(await db.from("portfolio_items").select(ITEM).in("id", ids)) as ShareItem[]) : []; },
+    async certs(ids) {
+      if (!ids.length) return [];
+      const rows = must(await db.from("certificates").select("id,student_id,activity_name,status,ipfs_cid,mime_type,institutions(name)").in("id", ids)) as unknown as
+        (Omit<ShareCert, "institution_name"> & { institutions: { name: string } | null })[];
+      return rows.map(({ institutions, ...r }) => ({ ...r, institution_name: institutions?.name ?? "" }));
+    },
     async insert(row) { return must(await db.from("share_links").insert(row).select(ROW).single()) as ShareRow; },
     async byId(id) { return must(await db.from("share_links").select(ROW).eq("id", id).maybeSingle()) as ShareRow | null; },
     async byToken(token) { return must(await db.from("share_links").select(ROW).eq("token", token).maybeSingle()) as ShareRow | null; },

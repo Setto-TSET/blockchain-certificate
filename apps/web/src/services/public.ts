@@ -36,4 +36,4 @@ export async function searchPeople(query = ''): Promise<PublicPerson[]> {
 }
 
 
-export const fullName = (p: { first_name: string | null; last_name: string | null }) => [p.first_name, p.last_name].filter(Boolean).join(' ')
+export const fullName = (p: { first_name: string | null; last_name: string | null }) => [p.first_name, p.last_name].filter(Boolean).join(' ') || 'ไม่เปิดเผยชื่อ'

@@ -13,6 +13,8 @@ function db(o: { item?: ShareItem | null; row?: ShareRow | null } = {}) {
   const calls: unknown[][] = [];
   const d: SharesDb = {
     item: async () => (o.item === undefined ? item() : o.item),
+    items: async (ids) => ids.map((id) => item({ id })),
+    certs: async (ids) => ids.map((id) => ({ id, student_id: "u1", activity_name: "ค่าย", institution_name: "ม.ทดสอบ", status: id.endsWith("9") ? "pending" : "verified", ipfs_cid: "bafy", mime_type: "application/pdf" })),
     insert: async (r) => { calls.push(["insert", r]); return { ...r, id: LINK, view_count: 0, revoked_at: null }; },
     byId: async () => (o.row === undefined ? row() : o.row),
     byToken: async () => (o.row === undefined ? row() : o.row),
@@ -73,5 +75,29 @@ describe("openShare", () => {
     for (const o of [{ row: row({ expires_at: "2026-11-01T00:00:00Z" }) }, { row: row({ revoked_at: "2026-11-01T00:00:00Z" }) }, { row: null }, { item: item({ deleted_at: "2026-11-01T00:00:00Z" }) }]) {
       await expect(openShare({ token: TOKEN }, { db: db(o).d, now })).rejects.toMatchObject({ code: "share_unavailable" });
     }
+  });
+});
+
+describe("bundles (book figs 31–32)", () => {
+  const CERT = "00000000-0000-4000-8000-0000000000c1";
+  it("creates one link for the owner's files and certificates", async () => {
+    const { d, calls } = db();
+    const r = await manageShare(owner, shareSchema.parse({ action: "create_bundle", item_ids: [ITEM], cert_ids: [CERT], expires_in_days: null }), { db: d, appUrl: "https://app", now, token: () => TOKEN });
+    expect(r.url).toBe(`https://app/s/${TOKEN}`);
+    expect(calls[0]).toEqual(["insert", { token: TOKEN, item_id: null, owner_id: "u1", expires_at: null, item_ids: [ITEM], cert_ids: [CERT] }]);
+  });
+  it("refuses an empty bundle, someone else's file and a certificate still pending", async () => {
+    expect(shareSchema.safeParse({ action: "create_bundle", item_ids: [], cert_ids: [], expires_in_days: null }).success).toBe(false);
+    const other = db();
+    other.d.items = async (ids) => ids.map((id) => item({ id, student_id: "u2" }));
+    await expect(manageShare(owner, shareSchema.parse({ action: "create_bundle", item_ids: [ITEM], cert_ids: [], expires_in_days: 7 }), { db: other.d, appUrl: "x", now }))
+      .rejects.toMatchObject({ code: "not_found" });
+    await expect(manageShare(owner, shareSchema.parse({ action: "create_bundle", item_ids: [], cert_ids: ["00000000-0000-4000-8000-0000000000c9"], expires_in_days: 7 }), { db: db().d, appUrl: "x", now }))
+      .rejects.toMatchObject({ code: "not_found" });
+  });
+  it("opens as a preview with signed file URLs and certificate ids", async () => {
+    const { d } = db({ row: row({ item_id: null, item_ids: [ITEM], cert_ids: [CERT] }) });
+    const r = await openShare({ token: TOKEN }, { db: d, now });
+    expect(r).toMatchObject({ kind: "bundle", owner_name: "ธนกร", files: [{ id: ITEM, url: "https://signed/u1/a.png" }], certificates: [{ id: CERT, status: "verified" }] });
   });
 });

@@ -1,15 +1,19 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { DocMarkBadge } from '../../components/CertThumb'
+import { ProfileCover } from '../../components/ProfileCover'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
+import { ImageUploadField } from '../../components/ui/ImageUploadField'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { TextField } from '../../components/ui/TextField'
 import { VISIBILITY_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
+import { PRIVACY_FIELDS, privacyOf, type Privacy } from '../../lib/privacy'
+import { listPortfolio } from '../../services/portfolio'
 import { newShareSlug, updateProfile } from '../../services/profile'
 import type { Profile } from '../auth/session'
-import { PageHeader } from '../../components/ui/PageHeader'
-import { ImageUploadField } from '../../components/ui/ImageUploadField'
 import { useAuth } from '../auth/useAuth'
 import { parseSkills } from './skills'
 
@@ -22,27 +26,31 @@ export function ProfilePage() {
   return <ProfileForm profile={profile} />
 }
 
+/** /me/profile — book fig 25: personal + education details, profile visibility, uploaded files, share and save. */
 function ProfileForm({ profile }: { profile: Profile }) {
   const qc = useQueryClient()
   const [f, setF] = useState({
-    first_name: profile.first_name ?? '', last_name: profile.last_name ?? '', address: profile.address ?? '', bio: profile.bio ?? '',
-    skills: (profile.skills ?? []).join(', '), university: profile.university ?? '', position: profile.position ?? '',
+    first_name: profile.first_name ?? '', last_name: profile.last_name ?? '', address: profile.address ?? '', phone: profile.phone ?? '',
+    bio: profile.bio ?? '', skills: (profile.skills ?? []).join(', '), university: profile.university ?? '', position: profile.position ?? '',
     education_level: profile.education_level ?? 'higher',
   })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [privacyOpen, setPrivacyOpen] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const files = useQuery({ queryKey: ['portfolio', profile.id], queryFn: () => listPortfolio(profile.id) })
   const set = (patch: Partial<typeof f>) => setF((v) => ({ ...v, ...patch }))
   const refresh = () => qc.invalidateQueries({ queryKey: ['auth-bundle'] })
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
     if (!f.first_name.trim() || !f.last_name.trim()) return setError('name_required')
+    if (f.phone.trim() && !/^[0-9+\-\s]{6,20}$/.test(f.phone.trim())) return setError('invalid_phone')
     setError(null)
     setBusy(true)
     const r = notifyResult(await updateProfile(profile.id, {
-      first_name: f.first_name.trim(), last_name: f.last_name.trim(), address: f.address.trim() || null, bio: f.bio.trim() || null,
-      skills: parseSkills(f.skills), university: f.university.trim() || null,
+      first_name: f.first_name.trim(), last_name: f.last_name.trim(), address: f.address.trim() || null, phone: f.phone.trim() || null,
+      bio: f.bio.trim() || null, skills: parseSkills(f.skills), university: f.university.trim() || null,
       ...(profile.role === 'learner' ? { education_level: f.education_level } : {}),
       ...(profile.role === 'educator' ? { position: f.position.trim() || null } : {}),
     }), 'บันทึกข้อมูลส่วนตัวแล้ว')
@@ -50,86 +58,133 @@ function ProfileForm({ profile }: { profile: Profile }) {
     if (r.ok) await refresh()
   }
 
-  const shareLink = profile.share_slug ? `${window.location.origin}/p/${profile.share_slug}` : null
-
   return (
-    <section className="flex max-w-2xl flex-col gap-6">
+    <section className="flex flex-col gap-6">
       <PageHeader title="ข้อมูลส่วนตัว" />
-      {/* D-037: photo shown on the home cards and the public portfolio when the portfolio is "เปิดให้ทุกคน" */}
-      <ImageUploadField
-        target={{ kind: 'avatar' }}
-        current={profile.avatar_url}
-        name={`${profile.first_name ?? ''} ${profile.last_name ?? ''}`}
-        label="รูปโปรไฟล์"
-        onChanged={() => void refresh()}
-      />
+      <form onSubmit={(e) => void save(e)} className="flex flex-col gap-6 rounded-lg bg-surface p-6 shadow-card">
+        <div className="grid gap-8 lg:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            {/* D-037: photo shown on the home cards and the public portfolio */}
+            <ImageUploadField target={{ kind: 'avatar' }} current={profile.avatar_url} name={`${profile.first_name ?? ''} ${profile.last_name ?? ''}`}
+              label="รูปโปรไฟล์" onChanged={() => void refresh()} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField label="ชื่อ" autoComplete="given-name" value={f.first_name} onChange={(e) => set({ first_name: e.target.value })} required maxLength={100} />
+              <TextField label="นามสกุล" autoComplete="family-name" value={f.last_name} onChange={(e) => set({ last_name: e.target.value })} required maxLength={100} />
+            </div>
+            <TextField label="ที่อยู่ (ไม่บังคับ)" autoComplete="street-address" value={f.address} onChange={(e) => set({ address: e.target.value })} maxLength={500} />
+            <TextField label="เบอร์โทรศัพท์ (ไม่บังคับ)" type="tel" inputMode="tel" autoComplete="tel" value={f.phone} onChange={(e) => set({ phone: e.target.value })} maxLength={20} />
+            <TextField label="อีเมล" type="email" value={profile.email} readOnly hint="อีเมลใช้เข้าสู่ระบบ ไม่แสดงให้ผู้อื่นเห็น" />
+            <label className="flex flex-col gap-1">
+              <span className="font-medium">ข้อมูลส่วนตัวโดยสรุป (ไม่บังคับ)</span>
+              <textarea className={`${fieldClass} py-2`} rows={4} maxLength={1000} value={f.bio} onChange={(e) => set({ bio: e.target.value })} />
+            </label>
+          </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface p-4 shadow-card">
-        <p className="flex-1">ความเป็นส่วนตัวของแฟ้มสะสมผลงาน: <strong>{VISIBILITY_LABEL[profile.visibility]}</strong></p>
-        <Button variant="secondary" onClick={() => setPrivacyOpen(true)}>ตั้งค่าความเป็นส่วนตัว</Button>
-        {shareLink && profile.visibility !== 'private' && (
-          <Button variant="secondary" onClick={() => void navigator.clipboard.writeText(shareLink).then(
-            () => notifyResult({ ok: true, data: undefined }, 'คัดลอกลิงก์แล้ว'),
-            () => notifyResult({ ok: false, code: 'internal_error' }, ''),
-          )}>คัดลอกลิงก์</Button>
-        )}
-      </div>
+          <div className="flex flex-col gap-4">
+            <h2 className="font-display text-xl">ข้อมูลการศึกษา</h2>
+            <TextField label="สถานศึกษา" autoComplete="organization" value={f.university} onChange={(e) => set({ university: e.target.value })} maxLength={200} />
+            {profile.role === 'learner' && (
+              <label className="flex flex-col gap-1">
+                <span className="font-medium">กำลังศึกษา</span>
+                <select className={fieldClass} value={f.education_level} onChange={(e) => set({ education_level: e.target.value as typeof f.education_level })}>
+                  <option value="secondary">มัธยมศึกษา</option>
+                  <option value="higher">อุดมศึกษา</option>
+                  <option value="other">อื่น ๆ</option>
+                </select>
+              </label>
+            )}
+            {profile.role === 'educator' && (
+              <TextField label="ตำแหน่ง" value={f.position} onChange={(e) => set({ position: e.target.value })} maxLength={100} />
+            )}
+            <TextField label="ทักษะ (ไม่บังคับ)" hint="คั่นแต่ละทักษะด้วยเครื่องหมายจุลภาค เช่น การเขียนโปรแกรม, ภาษาอังกฤษ (สูงสุด 20 ทักษะ)" value={f.skills} onChange={(e) => set({ skills: e.target.value })} />
 
-      <form onSubmit={(e) => void save(e)} className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="ชื่อ" autoComplete="given-name" value={f.first_name} onChange={(e) => set({ first_name: e.target.value })} required maxLength={100} />
-          <TextField label="นามสกุล" autoComplete="family-name" value={f.last_name} onChange={(e) => set({ last_name: e.target.value })} required maxLength={100} />
+            <button type="button" onClick={() => setPrivacyOpen(true)}
+              className="flex min-h-12 items-center justify-between gap-3 rounded-md border border-ink bg-paper px-4 text-left font-medium transition-colors duration-150 hover:bg-brand">
+              <span>ระดับการเปิดเผยโปรไฟล์: {VISIBILITY_LABEL[profile.visibility]}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+
+            <section aria-labelledby="my-files" className="flex flex-col gap-2">
+              <h2 id="my-files" className="font-medium">รายชื่อไฟล์ที่อัปโหลด</h2>
+              {files.data && files.data.length === 0 && <p className="text-ink-soft">ยังไม่มีไฟล์ที่อัปโหลด</p>}
+              <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto">
+                {(files.data ?? []).map((i) => (
+                  <li key={i.id} className="flex items-center justify-between gap-3 rounded-md bg-paper px-3 py-2">
+                    <span className="min-w-0 truncate">{i.title}</span>
+                    <span className="shrink-0 text-ink-soft">{i.mime_type === 'application/pdf' ? 'PDF' : 'รูปภาพ'}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </div>
-        {profile.role === 'learner' && (
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">ระดับการศึกษา</span>
-            <select className={fieldClass} value={f.education_level} onChange={(e) => set({ education_level: e.target.value as typeof f.education_level })}>
-              <option value="secondary">มัธยมศึกษา</option>
-              <option value="higher">อุดมศึกษา</option>
-              <option value="other">อื่น ๆ</option>
-            </select>
-          </label>
-        )}
-        {profile.role === 'educator' && (
-          <TextField label="ตำแหน่ง" value={f.position} onChange={(e) => set({ position: e.target.value })} maxLength={100} />
-        )}
-        <TextField label="สถานศึกษา (ไม่บังคับ)" autoComplete="organization" value={f.university} onChange={(e) => set({ university: e.target.value })} maxLength={200} />
-        <TextField label="ที่อยู่ (ไม่บังคับ)" autoComplete="street-address" value={f.address} onChange={(e) => set({ address: e.target.value })} maxLength={500} />
-        <TextField label="ทักษะ (ไม่บังคับ)" hint="คั่นแต่ละทักษะด้วยเครื่องหมายจุลภาค เช่น การเขียนโปรแกรม, ภาษาอังกฤษ (สูงสุด 20 ทักษะ)" value={f.skills} onChange={(e) => set({ skills: e.target.value })} />
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">ประวัติย่อ (ไม่บังคับ)</span>
-          <textarea className={`${fieldClass} py-2`} rows={4} maxLength={1000} value={f.bio} onChange={(e) => set({ bio: e.target.value })} />
-        </label>
         <FormError code={error} />
-        <Button type="submit" loading={busy} className="w-fit">บันทึก</Button>
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>แชร์โปรไฟล์</Button>
+          <Button type="submit" loading={busy}>บันทึก</Button>
+        </div>
       </form>
 
       <PrivacyDialog open={privacyOpen} profile={profile} onClose={() => setPrivacyOpen(false)} onSaved={async () => { setPrivacyOpen(false); await refresh() }} />
+      <SharePreviewDialog open={previewOpen} profile={profile} onClose={() => setPreviewOpen(false)} onChangePrivacy={() => { setPreviewOpen(false); setPrivacyOpen(true) }} />
     </section>
+  )
+}
+
+/** What others see, given the privacy choices (book figs 26–27). */
+function PublicPreview({ profile, privacy }: { profile: Profile; privacy: Privacy }) {
+  const name = privacy.name ? `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() : 'ไม่เปิดเผยชื่อ'
+  const lines = [
+    privacy.education && profile.university,
+    privacy.address && profile.address,
+    privacy.phone && profile.phone,
+  ].filter((v): v is string => typeof v === 'string' && v !== '')
+  return (
+    <div className="flex flex-col gap-3 rounded-lg bg-ink p-5 text-on-dark">
+      <span className="block size-24 overflow-hidden rounded-full border-2 border-paper"><ProfileCover name={name} image={profile.avatar_url} /></span>
+      <p className="font-display text-xl">{name}</p>
+      {lines.map((l) => <p key={l}>{l}</p>)}
+      <p className="inline-flex items-center gap-2">
+        {profile.verified_at && <DocMarkBadge mark="ok" />}สถานะการยืนยัน: {profile.verified_at ? 'ผ่านการยืนยัน' : 'ยังไม่ผ่านการยืนยัน'}
+      </p>
+    </div>
   )
 }
 
 function PrivacyDialog({ open, profile, onClose, onSaved }: { open: boolean; profile: Profile; onClose: () => void; onSaved: () => Promise<void> }) {
   const [choice, setChoice] = useState<Visibility>(profile.visibility)
+  const [privacy, setPrivacy] = useState<Privacy>(() => privacyOf(profile.privacy))
   const [busy, setBusy] = useState(false)
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
+    const changedFields = JSON.stringify(privacy) !== JSON.stringify(privacyOf(profile.privacy))
+    const fields = changedFields ? { privacy } : {}
     // A shareable choice needs a link; keep an existing slug so links already sent keep working.
     const needsSlug = choice !== 'private' && !profile.share_slug
-    let r = await updateProfile(profile.id, { visibility: choice, ...(needsSlug ? { share_slug: newShareSlug() } : {}) })
-    if (!r.ok && r.code === 'conflict' && needsSlug) r = await updateProfile(profile.id, { visibility: choice, share_slug: newShareSlug() })
+    let r = await updateProfile(profile.id, { visibility: choice, ...fields, ...(needsSlug ? { share_slug: newShareSlug() } : {}) })
+    if (!r.ok && r.code === 'conflict' && needsSlug) r = await updateProfile(profile.id, { visibility: choice, ...fields, share_slug: newShareSlug() })
     setBusy(false)
     notifyResult(r, 'บันทึกการตั้งค่าความเป็นส่วนตัวแล้ว')
     if (r.ok) await onSaved()
   }
 
   return (
-    <Dialog open={open} title="ความเป็นส่วนตัวของแฟ้มสะสมผลงาน" onClose={onClose}>
-      <form onSubmit={(e) => void save(e)} className="flex flex-col gap-4">
+    <Dialog open={open} title="ตั้งค่าความเป็นส่วนตัว" onClose={onClose}>
+      <form onSubmit={(e) => void save(e)} className="flex flex-col gap-5">
+        <PublicPreview profile={profile} privacy={privacy} />
+        <fieldset className="flex flex-col gap-1">
+          <legend className="mb-1 font-medium">ข้อมูลที่ผู้อื่นเห็น</legend>
+          {PRIVACY_FIELDS.map(({ key, label }) => (
+            <label key={key} className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" className="size-5 accent-ink" checked={privacy[key]} onChange={(e) => setPrivacy((p) => ({ ...p, [key]: e.target.checked }))} />
+              <span>{label}</span>
+            </label>
+          ))}
+        </fieldset>
         <fieldset className="flex flex-col gap-3">
-          <legend className="sr-only">ใครเห็นแฟ้มสะสมผลงานของคุณได้</legend>
+          <legend className="mb-1 font-medium">ระดับการเปิดเผยโปรไฟล์</legend>
           {(['public', 'link_only', 'private'] as const).map((v) => (
             <label key={v} className="flex min-h-11 items-start gap-3">
               <input type="radio" name="visibility" className="mt-1 h-5 w-5" checked={choice === v} onChange={() => setChoice(v)} />
@@ -139,15 +194,39 @@ function PrivacyDialog({ open, profile, onClose, onSaved }: { open: boolean; pro
         </fieldset>
         <div className="flex flex-wrap gap-3">
           <Button type="submit" loading={busy}>บันทึก</Button>
-          <Button type="button" variant="secondary" onClick={onClose}>ยกเลิก</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>ย้อนกลับ</Button>
         </div>
       </form>
     </Dialog>
   )
 }
 
+function SharePreviewDialog({ open, profile, onClose, onChangePrivacy }: { open: boolean; profile: Profile; onClose: () => void; onChangePrivacy: () => void }) {
+  const link = profile.share_slug ? `${window.location.origin}/p/${profile.share_slug}` : null
+  const shareable = link !== null && profile.visibility !== 'private'
+  const copy = () => {
+    if (!link) return
+    void navigator.clipboard.writeText(link).then(
+      () => notifyResult({ ok: true, data: undefined }, 'คัดลอกลิงก์สำเร็จ'),
+      () => notifyResult({ ok: false, code: 'internal_error' }, ''),
+    )
+  }
+  return (
+    <Dialog open={open} title="ตัวอย่างโปรไฟล์ที่ผู้อื่นเห็น" onClose={onClose}>
+      <PublicPreview profile={profile} privacy={privacyOf(profile.privacy)} />
+      {shareable
+        ? <p className="text-ink-soft">ผู้ที่ได้รับลิงก์จะเห็นข้อมูลตามตัวอย่างนี้ พร้อมเกียรติบัตรและผลงานที่คุณเปิดให้แสดง</p>
+        : <p>โปรไฟล์ของคุณตั้งเป็น “{VISIBILITY_LABEL.private}” อยู่ ต้องเปลี่ยนระดับการเปิดเผยก่อนจึงแชร์ได้</p>}
+      <div className="flex flex-wrap gap-3">
+        {shareable ? <Button onClick={copy}>แชร์</Button> : <Button onClick={onChangePrivacy}>ตั้งค่าความเป็นส่วนตัว</Button>}
+        <Button variant="secondary" onClick={onClose}>ปิด</Button>
+      </div>
+    </Dialog>
+  )
+}
+
 const VISIBILITY_HINT: Record<Visibility, string> = {
-  public: 'ใครก็ค้นเจอและเปิดดูผลงานที่คุณเลือกให้แสดงได้',
-  link_only: 'เปิดดูได้เฉพาะคนที่คุณส่งลิงก์ให้',
-  private: 'มีแค่คุณที่เห็น ลิงก์ที่เคยส่งไปจะเปิดไม่ได้',
+  public: 'สาธารณะ: ใครก็ค้นเจอและเปิดดูผลงานที่คุณเลือกให้แสดงได้',
+  link_only: 'จำกัด: เปิดดูได้เฉพาะคนที่คุณส่งลิงก์ให้',
+  private: 'ส่วนตัว: มีแค่คุณที่เห็น ลิงก์ที่เคยส่งไปจะเปิดไม่ได้',
 }
