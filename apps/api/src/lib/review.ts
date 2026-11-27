@@ -13,6 +13,8 @@ import type { AuditEntry } from "./store";
 export const reviewSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }).strict(),
   z.object({ action: z.literal("decide"), id: z.uuid(), approve: z.boolean(), note: z.string().trim().max(500).optional() }).strict(),
+  // D-044: retry putting a verified file on chain after a failed send.
+  z.object({ action: z.literal("anchor"), id: z.uuid() }).strict(),
 ]);
 
 export type ReviewItem = {
@@ -29,7 +31,14 @@ export type ReviewDb = {
   audit(e: AuditEntry): Promise<void>;
 };
 
-export async function reviewFiles(c: Caller, input: z.infer<typeof reviewSchema>, d: { db: ReviewDb; now?: Date }) {
+/** Anchoring runs after the decision is saved; the route passes the real chain/IPFS pipeline, tests a fake. */
+export type Anchor = (c: Caller, itemId: string) => Promise<{ certificate_id: string; status: string; tx_hash: string | null; cid: string | null; doc_hash: string }>;
+
+export async function reviewFiles(c: Caller, input: z.infer<typeof reviewSchema>, d: { db: ReviewDb; now?: Date; anchor?: Anchor }) {
+  if (input.action === "anchor") {
+    if (!d.anchor) throw new ApiError(503, "chain_unavailable");
+    return { id: input.id, review_status: "verified" as const, anchor: await d.anchor(c, input.id) };
+  }
   if (input.action === "list") {
     const rows = await d.db.pending(100);
     const items: ReviewItem[] = await Promise.all(rows.map(async (r) => ({
@@ -50,7 +59,14 @@ export async function reviewFiles(c: Caller, input: z.infer<typeof reviewSchema>
   // Compare-and-set on "pending": two staff deciding at once cannot both win.
   if (!won) throw new ApiError(409, "already_reviewed");
   await d.db.audit({ actor_id: c.id, action: input.approve ? "file.verify" : "file.reject", target_type: "portfolio_item", target_id: row.id, meta: note ? { note } : undefined });
-  return { id: row.id, review_status: input.approve ? "verified" : "rejected" };
+  if (!input.approve || !d.anchor) return { id: row.id, review_status: input.approve ? "verified" : "rejected" };
+  // The verification stands even if the chain step fails; the response says so and "anchor" retries it.
+  try {
+    return { id: row.id, review_status: "verified" as const, anchor: await d.anchor(c, row.id) };
+  } catch (e) {
+    const code = e instanceof ApiError ? e.code : "anchor_failed";
+    return { id: row.id, review_status: "verified" as const, anchor_error: code };
+  }
 }
 
 export function supabaseReviewDb(db: SupabaseClient): ReviewDb {

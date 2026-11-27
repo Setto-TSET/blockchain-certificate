@@ -116,7 +116,14 @@ export async function listReviewQueue(): Promise<ReviewItem[]> {
   if (!r.ok) throw new Error(r.code)
   return r.data.items
 }
-export function reviewFile(id: string, approve: boolean, note?: string): Promise<Result<{ id: string; review_status: 'verified' | 'rejected' }>> {
+export type AnchorOutcome = { certificate_id: string; status: string; tx_hash: string | null; cid: string | null; doc_hash: string }
+export type ReviewOutcome = { id: string; review_status: 'verified' | 'rejected'; anchor?: AnchorOutcome; anchor_error?: string }
+/** D-044: retry putting a verified file on chain. */
+export function anchorFile(id: string): Promise<Result<ReviewOutcome>> {
+  if (DEMO) return Promise.resolve({ ok: false, code: 'demo_unavailable' })
+  return callApi('review-file', { action: 'anchor', id })
+}
+export function reviewFile(id: string, approve: boolean, note?: string): Promise<Result<ReviewOutcome>> {
   if (DEMO) return Promise.resolve({ ok: false, code: 'demo_unavailable' })
   return callApi('review-file', note ? { action: 'decide', id, approve, note } : { action: 'decide', id, approve })
 }

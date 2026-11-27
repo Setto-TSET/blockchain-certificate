@@ -12,7 +12,7 @@ const INST_COLUMNS = 'id, name, address, contact_email, website, logo_url, appro
 /** Approved institutions, newest first. Blank query = all (up to 24). */
 export async function listInstitutions(query = ''): Promise<PublicInstitution[]> {
   if (DEMO) return demo.listPublicInstitutions(query)
-  let req = supabase.from('institutions').select(INST_COLUMNS).eq('status', 'approved').order('approved_at', { ascending: false }).limit(24)
+  let req = supabase.from('institutions').select(INST_COLUMNS).eq('status', 'approved').eq('is_platform', false).order('approved_at', { ascending: false }).limit(24)
   const q = query.trim().replace(/[%_\\,()]/g, '')
   if (q) req = req.ilike('name', `%${q}%`)
   const { data, error } = await req

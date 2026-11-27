@@ -37,9 +37,14 @@ export function registry(): Contract {
   return _registry;
 }
 
-/** Atomic nonce from Postgres (reserve_nonce, service role only, D-010). */
-export async function reserveNonce(db: RpcDb = admin()): Promise<number> {
-  const { data, error } = await db.rpc("reserve_nonce");
+/**
+ * Atomic nonce from Postgres (reserve_nonce, service role only, D-010). With `atLeast` (the chain's pending nonce) the
+ * counter first catches up, so a send from another database on the same wallet cannot leave this one behind (0021).
+ */
+export async function reserveNonce(db: RpcDb = admin(), atLeast?: number | null): Promise<number> {
+  const { data, error } = typeof atLeast === "number"
+    ? await db.rpc("reserve_nonce_at_least", { p_min: atLeast })
+    : await db.rpc("reserve_nonce");
   if (error) throw new Error("reserve_nonce failed");
   if (data === null || data === undefined) throw new Error("system_wallet_state not initialised");
   return Number(data);
@@ -48,6 +53,16 @@ export async function reserveNonce(db: RpcDb = admin()): Promise<number> {
 export { scrub };
 
 const errMsg = (e: unknown) => scrub(e instanceof Error ? e.message : String(e));
+
+/** The wallet's pending nonce on chain, or null when the RPC is unreachable (then the stored counter alone decides). */
+async function defaultChainNonce(): Promise<number | null> {
+  try {
+    const w = signer();
+    return await w.getNonce("pending");
+  } catch {
+    return null;
+  }
+}
 
 /** Burn a reserved nonce with a 0-value self-transfer so later nonces are not stuck behind a gap. */
 async function defaultFillGap(nonce: number): Promise<void> {
@@ -65,7 +80,7 @@ export async function sendTx(
   refId: string,
   plan: TxPlan,
   db: TxDb = admin(),
-  deps: { fillGap?: (nonce: number) => Promise<void>; waitMs?: number } = {},
+  deps: { fillGap?: (nonce: number) => Promise<void>; waitMs?: number; chainNonce?: () => Promise<number | null> } = {},
 ): Promise<{ txHash: string; gasUsed: bigint }> {
   const { data: row, error } = await db
     .from("chain_txs")
@@ -89,7 +104,7 @@ export async function sendTx(
 
   let nonce: number;
   try {
-    nonce = await reserveNonce(db);
+    nonce = await reserveNonce(db, await (deps.chainNonce ?? defaultChainNonce)());
   } catch (e) {
     await mark({ status: "failed", error: errMsg(e) });
     throw e;

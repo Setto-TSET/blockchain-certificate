@@ -2,6 +2,7 @@ import { copyText } from '../../lib/clipboard'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { CertThumb, DocMarkBadge, markOf, type DocMark } from '../../components/CertThumb'
 import { FileTypeTiles, ICON } from '../../components/FileTypeTiles'
 import { ShareBox } from '../../components/ShareBox'
@@ -19,6 +20,7 @@ import { CertShareDialog, ItemShareDialog } from './ShareDialogs'
 import { formatBytes } from './skills'
 
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
+const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
 const STATUS_TEXT: Record<DocMark, string> = { ok: 'ผ่านการยืนยัน', unknown: 'ไม่พบข้อมูลในระบบ', revoked: 'ถูกเพิกถอน' }
 /** Uploaded files are reviewed by platform staff (D-043): pending "?", verified "✓", rejected "✕". */
 const ITEM_TEXT: Record<DocMark, string> = { ok: 'ผ่านการตรวจสอบ', unknown: 'รอตรวจสอบยืนยัน', revoked: 'ไม่ผ่านการตรวจสอบ' }
@@ -67,7 +69,8 @@ export function DocumentsPage() {
   const ownerName = `${profile?.first_name ?? ''} ${profile?.last_name ?? ''}`.trim()
 
   const docs: Doc[] = [
-    ...(certs.data ?? []).filter((c) => c.status !== 'failed').map((cert): Doc => ({ kind: 'cert', cert })),
+    // A verified upload is shown once, as the upload (its on-chain record sits inside it — D-044).
+    ...(certs.data ?? []).filter((c) => c.status !== 'failed' && !(items.data ?? []).some((i) => i.certificate?.id === c.id)).map((cert): Doc => ({ kind: 'cert', cert })),
     ...(items.data ?? []).map((item): Doc => ({ kind: 'item', item })),
   ]
 
@@ -139,7 +142,7 @@ export function DocumentsPage() {
               <button type="button" onClick={() => setOpen(d)} className="flex w-full flex-col gap-2 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
                 {d.kind === 'cert'
                   ? <CertThumb cid={d.cert.ipfs_cid} mime={d.cert.mime_type} status={d.cert.status} />
-                  : <CertThumb mime={d.item.mime_type} status={null} mark={itemMark(d.item)} />}
+                  : <CertThumb cid={d.item.certificate?.ipfs_cid} mime={d.item.mime_type} status={null} mark={itemMark(d.item)} />}
                 <span className="font-medium leading-snug">{docTitle(d)}</span>
                 <span className="text-ink-soft">{d.kind === 'cert' ? d.cert.institution_name : 'อัปโหลดเอง'}</span>
               </button>
@@ -175,7 +178,7 @@ export function DocumentsPage() {
           <div className="flex flex-col gap-4">
             {open.kind === 'cert'
               ? <CertThumb cid={open.cert.ipfs_cid} mime={open.cert.mime_type} status={open.cert.status} />
-              : <CertThumb mime={open.item.mime_type} status={null} mark={itemMark(open.item)} />}
+              : <CertThumb cid={open.item.certificate?.ipfs_cid} mime={open.item.mime_type} status={null} mark={itemMark(open.item)} />}
             <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[9rem_1fr]">
               <dt className="font-medium">กิจกรรม</dt><dd>{docTitle(open)}</dd>
               <dt className="font-medium">ชื่อ-นามสกุล</dt><dd>{ownerName || '—'}</dd>
@@ -200,6 +203,29 @@ export function DocumentsPage() {
               </dd>
               <dt className="font-medium">วันที่</dt><dd>{thaiDate(open.kind === 'cert' ? open.cert.issued_at : open.item.created_at)}</dd>
               {open.kind === 'item' && <><dt className="font-medium">ขนาดไฟล์</dt><dd>{formatBytes(open.item.size_bytes)}</dd></>}
+              {open.kind === 'item' && open.item.certificate && (
+                <>
+                  <dt className="font-medium">รหัสตรวจสอบ (SHA-256)</dt>
+                  <dd className="flex min-w-0 items-center gap-2">
+                    <code className="min-w-0 truncate">{open.item.certificate.doc_hash}</code>
+                    <button type="button" className="min-h-11 shrink-0 underline" onClick={() => copy(open.item.certificate!.doc_hash, 'คัดลอกรหัสตรวจสอบแล้ว')}>คัดลอก</button>
+                  </dd>
+                  <dt className="font-medium">ที่เก็บบน IPFS</dt>
+                  <dd className="min-w-0">{open.item.certificate.ipfs_cid
+                    ? <a href={`${gateway}/${open.item.certificate.ipfs_cid}`} target="_blank" rel="noreferrer" className="block truncate font-mono text-sm underline">{open.item.certificate.ipfs_cid}</a>
+                    : <span className="text-ink-soft">กำลังเก็บไฟล์…</span>}</dd>
+                  <dt className="font-medium">Token ID</dt>
+                  <dd className="flex min-w-0 items-center gap-2">
+                    <code className="min-w-0 truncate">{open.item.certificate.cert_uid.slice(0, 10)}…{open.item.certificate.cert_uid.slice(-6)}</code>
+                    <button type="button" className="min-h-11 shrink-0 underline" onClick={() => copy(open.item.certificate!.cert_uid, 'คัดลอก Token ID แล้ว')}>คัดลอก</button>
+                  </dd>
+                  <dt className="font-medium">บันทึกบนบล็อกเชน</dt>
+                  <dd className="flex flex-wrap items-center gap-2">
+                    <CertStatusBadge status={open.item.certificate.status} />
+                    {open.item.certificate.tx_hash_issue && <a href={`${explorer}/tx/${open.item.certificate.tx_hash_issue}`} target="_blank" rel="noreferrer" className="underline">ดูธุรกรรม</a>}
+                  </dd>
+                </>
+              )}
             </dl>
             {open.kind === 'item' && (
               <label className="flex min-h-11 items-center gap-2">
@@ -217,7 +243,16 @@ export function DocumentsPage() {
                 </>
               ) : (
                 <>
-                  <Button onClick={() => { setSharingItem({ id: open.item.id, title: open.item.title }); setOpen(null) }}>แชร์</Button>
+                  {open.item.certificate?.status === 'verified' ? (
+                    <>
+                      {/* On chain: share the verify link, and download the IPFS copy — the exact bytes the verify page accepts. */}
+                      <Button onClick={() => { setSharingCert({ id: open.item.certificate!.id, activity_name: open.item.title, ipfs_cid: open.item.certificate!.ipfs_cid }); setOpen(null) }}>แชร์</Button>
+                      {open.item.certificate.ipfs_cid && <Button variant="secondary" onClick={() => void download(`${gateway}/${open.item.certificate!.ipfs_cid}`, `${open.item.title}.${extOf(open.item.mime_type)}`)}>ดาวน์โหลดไฟล์ที่ตรวจสอบได้</Button>}
+                      <Link to={`/verify/${open.item.certificate.id}`} className="inline-flex min-h-12 items-center px-2 font-medium underline">ตรวจสอบบนบล็อกเชน</Link>
+                    </>
+                  ) : (
+                    <Button onClick={() => { setSharingItem({ id: open.item.id, title: open.item.title }); setOpen(null) }}>แชร์</Button>
+                  )}
                   <Button variant="secondary" onClick={() => void openItem(open.item)}>เปิดดู</Button>
                   <Button variant="secondary" onClick={() => { setDeleting(open.item); setOpen(null) }}>ลบ</Button>
                 </>

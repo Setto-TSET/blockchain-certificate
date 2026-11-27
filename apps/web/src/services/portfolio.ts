@@ -11,7 +11,10 @@ const BUCKET = 'portfolio'
 export type PortfolioItem = {
   id: string; title: string; file_url: string; mime_type: string | null; size_bytes: number; is_public: boolean; created_at: string | null
   review_status?: string; reviewed_by_label?: string | null; reviewed_at?: string | null; review_note?: string | null
+  /** D-044: the on-chain record once staff verified the file. */
+  certificate?: AnchoredCert | null
 }
+export type AnchoredCert = { id: string; cert_uid: string; status: CertStatus; ipfs_cid: string | null; tx_hash_issue: string | null; doc_hash: string }
 export type ReceivedCert = { id: string; activity_name: string; status: CertStatus; issued_at: string | null; institution_name: string; ipfs_cid?: string | null; cert_uid?: string | null; mime_type?: string | null }
 
 export function uploadPortfolioFile(file: File, title: string, onProgress?: (pct: number) => void): Promise<Result<{ id: string; path: string }>> {
@@ -27,11 +30,12 @@ export async function listPortfolio(userId: string): Promise<PortfolioItem[]> {
   if (DEMO) return demo.listPortfolio()
   const { data, error } = await supabase
     .from('portfolio_items')
-    .select('id, title, file_url, mime_type, size_bytes, is_public, created_at, review_status, reviewed_by_label, reviewed_at, review_note')
+    .select('id, title, file_url, mime_type, size_bytes, is_public, created_at, review_status, reviewed_by_label, reviewed_at, review_note, certificate:certificates!portfolio_items_certificate_id_fkey(id, cert_uid, status, ipfs_cid, tx_hash_issue, doc_hash)')
     .eq('student_id', userId)
     .order('created_at', { ascending: false })
   if (error) throw error
-  return data.map((r) => ({ ...r, title: r.title ?? '', is_public: r.is_public ?? false }))
+  // The certificate embed is a new FK (0020) the generated types do not describe yet; its shape is fixed by the select above.
+  return data.map((r) => ({ ...r, title: r.title ?? '', is_public: r.is_public ?? false, certificate: r.certificate as unknown as AnchoredCert | null }))
 }
 
 /** RLS "student read own" returns only certificates issued to the signed-in user. */

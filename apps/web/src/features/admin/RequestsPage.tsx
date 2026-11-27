@@ -8,7 +8,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialog'
 import { thaiDate } from '../../lib/format'
 import { CertThumb } from '../../components/CertThumb'
-import { listInstitutionsForAdmin, listReviewQueue, listVerifyQueue, manageUser, reviewFile, setInstitutionApproval, type AdminInstitution, type AdminUser, type ReviewItem } from '../../services/admin'
+import { anchorFile, listInstitutionsForAdmin, listReviewQueue, listVerifyQueue, manageUser, reviewFile, type ReviewOutcome, setInstitutionApproval, type AdminInstitution, type AdminUser, type ReviewItem } from '../../services/admin'
 import { useReauth } from '../auth/useReauth'
 import { ReviewDialog, type ReviewAction } from './ReviewDialog'
 
@@ -31,6 +31,25 @@ export function RequestsPage() {
   const [preview, setPreview] = useState<ReviewItem | null>(null)
   const [docAct, setDocAct] = useState<{ doc: ReviewItem; approve: boolean } | null>(null)
   const [note, setNote] = useState('')
+  const [retryDoc, setRetryDoc] = useState<string | null>(null)
+  /** D-044: approving anchors the file (IPFS + chain); the dialog says what happened on chain. */
+  const outcome = (name: string, r: ReviewOutcome): DialogResult => {
+    if (r.review_status === 'rejected') return { ok: true, title: 'ทำการเปลี่ยนสถานะเรียบร้อย', detail: `${name} ไม่ผ่านการตรวจสอบ` }
+    if (r.anchor) {
+      setRetryDoc(null)
+      return { ok: true, title: 'บันทึกบนบล็อกเชนเรียบร้อย', detail: `${name} ผ่านการตรวจสอบ เก็บไฟล์บน IPFS แล้ว รหัสตรวจสอบ ${r.anchor.doc_hash.slice(0, 16)}…` }
+    }
+    setRetryDoc(r.id)
+    return { ok: false, code: r.anchor_error === 'chain_pending' ? 'chain_pending' : 'anchor_failed', detail: `${name} ผ่านการตรวจสอบแล้ว แต่ยังบันทึกลงบล็อกเชนไม่สำเร็จ` }
+  }
+  const retryAnchor = async () => {
+    if (!retryDoc) return
+    setResult(null)
+    setBusy(true)
+    const r = await anchorFile(retryDoc)
+    setBusy(false)
+    setResult(r.ok ? outcome('เอกสาร', r.data) : { ok: false, code: r.code })
+  }
   const [review, setReview] = useState<{ inst: AdminInstitution; action: ReviewAction } | null>(null)
   const [memberAct, setMemberAct] = useState<{ user: AdminUser; approve: boolean } | null>(null)
   const [multi, setMulti] = useState(false)
@@ -65,7 +84,7 @@ export function RequestsPage() {
     const name = docAct.doc.title || 'ไฟล์'
     setDocAct(null)
     setNote('')
-    await done({ ok: true, title: 'ทำการเปลี่ยนสถานะเรียบร้อย', detail: `${name} ${docAct.approve ? 'ผ่านการตรวจสอบ' : 'ไม่ผ่านการตรวจสอบ'}` })
+    await done(outcome(name, r.data))
   }
   const toggle = (k: string) => setPicked((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })
   const exitMulti = () => { setMulti(false); setPicked(new Set()) }
@@ -234,6 +253,8 @@ export function RequestsPage() {
           <>
             <p className="font-medium">{docAct.doc.title || 'ไฟล์'} <span className="font-normal text-ink-soft">ของ {docAct.doc.owner_name}</span></p>
             <p className="text-ink-soft">{docAct.approve ? 'เจ้าของจะเห็นเครื่องหมายผ่านการตรวจสอบพร้อมชื่อผู้ยืนยัน' : 'เจ้าของจะเห็นว่าไม่ผ่านการตรวจสอบพร้อมเหตุผลนี้'}</p>
+            {docAct.approve && <p className="text-ink-soft">ระบบจะเก็บไฟล์บน IPFS สร้างรหัสตรวจสอบ (SHA-256) แล้วบันทึกลงบล็อกเชน ใช้ค่าแก๊สจากกระเป๋าระบบ ประมาณ 15–60 วินาที กรุณาอย่าปิดหน้านี้</p>}
+            {busy && docAct.approve && <p aria-live="polite" className="font-medium">กำลังบันทึกลงบล็อกเชน…</p>}
             {!docAct.approve && (
               <label className="flex flex-col gap-1">
                 <span className="font-medium">เหตุผล</span>
@@ -250,7 +271,7 @@ export function RequestsPage() {
       </Dialog>
 
       <ReviewDialog inst={review?.inst ?? null} action={review?.action ?? 'approve'} onClose={() => setReview(null)} onDone={done} ensure={ensure} />
-      <ResultDialog result={result} onClose={() => setResult(null)} closeLabel="เรียบร้อย" />
+      <ResultDialog result={result} onClose={() => { setResult(null); setRetryDoc(null) }} closeLabel="เรียบร้อย" retry={retryDoc && !busy ? () => void retryAnchor() : undefined} />
       {dialog}
     </section>
   )

@@ -157,7 +157,7 @@ isOneToOne: false
                   ]
                 },"institutions": {
                   Row: {
-                    "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"description": string | null,"facebook_url": string | null,"id": string,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null
+                    "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"description": string | null,"facebook_url": string | null,"id": string,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null,"is_platform": boolean
                   }
                   ComputedFields: never
                   Insert: {
@@ -307,14 +307,14 @@ isOneToOne: false
                   ]
                 },"portfolio_items": {
                   Row: {
-                    "created_at": string | null,"doc_hash": string | null,"file_url": string,"id": string,"is_public": boolean | null,"mime_type": string | null,"scan_status": string,"size_bytes": number,"student_id": string,"title": string | null,"review_status": string,"reviewed_at": string | null,"reviewed_by": string | null,"reviewed_by_label": string | null,"review_note": string | null
+                    "created_at": string | null,"doc_hash": string | null,"file_url": string,"id": string,"is_public": boolean | null,"mime_type": string | null,"scan_status": string,"size_bytes": number,"student_id": string,"title": string | null,"review_status": string,"reviewed_at": string | null,"reviewed_by": string | null,"reviewed_by_label": string | null,"review_note": string | null,"certificate_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string | null,"doc_hash"?: string | null,"file_url": string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id": string,"title"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewed_by_label"?: string | null,"review_note"?: string | null
+                    "created_at"?: string | null,"doc_hash"?: string | null,"file_url": string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id": string,"title"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewed_by_label"?: string | null,"review_note"?: string | null,"certificate_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string | null,"doc_hash"?: string | null,"file_url"?: string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id"?: string,"title"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewed_by_label"?: string | null,"review_note"?: string | null
+                    "created_at"?: string | null,"doc_hash"?: string | null,"file_url"?: string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id"?: string,"title"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewed_by_label"?: string | null,"review_note"?: string | null,"certificate_id"?: string | null
                   }
                   Relationships: [
                     {
