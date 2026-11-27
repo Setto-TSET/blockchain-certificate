@@ -11,7 +11,10 @@
 - [ ] Site URL: URL ของ `certchain-web` บน Vercel
 - [ ] Redirect URLs: เพิ่ม `http://localhost:5173`
 
-## Authentication → Emails → SMTP Settings (Resend)
+## Authentication → Emails → SMTP Settings (Gmail, 2026-11-13)
+- [ ] Host `smtp.gmail.com`, port `465`, **Username = อีเมล Gmail ผู้ส่ง** (ไม่ใช่ชื่อ host — เคยทำให้สมัครไม่ได้, ดู TROUBLESHOOTING), Password = App Password 16 ตัว, Sender email = Gmail เดียวกัน
+
+### เดิม (Resend — เลิกใช้)
 - [ ] Enable custom SMTP: host `smtp.resend.com`, port `465`, user `resend`, password = `RESEND_API_KEY`
 - [ ] Sender: ค่าเดียวกับ `EMAIL_FROM` ใน `.env` (ยังไม่มีโดเมน: ใช้ `onboarding@resend.dev` ส่งได้เฉพาะอีเมลเจ้าของบัญชี Resend)
 
@@ -21,6 +24,8 @@
 | Confirm signup | รหัสยืนยัน 6 หลักสำหรับสมัครใช้งาน CertChain | `supabase/templates/confirmation.html` |
 | Magic Link | รหัสยืนยัน 6 หลักสำหรับเข้าสู่ระบบ CertChain | `supabase/templates/magic_link.html` |
 | Reauthentication | รหัสยืนยันตัวตนสำหรับทำรายการสำคัญใน CertChain | `supabase/templates/reauthentication.html` |
+
+- [ ] **Reset Password** (D-035): Subject `รหัสยืนยันสำหรับตั้งรหัสผ่านใหม่ CertChain`, เนื้อหา = `supabase/templates/recovery.html` (ต้องมี `{{ .Token }}` ไม่ใช่ลิงก์ เพราะหน้า ลืมรหัสผ่าน ให้กรอกรหัส 6 หลัก)
 
 ## Authentication → Attack Protection (หรือ Bot and Abuse Protection)
 - [ ] เปิด **Enable CAPTCHA protection** → Provider **Turnstile** → ใส่ Secret Key เดียวกับ `TURNSTILE_SECRET_KEY`
