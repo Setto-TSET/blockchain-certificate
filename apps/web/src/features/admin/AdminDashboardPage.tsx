@@ -5,6 +5,8 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { Donut } from '../../components/Donut'
 import { INST_STATUS_LABEL, USER_ROLE_LABEL } from '../../lib/labels'
 import { getAdminDashboard, type MonthBar } from '../../services/dashboard'
+import { getSystemStatus } from '../../services/logs'
+import { useAuth } from '../auth/useAuth'
 
 const MONTH = (key: string) => new Date(`${key}-01T00:00:00`).toLocaleDateString('th-TH', { month: 'short' })
 
@@ -43,6 +45,10 @@ function MonthChart({ bars }: { bars: MonthBar[] }) {
 /** /admin/dashboard — book fig 36: members by type and online/offline as donuts; then the monthly certificate chart and roles. */
 export function AdminDashboardPage() {
   const q = useQuery({ queryKey: ['admin-dashboard'], queryFn: () => getAdminDashboard(), refetchInterval: 60_000 })
+  const { profile } = useAuth()
+  // Only the super admin can read the wallet (system-status); warn here before issuing starts failing.
+  const sys = useQuery({ queryKey: ['system-status'], queryFn: async () => { const r = await getSystemStatus(); if (!r.ok) throw new Error(r.code); return r.data }, enabled: profile?.role === 'super_admin', staleTime: 60_000 })
+  const lowGas = sys.data?.issues_left != null && sys.data.issues_left < 20
   if (q.isPending) return <p>กำลังโหลด…</p>
   if (q.isError) return <FormError code="network_error" />
   const d = q.data
@@ -65,6 +71,11 @@ export function AdminDashboardPage() {
           { label: 'ออฟไลน์', value: Math.max(0, totalUsers - d.online), tone: 'grey' },
         ]} />
       </div>
+      {lowGas && (
+        <p role="alert" className="rounded-lg border-2 border-ink bg-brand p-4 font-medium">
+          ค่าแก๊สในกระเป๋าระบบเหลือพอออกเกียรติบัตรอีกประมาณ {sys.data?.issues_left} ใบ <Link to="../system#gas" relative="path" className="underline">เติมค่าแก๊ส</Link>
+        </p>
+      )}
       {d.institutions.pending > 0 && (
         <p role="status" className="rounded-lg border-2 border-dashed border-ink bg-paper p-4">
           มีคำขอยืนยันสถานะสถาบันรอ {d.institutions.pending} แห่ง <Link to="../requests" relative="path" className="font-medium underline">ไปที่คำขอยืนยันสถานะ</Link>

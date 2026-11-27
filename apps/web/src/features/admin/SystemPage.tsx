@@ -4,6 +4,7 @@ import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
 import { getSystemStatus } from '../../services/logs'
+import { GasTopUp } from './GasTopUp'
 
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
 
@@ -47,10 +48,11 @@ export function SystemPage() {
         <>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <StatCard tone={low ? 'dark' : 'brand'} label="ยอดคงเหลือในกระเป๋าระบบ" value={s.balance_eth !== null ? `${Number(s.balance_eth).toFixed(4)} ETH` : '—'}
-              note={s.issues_left !== null ? `ออกเกียรติบัตรได้อีกประมาณ ${s.issues_left.toLocaleString('th-TH')} ใบที่ค่าแก๊สตอนนี้${low ? ' ควรเติม ETH ทดสอบ' : ''}` : undefined} />
+              note={s.issues_left !== null ? `ออกเกียรติบัตรได้อีกประมาณ ${s.issues_left.toLocaleString('th-TH')} ใบที่ค่าแก๊สตอนนี้${low ? ' ควรเติมค่าแก๊สด้านล่าง' : ''}` : undefined} />
             <StatCard label="บล็อกล่าสุด" value={s.block ?? '—'} note="เครือข่าย Sepolia (ทดสอบ)" />
             <StatCard label="ตรวจล่าสุด" value={new Date(s.checked_at).toLocaleTimeString('th-TH', { timeStyle: 'short' })} />
           </div>
+          <div id="gas"><GasTopUp address={s.wallet_address} onSent={() => void q.refetch()} /></div>
           <ul className="flex max-w-3xl flex-col">
             <Health label="บล็อกเชน (Sepolia ผ่าน RPC)" ok={s.chain.ok} ms={s.chain.ms} />
             <Health label="ที่จัดเก็บไฟล์แบบกระจาย (IPFS gateway)" ok={s.ipfs.ok} ms={s.ipfs.ms} />
