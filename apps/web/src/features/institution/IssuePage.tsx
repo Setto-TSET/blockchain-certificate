@@ -32,7 +32,7 @@ const MAX_FILE = 4 * 1024 * 1024
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg'
 
 /**
- * Book fig 19 (D-039): one form — institution name (auto), activity name, the certificate file, upload date (auto), บันทึก.
+ * Book fig 19 (D-042): one form — institution name (auto), activity name, the certificate file, upload date (auto), บันทึก.
  * "ให้ระบบสร้าง" keeps the original flow (the API renders the PDF with a QR code). Either way the file's hash goes on chain.
  */
 function IssueForm({ instId, instName }: { instId: string; instName: string }) {

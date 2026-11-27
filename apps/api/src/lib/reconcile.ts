@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { scrub } from "./chain";
 import { need } from "./env";
 import { ApiError } from "./handler";
+import type { Notifier } from "./notify";
 import type { Registry } from "./registry";
 import type { CertRow, Store, TxRow } from "./store";
 
@@ -13,7 +14,7 @@ export function requireCronSecret(req: Request): void {
   if (!got || !timingSafeEqual(digest(got), digest(need("CRON_SECRET")))) throw new ApiError(401, "unauthorized");
 }
 
-type Deps = { store: Store; reg: Registry; now?: () => Date };
+type Deps = { store: Store; reg: Registry; now?: () => Date; notify: Notifier };
 
 type Seen = { landed: boolean; cert?: CertRow | null };
 
@@ -36,16 +37,23 @@ const hash = <K extends "tx_hash_issue" | "tx_hash_revoke">(k: K, t: TxRow) => (
 
 // Entity first, then the tx row: a crash in between leaves the tx pending, so the next tick finishes the job.
 async function settle(t: TxRow, cert: CertRow | null | undefined, d: Deps, at: string): Promise<void> {
+  let changed: boolean;
   if (t.kind === "issue") {
-    await d.store.updateCert(t.ref_id, { status: cert?.student_id ? "verified" : "unclaimed", ...hash("tx_hash_issue", t), issued_at: at }, ["pending"]);
+    changed = await d.store.updateCert(t.ref_id, { status: cert?.student_id ? "verified" : "unclaimed", ...hash("tx_hash_issue", t), issued_at: at }, ["pending"]);
   } else if (t.kind === "revoke") {
-    await d.store.updateCert(t.ref_id, { status: "revoked", revoked_at: at, ...hash("tx_hash_revoke", t) }, ["verified", "unclaimed"]);
+    changed = await d.store.updateCert(t.ref_id, { status: "revoked", revoked_at: at, ...hash("tx_hash_revoke", t) }, ["verified", "unclaimed"]);
   } else if (t.kind === "approve_issuer") {
-    await d.store.updateInstitution(t.ref_id, { status: "approved", approved_at: at }, ["pending", "suspended"]);
+    changed = await d.store.updateInstitution(t.ref_id, { status: "approved", approved_at: at }, ["pending", "suspended"]);
   } else {
-    await d.store.updateInstitution(t.ref_id, { status: "suspended" }, ["pending", "approved"]);
+    changed = await d.store.updateInstitution(t.ref_id, { status: "suspended" }, ["pending", "approved"]);
   }
   await d.store.markTx(t.id, { status: "confirmed", confirmed_at: at });
+  // Only the writer that moved the status notifies, so the route and reconcile never both send.
+  if (changed) {
+    if (t.kind === "issue") await d.notify.certIssued(t.ref_id);
+    else if (t.kind === "revoke") await d.notify.certRevoked(t.ref_id);
+    else await d.notify.institutionDecision(t.ref_id);
+  }
 }
 
 const logFail = (what: string, e: unknown) => console.error(`reconcile ${what}: ${scrub(e instanceof Error ? e.message : String(e))}`);

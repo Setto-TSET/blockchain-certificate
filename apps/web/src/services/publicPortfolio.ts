@@ -2,7 +2,7 @@ import { DEMO, demo } from '../lib/demo'
 import type { Result } from '../features/auth/session'
 import { callPublicApi } from './api'
 
-// Shape of POST /api/public-portfolio (docs/api.md): an allow-list, never email; address/phone only when the owner opted in (D-039).
+// Shape of POST /api/public-portfolio (docs/api.md): an allow-list, never email; address/phone only when the owner opted in (D-042).
 export type PublicPortfolio = {
   profile: {
     first_name: string | null; last_name: string | null; role: string; bio: string | null; skills: string[]

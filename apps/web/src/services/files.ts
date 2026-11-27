@@ -2,7 +2,7 @@ import { DEMO } from '../lib/demo'
 import type { Result } from '../features/auth/session'
 import { callApi } from './api'
 
-// D-036 file library: staff cannot read portfolio_items through RLS, so the list comes from apps/api (service role).
+// D-039 file library: staff cannot read portfolio_items through RLS, so the list comes from apps/api (service role).
 export type FileSource = 'ipfs' | 'storage'
 export type FileKind = 'pdf' | 'image' | 'other'
 export type LibraryFile = {

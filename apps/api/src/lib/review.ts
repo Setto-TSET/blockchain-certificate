@@ -7,13 +7,13 @@ import { staffVerifier } from "./users";
 import type { AuditEntry } from "./store";
 
 /**
- * POST /api/review-file (D-043): platform staff review files users uploaded themselves.
+ * POST /api/review-file (D-046): platform staff review files users uploaded themselves.
  * list → the pending queue with short-lived preview URLs; decide → verified or rejected (rejection needs a note).
  */
 export const reviewSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }).strict(),
   z.object({ action: z.literal("decide"), id: z.uuid(), approve: z.boolean(), note: z.string().trim().max(500).optional() }).strict(),
-  // D-044: retry putting a verified file on chain after a failed send.
+  // D-047: retry putting a verified file on chain after a failed send.
   z.object({ action: z.literal("anchor"), id: z.uuid() }).strict(),
 ]);
 

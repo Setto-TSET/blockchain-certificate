@@ -3,7 +3,7 @@ import { CONSENT_VERSION } from '../../../lib/consent'
 import type { SignUpMeta } from '../authService'
 
 /**
- * Two sign-up forms as in the thesis book (บทที่ 2 รูปที่ 7–10, D-039):
+ * Two sign-up forms as in the thesis book (บทที่ 2 รูปที่ 7–10, D-042):
  * - student: ชื่อ-นามสกุล, มหาวิทยาลัย (ไม่บังคับ), อีเมล, รหัสผ่าน, ยืนยันรหัสผ่าน
  * - institution: ชื่อสถาบัน, อีเมล, ที่อยู่, รหัสผ่าน, ยืนยันรหัสผ่าน — the account owner becomes the institution's
  *   admin; the institution itself waits for staff verification (registerInstitution after the email is confirmed).

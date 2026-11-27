@@ -7,6 +7,7 @@ export default defineConfig({
   envDir: '../..',
   test: {
     environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'], // e2e/ belongs to Playwright
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     // Tests must not depend on a developer's root .env.local (e.g. a Turnstile test key turns CAPTCHA on).

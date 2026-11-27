@@ -16,7 +16,7 @@ export function PublicInstitutionPage() {
   const inst = q.data
 
   return (
-    <main className="mx-auto flex max-w-[1240px] flex-col gap-10 px-4 pb-24 md:px-10">
+    <main id="main" className="mx-auto flex max-w-[1240px] flex-col gap-10 px-4 pb-24 md:px-10">
       <PublicHeader />
       {q.isPending && <div aria-busy="true" aria-label="กำลังโหลด" className="h-40 animate-pulse rounded-lg bg-surface-sunk motion-reduce:animate-none" />}
       {q.isError && <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>}

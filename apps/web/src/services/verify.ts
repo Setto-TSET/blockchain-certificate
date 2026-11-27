@@ -15,9 +15,10 @@ export type VerifyCertificate = {
 }
 export type VerifyResult = {
   status: SealStatus
-  chain: { issuer: string; issued_at: string; revoked: boolean; contract_address: string } | null
+  chain: { issuer: string; issued_at: string; revoked: boolean; contract_address: string; doc_hash: string } | null
   certificate: VerifyCertificate | null
 }
+export type VerifyBatchResult = { hashes: VerifyResult[]; ids: VerifyResult[] }
 export type VerifyQuery = { id: string } | { cert_uid: string } | { file: File }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -42,4 +43,13 @@ export function verifyCertificate(q: VerifyQuery, turnstile: string): Promise<Re
     return callPublicApiForm('verify-certificate', form)
   }
   return callPublicApi('verify-certificate', { ...q, turnstile })
+}
+
+/**
+ * Files checked in the browser (D-035): their SHA-256 hashes, plus the ids read from QR codes of files whose
+ * hash is not on chain. One request (one Turnstile token) for everything dropped on /verify.
+ */
+export function verifyBatch(b: { doc_hashes: string[]; ids: string[] }, turnstile: string): Promise<Result<VerifyBatchResult>> {
+  if (DEMO) return demo.verifyBatch(b)
+  return callPublicApi('verify-certificate', { ...b, turnstile })
 }

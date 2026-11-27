@@ -56,7 +56,7 @@ async function decorate(rows: RawAudit[], certs: Map<string, string>, instNames:
 }
 
 /**
- * /institution/:id/audit — rows about this institution (0001 policy) and about its certificates (0009 policy).
+ * /institution/:id/audit — rows about this institution (0001 policy) and about its certificates (0010 policy).
  * Certificate rows visible to an admin of several institutions are narrowed to this one by checking each certificate.
  */
 export async function listInstitutionAudit(instId: string, sinceIso?: string, limit = 500): Promise<AuditRow[]> {

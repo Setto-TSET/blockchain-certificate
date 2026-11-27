@@ -13,7 +13,7 @@ import { isPasswordAcceptable, normalizeEmail, passwordStrength } from './regist
 type Step = 'email' | 'code' | 'password'
 const STRENGTH_LABEL = ['ยังไม่ผ่านเกณฑ์', 'พอใช้', 'ดี', 'แข็งแรง'] as const
 
-/** /login/forgot (D-035): email → 6-digit recovery code → new password. Same popup as sign-in. */
+/** /login/forgot (D-038): email → 6-digit recovery code → new password. Same popup as sign-in. */
 export function ForgotPasswordPage() {
   const navigate = useNavigate()
   const [step, setStep] = useState<Step>('email')

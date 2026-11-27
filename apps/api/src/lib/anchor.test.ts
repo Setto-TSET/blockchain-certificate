@@ -37,12 +37,12 @@ function setup(o: { item?: AnchorItem; bytes?: Uint8Array | null; byHash?: { id:
       institution: async () => platform, studentIdByEmail: async () => "u-learner", updateCert: async () => true, upload: async () => {}, audit: async () => {},
     }),
     reg, send: vi.fn(async (kind: string) => ({ txHash: kind === "approve_issuer" ? "0xap" : "0xtx", gasUsed: 1n })), pin: vi.fn(async () => "bafyfile"),
-    render: vi.fn(async () => new Uint8Array()), newId: () => CERT, now: () => new Date("2026-11-28T00:00:00Z"),
+    render: vi.fn(async () => new Uint8Array()), notify: { certIssued: vi.fn(async () => {}) } as unknown as IssueDeps['notify'], newId: () => CERT, now: () => new Date("2026-11-28T00:00:00Z"),
   };
   return { db, issue, calls, inserted: () => inserted, d: { db, issue, systemAddress: SYS, now: new Date("2026-11-28T00:00:00Z") } };
 }
 
-describe("anchorItem (D-044)", () => {
+describe("anchorItem (D-047)", () => {
   it("pins the exact uploaded bytes, records their SHA-256 on chain under the platform issuer and links the item", async () => {
     const s = setup();
     const r = await anchorItem(staff, ITEM, s.d);

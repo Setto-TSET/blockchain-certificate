@@ -38,7 +38,7 @@ export type MembersDb = {
   membership(inst: string, user: string): Promise<Membership | null>;
   upsertMember(row: { institution_id: string; user_id: string; member_role: MemberRole; status: MemberStatus; invited_by: string | null; joined_at: string | null }): Promise<void>;
   updateMember(inst: string, user: string, patch: Partial<{ member_role: MemberRole; status: MemberStatus; joined_at: string }>): Promise<void>;
-  /** D-042: true when the profile already carries a verification (from staff or any institution). */
+  /** D-045: true when the profile already carries a verification (from staff or any institution). */
   isVerified(user: string): Promise<boolean>;
   verifyProfile(user: string, v: { verified_at: string; verified_by: string; verified_institution_id: string; verified_by_label: string }): Promise<void>;
   audit(e: AuditEntry): Promise<void>;
@@ -94,7 +94,7 @@ export async function manageMember(c: Caller, input: z.infer<typeof manageSchema
   if (m.member_role === "owner") throw new ApiError(409, "member_owner_locked");
 
   const now = (d.now ?? new Date()).toISOString();
-  // An institution vouches for its own members (D-042): approving a join, or an explicit verify, adds the tick —
+  // An institution vouches for its own members (D-045): approving a join, or an explicit verify, adds the tick —
   // never over an existing verification, so "ยืนยันโดย" keeps the first verifier.
   const vouch = async () => {
     if (await d.db.isVerified(input.user_id)) return false;

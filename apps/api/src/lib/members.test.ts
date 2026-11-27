@@ -99,7 +99,7 @@ describe("manageMember", () => {
     await expect(go({ action: "approve" }, { member_role: "member", status: "active" })).rejects.toMatchObject({ code: "member_not_pending" });
     await expect(manageMember(admin, manageSchema.parse({ institution_id: INST, user_id: USER, action: "remove" }), { db: db().d, authz: authz(true) }).catch((e) => e)).resolves.toBeInstanceOf(ApiError);
   });
-  it("institution vouches (D-042): approve and verify add the tick with the institution's name, never over an existing one", async () => {
+  it("institution vouches (D-045): approve and verify add the tick with the institution's name, never over an existing one", async () => {
     const run = (action: string, member: Membership, verified = false) => {
       const x = db({ member, verified });
       return manageMember(admin, manageSchema.parse({ institution_id: INST, user_id: USER, action }), { db: x.d, authz: authz(true), now }).then(() => x.calls, (e) => { throw e; });

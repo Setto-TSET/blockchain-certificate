@@ -11,7 +11,7 @@ const BUCKET = 'portfolio'
 export type PortfolioItem = {
   id: string; title: string; file_url: string; mime_type: string | null; size_bytes: number; is_public: boolean; created_at: string | null
   review_status?: string; reviewed_by_label?: string | null; reviewed_at?: string | null; review_note?: string | null
-  /** D-044: the on-chain record once staff verified the file. */
+  /** D-047: the on-chain record once staff verified the file. */
   certificate?: AnchoredCert | null
 }
 export type AnchoredCert = { id: string; cert_uid: string; status: CertStatus; ipfs_cid: string | null; tx_hash_issue: string | null; doc_hash: string }
@@ -34,7 +34,7 @@ export async function listPortfolio(userId: string): Promise<PortfolioItem[]> {
     .eq('student_id', userId)
     .order('created_at', { ascending: false })
   if (error) throw error
-  // The certificate embed is a new FK (0020) the generated types do not describe yet; its shape is fixed by the select above.
+  // The certificate embed is a new FK (0021) the generated types do not describe yet; its shape is fixed by the select above.
   return data.map((r) => ({ ...r, title: r.title ?? '', is_public: r.is_public ?? false, certificate: r.certificate as unknown as AnchoredCert | null }))
 }
 

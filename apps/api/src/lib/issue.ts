@@ -4,6 +4,7 @@ import type { Authz, Caller } from "./auth";
 import { scrub, type sendTx } from "./chain";
 import { sha256Hex } from "./crypto";
 import { ApiError } from "./handler";
+import type { Notifier } from "./notify";
 import type { pinFile } from "./pinata";
 import { certUidOf, docHashOf, studentHashOf, type Registry } from "./registry";
 import { bangkokDate, type renderCertificate } from "./render";
@@ -23,10 +24,10 @@ export const issueSchema = z.object({
 
 export type IssueDeps = {
   store: Store; reg: Registry; send: typeof sendTx; pin: typeof pinFile; render: typeof renderCertificate;
-  now?: () => Date; newId?: () => string;
+  now?: () => Date; newId?: () => string; notify: Notifier;
 };
 export type IssueInput = z.infer<typeof issueSchema>;
-/** A file the institution designed itself (book fig 19, D-039): already scanned; hashed and anchored as-is instead of rendering. */
+/** A file the institution designed itself (book fig 19, D-042): already scanned; hashed and anchored as-is instead of rendering. */
 export type IssueUpload = { bytes: Uint8Array; ext: "pdf" | "png" | "jpg"; mime: string };
 export type IssueResult = { id: string; cert_uid: string; status: CertStatus; tx_hash: string | null; cid: string | null };
 
@@ -108,6 +109,7 @@ export async function finishIssue(row: CertRow, inst: InstRow, d: IssueDeps, giv
       return result(cur);
     }
     await d.store.audit({ actor_id: row.issued_by, action: "certificate.issue", target_type: "certificate", target_id: row.id, meta: { tx_hash: txHash } });
+    await d.notify.certIssued(row.id);
     return { id: row.id, cert_uid: row.cert_uid, status, tx_hash: txHash, cid };
   } catch (e) {
     if (e instanceof ApiError && e.code === "chain_pending") throw e;

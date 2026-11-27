@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./handler";
 import type { Registry, Verdict } from "./registry";
 import type { CertRow, Store, TxRow } from "./store";
-import { fakeStore } from "./testing";
+import { fakeStore, recordingNotifier } from "./testing";
 import { reconcileTxs, requireCronSecret } from "./reconcile";
 
 const NOW = new Date("2026-10-20T00:00:00Z");
@@ -21,7 +21,8 @@ function setup(txs: TxRow[], verdict: Verdict, approved = false, extra: Partial<
     stalePendingCerts: async () => [], hasPendingTx: async () => false, ...extra,
   });
   const reg = { verify: async () => verdict, isApprovedIssuer: async () => approved } as unknown as Registry;
-  return { d: { store, reg, now: () => NOW }, log };
+  const { notify, sent } = recordingNotifier();
+  return { d: { store, reg, now: () => NOW, notify }, log, sent };
 }
 
 describe("reconcileTxs", () => {
@@ -127,5 +128,24 @@ describe("requireCronSecret", () => {
     expect(() => requireCronSecret(new Request("http://x", { headers: { "x-cron-secret": "s3cret" } }))).not.toThrow();
     expect(() => requireCronSecret(new Request("http://x", { headers: { "x-cron-secret": "nope" } }))).toThrow(ApiError);
     expect(() => requireCronSecret(new Request("http://x"))).toThrow(ApiError);
+  });
+});
+
+describe("reconcileTxs notifications", () => {
+  it("notifies for each status it moved", async () => {
+    const issue = setup([tx("issue", 5)], v(1));
+    await reconcileTxs(issue.d);
+    expect(issue.sent).toEqual([["certIssued", "r1"]]);
+    const revoke = setup([tx("revoke", 5)], v(1, true));
+    await reconcileTxs(revoke.d);
+    expect(revoke.sent).toEqual([["certRevoked", "r1"]]);
+    const approve = setup([tx("approve_issuer", 5)], v(1), true);
+    await reconcileTxs(approve.d);
+    expect(approve.sent).toEqual([["institutionDecision", "r1"]]);
+  });
+  it("no notification when the route already moved the status", async () => {
+    const { d, sent } = setup([tx("issue", 5)], v(1), false, { updateCert: async () => false });
+    await reconcileTxs(d);
+    expect(sent).toEqual([]);
   });
 });

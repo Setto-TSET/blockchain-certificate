@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* DESIGN_SYSTEM.md §2 — the only place colour values live (Positivus world, D-034) */
+/* DESIGN_SYSTEM.md §2 — the only place colour values live (Positivus world, D-037) */
 :root {
   --paper: #FFFFFF;        /* page ground */
   --surface: #F3F3F3;      /* Positivus Grey: cards, panels */
@@ -41,6 +41,15 @@
   --font-display: "Space Grotesk", "Noto Sans Thai", system-ui, sans-serif;
   --font-sans: "Space Grotesk", "Noto Sans Thai", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* DESIGN_SYSTEM §7.1: Tailwind's text-* sizes carry their own line-height (sm 1.43, lg 1.56);
+     Thai needs ≥ 1.65 for body sizes. xl and up are headings (1.35 via h1–h3 or set here). */
+  --text-xs--line-height: 1.65;
+  --text-sm--line-height: 1.65;
+  --text-base--line-height: 1.65;
+  --text-lg--line-height: 1.65;
+  --text-xl--line-height: 1.35;
+  --text-2xl--line-height: 1.35;
+  --text-3xl--line-height: 1.35;
 }
 
 @theme {
@@ -77,6 +86,7 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 ::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper); border-radius: 999px; }
 ::-webkit-scrollbar-track { background: var(--paper); }
 .tabular { font-variant-numeric: tabular-nums; }
+::placeholder { color: var(--ink-soft); opacity: 1; }
 
 /* DESIGN_SYSTEM.md §1 Motion — one curve for arrivals, a sharper one for exits; exits are faster than entrances. */
 :root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.4, 0, 1, 1); }

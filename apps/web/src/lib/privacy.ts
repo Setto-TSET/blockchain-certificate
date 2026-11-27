@@ -1,4 +1,4 @@
-/** Book fig 26 (D-039): which profile fields others see. Mirrors apps/api privacyOf and the 0014 column default. */
+/** Book fig 26 (D-042): which profile fields others see. Mirrors apps/api privacyOf and the 0014 column default. */
 export type Privacy = { name: boolean; address: boolean; phone: boolean; education: boolean }
 export const PRIVACY_FIELDS: { key: keyof Privacy; label: string }[] = [
   { key: 'name', label: 'ชื่อ-นามสกุล' },

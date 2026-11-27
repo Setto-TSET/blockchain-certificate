@@ -75,8 +75,9 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
   center(`ให้ไว้ ณ วันที่ ${thaiDate(meta.issue_date)}`, 215, 16, "th", MUTED);
 
   const url = `${appUrl.replace(/\/$/, "")}/verify/${certId}`;
-  const qr = await QRCode.toBuffer(url, { type: "png", margin: 0, width: 180, errorCorrectionLevel: "M" });
-  doc.image(qr, W - 48 - 96, H - 48 - 96, { width: 96, height: 96 });
+  // Level H + a 4-module quiet zone so the code still reads from a photo, a scan, or with a signature across it (D-035).
+  const qr = await QRCode.toBuffer(url, { type: "png", margin: 4, width: 240, errorCorrectionLevel: "H" });
+  doc.image(qr, W - 40 - 120, H - 40 - 120, { width: 120, height: 120 });
   text("ตรวจสอบเกียรติบัตรนี้ได้ที่", 48, 92, 12, "th", MUTED);
   text(url, 48, 72, 11, "th", MUTED);
   text(`รหัสเกียรติบัตร ${certId}`, 48, 52, 11, "th", MUTED);

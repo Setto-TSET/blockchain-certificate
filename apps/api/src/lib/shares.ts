@@ -5,14 +5,14 @@ import type { Caller } from "./auth";
 import { ApiError } from "./handler";
 import type { AuditEntry } from "./store";
 
-// D-038 share links for single portfolio files: random 22-char token, optional expiry, revocable, works for private portfolios.
+// D-041 share links for single portfolio files: random 22-char token, optional expiry, revocable, works for private portfolios.
 const PORTFOLIO_BUCKET = "portfolio";
 const URL_TTL_SEC = 600;
 export const shareSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), item_id: z.uuid(), expires_in_days: z.union([z.literal(7), z.literal(30), z.null()]) }).strict(),
   z.object({ action: z.literal("revoke"), id: z.uuid() }).strict(),
   z.object({ action: z.literal("list"), item_id: z.uuid() }).strict(),
-  // Book fig 31 (D-039): several documents under one link.
+  // Book fig 31 (D-042): several documents under one link.
   z.object({
     action: z.literal("create_bundle"),
     item_ids: z.array(z.uuid()).max(20), cert_ids: z.array(z.uuid()).max(20),

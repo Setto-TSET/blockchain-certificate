@@ -2,7 +2,7 @@ import { DEMO } from '../lib/demo'
 import type { Result } from '../features/auth/session'
 import { callApi, callApiForm } from './api'
 
-// D-037: profile photo / institution logo. Server scans the bytes (PNG/JPEG ≤ 2 MB) and stores them in a public bucket.
+// D-040: profile photo / institution logo. Server scans the bytes (PNG/JPEG ≤ 2 MB) and stores them in a public bucket.
 export type ImageKind = { kind: 'avatar' } | { kind: 'institution_logo'; institution_id: string }
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024
 

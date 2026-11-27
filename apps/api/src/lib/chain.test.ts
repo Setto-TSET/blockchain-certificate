@@ -25,7 +25,7 @@ const okTx = (status = 1): TxLike => ({ hash: "0xabc", wait: async () => ({ stat
 const plan = (send: TxPlan["send"], preflight: TxPlan["preflight"] = async () => 100000n): TxPlan => ({ preflight, send });
 
 describe("reserveNonce", () => {
-  it("catches up to the chain's pending nonce when given one (0021)", async () => {
+  it("catches up to the chain's pending nonce when given one (0022)", async () => {
     const calls: unknown[][] = [];
     const db = { rpc: async (...a: unknown[]) => { calls.push(a); return { data: 9, error: null }; } } as unknown as RpcDb;
     expect(await reserveNonce(db, 9)).toBe(9);

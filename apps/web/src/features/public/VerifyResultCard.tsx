@@ -27,27 +27,25 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 }
 
 /** One verify outcome (GLOSSARY §2). The status comes from the chain; facts come from the matching DB copy. */
-export function VerifyResultCard({ result }: { result: VerifyResult }) {
+export function VerifyResultCard({ result, headingId = 'verify-result' }: { result: VerifyResult; headingId?: string }) {
   const s = SEAL_STATUS[result.status]
   const c = result.certificate
-  const tx = c?.tx_hash_revoke ?? c?.tx_hash_issue
   const ref = useRef<HTMLElement>(null)
-
   // Bring the answer into view (the form sits above it on /verify).
   useEffect(() => {
     ref.current?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' })
   }, [result])
-
   return (
-    <section ref={ref} aria-labelledby="verify-result" className="animate-enter scroll-mt-6 overflow-hidden rounded-lg bg-paper shadow-card">
+    <section ref={ref} aria-labelledby={headingId} className="animate-enter scroll-mt-6 overflow-hidden rounded-lg bg-paper shadow-card">
       <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center md:p-10" aria-live="polite">
         <StatusSeal key={result.status} status={result.status} size={140} />
         <div className="flex flex-col gap-1">
-          <h2 id="verify-result" className={`text-[2.25rem] md:text-[2.75rem] ${HEAD_TONE[result.status]}`}>{s.label}</h2>
+          <h2 id={headingId} className={`text-[2.25rem] md:text-[2.75rem] ${HEAD_TONE[result.status]}`}>{s.label}</h2>
           <p className="text-lg">{s.detail}</p>
         </div>
       </div>
-
+      <CertificateFacts result={result} />
+      {/* D-038: the file kept on IPFS is the exact original, so it verifies again after download. */}
       {c?.ipfs_cid && (
         <div className="flex flex-wrap gap-3 px-6 pb-6 md:px-10">
           <a href={`${gateway}/${c.ipfs_cid}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">
@@ -55,6 +53,16 @@ export function VerifyResultCard({ result }: { result: VerifyResult }) {
           </a>
         </div>
       )}
+    </section>
+  )
+}
+
+/** What the chain and the matching DB row say about a certificate: shared by the original-file card and copies (D-035). */
+export function CertificateFacts({ result }: { result: VerifyResult }) {
+  const c = result.certificate
+  const tx = c?.tx_hash_revoke ?? c?.tx_hash_issue
+  return (
+    <>
       {c && (
         <dl className="grid gap-x-10 gap-y-5 border-t border-ink p-6 sm:grid-cols-2 md:px-10">
           <Fact label="ชื่อกิจกรรม/หลักสูตร" value={c.activity_name} />
@@ -105,6 +113,6 @@ export function VerifyResultCard({ result }: { result: VerifyResult }) {
           </dl>
         </details>
       )}
-    </section>
+    </>
   )
 }

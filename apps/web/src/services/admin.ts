@@ -35,7 +35,7 @@ export function setInstitutionApproval(institution_id: string, approve: boolean,
   return callApi('approve-institution', reason ? { institution_id, approve, reason } : { institution_id, approve })
 }
 
-// ===== /admin/users and /admin/admins (D-034) — staff read profiles through RLS "staff read"; writes go through the API =====
+// ===== /admin/users and /admin/admins (D-037) — staff read profiles through RLS "staff read"; writes go through the API =====
 
 type UserRole = import('../types/database').Database['public']['Enums']['user_role']
 export type AdminUser = {
@@ -88,7 +88,7 @@ export async function listVerifyQueue(): Promise<AdminUser[]> {
   return data.map(({ first_name, last_name, ...u }) => ({ ...u, name: [first_name, last_name].filter(Boolean).join(' ') || u.email }))
 }
 
-/** manage-user (D-039): soft-delete an account, or answer a member's verification request. */
+/** manage-user (D-042): soft-delete an account, or answer a member's verification request. */
 export function manageUser(input: { action: 'delete'; user_id: string } | { action: 'verify'; user_id: string; approve: boolean }): Promise<Result<{ user_id: string }>> {
   if (DEMO) return Promise.resolve({ ok: false, code: 'demo_unavailable' })
   return callApi('manage-user', input)
@@ -105,7 +105,7 @@ export function managePlatformAdmin(action: 'add' | 'remove', email: string): Pr
   return callApi('manage-platform-admin', { action, email })
 }
 
-// ===== D-043 document review (uploaded files) =====
+// ===== D-046 document review (uploaded files) =====
 export type ReviewItem = {
   id: string; title: string | null; mime_type: string | null; size_bytes: number; created_at: string | null
   owner_id: string; owner_name: string; owner_avatar: string | null; url: string | null
@@ -118,7 +118,7 @@ export async function listReviewQueue(): Promise<ReviewItem[]> {
 }
 export type AnchorOutcome = { certificate_id: string; status: string; tx_hash: string | null; cid: string | null; doc_hash: string }
 export type ReviewOutcome = { id: string; review_status: 'verified' | 'rejected'; anchor?: AnchorOutcome; anchor_error?: string }
-/** D-044: retry putting a verified file on chain. */
+/** D-047: retry putting a verified file on chain. */
 export function anchorFile(id: string): Promise<Result<ReviewOutcome>> {
   if (DEMO) return Promise.resolve({ ok: false, code: 'demo_unavailable' })
   return callApi('review-file', { action: 'anchor', id })

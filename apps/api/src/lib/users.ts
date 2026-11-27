@@ -6,7 +6,7 @@ import type { AuditEntry } from "./store";
 
 // PROJECT_PLAN §7 suspend-user / manage-platform-admin. profiles.role and is_active are service-role writes (CLAUDE.md).
 export const suspendSchema = z.object({ user_id: z.uuid(), suspend: z.boolean(), reason: z.string().trim().max(500).optional() }).strict();
-/** Book figs 42–48 (D-039): delete an account (soft) or answer a member's verification request. */
+/** Book figs 42–48 (D-042): delete an account (soft) or answer a member's verification request. */
 export const manageUserSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("delete"), user_id: z.uuid() }).strict(),
   z.object({ action: z.literal("verify"), user_id: z.uuid(), approve: z.boolean() }).strict(),
@@ -32,7 +32,7 @@ export type UsersDb = {
 };
 const STAFF: UserRole[] = ["platform_admin", "super_admin"];
 
-/** D-042: who verified, as stored on the profile (verified_by_label is a snapshot the owner and public can read). */
+/** D-045: who verified, as stored on the profile (verified_by_label is a snapshot the owner and public can read). */
 export type Verification = {
   verified_at: string | null; verified_by: string | null; verified_institution_id?: string | null;
   verified_by_label?: string | null; verification_rejected_at: string | null;
@@ -87,7 +87,7 @@ export async function managePlatformAdmin(c: Caller, input: z.infer<typeof platf
     }
     if (u.role === "super_admin") throw new ApiError(409, "admin_is_super");
     if (u.role !== "platform_admin") await d.db.setRole(u.id, "platform_admin");
-    // Staff are verified by being staff (D-042): the tick appears as soon as the account is added.
+    // Staff are verified by being staff (D-045): the tick appears as soon as the account is added.
     await d.db.setVerification(u.id, {
       verified_at: (d.now ?? new Date()).toISOString(), verified_by: c.id, verified_institution_id: null,
       verified_by_label: STAFF_ACCOUNT_LABEL, verification_rejected_at: null,

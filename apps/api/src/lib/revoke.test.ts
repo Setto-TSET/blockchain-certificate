@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "./handler";
 import { certUidOf, type Registry, type Verdict } from "./registry";
 import type { CertRow, Store } from "./store";
-import { fakeStore } from "./testing";
+import { fakeStore, recordingNotifier } from "./testing";
 import { revokeCertificate, revokeSchema } from "./revoke";
 
 const ID = "22222222-2222-4222-8222-222222222222";
@@ -15,13 +15,14 @@ const input = { certificate_id: ID, reason: "ข้อมูลผิด" };
 function setup(store: Partial<Store>, verdict = chain(false)) {
   const updates: unknown[][] = [];
   const audits: unknown[] = [];
+  const { notify, sent } = recordingNotifier();
   const reg = { verify: async () => verdict, revokePlan: vi.fn(() => ({ preflight: async () => 1n, send: async () => ({ hash: "0xr", wait: async () => null }) })) } as unknown as Registry;
   const d = {
     store: fakeStore({ certById: async () => base, hasPendingTx: async () => false, updateCert: async (...a) => { updates.push(a); return true; }, audit: async (e) => { audits.push(e); }, ...store }),
     reg,
-    send: vi.fn(async () => ({ txHash: "0xr", gasUsed: 1n })),
+    send: vi.fn(async () => ({ txHash: "0xr", gasUsed: 1n })), notify,
   };
-  return { d, updates, audits };
+  return { d, updates, audits, sent };
 }
 
 describe("revokeSchema", () => {
@@ -91,5 +92,19 @@ describe("revokeCertificate", () => {
     d.send = vi.fn(async () => { throw new ApiError(503, "chain_pending"); });
     await expect(revokeCertificate(caller, issuerOnly, input, d)).rejects.toMatchObject({ code: "chain_pending" });
     expect(updates).toHaveLength(1);
+  });
+});
+
+describe("revokeCertificate notifications", () => {
+  it("notifies the recipient after the certificate is marked revoked", async () => {
+    const { d, sent } = setup({});
+    await revokeCertificate(caller, issuerOnly, input, d);
+    expect(sent).toEqual([["certRevoked", ID]]);
+  });
+  it("no notification when reconcile already settled the row", async () => {
+    let n = 0;
+    const { d, sent } = setup({ updateCert: async () => ++n === 1 });
+    await revokeCertificate(caller, issuerOnly, input, d);
+    expect(sent).toEqual([]);
   });
 });

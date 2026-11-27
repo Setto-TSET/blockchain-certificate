@@ -18,7 +18,7 @@ function linkState(l: ShareLink): { label: string; live: boolean } {
   return { label: l.expires_at ? `ใช้ได้ถึง ${thaiDate(l.expires_at)}` : 'ไม่หมดอายุ', live: true }
 }
 
-/** D-038: share one portfolio file with its own link (works even when the portfolio is private). */
+/** D-041: share one portfolio file with its own link (works even when the portfolio is private). */
 export function ItemShareDialog({ item, onClose }: { item: { id: string; title: string } | null; onClose: () => void }) {
   const qc = useQueryClient()
   const [days, setDays] = useState<7 | 30 | null>(7)
@@ -94,7 +94,7 @@ export function ItemShareDialog({ item, onClose }: { item: { id: string; title: 
   )
 }
 
-/** D-038: a certificate is shared as its verify page (proof from the chain) plus the original, verifiable PDF. */
+/** D-041: a certificate is shared as its verify page (proof from the chain) plus the original, verifiable PDF. */
 export function CertShareDialog({ cert, onClose }: { cert: { id: string; activity_name: string; ipfs_cid: string | null } | null; onClose: () => void }) {
   const url = cert ? `${window.location.origin}/verify/${cert.id}` : ''
   return (

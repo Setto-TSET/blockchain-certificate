@@ -8,7 +8,7 @@ export type Person = { user_id: string; name: string; avatar_url: string | null;
 const isDoc = (v: unknown): v is PersonDoc =>
   typeof v === 'object' && v !== null && typeof (v as PersonDoc).id === 'string' && typeof (v as PersonDoc).activity_name === 'string'
 
-/** Book fig 15: students tied to the institution (members + recipients), via the staff-only RPC (0014). */
+/** Book fig 15: students tied to the institution (members + recipients), via the staff-only RPC (0015). */
 export async function listInstitutionPeople(instId: string): Promise<Person[]> {
   if (DEMO) {
     return demoFixtures.people().filter((p) => p.membership?.member_role === 'member' || p.profile.role === 'learner').map((p) => ({

@@ -4,7 +4,7 @@ import { need } from "./env";
 import { registryAbi } from "./registryAbi";
 
 /**
- * GET-like POST /api/wallet-history (D-040): every transfer in and out of the system wallet, read from the chain
+ * GET-like POST /api/wallet-history (D-043): every transfer in and out of the system wallet, read from the chain
  * (Blockscout's public explorer API — the RPC has no "list by address"), joined with chain_txs to name what each payment was for.
  */
 export type WalletEntry = {

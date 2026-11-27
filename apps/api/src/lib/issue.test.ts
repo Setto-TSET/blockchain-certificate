@@ -3,7 +3,7 @@ import { sha256Hex } from "./crypto";
 import { ApiError } from "./handler";
 import { certUidOf, docHashOf, studentHashOf, type Registry, type Verdict } from "./registry";
 import type { CertRow, InstRow, Store } from "./store";
-import { fakeStore } from "./testing";
+import { fakeStore, recordingNotifier } from "./testing";
 import { createCertificate, finishIssue, issueSchema, retryCertificate, type IssueDeps } from "./issue";
 
 const PDF = new TextEncoder().encode("%PDF-1.7 fake");
@@ -30,6 +30,7 @@ const notOnChain: Verdict = { status: 0, cert: { docHash: "0x" + "0".repeat(64),
 
 function deps(store: Partial<Store>, over: Partial<IssueDeps> = {}, verdict: Verdict = notOnChain) {
   const updates: unknown[][] = [];
+  const { notify, sent } = recordingNotifier();
   const issuePlan = vi.fn(() => ({ preflight: async () => 1n, send: async () => ({ hash: "0xtx", wait: async () => null }) }));
   const reg = { verify: async () => verdict, issuePlan } as unknown as Registry;
   const d: IssueDeps = {
@@ -40,9 +41,9 @@ function deps(store: Partial<Store>, over: Partial<IssueDeps> = {}, verdict: Ver
       ...store,
     }),
     reg, send: vi.fn(async () => ({ txHash: "0xtx", gasUsed: 1n })), pin: vi.fn(async () => "bafycid"),
-    render: vi.fn(async () => PDF), now: () => new Date("2026-10-19T03:00:00Z"), newId: () => ID, ...over,
+    render: vi.fn(async () => PDF), now: () => new Date("2026-10-19T03:00:00Z"), newId: () => ID, notify, ...over,
   };
-  return { d, updates, issuePlan };
+  return { d, updates, issuePlan, sent };
 }
 
 describe("issueSchema", () => {
@@ -208,5 +209,21 @@ describe("retryCertificate", () => {
   it("404 for an unknown id", async () => {
     const { d } = deps({ certById: async () => null });
     await expect(retryCertificate(caller, allow, ID, d)).rejects.toMatchObject({ status: 404, code: "not_found" });
+  });
+});
+
+describe("issue notifications", () => {
+  it("notifies after the final status write", async () => {
+    const { d, sent } = deps({});
+    await createCertificate(caller, allow, input, d);
+    expect(sent).toEqual([["certIssued", ID]]);
+  });
+  it("no notification when issuing fails or another writer finished the row", async () => {
+    const failed = deps({}, { pin: vi.fn(async () => { throw new Error("pinata down"); }) });
+    await expect(createCertificate(caller, allow, input, failed.d)).rejects.toMatchObject({ code: "issue_failed" });
+    expect(failed.sent).toEqual([]);
+    const lost = deps({ updateCert: async (_id, p) => !("status" in p && p.status !== "failed" && p.issued_at), certById: async () => row({ status: "verified" }) });
+    await createCertificate(caller, allow, input, lost.d);
+    expect(lost.sent).toEqual([]);
   });
 });

@@ -24,7 +24,7 @@ const ASK: Record<Act, string> = { delete: 'ต้องการลบบัญ
 const DONE: Record<Act, string> = { delete: 'ทำการลบบัญชีเรียบร้อย', suspend: 'ทำการเปลี่ยนสถานะเรียบร้อย', verify: 'ทำการยืนยันสถานะเรียบร้อย' }
 const online = (u: AdminUser) => u.last_seen_at !== null && Date.now() - new Date(u.last_seen_at).getTime() < ONLINE_WINDOW_MS
 
-/** /admin/users — book figs 41–44: members as cards (ID), detail, ลบบัญชี with confirmation; plus suspend and verify (D-039). */
+/** /admin/users — book figs 41–44: members as cards (ID), detail, ลบบัญชี with confirmation; plus suspend and verify (D-042). */
 export function UsersPage() {
   const qc = useQueryClient()
   const { profile } = useAuth()

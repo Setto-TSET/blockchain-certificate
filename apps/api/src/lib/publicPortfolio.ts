@@ -24,10 +24,10 @@ export type PublicPortfolioDeps = {
 
 /**
  * POST /api/public-portfolio (W4 D1 Q2): the page behind /p/:slug, for anyone with the link.
- * Spec §5: never email or private items; address/phone only when the owner opted in (D-039). Built field by field (allow-list), so a new
+ * Spec §5: never email or private items; address/phone only when the owner opted in (D-042). Built field by field (allow-list), so a new
  * DB column cannot leak by accident. private / deleted / suspended look exactly like an unknown slug.
  */
-/** Book fig 26 (D-039): per-field privacy. Name and education show unless hidden; address and phone only when the owner opts in. */
+/** Book fig 26 (D-042): per-field privacy. Name and education show unless hidden; address and phone only when the owner opts in. */
 export type Privacy = { name: boolean; address: boolean; phone: boolean; education: boolean };
 export function privacyOf(raw: unknown): Privacy {
   const o = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};

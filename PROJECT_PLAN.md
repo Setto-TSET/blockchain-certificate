@@ -4,7 +4,7 @@
 >
 > | คำเดิม | ใช้จริง |
 > |---|---|
-> | Edge Function `xxx` | ⇒ route `POST /api/xxx` ใน `apps/api/api/xxx.ts` |
+> | Edge Function `xxx` | ⇒ route `POST /api/xxx` ใน `apps/api/src/routes/xxx.ts` (deploy ผ่านฟังก์ชันเดียว `api/[...route].ts`, D-048) |
 > | `supabase/functions/_shared/*` | ⇒ `apps/api/src/lib/*` |
 > | `Deno.env.get("X")` | ⇒ `process.env.X` |
 > | `Deno.readFile(...)` | ⇒ `fs.promises.readFile(...)` |
@@ -828,6 +828,8 @@ Input: `{ institution_id, template_id, items: [...] }` (มาจาก CSV ท�
 อ่าน balance system wallet → บันทึก `system_wallet_state` → ต่ำกว่า `wallet_min_eth` → notify super_admin + email
 
 ### `claim-certificates` (trigger เมื่ออีเมลยืนยัน / เรียกซ้ำได้)
+> ทำจริง (D-034): ไม่มี route — trigger `on_auth_user_created_claim` บน `auth.users` (migration 0009) และจับคู่ผู้รับตอนออกใบเฉพาะบัญชีที่ยืนยันอีเมลแล้ว (`confirmed_profile_id`)
+
 หา `certificates` ที่ `student_id is null and student_email = <email ที่ยืนยันแล้ว>` → set `student_id, claimed_at, status verified` → notify
 
 ### `update-recipient` (POST, ต้อง `is_inst_admin` หรือ issuer เจ้าของใบ)
@@ -857,6 +859,7 @@ soft delete: `profiles.deleted_at`, ปิด login (ban ผ่าน `auth.admi
 - `/p/:slug` โปรไฟล์ที่แชร์ (มุมมองบุคคลภายนอก) + แกลเลอรีผลงาน + เกียรติบัตร verified
 - `/org/:id` หน้ารายละเอียดสถาบัน + สถานะบัญชี (D-031: `/institution/:instId` เป็นโซนสมาชิก)
 - `/verify` ตรวจสอบเอกสาร: อัปโหลดไฟล์ หรือใส่รหัส/ลิงก์ → เรียก `verify-certificate` → แสดง ✅/❓/❌ พร้อม tx link (Etherscan) และ IPFS link
+  - ทำจริง (D-035): รับ PDF / JPG / PNG / WebP / ZIP ≤ 10 ไฟล์ ประมวลผลในเบราว์เซอร์; ไฟล์ที่ hash ไม่ตรงแต่มี QR/รหัส → เทียบกับต้นฉบับจาก IPFS แล้วแสดงระดับ (เนื้อหาตรงกับต้นฉบับ / ใกล้เคียงต้นฉบับ NN% / ไม่ตรงกับต้นฉบับ / เทียบกับต้นฉบับไม่ได้) พร้อมภาพคู่และกรอบจุดที่ต่าง — ไม่มีตรา ✅
 - `/verify/:certId` ลิงก์ตรวจสอบเฉพาะใบ (ใช้ตอนแชร์/QR)
 - `/login` (บุคคล/สถาบัน) และ `/admin/login` (เจ้าหน้าที่ระบบ)
 - `/register` **wizard 5 ขั้นตาม 8.2** — เลือก "นักเรียน/นักศึกษา" (ชื่อ, นามสกุล, อีเมล, รหัสผ่าน, ระดับการศึกษา, สถานศึกษา optional) หรือ "ครู/อาจารย์" (เพิ่มตำแหน่ง) → `/verify-email`
@@ -1067,6 +1070,7 @@ ETHERSCAN_API_KEY=
 | บัญชีถูกลบโดย admin | ผู้ใช้ | email |
 
 ### 11.3 การทำงาน
+- ทำจริง (D-034): `notifier()` มีเมธอดตามเหตุการณ์ (`certIssued`, `certRevoked`, `institutionDecision`) ซึ่งเรียก insert + อีเมลตามด้านล่าง; ส่งไม่สำเร็จไม่ทำให้ route ล้ม
 - ฟังก์ชันกลาง `apps/api/src/lib/notify.ts`: `notify({ userId, type, title, body, link, email?: boolean })` → insert `notifications` → ถ้า `email` = true ส่งผ่าน Resend แล้ว update `email_sent`
 - API routes ที่มีอยู่ (`issue-certificate`, `revoke-certificate`, `approve-institution`) เรียก `notify()` เมื่อสำเร็จ
 - เพิ่ม API route `notifications-mark-read` (หรือให้ client update ตรงผ่าน RLS ก็ได้)
@@ -1089,7 +1093,7 @@ alter table profiles
 ทางแก้: รองรับ 2 โหมด
 1. **Template mode (ค่าเริ่มต้น)** — สถาบันสร้าง/เลือกเทมเพลตใบรับรอง (ตาราง `certificate_templates`: พื้นหลัง, โลโก้, ตำแหน่งข้อความ, ลายเซ็น) → ระบบ render เป็น PDF ใน `apps/api` (ใช้ `pdf-lib` บน Node.js) ฝังชื่อผู้รับ, กิจกรรม, วันที่, **QR code ชี้ไป `APP_URL/verify/<certId>`** และ `cert_uid` ตัวย่อ → ไฟล์ PDF นี้คือ "ต้นฉบับ" ที่คำนวณ hash + ขึ้น IPFS
 2. **Upload mode** — สถาบันอัปโหลดไฟล์สำเร็จรูป (กรณีมีใบอยู่แล้ว) → ระบบ hash ไฟล์นั้นตรง ๆ
-กติกา: ปุ่มดาวน์โหลดของนักเรียนต้องมี **"ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)"** ซึ่งส่งไฟล์ byte-identical จาก Storage/IPFS แยกจาก "ส่งออกเป็น PNG/JPG (สำหรับแสดงผล)" และหน้า `/verify` ต้องบอกชัดว่า "อัปโหลดไฟล์ต้นฉบับเท่านั้น ไฟล์ที่แปลง/บีบอัดจะตรวจไม่ผ่าน"
+กติกา: ปุ่มดาวน์โหลดของนักเรียนต้องมี **"ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)"** ซึ่งส่งไฟล์ byte-identical จาก Storage/IPFS แยกจาก "ส่งออกเป็น PNG/JPG (สำหรับแสดงผล)" และหน้า `/verify` ต้องบอกชัดว่า "อัปโหลดไฟล์ต้นฉบับเท่านั้น ไฟล์ที่แปลง/บีบอัดจะตรวจไม่ผ่าน" — **เปลี่ยนแล้ว (D-035):** ไฟล์ที่แปลง/บีบอัด/ถ่ายรูปตรวจได้ แต่ได้ระดับ "เนื้อหาตรงกับต้นฉบับ" หรือ "ใกล้เคียงต้นฉบับ" ไม่ใช่ ✅ ซึ่งยังสงวนไว้ให้ไฟล์ต้นฉบับ
 
 ### 12.2 ออกใบจำนวนมาก (Batch Issue)
 - หน้า issue รองรับอัปโหลด CSV (`name,email,activity,description`) → พรีวิวตาราง + validate → กดออกทั้งชุด

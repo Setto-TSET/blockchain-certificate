@@ -4,7 +4,7 @@ import type { Caller } from "./auth";
 import { ApiError } from "./handler";
 import type { AuditEntry } from "./store";
 
-// D-036 file library (/admin/files): certificate PDFs on IPFS + portfolio files in Supabase Storage.
+// D-039 file library (/admin/files): certificate PDFs on IPFS + portfolio files in Supabase Storage.
 // Delete = move to trash for 30 days; restore any time before that; the purge cron then removes the file for good.
 export const TRASH_DAYS = 30;
 const DAY_MS = 86_400_000;
@@ -58,7 +58,7 @@ export function kindOf(mime: string | null): Kind {
   return "other";
 }
 const purgeAt = (deleted: string | null) => (deleted ? new Date(new Date(deleted).getTime() + TRASH_DAYS * DAY_MS).toISOString() : null);
-/** Only certificates that no longer prove anything may lose their file (user decision, D-036). */
+/** Only certificates that no longer prove anything may lose their file (user decision, D-039). */
 export const certDeletable = (status: string) => status === "revoked" || status === "failed";
 
 export async function listFiles(input: z.infer<typeof listSchema>, db: FilesDb): Promise<FileRow[]> {

@@ -9,7 +9,7 @@ import { PublicShell } from './PublicShell'
 
 const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
 
-/** /s/:token (D-038): one shared portfolio file, no account needed. The file URL is short-lived and re-issued per visit. */
+/** /s/:token (D-041): one shared portfolio file, no account needed. The file URL is short-lived and re-issued per visit. */
 export function SharedFilePage() {
   const { token = '' } = useParams()
   const q = useQuery({ queryKey: ['shared', token], queryFn: () => openSharedFile(token), retry: false, staleTime: 5 * 60_000 })

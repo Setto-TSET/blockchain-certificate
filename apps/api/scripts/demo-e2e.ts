@@ -17,10 +17,10 @@ if (!/localhost|127\.0\.0\.1/.test(need("SUPABASE_URL")) && !process.argv.includ
 
 type Route = { POST: (r: Request) => Promise<Response> };
 const routes: Record<string, () => Promise<Route>> = {
-  "approve-institution": () => import("../api/approve-institution"),
-  "issue-certificate": () => import("../api/issue-certificate"),
-  "verify-certificate": () => import("../api/verify-certificate"),
-  "revoke-certificate": () => import("../api/revoke-certificate"),
+  "approve-institution": () => import("../src/routes/approve-institution"),
+  "issue-certificate": () => import("../src/routes/issue-certificate"),
+  "verify-certificate": () => import("../src/routes/verify-certificate"),
+  "revoke-certificate": () => import("../src/routes/revoke-certificate"),
 };
 
 const db = admin();

@@ -2,11 +2,12 @@ import { z } from "zod";
 import type { Authz, Caller } from "./auth";
 import type { sendTx } from "./chain";
 import { ApiError } from "./handler";
+import type { Notifier } from "./notify";
 import type { Registry } from "./registry";
 import type { CertStatus, Store } from "./store";
 
 export const revokeSchema = z.object({ certificate_id: z.uuid(), reason: z.string().trim().min(1).max(500) }).strict();
-type Deps = { store: Store; reg: Registry; send: typeof sendTx };
+type Deps = { store: Store; reg: Registry; send: typeof sendTx; notify: Notifier };
 const LIVE: CertStatus[] = ["verified", "unclaimed"];
 
 export async function revokeCertificate(c: Caller, authz: Authz, input: z.infer<typeof revokeSchema>, d: Deps) {
@@ -32,8 +33,10 @@ export async function revokeCertificate(c: Caller, authz: Authz, input: z.infer<
     txHash = await d.store.confirmedTxHash(row.id, "revoke");
   }
 
-  await d.store.updateCert(row.id, { status: "revoked", revoked_at: new Date().toISOString(), ...(txHash ? { tx_hash_revoke: txHash } : {}) }, LIVE);
+  // false = reconcile already settled it (and notified)
+  const changed = await d.store.updateCert(row.id, { status: "revoked", revoked_at: new Date().toISOString(), ...(txHash ? { tx_hash_revoke: txHash } : {}) }, LIVE);
   // The reason is deliberately not in meta: it may contain personal data.
   await d.store.audit({ actor_id: c.id, action: "certificate.revoke", target_type: "certificate", target_id: row.id, meta: { tx_hash: txHash } });
+  if (changed) await d.notify.certRevoked(row.id);
   return { id: row.id, status: "revoked" as const, tx_hash: txHash };
 }

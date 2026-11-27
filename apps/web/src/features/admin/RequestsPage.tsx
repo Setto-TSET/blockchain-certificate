@@ -32,7 +32,7 @@ export function RequestsPage() {
   const [docAct, setDocAct] = useState<{ doc: ReviewItem; approve: boolean } | null>(null)
   const [note, setNote] = useState('')
   const [retryDoc, setRetryDoc] = useState<string | null>(null)
-  /** D-044: approving anchors the file (IPFS + chain); the dialog says what happened on chain. */
+  /** D-047: approving anchors the file (IPFS + chain); the dialog says what happened on chain. */
   const outcome = (name: string, r: ReviewOutcome): DialogResult => {
     if (r.review_status === 'rejected') return { ok: true, title: 'ทำการเปลี่ยนสถานะเรียบร้อย', detail: `${name} ไม่ผ่านการตรวจสอบ` }
     if (r.anchor) {

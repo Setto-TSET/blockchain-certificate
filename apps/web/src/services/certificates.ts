@@ -44,7 +44,7 @@ export async function listIssued(
   }
 }
 
-/** Without a file the system renders the PDF; with one, the institution's own file is anchored as-is (book fig 19, D-039). */
+/** Without a file the system renders the PDF; with one, the institution's own file is anchored as-is (book fig 19, D-042). */
 export function issueCertificate(input: IssueInput, file?: File): Promise<Result<IssueResult>> {
   if (DEMO) return demo.issueCertificate(input)
   if (!file) return callApi('issue-certificate', input)

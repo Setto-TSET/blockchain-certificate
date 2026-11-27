@@ -22,7 +22,7 @@ import { formatBytes } from './skills'
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
 const STATUS_TEXT: Record<DocMark, string> = { ok: 'ผ่านการยืนยัน', unknown: 'ไม่พบข้อมูลในระบบ', revoked: 'ถูกเพิกถอน' }
-/** Uploaded files are reviewed by platform staff (D-043): pending "?", verified "✓", rejected "✕". */
+/** Uploaded files are reviewed by platform staff (D-046): pending "?", verified "✓", rejected "✕". */
 const ITEM_TEXT: Record<DocMark, string> = { ok: 'ผ่านการตรวจสอบ', unknown: 'รอตรวจสอบยืนยัน', revoked: 'ไม่ผ่านการตรวจสอบ' }
 const itemMark = (i: PortfolioItem): DocMark => (i.review_status === 'verified' ? 'ok' : i.review_status === 'rejected' ? 'revoked' : 'unknown')
 const statusText = (d: Doc) => (d.kind === 'cert' ? STATUS_TEXT[markOf(d.cert.status)] : ITEM_TEXT[itemMark(d.item)])
@@ -69,7 +69,7 @@ export function DocumentsPage() {
   const ownerName = `${profile?.first_name ?? ''} ${profile?.last_name ?? ''}`.trim()
 
   const docs: Doc[] = [
-    // A verified upload is shown once, as the upload (its on-chain record sits inside it — D-044).
+    // A verified upload is shown once, as the upload (its on-chain record sits inside it — D-047).
     ...(certs.data ?? []).filter((c) => c.status !== 'failed' && !(items.data ?? []).some((i) => i.certificate?.id === c.id)).map((cert): Doc => ({ kind: 'cert', cert })),
     ...(items.data ?? []).map((item): Doc => ({ kind: 'item', item })),
   ]

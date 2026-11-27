@@ -136,7 +136,7 @@ export async function resendSignupOtp(email: string): Promise<Result> {
   return error ? fail(error) : { ok: true, data: undefined }
 }
 
-// ===== Forgot password (D-035): emailed 6-digit recovery code → new password =====
+// ===== Forgot password (D-038): emailed 6-digit recovery code → new password =====
 
 /** Always reports success for a well-formed email, so the form never reveals whether an account exists. */
 export async function sendPasswordResetCode(email: string): Promise<Result> {

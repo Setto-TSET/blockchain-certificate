@@ -6,7 +6,7 @@ import type { Range } from '../components/ui/RangeFilter'
 import { callApi } from './api'
 import { actorNames } from './audit'
 
-// /admin/logs (PROJECT_PLAN §12.14). Staff read each source table through RLS "staff read"; 0009 hides super_admin logins from platform_admin.
+// /admin/logs (PROJECT_PLAN §12.14). Staff read each source table through RLS "staff read"; 0010 hides super_admin logins from platform_admin.
 const LIMIT = 1000
 type TxStatus = Database['public']['Enums']['tx_status']
 type CertStatus = Database['public']['Enums']['cert_status']
@@ -87,7 +87,7 @@ export function getSystemStatus(): Promise<Result<SystemStatus>> {
   return callApi('system-status', {})
 }
 
-/** D-040: system wallet money in / out, read from the chain explorer by the API. */
+/** D-043: system wallet money in / out, read from the chain explorer by the API. */
 export type WalletEntry = { hash: string; at: string; direction: 'in' | 'out'; counterparty: string; value_eth: string; fee_eth: string; ok: boolean; purpose: string | null }
 export type WalletHistory = { address: string; balance_eth: string | null; in_eth: string; out_eth: string; fees_eth: string; entries: WalletEntry[]; source_ok: boolean }
 export async function getWalletHistory(since: string | null): Promise<WalletHistory> {

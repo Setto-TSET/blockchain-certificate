@@ -37,6 +37,7 @@ export type Store = {
   claimInstWallet(id: string, addr: string): Promise<string>;
   updateInstitution(id: string, patch: { status?: InstRow["status"]; approved_at?: string; approved_by?: string }, from?: InstRow["status"][]): Promise<boolean>;
   closeRequests(instId: string, status: "approved" | "suspended", reviewer: string, reason: string | undefined): Promise<void>;
+  /** Owner of a CONFIRMED account with this email, else null. */
   studentIdByEmail(email: string): Promise<string | null>;
   hasPendingTx(refId: string): Promise<boolean>;
   confirmedTxHash(refId: string, kind: TxKind): Promise<string | null>;
@@ -109,7 +110,7 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
         id: r.id, cert_uid: r.cert_uid, doc_hash: r.doc_hash, activity_name: r.activity_name,
         recipient_name: r.visibility ? (r.metadata?.recipient_name ?? null) : null,
         institution: { name: r.institutions?.name ?? "", logo_url: r.institutions?.logo_url ?? null },
-        issued_by_name: name || null, issued_at: r.issued_at, expires_at: r.expires_at, ipfs_cid: r.file_deleted_at ? null : r.ipfs_cid, // D-036: a trashed file is not offered
+        issued_by_name: name || null, issued_at: r.issued_at, expires_at: r.expires_at, ipfs_cid: r.file_deleted_at ? null : r.ipfs_cid, // D-039: a trashed file is not offered
         tx_hash_issue: r.tx_hash_issue, tx_hash_revoke: r.tx_hash_revoke,
       };
     },
@@ -133,9 +134,11 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
       if (error) fail("verification_requests update");
     },
     async studentIdByEmail(email) {
-      // GoTrue lowercases emails before storing, so profiles.email is lowercase; exact match, and ambiguity (2+ rows) yields null.
-      const rows = await many<{ id: string }>(db.from("profiles").select("id").eq("email", email.toLowerCase()).limit(2), "profiles read");
-      return rows.length === 1 ? rows[0].id : null;
+      // Confirmed accounts only (0009): an unconfirmed signup must not take someone else's certificate. Unmatched = unclaimed,
+      // and the claim trigger binds it once that address is confirmed.
+      const { data, error } = await db.rpc("confirmed_profile_id", { p_email: email });
+      if (error) fail("confirmed_profile_id");
+      return typeof data === "string" ? data : null;
     },
     async hasPendingTx(refId) {
       return (await many(db.from("chain_txs").select("id").eq("ref_id", refId).eq("status", "pending").limit(1), "chain_txs read")).length > 0;

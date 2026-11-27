@@ -66,7 +66,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       <form onSubmit={(e) => void save(e)} className="flex flex-col gap-6 rounded-lg bg-surface p-6 shadow-card">
         <div className="grid gap-8 lg:grid-cols-2">
           <div className="flex flex-col gap-4">
-            {/* D-037: photo shown on the home cards and the public portfolio */}
+            {/* D-040: photo shown on the home cards and the public portfolio */}
             <ImageUploadField target={{ kind: 'avatar' }} current={profile.avatar_url} name={`${profile.first_name ?? ''} ${profile.last_name ?? ''}`}
               label="รูปโปรไฟล์" onChanged={() => void refresh()} />
             <div className="grid gap-4 sm:grid-cols-2">

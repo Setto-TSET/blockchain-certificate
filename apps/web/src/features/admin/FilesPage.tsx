@@ -46,7 +46,7 @@ function KindMark({ kind }: { kind: FileKind }) {
 
 const size = (b: number | null) => (b === null ? '—' : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
 
-/** /admin/files (D-036): every file in the system; delete = trash for 30 days, restore any time before the purge. */
+/** /admin/files (D-039): every file in the system; delete = trash for 30 days, restore any time before the purge. */
 export function FilesPage() {
   const qc = useQueryClient()
   const { ensure, dialog } = useReauth()

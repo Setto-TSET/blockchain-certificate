@@ -13,7 +13,7 @@ import { VerifyDemo } from './VerifyDemo'
 const STEPS = [
   { title: 'สถาบันออกเกียรติบัตร', body: 'ลายนิ้วมือไฟล์ของเกียรติบัตรแต่ละใบถูกบันทึกไว้บนบล็อกเชน ซึ่งแก้ย้อนหลังไม่ได้', tone: 'grey' },
   { title: 'ผู้รับเก็บไว้ในแฟ้มสะสมผลงาน', keep: 'แฟ้มสะสมผลงาน', body: 'เกียรติบัตรอยู่รวมกับผลงานที่อัปโหลดเอง พร้อมแชร์ลิงก์ให้ผู้อื่นดู', tone: 'brand' },
-  { title: 'ใครก็ตรวจสอบได้', body: 'อัปโหลดไฟล์ต้นฉบับหรือเปิดลิงก์ตรวจสอบ แล้วเห็นผลทันทีโดยไม่ต้องมีบัญชี', tone: 'dark' },
+  { title: 'ใครก็ตรวจสอบได้', body: 'อัปโหลดไฟล์เกียรติบัตร รูปถ่าย หรือเปิดลิงก์ตรวจสอบ แล้วเห็นผลทันทีโดยไม่ต้องมีบัญชี', tone: 'dark' },
 ] as const
 const STEP_LOOK = {
   grey: { card: 'bg-surface text-ink', label: 'brand' },
@@ -69,7 +69,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
   const ppl = people.data ?? []
 
   return (
-    <main ref={root} className="mx-auto flex max-w-[1240px] flex-col px-4 md:px-10">
+    <main ref={root} id="main" className="mx-auto flex max-w-[1240px] flex-col px-4 md:px-10">
       <PublicHeader />
       {!still && <TimeoutNotice />}
 

@@ -18,7 +18,7 @@ const OTHER = 'อื่น ๆ'
 export const MAX_BATCH = 10
 const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 py-2 text-base'
 
-/** /institution/:id/revoke — book figs 21–22: search by activity, pick a reason, tick several certificates, เพิกถอน (D-039). */
+/** /institution/:id/revoke — book figs 21–22: search by activity, pick a reason, tick several certificates, เพิกถอน (D-042). */
 export function RevokePage() {
   const { instId = '' } = useParams()
   const qc = useQueryClient()

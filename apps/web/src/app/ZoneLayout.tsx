@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { Suspense, useEffect, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton'
 import { ProfileMenu } from '../components/ProfileMenu'
@@ -126,7 +126,10 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
             </ol>
           </nav>
           <div key={pathname} className="animate-enter">
-            <Outlet />
+            {/* Staff and institution pages are lazy chunks (router.tsx). */}
+            <Suspense fallback={<p role="status">กำลังโหลด…</p>}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

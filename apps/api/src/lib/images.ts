@@ -6,7 +6,7 @@ import { ApiError } from "./handler";
 import { scanFile } from "./scan";
 import type { AuditEntry } from "./store";
 
-// D-037: profile photo (any signed-in user, own profile) and institution logo (institution admins). PNG/JPEG ≤ 2 MB.
+// D-040: profile photo (any signed-in user, own profile) and institution logo (institution admins). PNG/JPEG ≤ 2 MB.
 export const IMAGE_BUCKET = "public-images";
 export const MAX_IMAGE = 2 * 1024 * 1024;
 export const imageMetaSchema = z.discriminatedUnion("kind", [

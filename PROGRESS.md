@@ -9,37 +9,40 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** หลัง MVP — ปรับหน้าตา Positivus + เมนูโซนสถาบัน/เจ้าหน้าที่ระบบครบ (D-034) บน branch `feat/positivus-restyle` (push แล้ว ยังไม่ merge `main`)
-- **กำลังทำ:** D-039 หน้าจอ 3 บทบาทตรงเล่มแล้ว (5 ช่วง commit) — รอผู้ใช้ตรวจบน localhost (Docker) แล้วเปิด PR → `main`; merge แล้ว migration `0009`–`0017` จะขึ้น Supabase cloud เอง
-- **PR:** #4–#14, #16, #18, #20 merge เข้า `main` แล้ว; `feat/positivus-restyle` ยังไม่เปิด PR
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 ตรวจหน้าใหม่บน localhost → เปิด PR `feat/positivus-restyle` → merge → ถ่าย screenshot ใหม่ทั้งหมดสำหรับเล่ม (หน้าตาเปลี่ยน) → ตั้ง pg_cron `reconcile-txs` บน cloud (ยังค้าง) → (ถ้ามีเวลา) export XLSX/PDF, อีเมลเชิญสมาชิก
+- **Phase:** หลัง MVP — รวมงาน `feat/positivus-restyle` (หน้าจอ 3 บทบาทตามเล่ม D-042, ตรวจเอกสาร + IPFS/เชน D-046/D-047, SonarQube) เข้ากับ `main` (ตรวจไฟล์ที่ถูกแก้ D-035, อีเมลแจ้งเตือน + claim D-034, เตรียมเดโม D-036) แล้ว deploy (2026-11-28)
+- **กำลังทำ:** merge → `main` (Vercel + Supabase migration `0010`–`0022` ขึ้นเอง); เลข migration ของเราขยับ +1 เพราะ `0009_claim_certificates` ของ main ขึ้น prod แล้ว; API รวมเป็น router เดียวเพราะ Vercel Hobby จำกัด 12 ฟังก์ชัน
+- **PR:** #4–#14, #16–#18, #21, #23–#32 merge เข้า `main` แล้ว; `feat/positivus-restyle` → PR ใหม่ (2026-11-28)
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** ตรวจ prod หลัง deploy (health, เว็บ, migration list) → ทดสอบเอกสารขึ้นเชนจริง (D-047) → ถ่าย screenshot ใหม่สำหรับเล่ม → เช็กลิสต์ `docs/demo-script.md` ข้อ ข–ฉ → ตั้ง pg_cron `reconcile-txs` + `purge-trash`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
 
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
-| Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); 👤 เหลือ CAPTCHA + Rate Limits ใน `docs/setup-auth.md` และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
-| `.env` ที่ root ของ checkout หลัก | 👤 กรอก 16 ค่า (สร้างไฟล์แล้ว, `WALLET_ENC_KEY`/`CRON_SECRET` สุ่มให้แล้ว) | 2026-10-15 |
+| Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); ✅ CAPTCHA (2026-10-21); 👤 เหลือยืนยัน Rate Limits 300/5 นาที และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
+| เตรียมเดโม 16 พ.ย. | 👤 ทำตามเช็กลิสต์ `docs/demo-script.md`: ข้อ ข-1 (Gmail App Password, ตั้ง SMTP, `demo:set-email`, ปิด `TEST_OTP_BYPASS`), เติม ETH, ตั้ง `RESEND_API_KEY`/`EMAIL_FROM`, ลบสถาบันทดสอบ e2e (SQL อยู่ในเช็กลิสต์), ซ้อมบน prod, วิดีโอสำรอง | 2026-11-10 |
+| ตรวจรูปถ่ายบน prod (D-035) | 👤 ยังไม่เคยลองกับ IPFS จริง — ถ้าได้ "เทียบกับต้นฉบับไม่ได้" ต้องตั้ง dedicated gateway | 2026-10-28 |
+| ข้อมูลสำหรับเล่มที่ต้องใช้ prod | 👤 `bench:verify` 100 ครั้ง, Lighthouse, ภาพ Etherscan / IPFS / อีเมล, ภาพหน้าเว็บบน prod URL | 2026-11-07 |
+| checkpoint ของ Phase ที่เป็น 🟡 (0, 2, 3, 5, 6, 7, 9) | 👤 ยืนยันว่าผ่าน แล้ว Claude เปลี่ยนเป็น ✅ | 2026-11-06 |
 
 ## ✅ Phase ที่ผ่านแล้ว
 
 | Phase | สถานะ | วันที่ | หมายเหตุ |
 |---|---|---|---|
-| 0 Scaffold | 🔄 | 2026-09-30 | |
-| 1 DB + Auth | 🔄 | 2026-10-13 | Task 1–11 เสร็จ รอ Task 12 (👤) |
-| 2 Contract | ⬜ | | |
-| 3 Edge หลัก | ⬜ | | |
-| 4 Edge เสริม | ⬜ | | |
-| 5 FE บุคคล | ⬜ | | |
-| 6 FE สถาบัน | ⬜ | | |
-| 7 FE public+admin | ⬜ | | |
-| 8 Notif+settings | ⬜ | | |
-| 9 Testing | ⬜ | | |
+| 0 Scaffold | 🟡 | 2026-09-30 | monorepo, CI (check/db/e2e/secrets), Vercel 2 project |
+| 1 DB + Auth | 🔄 | 2026-10-13 | migration 0001–0008 ตรวจแล้วบน prod, 0009 apply ผ่าน Supabase GitHub integration ตอน merge #26 (ยังไม่ได้ตรวจ); 👤 เหลือยืนยัน Rate Limits 300/5 นาที + ทดสอบสมัครด้วยอีเมลจริง |
+| 2 Contract | 🟡 | 2026-10-21 | `CertificateRegistry` บน Sepolia `0xFbcE…25e2` (D-033), test 32 ข้อ, ตาราง gas `docs/contract.md`; ยังไม่ verify บน Etherscan |
+| 3 Edge หลัก | 🟡 | 2026-10-21 | issue / verify / revoke / retry บน `certchain-api.vercel.app`; `demo:e2e` บน Sepolia ผ่าน |
+| 4 Edge เสริม | 🔄 | 2026-10-28 | reconcile cron (pg_cron), อีเมล + claim flow (D-034); ไม่ทำใน MVP: batch CSV, log center |
+| 5 FE บุคคล | 🟡 | 2026-10-18 | แฟ้มสะสมผลงาน, อัปโหลด, ข้อมูลส่วนตัว, สถาบันของฉัน; ภาพรวม/ตั้งค่า ยังเป็น placeholder |
+| 6 FE สถาบัน | 🟡 | 2026-10-20 | ลงทะเบียน, ข้อมูลสถาบัน, ออกใบรับรอง, ใบที่ออกแล้ว + เพิกถอน; แม่แบบ/สมาชิก/งานหลายใบ เป็น placeholder |
+| 7 FE public+admin | 🟡 | 2026-10-28 | หน้าแรก directory, `/search`, `/org`, `/p`, `/verify` ทุกชนิดไฟล์ (D-035), แอดมินอนุมัติ/ระงับ |
+| 8 Notif+settings | 🔄 | 2026-10-28 | แจ้งเตือนในแอป (แถว DB) + อีเมล; กระดิ่ง/`/notifications`/ตั้งค่า ยังไม่ทำ (ยืดข้อ 8) |
+| 9 Testing | 🟡 | 2026-10-28 | vitest api/web, pgTAP, Playwright core flow + ไฟล์ที่ถูกแก้, `docs/security-tests.md`, การทดลอง `docs/experiments/` |
 | 9.5 Wallet paid (optional) | ⬜ | | |
-| 10 Prod + เอกสาร | ⬜ | | |
+| 10 Prod + เอกสาร | 🔄 | 2026-11-06 | ภาพหน้าจอทุกบทบาท `docs/screenshots/` (E5); เหลือ E3 (prod แยก?), ภาพบน prod URL, วิดีโอสำรอง |
 
-(⬜ ยังไม่ทำ / 🔄 กำลังทำ / ✅ ผ่าน checkpoint แล้ว)
+(⬜ ยังไม่ทำ / 🔄 กำลังทำ / 🟡 ขอบเขต MVP เสร็จ รอผู้ใช้ยืนยัน checkpoint / ✅ ผ่าน checkpoint แล้ว)
 
 ## 📦 ของจริงที่มีอยู่แล้ว (อย่าสร้างซ้ำ)
 
@@ -49,10 +52,11 @@
 | Contract address (Sepolia) | `0xFbcE5F3961356B84E637D0A84eCb5199181b25e2` (รุ่นที่ 2, D-033, 2026-10-21; owner = system wallet; ยังไม่ verify บน Etherscan) — รุ่นแรก `0xCDb8…9b80` เลิกใช้ |
 | System wallet address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (Sepolia, 2026-10-21; ใบเดียวกับ deployer; key ใน `.env` + สำรองที่ `.env.wallet-backup`) |
 | Deployer address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (ใบเดียวกับ system wallet — testnet เท่านั้น; ก่อนหน้านี้ key หาย 2 ใบ) |
-| Migrations ที่ push แล้ว | `0001`–`0008` (ตรวจด้วย `supabase migration list --linked` 2026-10-21; 0003–0008 apply ผ่าน Supabase GitHub integration ตอน merge เข้า `main`) |
-| Migration รอ push | `0009_admin_pages`, `0010_file_trash`, `0011_public_images`, `0012_share_links` (presence, audit ใบรับรองของสถาบัน, ซ่อน login ของ super_admin) — apply แล้วใน Docker; ขึ้น cloud ตอน merge `main` |
+| Migrations ที่ push แล้ว | `0001`–`0009` บน prod (`0009_claim_certificates` จาก main, ตรวจด้วย `supabase migration list --linked`) |
+| Migration รอ push | `0010_admin_pages` … `0022_nonce_sync` (เลขเดิม 0009–0021 ของ branch นี้ ขยับ +1 ตอน merge 2026-11-28) — apply แล้วใน Docker; ขึ้น cloud ตอน merge เข้า `main` |
 | Supabase ใน Docker | `supabase.exe start` ฝั่ง Windows; `.env.local` ชี้ให้เว็บ/API ในเครื่องใช้; seed `--dev` แล้ว; Mailpit `:54324`, Studio `:54323` |
-| API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (Vercel `certchain-api`, 2026-10-21); env: Supabase 3 ค่า, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, `TEST_OTP_BYPASS`; ยังไม่มีค่า chain/Pinata/Turnstile |
+| API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (`/api/health` ตอบ 200 เมื่อ 2026-11-10); env ที่ตั้งแล้วตาม changelog 2026-10-21: Supabase, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, ค่าเชน, `PINATA_JWT`, Turnstile, `TEST_OTP_BYPASS` (ยังเปิดอยู่); ยังไม่ได้ตั้ง `RESEND_API_KEY` / `EMAIL_FROM` |
+| เว็บ prod | `https://blockchain-certificate-2lxu.vercel.app` (Vercel `certchain-web`; ตรวจ 2026-11-10: เป็นรุ่นที่มี D-035, CSP มี `gateway.pinata.cloud` + `ipfs.io`) |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
 
 ## 🧾 หนี้ทางเทคนิค / TODO ที่ตั้งใจข้ามไว้ก่อน
@@ -64,27 +68,29 @@
 | ทดสอบ C2 end-to-end (ลงทะเบียน → อนุมัติ → ออกใบ + reauth → เพิกถอน) บน Supabase local + Hardhat | เครื่องนี้ไม่มี Docker | ตอนเปิด Docker / ต่อ Supabase จริง |
 | อีเมลแจ้ง login จากอุปกรณ์ใหม่ (§11) | นอก MVP | หลัง MVP (ข้อมูลอยู่ใน `login_events` แล้ว) |
 | ยังไม่ซ่อม nonce gap อัตโนมัติ | ใช้สคริปต์มือ `fill-nonce-gap` พอสำหรับ MVP | ถ้า gap เกิดซ้ำ ให้ตรวจจับใน reconcile |
+| `update-recipient` (แก้อีเมลผู้รับของใบที่ยังไม่ถูกผูก) | พิมพ์อีเมลผิดให้เพิกถอนแล้วออกใหม่ (D-034) | หลัง MVP |
+| อีเมลจาก `onboarding@resend.dev` ส่งได้เฉพาะเจ้าของบัญชี Resend | ยังไม่มีโดเมน | 👤 ยืนยันโดเมนใน Resend แล้วเปลี่ยน `EMAIL_FROM` |
 | เรียก `create-wallet` หลังสมัคร | เลื่อนออกจาก MVP (D-022) | หลัง MVP |
 
 ---
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
-- `2026-11-28` ปล่อย **CertChain beta 0.0.0.1** (branch `release/beta-0.0.0.1`, tag `v0.0.0.1`, GitHub pre-release) — กติกาเวอร์ชันใน `VERSIONING.md`; D-044 เอกสารที่ยืนยันแล้วขึ้น IPFS + เชน, nonce ซิงค์กับเชน (0021); แก้คัดลอกลิงก์บน http วงแลน
+- `2026-11-28` ปล่อย **CertChain beta 0.0.0.1** (branch `release/beta-0.0.0.1`, tag `v0.0.0.1`, GitHub pre-release) — กติกาเวอร์ชันใน `VERSIONING.md`; D-047 เอกสารที่ยืนยันแล้วขึ้น IPFS + เชน, nonce ซิงค์กับเชน (0021); แก้คัดลอกลิงก์บน http วงแลน
 
 - `2026-11-28` SonarQube Community ใน Docker (`certchain-sonarqube`, :9000) + `scripts/sonar-scan.sh` + coverage (vitest v8): รอบแรก 8 issue (regex backtracking 3, PRNG 1, autoFocus 2, label 1, parseInt 1) แก้หมด → 0 bug / 0 vulnerability / 0 code smell / 0 hotspot, rating A ทุกด้าน, duplication 0%, coverage 54.2%, Quality Gate ผ่าน (new coverage 84.8%)
 
-- `2026-11-28` D-043 ตรวจเอกสารที่อัปโหลด: หน้าคำขอยืนยันสถานะแยกแท็บ ทั้งหมด/สมาชิก/สถาบัน/เอกสาร, ดูตัวอย่าง ยืนยัน/ปฏิเสธ+เหตุผล (route `review-file`, migration 0019); หน้าอัปโหลดมีหลอด 0–100%, ตัวอย่างไฟล์, แก้ชื่อก่อนอัปโหลด, แจ้งเตือนมุมขวาล่าง "รอตรวจสอบยืนยัน"
+- `2026-11-28` D-046 ตรวจเอกสารที่อัปโหลด: หน้าคำขอยืนยันสถานะแยกแท็บ ทั้งหมด/สมาชิก/สถาบัน/เอกสาร, ดูตัวอย่าง ยืนยัน/ปฏิเสธ+เหตุผล (route `review-file`, migration 0020); หน้าอัปโหลดมีหลอด 0–100%, ตัวอย่างไฟล์, แก้ชื่อก่อนอัปโหลด, แจ้งเตือนมุมขวาล่าง "รอตรวจสอบยืนยัน"
 
-- `2026-11-28` D-042 บัญชีเจ้าหน้าที่ผ่านการยืนยันอัตโนมัติ; สถาบันยืนยันสมาชิกได้ (อนุมัติคำขอ/ปุ่มยืนยันสถานะ); ทุกที่แสดง "ยืนยันโดย …" + ติ๊กบนการ์ดหน้าแรก; migration 0018
+- `2026-11-28` D-045 บัญชีเจ้าหน้าที่ผ่านการยืนยันอัตโนมัติ; สถาบันยืนยันสมาชิกได้ (อนุมัติคำขอ/ปุ่มยืนยันสถานะ); ทุกที่แสดง "ยืนยันโดย …" + ติ๊กบนการ์ดหน้าแรก; migration 0019
 
 - `2026-11-28` เจ้าหน้าที่ระบบมีเมนู ข้อมูลส่วนตัว / อัปโหลดไฟล์ / ไฟล์ของฉัน ในโซน `/admin` (ใช้หน้าเดียวกับนักเรียน; ข้อมูลการทำงาน = หน่วยงาน + ตำแหน่ง); การ์ดโปรไฟล์ลิงก์ไป `/admin/profile` สำหรับเจ้าหน้าที่
 
 - `2026-11-28` impeccable polish + animate โซนหลังเข้าสู่ระบบ: โฟกัสคีย์บอร์ดในเมนูสีเข้มมองเห็นได้, เอาขอบซ้ายหนาออกจากกล่องข้อผิดพลาด/toast, ไอคอนแทนอักษร ✓?✕ ↑↓, ปุ่มย้อนกลับเป็นวงกลมบนมือถือ; motion: แถบเมนู lime เลื่อนตามหน้า (View Transitions), พับเมนูนุ่ม, การ์ดโปรไฟล์ขยายจากรูป, การ์ดไล่ทีละใบ, toast/ข้อผิดพลาดมีจังหวะ; รองรับ reduced motion
 
-- `2026-11-27` D-041 ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน 15 นาที (ทุกแท็บรวมกัน) → หน้าหลัก + ป๊อปอัพหมดเวลาการเชื่อมต่อ; หลอดนับถอยหลังในการ์ดโปรไฟล์ + เวลาที่เหลือในแถบเมนู
+- `2026-11-27` D-044 ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน 15 นาที (ทุกแท็บรวมกัน) → หน้าหลัก + ป๊อปอัพหมดเวลาการเชื่อมต่อ; หลอดนับถอยหลังในการ์ดโปรไฟล์ + เวลาที่เหลือในแถบเมนู
 
-- `2026-11-27` D-040 แท็บ "เหรียญเข้า-ออก" ใน ประวัติการทำรายการและรายงาน: ยอดคงเหลือ/เข้า/ออก/ค่าแก๊ส + ตารางทุกธุรกรรมของกระเป๋าระบบจาก Blockscout (route `wallet-history`), กรองเข้า/ออก, ส่งออก CSV; เติม 0.05 ETH จาก Google faucet แล้ว (ยอด 0.0874)
+- `2026-11-27` D-043 แท็บ "เหรียญเข้า-ออก" ใน ประวัติการทำรายการและรายงาน: ยอดคงเหลือ/เข้า/ออก/ค่าแก๊ส + ตารางทุกธุรกรรมของกระเป๋าระบบจาก Blockscout (route `wallet-history`), กรองเข้า/ออก, ส่งออก CSV; เติม 0.05 ETH จาก Google faucet แล้ว (ยอด 0.0874)
 
 - `2026-11-27` เติมค่าแก๊ส Sepolia ที่ /admin/system: ที่อยู่กระเป๋าระบบ + คัดลอก + คิวอาร์ (EIP-681), ลิงก์ faucet ทางการ 4 แห่ง (เปิดเอง ไม่ใช้บอท), ปุ่มโอนจาก MetaMask (สลับเป็น Sepolia ให้อัตโนมัติ, ≤ 1 ETH/ครั้ง); หน้าหลักเจ้าหน้าที่ (super_admin) เตือนเมื่อแก๊สพอออกได้ < 20 ใบ
 
@@ -92,16 +98,29 @@
 
 - `2026-11-27` ปุ่มโปรไฟล์มุมขวาบนทุกหน้าหลังเข้าสู่ระบบ (การ์ดโปรไฟล์โดยย่อ + เวลาที่เหลือของสิทธิ์ทำรายการสำคัญ 5 นาที + ออกจากระบบ); หน้า คลังไฟล์ และ ตรวจสอบเอกสาร เป็นแบบ file manager (ไทล์ประเภทไฟล์พร้อมจำนวน, ไฟล์ล่าสุด, ตาราง) คงสี Positivus
 
-- `2026-11-27` D-039 หน้าจอทั้ง 3 บทบาทตามเล่ม (บทที่ 2 รูป 5–48): คำ "เกียรติบัตร", เมนูหลักตามเล่ม + เมนูเพิ่มเติม, เลือกบทบาทก่อนเข้าสู่ระบบ, ลงทะเบียนนักเรียน/สถาบันแยกฟอร์ม, สถาบัน (การ์ดนักเรียน, ข้อมูลสถาบัน+Facebook, อัปโหลดไฟล์เกียรติบัตรเองได้, เอกสารที่อัปโหลดแบบการ์ด, เพิกถอนหลายใบ), นักเรียน (ความเป็นส่วนตัวรายช่อง, ตรวจสอบเอกสาร ✓/?/✕, แชร์หลายไฟล์ลิงก์เดียว), เจ้าหน้าที่ (กราฟวงกลม, การ์ดสถาบัน/สมาชิก, ลบบัญชี, ยืนยันสถานะสมาชิก, เลือกหลายรายการ); migration 0013–0017
+- `2026-11-27` D-042 หน้าจอทั้ง 3 บทบาทตามเล่ม (บทที่ 2 รูป 5–48): คำ "เกียรติบัตร", เมนูหลักตามเล่ม + เมนูเพิ่มเติม, เลือกบทบาทก่อนเข้าสู่ระบบ, ลงทะเบียนนักเรียน/สถาบันแยกฟอร์ม, สถาบัน (การ์ดนักเรียน, ข้อมูลสถาบัน+Facebook, อัปโหลดไฟล์เกียรติบัตรเองได้, เอกสารที่อัปโหลดแบบการ์ด, เพิกถอนหลายใบ), นักเรียน (ความเป็นส่วนตัวรายช่อง, ตรวจสอบเอกสาร ✓/?/✕, แชร์หลายไฟล์ลิงก์เดียว), เจ้าหน้าที่ (กราฟวงกลม, การ์ดสถาบัน/สมาชิก, ลบบัญชี, ยืนยันสถานะสมาชิก, เลือกหลายรายการ); migration 0014–0018
 
 - `2026-11-27` หน้า `/me/dashboard` (ภาพรวม) เป็นหน้าหลักหลังเข้าสู่ระบบ: สรุปแฟ้มของฉัน + การ์ดแฟ้มสะสมผลงานแนะนำ (ไม่รวมของตัวเอง) + การ์ดสถาบัน; ป๊อปอัพทุกอันขึ้นกลางจอ; สคริปต์แชร์วงแลน
-- `2026-11-27` D-038 ระบบแชร์ไฟล์: ลิงก์แชร์ผลงานรายชิ้น (หมดอายุ/ยกเลิกได้, `/s/:token`) + แชร์ใบรับรอง (ลิงก์ตรวจสอบ + ดาวน์โหลด PDF) + คิวอาร์โค้ด, migration 0012
-- `2026-11-27` D-037 การ์ดแนวตั้งหน้าแรก (แฟ้มแนะนำ + สถาบัน) + อัปโหลดรูปโปรไฟล์/โลโก้ (`upload-image`, migration 0011, bucket `public-images`) + หัวหน้าแฟ้ม/สถาบันมีรูปใหญ่
-- `2026-11-27` D-036 คลังไฟล์ (IPFS + ที่เก็บไฟล์ระบบ) + ถังขยะ 30 วัน + cron `purge-trash`, migration 0010 — 👤 ต้องสร้าง Pinata key ที่มีสิทธิ์ unpin และตั้ง pg_cron `purge-trash`
-- `2026-11-27` impeccable finish review 2 รอบ: แก้ล้นจอมือถือ, ตัวอักษร 16px, ลบอีโมจิ (ใช้ `CertStatusBadge`), เมนูข้าง, ป๊อปอัพสมัคร; D-035 ลืมรหัสผ่าน (OTP) — 👤 ต้องตั้งแม่แบบ Reset Password ใน Supabase cloud
-- `2026-11-27` D-034 เมนูโซนครบ: ภาพรวมสถาบัน/แอดมิน, ประวัติการทำรายการ (+CSV), สมาชิก + รหัสเชิญ + `/join/:code`, ผู้ใช้ (ระงับ/คืนสถานะ), เจ้าหน้าที่ระบบ, ศูนย์ log 5 แท็บ, ตั้งค่าระบบ; API ใหม่ 7 ตัว; migration 0009; test เว็บ 130 / API 257
-- `2026-11-14` D-034 Positivus: token + หน้าแรก + `/verify` + ป๊อปอัพเข้าสู่ระบบ/สมัคร (ภาพจาก Figma AI) + ตัวเลือก "สถาบัน" ตอนสมัคร + ปุ่มย้อนกลับทุกหน้า + ปุ่มรูปตาช่องรหัสผ่าน
+- `2026-11-27` D-041 ระบบแชร์ไฟล์: ลิงก์แชร์ผลงานรายชิ้น (หมดอายุ/ยกเลิกได้, `/s/:token`) + แชร์ใบรับรอง (ลิงก์ตรวจสอบ + ดาวน์โหลด PDF) + คิวอาร์โค้ด, migration 0013
+- `2026-11-27` D-040 การ์ดแนวตั้งหน้าแรก (แฟ้มแนะนำ + สถาบัน) + อัปโหลดรูปโปรไฟล์/โลโก้ (`upload-image`, migration 0012, bucket `public-images`) + หัวหน้าแฟ้ม/สถาบันมีรูปใหญ่
+- `2026-11-27` D-039 คลังไฟล์ (IPFS + ที่เก็บไฟล์ระบบ) + ถังขยะ 30 วัน + cron `purge-trash`, migration 0011 — 👤 ต้องสร้าง Pinata key ที่มีสิทธิ์ unpin และตั้ง pg_cron `purge-trash`
+- `2026-11-27` impeccable finish review 2 รอบ: แก้ล้นจอมือถือ, ตัวอักษร 16px, ลบอีโมจิ (ใช้ `CertStatusBadge`), เมนูข้าง, ป๊อปอัพสมัคร; D-038 ลืมรหัสผ่าน (OTP) — 👤 ต้องตั้งแม่แบบ Reset Password ใน Supabase cloud
+- `2026-11-27` D-037 เมนูโซนครบ: ภาพรวมสถาบัน/แอดมิน, ประวัติการทำรายการ (+CSV), สมาชิก + รหัสเชิญ + `/join/:code`, ผู้ใช้ (ระงับ/คืนสถานะ), เจ้าหน้าที่ระบบ, ศูนย์ log 5 แท็บ, ตั้งค่าระบบ; API ใหม่ 7 ตัว; migration 0010; test เว็บ 130 / API 257
+- `2026-11-14` D-037 Positivus: token + หน้าแรก + `/verify` + ป๊อปอัพเข้าสู่ระบบ/สมัคร (ภาพจาก Figma AI) + ตัวเลือก "สถาบัน" ตอนสมัคร + ปุ่มย้อนกลับทุกหน้า + ปุ่มรูปตาช่องรหัสผ่าน
 - `2026-11-13` แก้สมัครไม่ได้บน production: SMTP Username ใส่ host แทนอีเมล (TROUBLESHOOTING); Supabase ใน Docker + `dev:local` (API บน Node ไม่ต้อง vercel login)
+- `2026-11-13` D-036: ใช้ Supabase project เดิม, บัญชีบนเวทีทาง A, Supabase Auth → Gmail SMTP; `pnpm -C apps/api demo:set-email` ย้ายบัญชีเดโมไปอีเมลจริง; เช็กลิสต์ข้อ ข-1, `setup-auth.md` (Gmail SMTP), `test-accounts.md`, `security-tests.md`; merge #32
+- `2026-11-10` merge #31 (คู่มือการใช้งาน); `docs/demo-script.md`: เช็กลิสต์เตรียมเดโมรวมที่เดียว (ตัดสินใจ, ตั้งค่า prod, ซ้อม, ข้อมูลสำหรับเล่ม, เช้าวันเดโม, คำถามกรรมการ) + สคริปต์ช่วงตรวจสอบใช้ D-035 (รูปถ่าย/ใบปลอม แทน "แก้ 1 จุด → ไม่พบข้อมูล" ซึ่งไม่จริงแล้ว) + SQL ลบสถาบันทดสอบ; PROGRESS สถานะ/ตาราง "รอผู้ใช้"/ของจริง ตรงกับที่ตรวจบน prod
+- `2026-11-09` `docs/user-guide.md`: คู่มือการใช้งานแยกตามบทบาท (บุคคลทั่วไป, สมัคร/เข้าสู่ระบบ, ผู้เรียน/ครู, ผู้มีสิทธิ์ออกใบรับรอง, ผู้ดูแลสถาบัน, เจ้าหน้าที่ระบบ) จากภาพหน้าจอและข้อความจริงในหน้าเว็บ + รายการที่ MVP ยังไม่มี; merge #30
+- `2026-11-07` `docs/test-results.md`: ผลจริงทุกชุด (API 284, เว็บ 142, pgTAP 143, contract 32 + coverage 100/98.08%, Playwright 13 = 614 ผ่านหมด), gas เดี่ยว vs ชุด, การทดลองไฟล์ที่ถูกแก้, กราฟ `docs/diagrams/07–09`; script `pnpm -C apps/api bench:verify <id> 100` ให้ผู้ใช้วัดเวลาตอบบน prod; merge #29
+- `2026-11-07` ไดอะแกรมสำหรับเล่ม `docs/diagrams.md` (Mermaid): ER ข้อมูลหลัก + ตารางการทำงาน จาก schema จริง 0001–0009, sequence ออกใบ / ตรวจจากลิงก์ / ตรวจจากไฟล์ (D-035) / เพิกถอน จากโค้ดจริง; PNG 2x + SVG ใน `docs/diagrams/` (`bash scripts/render-diagrams.sh`); merge #28
+- `2026-11-06` W5 E5: ภาพหน้าจอ 34 ภาพทุกบทบาท (เดสก์ท็อป + มือถือ) `docs/screenshots/` + `e2e/screenshots.spec.ts`; ตาราง Phase ตรงของจริง (🟡 = MVP เสร็จ รอยืนยัน checkpoint); merge #27; ข้อมูลเดโมเลิกใช้คำ "เกียรติบัตร"
+- `2026-10-28` D-035 ตรวจสอบไฟล์ที่ถูกแก้: API `{ doc_hashes, ids }` + `chain.doc_hash`, QR ระดับ H 120pt + quiet zone (ใบใหม่), เว็บ `features/public/verify/` (intake ZIP, hash, QR, pdf.js legacy, เทียบข้อความ+ภาพ, ระดับผล 4 แบบ ไม่มี ✅), demo original `public/demo/certificate.pdf`, Playwright 12 กรณี + การทดลอง 28 กรณี (ใบปลอม 8/8), merge #26 (W4 D2)
+- `2026-10-27` W4 D2: migration 0009 (`confirmed_profile_id`, trigger ผูกใบเมื่อยืนยันอีเมล, `cert_owner_status`), `notify.ts` + `mailer.ts` + `emails.ts` (ในแอป + อีเมล Resend) ต่อเข้า issue/retry/revoke/approve/reconcile, แก้ช่องโหว่จับคู่ผู้รับกับบัญชีที่ยังไม่ยืนยัน, D-034
+- `2026-10-22` แก้ผล `/impeccable audit` (P1+P2): line-height ไทย 1.65 ที่ token `text-*`, placeholder 6.85:1, skip link ทุกหน้า public (header ย้ายออกจาก `<main>`), ตารางเลื่อนด้วยคีย์บอร์ดได้ + caption/scope, มือถือพับเมนูรองเป็น "เมนูเพิ่มเติม", lazy-load หน้าสถาบัน/แอดมิน (entry 810 → 513 KB)
+- `2026-10-22` W5 E1: Playwright `apps/web/e2e/core-flow.spec.ts` (ออกใบ → ผู้เรียนเห็น → verify ✅ → เพิกถอน → verify ❌ บนโหมดเดโม) + CI job `e2e`; E4: `docs/demo-script.md` (เตรียมงาน, สคริปต์ 10 นาที, แผนสำรอง)
+- `2026-10-22` W5 E2: ตารางด่านความปลอดภัย `docs/security-tests.md`; test ใหม่ — ทุก API route ที่ต้อง login ตอบ 401 + schema ปฏิเสธ `status`/`role` (`routes.test.ts`), `scrub.test.ts`, pgTAP A อ่าน/แก้ใบรับรองและผลงานของ B ไม่ได้ (`0009_cross_user_read`)
+- `2026-10-21` pg_cron + pg_net เปิดแล้ว, job `reconcile-txs` ทุก 2 นาที (secret ใน Vault) — API ตอบ 200; merge PR #21 (security headers) ตรวจบน prod ครบ 6 headers ทุก route ไม่มี CSP violation
+- `2026-10-21` Turnstile: key ใน `.env` + Vercel ทั้งสอง project, widget ขึ้นบนเว็บ prod, เปิด CAPTCHA ใน Supabase แล้ว (login ไม่มี token → `captcha_failed`; login จริง + `test-otp` ยังใช้ได้); security headers ของเว็บ (CSP, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP) — ทดสอบกับ build จริงแล้วไม่มี CSP violation
 - `2026-10-21` D-033: เอา `ipfsCid` ออกจาก storage → issue 800,668 → 470,362 gas (−41%), deploy contract ใหม่ `0xFbcE…25e2`, ลบข้อมูล e2e รุ่นแรก, `demo:e2e` ผ่านอีกรอบ (revoke ต้องพึ่ง reconcile)
 - `2026-10-21` หาสาเหตุ gas Sepolia สูง: slot ใหม่ ≈ 110,946 gas (hardhat 22,100) จาก hardfork ที่ใหม่กว่า `osaka`
 - `2026-10-21` `PINATA_JWT` ใช้ได้ (สิทธิ์ `pinFileToIPFS` อย่างเดียว) + `demo:e2e` บน Sepolia ผ่านครบ approve → issue → verify ✅ → revoke → verify ❌; ตาราง gas จริงใน `docs/contract.md`

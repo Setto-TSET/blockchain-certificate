@@ -2,10 +2,10 @@ import { DEMO } from '../lib/demo'
 import type { Result } from '../features/auth/session'
 import { callApi, callPublicApi } from './api'
 
-// D-038 share links for single portfolio files.
+// D-041 share links for single portfolio files.
 export type ShareLink = { id: string; url: string; expires_at: string | null; revoked_at: string | null; view_count: number; created_at: string; last_viewed_at: string | null }
 export type SharedFile = { kind?: 'file'; title: string; mime_type: string | null; size_bytes: number; created_at: string | null; owner_name: string; url: string; expires_at: string | null }
-/** Book fig 32 (D-039): several documents behind one link. */
+/** Book fig 32 (D-042): several documents behind one link. */
 export type SharedBundle = {
   kind: 'bundle'; owner_name: string; expires_at: string | null
   files: { id: string; title: string; mime_type: string | null; size_bytes: number; created_at: string | null; url: string }[]

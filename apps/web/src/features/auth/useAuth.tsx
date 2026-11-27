@@ -51,7 +51,7 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id
 
-  // Presence for /admin/dashboard "online" (0009 touch_last_seen): on sign-in, then every 2 minutes while the tab is visible.
+  // Presence for /admin/dashboard "online" (0010 touch_last_seen): on sign-in, then every 2 minutes while the tab is visible.
   useEffect(() => {
     if (!userId) return
     const beat = () => { if (document.visibilityState === 'visible') void touchLastSeen() }

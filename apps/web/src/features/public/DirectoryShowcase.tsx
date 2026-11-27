@@ -6,7 +6,7 @@ import { CardGrid, InstitutionCard, PersonCard } from './directory'
 
 const PREVIEW = 8
 
-/** Recommended portfolios + member institutions as portrait cards (D-037), shared by every overview page. */
+/** Recommended portfolios + member institutions as portrait cards (D-040), shared by every overview page. */
 /** `book`: the student home of the thesis book (fig 24) — สถาบันการศึกษา first, then นักเรียน. */
 export function DirectoryShowcase({ excludeSlug, excludeInstitution, book = false }: { excludeSlug?: string | null; excludeInstitution?: string; book?: boolean }) {
   const people = useQuery({ queryKey: ['public', 'people', ''], queryFn: () => searchPeople() })

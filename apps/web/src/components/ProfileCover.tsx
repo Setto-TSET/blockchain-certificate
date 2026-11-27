@@ -1,4 +1,4 @@
-// D-037 home and detail covers: the uploaded photo, or a generated Positivus poster (big initial, lime/ink/grey fields).
+// D-040 home and detail covers: the uploaded photo, or a generated Positivus poster (big initial, lime/ink/grey fields).
 export type CoverTone = 'brand' | 'dark' | 'grey'
 const TONE: Record<CoverTone, string> = { brand: 'bg-brand text-ink', dark: 'bg-ink text-on-dark', grey: 'bg-surface text-ink' }
 export const toneAt = (i: number): CoverTone => (['brand', 'dark', 'grey'] as const)[i % 3]!

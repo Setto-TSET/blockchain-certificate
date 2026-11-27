@@ -7,7 +7,7 @@ import { PORTFOLIO_BUCKET } from "./upload";
 import type { AuditEntry } from "./store";
 
 /**
- * D-044: anchor a staff-verified upload exactly like an issued certificate — the same bytes are pinned to IPFS,
+ * D-047: anchor a staff-verified upload exactly like an issued certificate — the same bytes are pinned to IPFS,
  * their SHA-256 goes on chain under the platform issuer ("CertChain · ตรวจสอบโดยเจ้าหน้าที่ระบบ", the system wallet),
  * and the portfolio item links to the certificate row. Safe to repeat: the item id is the idempotency key.
  */

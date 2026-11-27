@@ -14,6 +14,8 @@ import { fullName, type PublicInstitution, type PublicPerson } from '../../servi
 export function PublicHeader() {
   return (
     <>
+    {/* Every public page renders this header and a <main id="main">, so the skip link lives here once. */}
+    <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
     <header className="flex min-h-20 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
       <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
         <BrandMark />CertChain
@@ -102,7 +104,7 @@ function useStagger(ready: boolean) {
   return ref
 }
 
-/** Portrait card (D-037): photo or generated cover on top, facts below; lifts onto its block shadow on hover. */
+/** Portrait card (D-040): photo or generated cover on top, facts below; lifts onto its block shadow on hover. */
 const card = 'group flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]'
 
 export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {

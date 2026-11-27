@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { OutOfScopePage } from '../components/OutOfScopePage'
 import { PlaceholderPage } from '../components/PlaceholderPage'
@@ -15,30 +15,32 @@ import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
 import { SearchPage } from '../features/public/SearchPage'
 import { SharedFilePage } from '../features/public/SharedFilePage'
 import { VerifyPage } from '../features/public/VerifyPage'
-import { AdminDashboardPage } from '../features/admin/AdminDashboardPage'
-import { AdminsPage } from '../features/admin/AdminsPage'
-import { FilesPage } from '../features/admin/FilesPage'
-import { LogsPage } from '../features/admin/LogsPage'
-import { SystemPage } from '../features/admin/SystemPage'
-import { UsersPage } from '../features/admin/UsersPage'
 import { JoinPage } from '../features/me/JoinPage'
-import { MembersPage } from '../features/institution/MembersPage'
-import { InstitutionsPage } from '../features/admin/InstitutionsPage'
-import { RequestsPage } from '../features/admin/RequestsPage'
 import { DocumentsPage } from '../features/me/DocumentsPage'
 import { MeDashboardPage } from '../features/me/MeDashboardPage'
 import { ProfilePage } from '../features/me/ProfilePage'
 import { UploadPage } from '../features/me/UploadPage'
-import { AuditPage } from '../features/institution/AuditPage'
-import { InstitutionDashboardPage } from '../features/institution/InstitutionDashboardPage'
-import { InstitutionInfoPage } from '../features/institution/InstitutionInfoPage'
-import { IssuedPage } from '../features/institution/IssuedPage'
-import { RevokePage } from '../features/institution/RevokePage'
-import { IssuePage } from '../features/institution/IssuePage'
 import { MyInstitutionsPage } from '../features/institution/MyInstitutionsPage'
-import { RegisterInstitutionPage } from '../features/institution/RegisterInstitutionPage'
 import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, type NavItem } from './nav'
 import { ZoneLayout } from './ZoneLayout'
+
+// Institution and staff screens load on demand: a verifier opening /verify from a QR never downloads them.
+const InstitutionInfoPage = lazy(() => import('../features/institution/InstitutionInfoPage').then((m) => ({ default: m.InstitutionInfoPage })))
+const IssuePage = lazy(() => import('../features/institution/IssuePage').then((m) => ({ default: m.IssuePage })))
+const IssuedPage = lazy(() => import('../features/institution/IssuedPage').then((m) => ({ default: m.IssuedPage })))
+const RegisterInstitutionPage = lazy(() => import('../features/institution/RegisterInstitutionPage').then((m) => ({ default: m.RegisterInstitutionPage })))
+const InstitutionsPage = lazy(() => import('../features/admin/InstitutionsPage').then((m) => ({ default: m.InstitutionsPage })))
+const RequestsPage = lazy(() => import('../features/admin/RequestsPage').then((m) => ({ default: m.RequestsPage })))
+const RevokePage = lazy(() => import('../features/institution/RevokePage').then((m) => ({ default: m.RevokePage })))
+const AuditPage = lazy(() => import('../features/institution/AuditPage').then((m) => ({ default: m.AuditPage })))
+const MembersPage = lazy(() => import('../features/institution/MembersPage').then((m) => ({ default: m.MembersPage })))
+const InstitutionDashboardPage = lazy(() => import('../features/institution/InstitutionDashboardPage').then((m) => ({ default: m.InstitutionDashboardPage })))
+const AdminDashboardPage = lazy(() => import('../features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })))
+const AdminsPage = lazy(() => import('../features/admin/AdminsPage').then((m) => ({ default: m.AdminsPage })))
+const FilesPage = lazy(() => import('../features/admin/FilesPage').then((m) => ({ default: m.FilesPage })))
+const LogsPage = lazy(() => import('../features/admin/LogsPage').then((m) => ({ default: m.LogsPage })))
+const SystemPage = lazy(() => import('../features/admin/SystemPage').then((m) => ({ default: m.SystemPage })))
+const UsersPage = lazy(() => import('../features/admin/UsersPage').then((m) => ({ default: m.UsersPage })))
 
 const ME_ROLES: UserRole[] = ['learner', 'educator', 'institution_admin']
 const STAFF: UserRole[] = ['platform_admin', 'super_admin']
@@ -63,7 +65,7 @@ const INSTITUTION_PAGES: Pages = {
   info: <InstitutionInfoPage />,
   issue: <IssuePage />,
   issued: <IssuedPage />,
-  revoke: <RevokePage />, // D-039: book fig 22, several at once (one chain tx each)
+  revoke: <RevokePage />, // D-042: book fig 22, several at once (one chain tx each)
 }
 const ADMIN_PAGES: Pages = {
   dashboard: <AdminDashboardPage />,
@@ -109,7 +111,7 @@ export const routes: RouteObject[] = [
     children: zoneChildren(ME_NAV, (_item, page) => page, ME_PAGES),
   },
   // Must come before /institution/:instId, or "register" would be read as an institution id.
-  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><RegisterInstitutionPage /></RequireRole> },
+  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><Suspense fallback={<p className="p-8">กำลังโหลด…</p>}><RegisterInstitutionPage /></Suspense></RequireRole> },
   {
     path: '/institution/:instId',
     element: (

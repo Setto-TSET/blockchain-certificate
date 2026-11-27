@@ -55,7 +55,8 @@ function RolePicker() {
 export function LoginPage({ variant = 'user' }: { variant?: Variant }) {
   const [params] = useSearchParams()
   const as = params.get('as')
-  if (variant === 'user' && as !== 'student' && as !== 'institution') return <RolePicker />
+  // Demo mode has its own sample-account picker (every role), so the role step is skipped there.
+  if (variant === 'user' && !DEMO && as !== 'student' && as !== 'institution') return <RolePicker />
   return <LoginForm variant={variant} as={as === 'institution' ? 'institution' : 'student'} />
 }
 

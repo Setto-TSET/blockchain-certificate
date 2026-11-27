@@ -124,7 +124,7 @@ describe('/admin/requests (book figs 45–48)', () => {
     expect(setInstitutionApproval).toHaveBeenCalledWith('i1', true, undefined)
   })
 
-  it('เอกสาร tab (D-043): preview, reject needs a reason, then the file leaves the queue', async () => {
+  it('เอกสาร tab (D-046): preview, reject needs a reason, then the file leaves the queue', async () => {
     vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
     vi.mocked(listReviewQueue).mockResolvedValue([{ id: 'f1', title: 'เกียรติบัตรค่ายภาษา', mime_type: 'image/png', size_bytes: 2048, created_at: '2026-11-28T00:00:00Z', owner_id: 'u1', owner_name: 'ธนกร ใจดี', owner_avatar: null, url: 'https://signed/x.png' }])
     vi.mocked(reviewFile).mockResolvedValue({ ok: true, data: { id: 'f1', review_status: 'rejected' } })

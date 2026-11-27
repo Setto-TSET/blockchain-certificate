@@ -54,7 +54,7 @@ describe("managePlatformAdmin", () => {
     const s = db([learner]);
     await expect(managePlatformAdmin(caller("super_admin"), { action: "add", email: "L@X.test" }, { db: s.d })).resolves.toMatchObject({ user_id: U, invited: false });
     expect(s.calls).toContainEqual(["role", U, "platform_admin"]);
-    // D-042: a staff account is verified the moment it is added.
+    // D-045: a staff account is verified the moment it is added.
     expect(s.calls).toContainEqual(["verify", U, expect.objectContaining({ verified_by: "u-staff", verified_by_label: "บัญชีเจ้าหน้าที่ระบบ", verification_rejected_at: null })]);
     const n = db();
     await expect(managePlatformAdmin(caller("super_admin"), { action: "add", email: "new@x.test" }, { db: n.d })).resolves.toMatchObject({ user_id: "u-invited", invited: true });

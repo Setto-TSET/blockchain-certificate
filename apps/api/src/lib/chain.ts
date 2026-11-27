@@ -39,7 +39,7 @@ export function registry(): Contract {
 
 /**
  * Atomic nonce from Postgres (reserve_nonce, service role only, D-010). With `atLeast` (the chain's pending nonce) the
- * counter first catches up, so a send from another database on the same wallet cannot leave this one behind (0021).
+ * counter first catches up, so a send from another database on the same wallet cannot leave this one behind (0022).
  */
 export async function reserveNonce(db: RpcDb = admin(), atLeast?: number | null): Promise<number> {
   const { data, error } = typeof atLeast === "number"

@@ -9,23 +9,42 @@ import { SectionLabel } from '../../components/ui/SectionLabel'
 import { TextField } from '../../components/ui/TextField'
 import { takeCaptchaWhenReady } from '../../lib/captcha'
 import { SEAL_STATUS, type SealStatus } from '../../lib/labels'
-import { MAX_VERIFY_BYTES, parseCode, verifyCertificate, type VerifyQuery, type VerifyResult } from '../../services/verify'
+import { parseCode, verifyBatch, verifyCertificate, type VerifyQuery, type VerifyResult } from '../../services/verify'
 import { PublicShell } from './PublicShell'
 import { VerifyResultCard } from './VerifyResultCard'
+import type { Checked } from './verify/pipeline'
+import { CopyResult } from './verify/CopyResult'
+
+const SKIP_REASON = {
+  unsupported: 'ไม่ใช่ไฟล์ PDF หรือรูปภาพ',
+  too_large: 'ใหญ่เกิน 20 MB',
+  nested_zip: 'เป็น ZIP ซ้อนใน ZIP',
+  too_many: 'เกิน 10 ไฟล์ต่อครั้ง',
+} as const
 
 type Mode = 'file' | 'code'
+export const FILE_LABEL = 'ไฟล์เกียรติบัตร (PDF, รูปภาพ หรือ ZIP ไม่เกิน 10 ไฟล์)'
 const LEGEND: SealStatus[] = ['verified', 'revoked', 'expired', 'unverified']
 
 /** /verify (upload the original PDF or type the code) and /verify/:id (opened from the QR code or a shared link). */
 export function VerifyPage() {
   const { id } = useParams()
   const [mode, setMode] = useState<Mode>('file')
-  const [file, setFile] = useState<File | null>(null)
+  const [files, setFiles] = useState<File[]>([])
+  const [step, setStep] = useState<string | null>(null)
+  const [checked, setChecked] = useState<Checked | null>(null)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<VerifyResult | null>(null)
   const [dragging, setDragging] = useState(false)
+
+  const pick = (list: File[]) => { setFiles(list); setError(null); setChecked(null) }
+  const drop = (e: DragEvent<HTMLLabelElement>) => {
+    e.preventDefault()
+    setDragging(false)
+    pick(Array.from(e.dataTransfer.files))
+  }
 
   const check = async (q: VerifyQuery): Promise<{ ok: true; data: VerifyResult } | { ok: false; code: string }> =>
     verifyCertificate(q, (await takeCaptchaWhenReady()) ?? '')
@@ -53,19 +72,30 @@ export function VerifyPage() {
   const linkError = id ? (linkQuery === null ? 'verify_code_invalid' : fromLink.isError ? 'network_error' : fromLink.data && !fromLink.data.ok ? fromLink.data.code : null) : null
   const shown = id ? (fromLink.data?.ok ? fromLink.data.data : null) : result
 
-  const pick = (f: File | null) => { setFile(f); setError(null) }
-  const drop = (e: DragEvent<HTMLLabelElement>) => {
-    e.preventDefault()
-    setDragging(false)
-    pick(e.dataTransfer.files[0] ?? null)
+  // Files are read, hashed and compared in the browser; only hashes and QR ids go to the API (D-035).
+  const runFiles = async () => {
+    setBusy(true)
+    setError(null)
+    setResult(null)
+    setChecked(null)
+    try {
+      const { checkFiles } = await import('./verify/pipeline')
+      const r = await checkFiles(files, async (b) => verifyBatch(b, (await takeCaptchaWhenReady()) ?? ''), setStep)
+      if (r.ok) setChecked(r.data)
+      else setError(r.code)
+    } catch {
+      setError('internal_error')
+    } finally {
+      setBusy(false)
+      setStep(null)
+    }
   }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (mode === 'file') {
-      if (!file) return setError('verify_file_required')
-      if (file.size > MAX_VERIFY_BYTES || !(file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) return setError('file_invalid')
-      void run({ file })
+      if (!files.length) return setError('verify_file_required')
+      void runFiles()
     } else {
       const q = parseCode(code)
       if (!q) return setError('verify_code_invalid')
@@ -87,14 +117,9 @@ export function VerifyPage() {
           <form onSubmit={submit} className="flex flex-col gap-5 rounded-lg bg-surface p-6 shadow-card md:p-10">
             <fieldset className="grid grid-cols-2 gap-1 rounded-md border border-ink bg-paper p-1">
               <legend className="sr-only">วิธีตรวจสอบ</legend>
-              {([['file', 'อัปโหลดไฟล์ต้นฉบับ'], ['code', 'กรอกรหัสตรวจสอบเกียรติบัตร']] as const).map(([m, label]) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={mode === m}
-                  onClick={() => { setMode(m); setError(null) }}
-                  className="min-h-12 rounded-[calc(var(--r-md)-4px)] px-3 text-center font-medium leading-snug transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark"
-                >
+              {([['file', 'อัปโหลดไฟล์'], ['code', 'กรอกรหัสตรวจสอบเกียรติบัตร']] as const).map(([m, label]) => (
+                <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setError(null) }}
+                  className="min-h-12 rounded-[calc(var(--r-md)-4px)] px-3 text-center font-medium leading-snug transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">
                   {label}
                 </button>
               ))}
@@ -103,50 +128,39 @@ export function VerifyPage() {
             <div key={mode} className="animate-step flex flex-col gap-2">
               {mode === 'file' ? (
                 <>
-                  <label
-                    htmlFor="verify-file"
+                  <label htmlFor="verify-file"
                     onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
                     onDragLeave={() => setDragging(false)}
                     onDrop={drop}
                     data-dragging={dragging || undefined}
-                    className="flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed border-ink bg-paper px-6 py-10 text-center transition-colors duration-150 hover:bg-brand/30 data-[dragging]:bg-brand has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
-                  >
+                    className="flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed border-ink bg-paper px-6 py-10 text-center transition-colors duration-150 hover:bg-brand/30 data-[dragging]:bg-brand/40">
                     <span aria-hidden="true" className="grid size-14 place-items-center rounded-full border border-ink bg-brand">
                       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3" />
                       </svg>
                     </span>
-                    <span className="text-lg font-medium break-all">{file ? file.name : <>เลือกไฟล์เกียรติบัตร <span className="whitespace-nowrap">หรือลากมาวางที่นี่</span></>}</span>
-                    <span id="verify-file-label" className="text-ink-soft">ไฟล์เกียรติบัตร (PDF ไม่เกิน 4 MB)</span>
-                    <input
-                      id="verify-file"
-                      type="file"
-                      accept=".pdf,application/pdf"
-                      aria-labelledby="verify-file-label"
-                      onChange={(e) => pick(e.target.files?.[0] ?? null)}
-                      className="sr-only"
-                    />
+                    <span className="text-lg font-medium break-all">
+                      {files.length ? files.map((f) => f.name).join(', ') : <>เลือกไฟล์ <span className="whitespace-nowrap">หรือลากมาวางที่นี่</span></>}
+                    </span>
+                    <span id="verify-file-label" className="text-ink-soft">{FILE_LABEL}</span>
+                    <input id="verify-file" type="file" multiple aria-labelledby="verify-file-label" className="sr-only"
+                      accept=".pdf,.png,.jpg,.jpeg,.webp,.zip,application/pdf,image/png,image/jpeg,image/webp,application/zip"
+                      onChange={(e) => pick(Array.from(e.target.files ?? []))} />
                   </label>
-                  <p className="text-ink-soft">ใช้ไฟล์ที่ดาวน์โหลดจากปุ่ม "ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)" ไฟล์ที่ถูกแก้ไขหรือสแกนใหม่จะตรวจสอบไม่ผ่าน</p>
+                  <p className="text-ink-soft">ไฟล์ต้นฉบับจะได้ผลตรวจสอบทันที ส่วนไฟล์ที่ถูกลดขนาด สแกน หรือถ่ายรูป ระบบจะอ่านคิวอาร์โค้ดแล้วเทียบกับต้นฉบับให้ ไฟล์ไม่ถูกส่งออกจากเครื่องของคุณ</p>
                 </>
               ) : (
-                <TextField
-                  label="รหัสตรวจสอบเกียรติบัตร"
-                  hint="รหัสใต้คิวอาร์โค้ดบนเกียรติบัตร หรือวางลิงก์ตรวจสอบทั้งลิงก์"
-                  value={code}
-                  onChange={(e) => { setCode(e.target.value); setError(null) }}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
+                <TextField label="รหัสตรวจสอบเกียรติบัตร" hint="รหัสหรือลิงก์ที่พิมพ์ใต้คิวอาร์โค้ดบนเกียรติบัตร" value={code} onChange={(e) => { setCode(e.target.value); setError(null) }} />
               )}
             </div>
 
             <CaptchaWidget />
+            {step && <p role="status" className="text-ink-soft">{step}</p>}
             <FormError code={error} />
-            <Button type="submit" loading={busy} className="min-h-14 w-full text-lg">ตรวจสอบเกียรติบัตร</Button>
+            <Button type="submit" loading={busy} className="w-full sm:w-auto sm:self-start">ตรวจสอบเกียรติบัตร</Button>
           </form>
 
-          <aside aria-labelledby="legend" className="flex flex-col gap-5">
+          <aside aria-labelledby="legend" className="flex flex-col gap-4">
             <h2 id="legend" className="text-[1.625rem] md:text-[1.875rem]">ผลการตรวจสอบมี 4 แบบ</h2>
             <ul className="flex flex-col">
               {LEGEND.map((st) => (
@@ -174,6 +188,24 @@ export function VerifyPage() {
       )}
 
       {shown && <VerifyResultCard result={shown} />}
+      {checked && (
+        <div className="flex flex-col gap-6">
+          {checked.outcomes.map((o, i) => (
+            <div key={`${o.name}-${i}`} className="flex flex-col gap-2">
+              {checked.outcomes.length > 1 && <p className="break-all text-sm text-ink-soft">ไฟล์ {o.name}</p>}
+              <CopyResult o={o} headingId={`verify-result-${i}`} />
+            </div>
+          ))}
+          {checked.skipped.length > 0 && (
+            <section aria-labelledby="verify-skipped" className="rounded-lg bg-surface-sunk p-4">
+              <h2 id="verify-skipped" className="font-semibold">ไฟล์ที่ไม่ได้ตรวจสอบ</h2>
+              <ul className="mt-2 list-disc pl-6">
+                {checked.skipped.map((k) => <li key={k.name} className="break-all">{k.name}: {SKIP_REASON[k.reason]}</li>)}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
     </PublicShell>
   )
 }

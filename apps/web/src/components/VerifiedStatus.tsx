@@ -1,6 +1,6 @@
 import { DocMarkBadge } from './CertThumb'
 
-/** D-042: verification tick + who gave it ("ยืนยันโดย …"), in one place so every screen says it the same way. */
+/** D-045: verification tick + who gave it ("ยืนยันโดย …"), in one place so every screen says it the same way. */
 export function VerifiedStatus({ verified, by, at, tone = 'light' }: { verified: boolean; by?: string | null; at?: string | null; tone?: 'light' | 'dark' }) {
   const muted = tone === 'dark' ? 'text-on-dark/70' : 'text-ink-soft'
   if (!verified) return <span className={muted}>ยังไม่ผ่านการยืนยัน</span>

@@ -33,7 +33,7 @@ export async function getInstitution(id: string): Promise<Institution | null> {
 
 export type InstitutionProfilePatch = { contact_email: string; website: string; description: string; facebook_url: string }
 
-/** D-013 + D-039: contact details and the book's profile fields (summary, Facebook) are client-editable; name/address go through review. */
+/** D-013 + D-042: contact details and the book's profile fields (summary, Facebook) are client-editable; name/address go through review. */
 export async function updateInstitutionContact(id: string, patch: InstitutionProfilePatch): Promise<Result> {
   if (DEMO) return demo.updateInstitutionContact(patch)
   const { data, error } = await supabase

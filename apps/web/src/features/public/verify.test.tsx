@@ -3,20 +3,24 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { parseCode, verifyCertificate, type VerifyResult } from '../../services/verify'
+import { parseCode, verifyBatch, verifyCertificate, type VerifyResult } from '../../services/verify'
 import { VerifyPage } from './VerifyPage'
 
 vi.mock('../../services/verify', async (orig) => ({
   ...(await orig<typeof import('../../services/verify')>()),
   verifyCertificate: vi.fn(),
+  verifyBatch: vi.fn(),
 }))
+// jsdom has no canvas, so pdf.js and image decoding fail and only the file hash is checked (the real decoding is
+// covered by Playwright, e2e/verify-files.spec.ts).
+vi.mock('./verify/raster', () => ({ decode: () => Promise.reject(new Error('no canvas')) }))
 
 const ID = '3f0c2b1a-1111-4222-8333-444455556666'
 const UID = `0x${'ab'.repeat(32)}`
 
 const verified: VerifyResult = {
   status: 'verified',
-  chain: { issuer: '0xIssuer', issued_at: '2026-10-01T00:00:00Z', revoked: false, contract_address: '0xContract' },
+  chain: { issuer: '0xIssuer', issued_at: '2026-10-01T00:00:00Z', revoked: false, contract_address: '0xContract', doc_hash: 'ab'.repeat(32) },
   certificate: {
     id: ID, cert_uid: UID, activity_name: 'ค่ายพัฒนาทักษะการเขียนโปรแกรม', recipient_name: 'ธนกร ใจดี',
     institution: { name: 'วิทยาลัยตัวอย่าง', logo_url: null }, issued_by_name: 'สุดารัตน์ วงศ์ศรี',
@@ -76,16 +80,40 @@ describe('/verify', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('รหัสตรวจสอบเกียรติบัตรไม่ถูกต้อง')
   })
 
-  it('uploads a PDF and shows "ไม่พบข้อมูล" for an unknown file', async () => {
-    vi.mocked(verifyCertificate).mockResolvedValue({ ok: true, data: { status: 'unverified', chain: null, certificate: null } })
+  const FILE_LABEL = 'ไฟล์เกียรติบัตร (PDF, รูปภาพ หรือ ZIP ไม่เกิน 10 ไฟล์)'
+
+  it('hashes the PDF in the browser, sends only the hash, and shows "ไม่พบข้อมูล" for an unknown file', async () => {
+    vi.mocked(verifyBatch).mockResolvedValue({ ok: true, data: { hashes: [{ status: 'unverified', chain: null, certificate: null }], ids: [] } })
     const user = userEvent.setup()
     renderAt('/verify')
     const pdf = new File(['%PDF-1.7 x'], 'cert.pdf', { type: 'application/pdf' })
-    await user.upload(screen.getByLabelText('ไฟล์เกียรติบัตร (PDF ไม่เกิน 4 MB)'), pdf)
+    await user.upload(screen.getByLabelText(FILE_LABEL), pdf)
     await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
-    expect(verifyCertificate).toHaveBeenCalledWith({ file: pdf }, '')
-    expect(await screen.findByRole('heading', { name: 'ไม่พบข้อมูล' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'ไม่พบข้อมูล' }, { timeout: 8000 })).toBeInTheDocument()
+    const [body] = vi.mocked(verifyBatch).mock.calls[0]!
+    expect(body.ids).toEqual([])
+    expect(body.doc_hashes).toHaveLength(1)
+    expect(body.doc_hashes[0]).toMatch(/^[0-9a-f]{64}$/)
+    expect(verifyCertificate).not.toHaveBeenCalled()
     expect(screen.queryByText('รายละเอียดทางเทคนิค')).not.toBeInTheDocument()
+  })
+
+  it('the original file (hash on chain) gets the ✅ card', async () => {
+    vi.mocked(verifyBatch).mockResolvedValue({ ok: true, data: { hashes: [verified], ids: [] } })
+    const user = userEvent.setup()
+    renderAt('/verify')
+    await user.upload(screen.getByLabelText(FILE_LABEL), new File(['%PDF-1.7 x'], 'cert.pdf'))
+    await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
+    expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' }, { timeout: 8000 })).toBeInTheDocument()
+  })
+
+  it('refuses files that are neither PDF, image nor ZIP without calling the API', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    renderAt('/verify')
+    await user.upload(screen.getByLabelText(FILE_LABEL), new File(['hello'], 'note.txt', { type: 'text/plain' }))
+    await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('ไม่มีไฟล์ที่ตรวจสอบได้')
+    expect(verifyBatch).not.toHaveBeenCalled()
   })
 
   it('asks for a file before calling the API', async () => {
@@ -93,6 +121,7 @@ describe('/verify', () => {
     renderAt('/verify')
     await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
     expect(verifyCertificate).not.toHaveBeenCalled()
+    expect(verifyBatch).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent('ยังไม่ได้เลือกไฟล์')
   })
 
@@ -114,7 +143,7 @@ describe('/verify/:id', () => {
       data: { ...verified, status: 'revoked', chain: { ...verified.chain!, revoked: true }, certificate: { ...verified.certificate!, tx_hash_revoke: '0xrevoke' } },
     })
     renderAt(`/verify/${ID}`)
-    expect(await screen.findByRole('heading', { name: 'ถูกเพิกถอน' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'ถูกเพิกถอน' }, { timeout: 8000 })).toBeInTheDocument()
     expect(verifyCertificate).toHaveBeenCalledTimes(1)
     expect(verifyCertificate).toHaveBeenCalledWith({ id: ID }, '')
     expect(screen.getByRole('link', { name: /0xrevoke/ })).toHaveAttribute('href', expect.stringContaining('/tx/0xrevoke'))
@@ -126,7 +155,7 @@ describe('/verify/:id', () => {
     renderAt(`/verify/${ID}`)
     expect(await screen.findByRole('alert')).toHaveTextContent('ทำรายการถี่เกินไป')
     await user.click(screen.getByRole('button', { name: 'ลองอีกครั้ง' }))
-    expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' }, { timeout: 8000 })).toBeInTheDocument()
     expect(verifyCertificate).toHaveBeenCalledTimes(2)
   })
 
