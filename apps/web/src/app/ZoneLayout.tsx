@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton'
+import { ProfileMenu } from '../components/ProfileMenu'
 import { Button } from '../components/ui/Button'
 import { BrandMark } from '../features/public/directory'
 import { signOut } from '../features/auth/authService'
@@ -74,7 +75,10 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
         <Button variant="secondary" loading={busy} onClick={() => void logout()} className="min-h-11 self-start px-4 md:mt-auto md:min-h-12 md:self-stretch">ออกจากระบบ</Button>
       </aside>
       <main id="main" className="min-w-0 p-4 md:p-10">
-        <BackButton fallback={zone === 'institution' ? `/institution/${instId}/dashboard` : `/${zone}/dashboard`} className="-mx-2 mb-4" />
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <BackButton fallback={zone === 'institution' ? `/institution/${instId}/dashboard` : `/${zone}/dashboard`} className="-mx-2" />
+          <div className="ml-auto"><ProfileMenu /></div>
+        </div>
         <div key={pathname} className="animate-enter">
           <Outlet />
         </div>
