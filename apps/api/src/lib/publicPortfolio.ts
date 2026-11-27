@@ -66,7 +66,7 @@ export function supabasePublicPortfolioDeps(db: SupabaseClient): PublicPortfolio
     async sharedItems(studentId) {
       const { data, error } = await db.from("portfolio_items")
         .select("id,title,mime_type,size_bytes,created_at,file_url")
-        .eq("student_id", studentId).eq("is_public", true)
+        .eq("student_id", studentId).eq("is_public", true).is("deleted_at", null)
         .order("created_at", { ascending: false }).limit(100);
       if (error) throw new Error("portfolio read failed", { cause: error.code });
       return data as SharedItemRow[];

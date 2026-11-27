@@ -60,7 +60,7 @@ function fail(what: string): never {
 
 type PublicRow = {
   id: string; cert_uid: string; doc_hash: string; activity_name: string; visibility: boolean; metadata: Partial<RenderMeta> | null;
-  issued_at: string | null; expires_at: string | null; ipfs_cid: string | null; tx_hash_issue: string | null; tx_hash_revoke: string | null;
+  issued_at: string | null; expires_at: string | null; ipfs_cid: string | null; file_deleted_at: string | null; tx_hash_issue: string | null; tx_hash_revoke: string | null;
   institutions: { name: string; logo_url: string | null } | null; issuer: { first_name: string | null; last_name: string | null } | null;
 };
 
@@ -97,7 +97,7 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
       const [col, val] = "cert_uid" in by ? ["cert_uid", by.cert_uid] : ["doc_hash", by.doc_hash];
       const r = await one<PublicRow>(
         db.from("certificates")
-          .select("id,cert_uid,doc_hash,activity_name,visibility,metadata,issued_at,expires_at,ipfs_cid,tx_hash_issue,tx_hash_revoke,institutions(name,logo_url),issuer:profiles!certificates_issued_by_fkey(first_name,last_name)")
+          .select("id,cert_uid,doc_hash,activity_name,visibility,metadata,issued_at,expires_at,ipfs_cid,file_deleted_at,tx_hash_issue,tx_hash_revoke,institutions(name,logo_url),issuer:profiles!certificates_issued_by_fkey(first_name,last_name)")
           .eq(col, val)
           .in("status", ["verified", "unclaimed", "revoked"])
           .maybeSingle(),
@@ -109,7 +109,7 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
         id: r.id, cert_uid: r.cert_uid, doc_hash: r.doc_hash, activity_name: r.activity_name,
         recipient_name: r.visibility ? (r.metadata?.recipient_name ?? null) : null,
         institution: { name: r.institutions?.name ?? "", logo_url: r.institutions?.logo_url ?? null },
-        issued_by_name: name || null, issued_at: r.issued_at, expires_at: r.expires_at, ipfs_cid: r.ipfs_cid,
+        issued_by_name: name || null, issued_at: r.issued_at, expires_at: r.expires_at, ipfs_cid: r.file_deleted_at ? null : r.ipfs_cid, // D-036: a trashed file is not offered
         tx_hash_issue: r.tx_hash_issue, tx_hash_revoke: r.tx_hash_revoke,
       };
     },

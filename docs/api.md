@@ -31,6 +31,9 @@
 | `POST /api/manage-platform-admin` | `super_admin` | ใช่ | — |
 | `POST /api/system-status` | `super_admin` | ไม่ | — |
 | `POST /api/record-export` | เจ้าหน้าที่ระบบ หรือผู้ดูแลสถาบัน (เฉพาะหมวด `institution_audit` ของสถาบันตัวเอง) | ไม่ | — |
+| `POST /api/admin-files` | `platform_admin`, `super_admin` | ไม่ | — |
+| `POST /api/manage-file` | `platform_admin`, `super_admin` | เฉพาะ `delete` | — |
+| `POST /api/cron/purge-trash` | pg_cron เท่านั้น (วันละครั้ง) | — | — |
 | `POST /api/cron/reconcile-txs` | pg_cron เท่านั้น | — | — |
 | `POST /api/test-otp` | บัญชีทดสอบ `@certchain.test` ที่เข้าสู่ระบบด้วยรหัสผ่านแล้ว — ปิดอยู่ (`404`) ถ้า `TEST_OTP_BYPASS` ไม่ใช่ `true` | — | 20/นาที/IP |
 
@@ -166,4 +169,22 @@ $$);
 ## system-status / record-export (D-034)
 - `system-status` → `{ contract_address, wallet_address, balance_eth, issues_left, block, chain: { ok, ms }, ipfs: { ok, ms }, checked_at }`; `issues_left` = ยอดคงเหลือ ÷ (ค่าแก๊สปัจจุบัน × 470,362 gas ต่อการออกใบ, D-033); IPFS เช็กแค่ว่า gateway ตอบ (ไม่ใช่ 5xx); ไม่คืน private key
 - `record-export` Input `{ category: 'audit'|'logins'|'chain'|'certificates'|'summary'|'institution_audit', rows ≤ 100,000, range, institution_id? }` → audit `export_report` (§12.14: ไฟล์ export มีข้อมูลส่วนบุคคล) — ไฟล์ CSV สร้างในเบราว์เซอร์ (UTF-8 BOM, กันสูตร Excel)
+
+## คลังไฟล์และถังขยะ (D-036)
+- `admin-files` Input `{ view: 'active'|'trash', source?: 'ipfs'|'storage', kind?: 'pdf'|'image'|'other', q? }` → `{ files: [{ id, source, name, kind, mime, size_bytes, owner, institution, cert_status, created_at, deleted_at, purge_at, deletable }] }`; ไฟล์ IPFS = PDF ใบรับรอง (`certificates.ipfs_cid`), ไฟล์ storage = `portfolio_items` (staff อ่านผ่าน RLS ไม่ได้ จึงอ่านด้วย service role)
+- `manage-file` Input `{ source, id, action: 'delete'|'restore'|'open' }` → `delete` = ย้ายไปถังขยะ (ตั้ง `file_deleted_at` / `deleted_at`) **ลบ PDF ของใบรับรองที่ยังมีผลไม่ได้** (`409 file_in_use` — ได้เฉพาะ `revoked`/`failed`); `restore` = ล้างค่า; `open` = ลิงก์ gateway (IPFS) หรือ signed URL 300 วินาที (storage); audit `file.trash` / `file.restore`
+- ระหว่างอยู่ในถังขยะ: หน้า `/verify` ไม่แสดงลิงก์ IPFS, แฟ้มสาธารณะและแฟ้มของเจ้าของไม่แสดงไฟล์ (policy `own read` ใน 0010)
+- `cron/purge-trash` (`X-Cron-Secret`) → ไฟล์ที่อยู่ในถังขยะเกิน 30 วัน: IPFS = unpin ที่ Pinata แล้วตั้ง `file_purged_at`; storage = ลบ object + ลบแถว; ล้มเหลวรายไฟล์ไม่หยุดไฟล์อื่น และไม่ถูกตีว่าลบแล้ว (ลองใหม่รอบถัดไป) → audit `file.purge`
+- ⚠️ unpin ต้องใช้ Pinata key ที่มีสิทธิ์ **unpin** — key ปัจจุบันมีแค่ `pinFileToIPFS` (ทดสอบแล้วได้ `403 NO_SCOPES_FOUND`)
+
+```sql
+-- ตั้งครั้งเดียวต่อ project (ใช้ secret ใน Vault ชุดเดียวกับ reconcile-txs)
+select cron.schedule('purge-trash', '15 3 * * *', $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'api_url') || '/api/cron/purge-trash',
+    headers := jsonb_build_object('x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+    timeout_milliseconds := 60000
+  );
+$$);
+```
 

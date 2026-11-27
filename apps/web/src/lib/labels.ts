@@ -76,6 +76,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'platform_admin.add': 'เพิ่มเจ้าหน้าที่ระบบ',
   'platform_admin.remove': 'ถอดเจ้าหน้าที่ระบบ',
   'export_report': 'ส่งออกรายงาน',
+  'file.trash': 'ย้ายไฟล์ไปถังขยะ',
+  'file.restore': 'กู้คืนไฟล์',
+  'file.purge': 'ลบไฟล์ถาวร',
   upload_rejected: 'ปฏิเสธไฟล์ที่อัปโหลด',
   login: 'เข้าสู่ระบบ',
 }

@@ -54,7 +54,7 @@ export async function uploadPortfolioFile(c: Caller, input: UploadInput, d: Uplo
 export function supabaseUploadDeps(db: SupabaseClient): UploadDeps {
   return {
     async usedBytes(userId) {
-      const { data, error } = await db.from("portfolio_items").select("size_bytes").eq("student_id", userId);
+      const { data, error } = await db.from("portfolio_items").select("size_bytes").eq("student_id", userId); // trashed files still count until purged
       if (error) throw new Error("quota read failed", { cause: error.code });
       return data.reduce((sum, r: { size_bytes: number }) => sum + Number(r.size_bytes), 0);
     },

@@ -32,6 +32,7 @@ export const ADMIN_NAV: NavItem[] = [
   { path: 'institutions', label: 'สถาบัน' },
   { path: 'users', label: 'ผู้ใช้' },
   { path: 'logs', label: 'ประวัติการทำรายการและรายงาน' },
+  { path: 'files', label: 'คลังไฟล์' },
   { path: 'admins', label: 'เจ้าหน้าที่ระบบ', platformRoles: ['super_admin'] },
   { path: 'system', label: 'ตั้งค่าระบบ', platformRoles: ['super_admin'] },
 ]

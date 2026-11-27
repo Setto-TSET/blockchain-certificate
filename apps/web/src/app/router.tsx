@@ -16,6 +16,7 @@ import { SearchPage } from '../features/public/SearchPage'
 import { VerifyPage } from '../features/public/VerifyPage'
 import { AdminDashboardPage } from '../features/admin/AdminDashboardPage'
 import { AdminsPage } from '../features/admin/AdminsPage'
+import { FilesPage } from '../features/admin/FilesPage'
 import { LogsPage } from '../features/admin/LogsPage'
 import { SystemPage } from '../features/admin/SystemPage'
 import { UsersPage } from '../features/admin/UsersPage'
@@ -65,6 +66,7 @@ const ADMIN_PAGES: Pages = {
   users: <UsersPage />,
   admins: <AdminsPage />,
   logs: <LogsPage />,
+  files: <FilesPage />,
   system: <SystemPage />,
   requests: <RequestsPage />,
   institutions: <InstitutionsPage />,
