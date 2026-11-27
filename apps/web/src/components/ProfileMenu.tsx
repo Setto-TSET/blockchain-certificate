@@ -1,15 +1,28 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { signOut } from '../features/auth/authService'
-import { otpAgeSec } from '../features/auth/session'
+import { IDLE_MS, mmss, useIdleLeft } from '../features/auth/idle'
 import { useAuth } from '../features/auth/useAuth'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL, VISIBILITY_LABEL } from '../lib/labels'
 import { DocMarkBadge } from './CertThumb'
 import { initialOf } from './ProfileCover'
 
-/** Server reauth window for sensitive actions (apps/api auth.ts REAUTH_SEC, D-021). */
-const REAUTH_SEC = 300
-const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+/** Time left before the idle sign-out (features/auth/idle.tsx): any activity restarts it. */
+function IdleBar() {
+  const left = useIdleLeft()
+  return (
+    <div className="flex flex-col gap-2 border-t border-rule px-5 py-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="text-ink-soft">ออกจากระบบอัตโนมัติใน</span>
+        <span className={`font-display text-2xl tabular ${left < 60_000 ? 'text-void' : ''}`}>{mmss(left)}</span>
+      </div>
+      <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-sunk">
+        <div className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${left < 60_000 ? 'bg-void' : 'bg-seal'}`} style={{ width: `${(left / IDLE_MS) * 100}%` }} />
+      </div>
+      <p className="text-ink-soft">ถ้าไม่มีการใช้งานครบ 15 นาที ระบบจะออกจากระบบและกลับไปหน้าหลัก ขยับเมาส์ เลื่อนหน้า หรือกดแป้นพิมพ์เพื่อเริ่มนับใหม่</p>
+    </div>
+  )
+}
 
 function Avatar({ name, image, size }: { name: string; image: string | null | undefined; size: 'sm' | 'lg' }) {
   const box = size === 'sm' ? 'size-11 text-lg' : 'size-14 text-2xl'
@@ -18,13 +31,12 @@ function Avatar({ name, image, size }: { name: string; image: string | null | un
     : <span aria-hidden="true" className={`${box} grid shrink-0 place-items-center rounded-full border border-ink bg-ink font-display text-on-dark`}>{initialOf(name)}</span>
 }
 
-/** Top-right account button: a quick profile card with roles, verification, the reauth window and sign-out. */
+/** Top-right account button: a quick profile card with roles, verification, the idle sign-out countdown and sign-out. */
 export function ProfileMenu() {
-  const { profile, memberships, session } = useAuth()
+  const { profile, memberships } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const [now, setNow] = useState(() => Date.now())
   const [busy, setBusy] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -33,18 +45,15 @@ export function ProfileMenu() {
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
     if (!open) return
-    const tick = window.setInterval(() => setNow(Date.now()), 1000)
     const onDown = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus() } }
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
-    return () => { window.clearInterval(tick); document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
   }, [open])
 
   if (!profile) return null
   const name = `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() || profile.email
-  const age = otpAgeSec(session, now)
-  const left = age === null ? 0 : Math.max(0, REAUTH_SEC - age)
   const staffOf = memberships.filter((m) => m.member_role !== 'member')
   const shareLink = profile.share_slug && profile.visibility !== 'private' ? `/p/${profile.share_slug}` : null
 
@@ -57,7 +66,7 @@ export function ProfileMenu() {
   return (
     <div ref={root} className="relative">
       <button ref={button} type="button" aria-expanded={open} aria-controls={panelId} aria-label={`บัญชีของฉัน: ${name}`}
-        onClick={() => { setOpen((v) => !v); setNow(Date.now()) }}
+        onClick={() => setOpen((v) => !v)}
         className="rounded-full transition-transform duration-150 hover:scale-105 aria-expanded:ring-2 aria-expanded:ring-ink aria-expanded:ring-offset-2">
         <Avatar name={name} image={profile.avatar_url} size="sm" />
       </button>
@@ -90,22 +99,7 @@ export function ProfileMenu() {
             <div className="flex justify-between gap-4"><dt className="text-ink-soft">การเปิดเผยโปรไฟล์</dt><dd className="text-right font-medium">{VISIBILITY_LABEL[profile.visibility]}</dd></div>
           </dl>
 
-          {session && (
-            <div className="flex flex-col gap-2 border-t border-rule px-5 py-4" aria-live="off">
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="text-ink-soft">สิทธิ์ทำรายการสำคัญเหลือ</span>
-                <span className="font-display text-2xl tabular">{left > 0 ? mmss(left) : '—'}</span>
-              </div>
-              <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-sunk">
-                <div className="h-full rounded-full bg-seal transition-[width] duration-1000 ease-linear" style={{ width: `${(left / REAUTH_SEC) * 100}%` }} />
-              </div>
-              <p className="text-ink-soft">
-                {left > 0
-                  ? 'ยืนยันตัวตนด้วยรหัสทางอีเมลแล้ว ทำรายการสำคัญได้โดยไม่ต้องขอรหัสใหม่จนหมดเวลา'
-                  : 'เมื่อทำรายการสำคัญ เช่น อัปโหลดหรือเพิกถอนเกียรติบัตร ระบบจะส่งรหัสยืนยันทางอีเมลก่อน (ใช้ได้ 5 นาที)'}
-              </p>
-            </div>
-          )}
+          <IdleBar />
 
           <div className="flex flex-col gap-2 border-t border-rule p-4">
             <Link to="/me/profile" className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูและแก้ไขโปรไฟล์</Link>

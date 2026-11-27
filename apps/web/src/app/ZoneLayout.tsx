@@ -4,6 +4,7 @@ import { BackButton } from '../components/BackButton'
 import { ProfileMenu } from '../components/ProfileMenu'
 import { initialOf } from '../components/ProfileCover'
 import { BrandMark } from '../features/public/directory'
+import { IdleCountdown, IdleWatcher } from '../features/auth/idle'
 import { useAuth } from '../features/auth/useAuth'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL } from '../lib/labels'
 import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, visibleNav } from './nav'
@@ -44,6 +45,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
 
   return (
     <div className="min-h-[calc(100dvh-var(--demo-h))] bg-surface md:flex">
+      <IdleWatcher />
       <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
       {drawer && <button type="button" aria-label="ปิดเมนู" className="fixed inset-0 z-30 bg-ink/50 md:hidden" onClick={() => setDrawer(false)} />}
 
@@ -81,7 +83,8 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
         )}
         {zone === 'institution' && !rail && <Link to="/me/dashboard" className="px-3 text-on-dark/75 underline hover:text-on-dark">กลับไปแฟ้มสะสมผลงานของฉัน</Link>}
 
-        <div className={`mt-auto flex items-center gap-3 rounded-2xl bg-on-dark/10 p-2 ${rail ? 'justify-center' : ''}`} title={rail ? `${name} · ${roleLabel}` : undefined}>
+        <div className="mt-auto" title={rail ? 'ออกจากระบบอัตโนมัติเมื่อไม่ใช้งานครบ 15 นาที' : undefined}><IdleCountdown compact={rail} /></div>
+        <div className={`flex items-center gap-3 rounded-2xl bg-on-dark/10 p-2 ${rail ? 'justify-center' : ''}`} title={rail ? `${name} · ${roleLabel}` : undefined}>
           {profile.avatar_url
             ? <img src={profile.avatar_url} alt="" className="size-10 shrink-0 rounded-full border border-on-dark/40 object-cover" />
             : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-brand font-display text-ink">{initialOf(name)}</span>}

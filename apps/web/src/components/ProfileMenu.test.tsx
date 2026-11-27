@@ -28,24 +28,24 @@ function renderMenu(otpSecondsAgo: number | null) {
 }
 
 describe('ProfileMenu', () => {
-  it('opens a quick profile with verification, the reauth countdown and links; Esc closes it', async () => {
+  it('opens a quick profile with verification, the idle sign-out countdown and links; Esc closes it', async () => {
     const user = userEvent.setup()
     renderMenu(60)
     await user.click(screen.getByRole('button', { name: 'บัญชีของฉัน: ธนกร ใจดี' }))
     expect(screen.getByRole('region', { name: 'โปรไฟล์โดยย่อ' })).toBeInTheDocument()
     expect(screen.getByText('ผ่านการยืนยัน')).toBeInTheDocument()
     expect(screen.getByText('ม.ตัวอย่าง')).toBeInTheDocument()
-    expect(screen.getByText(/^0[34]:[0-5]\d$/)).toBeInTheDocument()
+    expect(screen.getByText('ออกจากระบบอัตโนมัติใน')).toBeInTheDocument()
+    expect(screen.getByText(/^1[45]:[0-5]\d$/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'ดูหน้าที่ผู้อื่นเห็น' })).toHaveAttribute('href', '/p/abc123xyz0')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('region', { name: 'โปรไฟล์โดยย่อ' })).toBeNull()
   })
 
-  it('without a fresh code shows no countdown, and signs out', async () => {
+  it('signs out', async () => {
     const user = userEvent.setup()
     renderMenu(null)
     await user.click(screen.getByRole('button', { name: /บัญชีของฉัน/ }))
-    expect(screen.getByText('—')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'ออกจากระบบ' }))
     expect(signOut).toHaveBeenCalled()
   })

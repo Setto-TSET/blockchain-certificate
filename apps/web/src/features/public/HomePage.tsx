@@ -1,3 +1,4 @@
+import { TimeoutNotice } from '../auth/idle'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -70,6 +71,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
   return (
     <main ref={root} className="mx-auto flex max-w-[1240px] flex-col px-4 md:px-10">
       <PublicHeader />
+      {!still && <TimeoutNotice />}
 
       <section className="grid items-center gap-12 py-10 md:py-16 lg:grid-cols-[1.05fr_1fr]">
         <div className="flex flex-col gap-7">
