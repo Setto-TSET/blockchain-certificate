@@ -1,3 +1,4 @@
+import { copyText } from '../../lib/clipboard'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
@@ -45,12 +46,7 @@ function InviteDialog({ instId, open, onClose }: { instId: string; open: boolean
   }
   const copy = async () => {
     if (!made) return
-    try {
-      await navigator.clipboard.writeText(made.link)
-      notifyResult({ ok: true, data: undefined }, 'คัดลอกลิงก์แล้ว')
-    } catch {
-      notifyResult({ ok: false, code: 'copy_failed' }, '')
-    }
+    notifyResult((await copyText(made.link)) ? { ok: true, data: undefined } : { ok: false, code: 'copy_failed' }, 'คัดลอกลิงก์แล้ว')
   }
 
   return (

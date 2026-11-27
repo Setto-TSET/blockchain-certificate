@@ -1,3 +1,4 @@
+import { copyText } from '../../lib/clipboard'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -95,10 +96,7 @@ export function DocumentsPage() {
     setDeleting(null)
     if (r.ok) await refresh()
   }
-  const copy = (text: string, done: string) => void navigator.clipboard.writeText(text).then(
-    () => notifyResult({ ok: true, data: undefined }, done),
-    () => notifyResult({ ok: false, code: 'internal_error' }, ''),
-  )
+  const copy = (text: string, done: string) => void copyText(text).then((ok) => notifyResult(ok ? { ok: true, data: undefined } : { ok: false, code: 'copy_failed' }, done))
 
   return (
     <section className="flex flex-col gap-6">

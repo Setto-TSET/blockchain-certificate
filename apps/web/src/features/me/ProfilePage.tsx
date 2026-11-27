@@ -1,3 +1,4 @@
+import { copyText } from '../../lib/clipboard'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { VerifiedStatus } from '../../components/VerifiedStatus'
@@ -206,10 +207,7 @@ function SharePreviewDialog({ open, profile, onClose, onChangePrivacy }: { open:
   const shareable = link !== null && profile.visibility !== 'private'
   const copy = () => {
     if (!link) return
-    void navigator.clipboard.writeText(link).then(
-      () => notifyResult({ ok: true, data: undefined }, 'คัดลอกลิงก์สำเร็จ'),
-      () => notifyResult({ ok: false, code: 'internal_error' }, ''),
-    )
+    void copyText(link).then((ok) => notifyResult(ok ? { ok: true, data: undefined } : { ok: false, code: 'copy_failed' }, 'คัดลอกลิงก์สำเร็จ'))
   }
   return (
     <Dialog open={open} title="ตัวอย่างโปรไฟล์ที่ผู้อื่นเห็น" onClose={onClose}>

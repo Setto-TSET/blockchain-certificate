@@ -1,3 +1,4 @@
+import { copyText } from '../../lib/clipboard'
 import QRCode from 'qrcode'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
@@ -34,10 +35,7 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
     return () => { alive = false }
   }, [address])
 
-  const copy = () => void navigator.clipboard.writeText(address).then(
-    () => notifyResult({ ok: true, data: undefined }, 'คัดลอกที่อยู่กระเป๋าระบบแล้ว'),
-    () => notifyResult({ ok: false, code: 'internal_error' }, ''),
-  )
+  const copy = () => void copyText(address).then((ok) => notifyResult(ok ? { ok: true, data: undefined } : { ok: false, code: 'copy_failed' }, 'คัดลอกที่อยู่กระเป๋าระบบแล้ว'))
 
   const send = async (e: FormEvent) => {
     e.preventDefault()

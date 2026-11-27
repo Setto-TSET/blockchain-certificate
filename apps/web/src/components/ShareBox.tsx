@@ -1,3 +1,4 @@
+import { copyText } from '../lib/clipboard'
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import { notifyResult } from '../lib/notify'
@@ -17,12 +18,7 @@ export function ShareBox({ url, title }: { url: string; title: string }) {
   }, [url])
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url)
-      notifyResult({ ok: true, data: undefined }, 'คัดลอกลิงก์แล้ว')
-    } catch {
-      notifyResult({ ok: false, code: 'copy_failed' }, '')
-    }
+    notifyResult((await copyText(url)) ? { ok: true, data: undefined } : { ok: false, code: 'copy_failed' }, 'คัดลอกลิงก์แล้ว')
   }
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   const share = async () => {
