@@ -35,7 +35,12 @@ function renderWith(el: ReactNode, p = profile()) {
   )
 }
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  // jsdom has no blob URLs; the upload preview only needs a string.
+  URL.createObjectURL = vi.fn(() => 'blob:preview')
+  URL.revokeObjectURL = vi.fn()
+})
 
 describe('helpers', () => {
   it('parseSkills trims, drops blanks and duplicates, caps at 20', () => {
@@ -72,6 +77,19 @@ describe('UploadPage', () => {
     expect(vi.mocked(uploadPortfolioFile).mock.calls[0]?.[1]).toBe('ผลงาน1')
     expect(screen.getByText('ไฟล์ไม่ตรงกับชนิดที่ระบุ', { exact: false })).toBeInTheDocument()
     expect(screen.getByText('ไม่รองรับไฟล์ชนิดนี้', { exact: false })).toBeInTheDocument()
+  })
+
+  it('previews the selected file and uploads it under the name typed by the user', async () => {
+    vi.mocked(uploadPortfolioFile).mockResolvedValue({ ok: true, data: { id: 'i1', path: 'u1/x.png' } })
+    const user = userEvent.setup()
+    renderWith(<UploadPage />)
+    await user.upload(screen.getByLabelText('เลือกไฟล์ผลงาน'), new File(['png'], 'scan_001.png', { type: 'image/png' }))
+    expect(screen.getByRole('img', { name: 'ตัวอย่าง scan_001' })).toHaveAttribute('src', 'blob:preview')
+    const name = screen.getByLabelText('ชื่อที่จะแสดง')
+    await user.clear(name)
+    await user.type(name, 'เกียรติบัตรค่ายภาษา')
+    await user.click(screen.getByRole('button', { name: 'อัปโหลด' }))
+    expect(vi.mocked(uploadPortfolioFile).mock.calls[0]?.[1]).toBe('เกียรติบัตรค่ายภาษา')
   })
 })
 
