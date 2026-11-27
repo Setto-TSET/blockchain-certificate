@@ -10,7 +10,7 @@ export function StatusPage({ code }: { code: keyof typeof TEXT }) {
   const t = TEXT[code]
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-4 p-8">
-      <BackButton className="-mx-2" />
+      <BackButton />
       <h1 className="font-display text-3xl">{t.title}</h1>
       <p>{t.detail}</p>
       <Link to="/" className="underline">กลับไปหน้าแรก</Link>

@@ -11,7 +11,7 @@ export function SearchPage() {
   const nothing = q ? `ไม่พบผลการค้นหา “${q}” ลองค้นด้วยชื่อหรือนามสกุลอย่างเดียว` : 'ยังไม่มีรายการ'
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-16 md:px-8">
+    <main className="mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-24 md:px-8">
       <PublicHeader />
       <div className="flex flex-col gap-3">
         <h1 className="font-display text-3xl md:text-4xl">{q ? `ผลการค้นหา “${q}”` : 'แฟ้มสะสมผลงานและสถาบันที่เข้าร่วม'}</h1>

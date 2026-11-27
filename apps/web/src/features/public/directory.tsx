@@ -23,7 +23,7 @@ export function PublicHeader() {
         <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:min-h-12 sm:px-5">ลงทะเบียน</Link>
       </nav>
     </header>
-    <BackButton className="-mx-2 mt-2" />
+    <BackButton />
     </>
   )
 }
