@@ -19,6 +19,7 @@
 
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
+| Deploy PR #34 → `main` | Vercel บล็อก deploy เพราะ commit ผู้เขียน `bowonkit` ไม่ได้อยู่ในทีม Vercel `setto-tset's projects` (Hobby เพิ่มสมาชิกไม่ได้) — 👤 เจ้าของ Vercel (Setto-TSET) ต้องกด merge PR เอง หรือกด Redeploy จาก Vercel dashboard หลัง merge | 2026-11-28 |
 | Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); ✅ CAPTCHA (2026-10-21); 👤 เหลือยืนยัน Rate Limits 300/5 นาที และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
 | เตรียมเดโม 16 พ.ย. | 👤 ทำตามเช็กลิสต์ `docs/demo-script.md`: ข้อ ข-1 (Gmail App Password, ตั้ง SMTP, `demo:set-email`, ปิด `TEST_OTP_BYPASS`), เติม ETH, ตั้ง `RESEND_API_KEY`/`EMAIL_FROM`, ลบสถาบันทดสอบ e2e (SQL อยู่ในเช็กลิสต์), ซ้อมบน prod, วิดีโอสำรอง | 2026-11-10 |
 | ตรวจรูปถ่ายบน prod (D-035) | 👤 ยังไม่เคยลองกับ IPFS จริง — ถ้าได้ "เทียบกับต้นฉบับไม่ได้" ต้องตั้ง dedicated gateway | 2026-10-28 |
