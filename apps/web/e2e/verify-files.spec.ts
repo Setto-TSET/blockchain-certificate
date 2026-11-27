@@ -11,7 +11,7 @@ async function check(page: Page, ...files: string[]) {
   await page.getByRole('main').getByRole('button', { name: 'ตรวจสอบเกียรติบัตร', exact: true }).click()
 }
 
-const result = (page: Page) => page.getByRole('main').getByRole('heading', { level: 2 }).first()
+const result = (page: Page) => page.getByRole('main').getByRole('heading', { level: 2 }).filter({ hasNotText: 'ผลการตรวจสอบมี 4 แบบ' }).first()
 
 test('the original PDF gets ✅', async ({ page }) => {
   await check(page, 'original.pdf')
@@ -39,7 +39,7 @@ for (const [file, level] of [
 
 test('a ZIP is checked file by file', async ({ page }) => {
   await check(page, 'bundle.zip')
-  const headings = page.getByRole('main').getByRole('heading', { level: 2 })
+  const headings = page.getByRole('main').getByRole('heading', { level: 2 }).filter({ hasNotText: 'ผลการตรวจสอบมี 4 แบบ' })
   await expect(headings.nth(0)).toHaveText('ตรวจสอบแล้ว', { timeout: 30_000 })
   await expect(headings.nth(1)).toHaveText(/^ใกล้เคียงต้นฉบับ \d+%$/)
   await expect(headings.nth(2)).toHaveText(/ไม่ตรงกับต้นฉบับ$/)
