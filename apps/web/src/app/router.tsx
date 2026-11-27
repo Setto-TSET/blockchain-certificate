@@ -14,6 +14,10 @@ import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
 import { SearchPage } from '../features/public/SearchPage'
 import { VerifyPage } from '../features/public/VerifyPage'
 import { AdminDashboardPage } from '../features/admin/AdminDashboardPage'
+import { AdminsPage } from '../features/admin/AdminsPage'
+import { UsersPage } from '../features/admin/UsersPage'
+import { JoinPage } from '../features/me/JoinPage'
+import { MembersPage } from '../features/institution/MembersPage'
 import { InstitutionsPage } from '../features/admin/InstitutionsPage'
 import { RequestsPage } from '../features/admin/RequestsPage'
 import { DocumentsPage } from '../features/me/DocumentsPage'
@@ -44,6 +48,7 @@ const ME_PAGES: Pages = {
 const INSTITUTION_PAGES: Pages = {
   dashboard: <InstitutionDashboardPage />,
   audit: <AuditPage />,
+  members: <MembersPage />,
   // D-025: cut from the MVP — say so instead of "coming soon"
   jobs: <OutOfScopePage title="งานออกใบรับรองหลายใบ" detail="เวอร์ชันนี้ออกใบรับรองได้ทีละใบจากเมนู ออกใบรับรอง การออกหลายใบจากไฟล์ CSV เป็นงานในเวอร์ชันถัดไป" />,
   templates: <OutOfScopePage title="แม่แบบใบรับรอง" detail="เวอร์ชันนี้ใช้แม่แบบใบรับรองมาตรฐานของระบบ การออกแบบแม่แบบของสถาบันเองเป็นงานในเวอร์ชันถัดไป" />,
@@ -54,6 +59,8 @@ const INSTITUTION_PAGES: Pages = {
 }
 const ADMIN_PAGES: Pages = {
   dashboard: <AdminDashboardPage />,
+  users: <UsersPage />,
+  admins: <AdminsPage />,
   requests: <RequestsPage />,
   institutions: <InstitutionsPage />,
 }
@@ -75,6 +82,7 @@ export const routes: RouteObject[] = [
   { path: '/search', element: <SearchPage /> },
   { path: '/org/:id', element: <PublicInstitutionPage /> },
   { path: '/register', element: <RegisterPage /> },
+  { path: '/join/:code', element: <JoinPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/login/otp', element: <RequireSession><LoginOtpPage /></RequireSession> },
   { path: '/admin/login', element: <LoginPage variant="admin" /> },

@@ -1,0 +1,85 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import type { Caller, UserRole } from "./auth";
+import { ApiError } from "./handler";
+import type { AuditEntry } from "./store";
+
+// PROJECT_PLAN §7 suspend-user / manage-platform-admin. profiles.role and is_active are service-role writes (CLAUDE.md).
+export const suspendSchema = z.object({ user_id: z.uuid(), suspend: z.boolean(), reason: z.string().trim().max(500).optional() }).strict();
+export const platformAdminSchema = z.object({ action: z.enum(["add", "remove"]), email: z.email().max(254) }).strict();
+
+export type UserRow = { id: string; email: string; role: UserRole; is_active: boolean };
+export type UsersDb = {
+  userById(id: string): Promise<UserRow | null>;
+  userByEmail(email: string): Promise<UserRow | null>;
+  setActive(id: string, active: boolean): Promise<void>;
+  setRole(id: string, role: UserRole): Promise<void>;
+  /** Supabase Auth ban, so existing refresh tokens stop working too. */
+  setBanned(id: string, banned: boolean): Promise<void>;
+  /** Sends the "set your password" email through Supabase Auth SMTP and returns the new user id. */
+  invite(email: string): Promise<string>;
+  audit(e: AuditEntry): Promise<void>;
+};
+const STAFF: UserRole[] = ["platform_admin", "super_admin"];
+
+export async function setUserSuspended(c: Caller, input: z.infer<typeof suspendSchema>, d: { db: UsersDb }) {
+  if (input.user_id === c.id) throw new ApiError(409, "user_self_change");
+  const u = await d.db.userById(input.user_id);
+  if (!u) throw new ApiError(404, "not_found");
+  // Staff accounts can only be suspended by a super_admin; a super_admin cannot be suspended from the app.
+  if (u.role === "super_admin" || (STAFF.includes(u.role) && c.role !== "super_admin")) throw new ApiError(403, "forbidden");
+  if (u.is_active === !input.suspend) return { user_id: u.id, is_active: u.is_active };
+  await d.db.setBanned(u.id, input.suspend);
+  await d.db.setActive(u.id, !input.suspend);
+  await d.db.audit({ actor_id: c.id, action: input.suspend ? "user.suspend" : "user.unsuspend", target_type: "user", target_id: u.id, meta: input.reason ? { reason: input.reason } : undefined });
+  return { user_id: u.id, is_active: !input.suspend };
+}
+
+export async function managePlatformAdmin(c: Caller, input: z.infer<typeof platformAdminSchema>, d: { db: UsersDb }) {
+  if (c.role !== "super_admin") throw new ApiError(403, "forbidden");
+  const email = input.email.toLowerCase();
+  let u = await d.db.userByEmail(email);
+  if (input.action === "add") {
+    let invited = false;
+    if (!u) {
+      const id = await d.db.invite(email);
+      invited = true;
+      u = { id, email, role: "learner", is_active: true };
+    }
+    if (u.role === "super_admin") throw new ApiError(409, "admin_is_super");
+    if (u.role !== "platform_admin") await d.db.setRole(u.id, "platform_admin");
+    await d.db.audit({ actor_id: c.id, action: "platform_admin.add", target_type: "user", target_id: u.id, meta: { invited } });
+    return { user_id: u.id, role: "platform_admin" as const, invited };
+  }
+  if (!u || u.role !== "platform_admin") throw new ApiError(404, "not_found");
+  if (u.id === c.id) throw new ApiError(409, "user_self_change");
+  await d.db.setRole(u.id, "learner");
+  await d.db.audit({ actor_id: c.id, action: "platform_admin.remove", target_type: "user", target_id: u.id });
+  return { user_id: u.id, role: "learner" as const, invited: false };
+}
+
+export function supabaseUsersDb(db: SupabaseClient, appUrl: string): UsersDb {
+  const must = <T>(r: { data: T; error: unknown }): T => { if (r.error) throw new Error("users db error"); return r.data; };
+  const COLS = "id, email, role, is_active";
+  return {
+    async userById(id) { return must(await db.from("profiles").select(COLS).eq("id", id).maybeSingle()) as UserRow | null; },
+    async userByEmail(email) { return must(await db.from("profiles").select(COLS).ilike("email", email).is("deleted_at", null).maybeSingle()) as UserRow | null; },
+    async setActive(id, active) { must(await db.from("profiles").update({ is_active: active }).eq("id", id)); },
+    async setRole(id, role) {
+      must(await db.from("profiles").update(STAFF.includes(role) ? { role, two_factor_enabled: true } : { role }).eq("id", id));
+    },
+    async setBanned(id, banned) {
+      const { error } = await db.auth.admin.updateUserById(id, { ban_duration: banned ? "876000h" : "none" });
+      if (error) throw new Error("ban update failed");
+    },
+    async invite(email) {
+      const { data, error } = await db.auth.admin.inviteUserByEmail(email, { redirectTo: `${appUrl.replace(/\/$/, "")}/login` });
+      if (error || !data.user) throw new ApiError(502, "invite_failed");
+      return data.user.id;
+    },
+    async audit(e) {
+      const { error } = await db.from("audit_logs").insert(e);
+      if (error) console.error("audit_logs insert failed");
+    },
+  };
+}

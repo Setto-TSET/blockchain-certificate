@@ -19,7 +19,7 @@ export function AuditPage() {
 
   const exportCsv = (rows: AuditRow[]) =>
     downloadCsv(`ประวัติการทำรายการ-${new Date().toISOString().slice(0, 10)}.csv`, rows, [
-      { header: 'เวลา', value: (r) => when(r.created_at) },
+      { header: 'เวลา', value: (r) => r.created_at }, // GLOSSARY §6: ISO in reports so rows sort
       { header: 'ผู้ทำรายการ', value: (r) => r.actor_name },
       { header: 'การทำรายการ', value: (r) => auditActionLabel(r.action) },
       { header: 'รายการที่เกี่ยวข้อง', value: (r) => r.target_label },

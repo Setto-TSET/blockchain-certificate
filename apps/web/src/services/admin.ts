@@ -34,3 +34,44 @@ export function setInstitutionApproval(institution_id: string, approve: boolean,
   if (DEMO) return demo.setInstitutionApproval(institution_id, approve)
   return callApi('approve-institution', reason ? { institution_id, approve, reason } : { institution_id, approve })
 }
+
+// ===== /admin/users and /admin/admins (D-034) — staff read profiles through RLS "staff read"; writes go through the API =====
+
+type UserRole = import('../types/database').Database['public']['Enums']['user_role']
+export type AdminUser = { id: string; name: string; email: string; role: UserRole; is_active: boolean; created_at: string | null; last_seen_at: string | null }
+
+export async function listUsers(opts: { search?: string; role?: UserRole } = {}): Promise<AdminUser[]> {
+  if (DEMO) return []
+  let q = supabase
+    .from('profiles')
+    .select('id, first_name, last_name, email, role, is_active, created_at, last_seen_at')
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false })
+    .limit(300)
+  if (opts.role) q = q.eq('role', opts.role)
+  const s = opts.search?.trim().replace(/[%_,()]/g, ' ')
+  if (s) q = q.or(`email.ilike.%${s}%,first_name.ilike.%${s}%,last_name.ilike.%${s}%`)
+  const { data, error } = await q
+  if (error) throw error
+  return data.map(({ first_name, last_name, ...u }) => ({ ...u, name: [first_name, last_name].filter(Boolean).join(' ') || u.email }))
+}
+
+export async function listStaff(): Promise<AdminUser[]> {
+  if (DEMO) return []
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, first_name, last_name, email, role, is_active, created_at, last_seen_at')
+    .in('role', ['platform_admin', 'super_admin'])
+    .is('deleted_at', null)
+    .order('role', { ascending: false })
+  if (error) throw error
+  return data.map(({ first_name, last_name, ...u }) => ({ ...u, name: [first_name, last_name].filter(Boolean).join(' ') || u.email }))
+}
+
+export function setUserSuspended(user_id: string, suspend: boolean, reason?: string): Promise<Result<{ user_id: string; is_active: boolean }>> {
+  return callApi('suspend-user', reason ? { user_id, suspend, reason } : { user_id, suspend })
+}
+
+export function managePlatformAdmin(action: 'add' | 'remove', email: string): Promise<Result<{ user_id: string; role: UserRole; invited: boolean }>> {
+  return callApi('manage-platform-admin', { action, email })
+}
