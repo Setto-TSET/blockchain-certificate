@@ -20,7 +20,7 @@ export function PublicHeader() {
       <nav aria-label="เมนูสาธารณะ" className="flex w-full items-center justify-between gap-x-1 sm:w-auto sm:justify-end sm:gap-x-2">
         <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">ตรวจสอบเกียรติบัตร</Link>
         <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">เข้าสู่ระบบ</Link>
-        <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:min-h-12 sm:px-5">สมัครใช้งาน</Link>
+        <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:min-h-12 sm:px-5">ลงทะเบียน</Link>
       </nav>
     </header>
     <BackButton className="-mx-2 mt-2" />
@@ -49,7 +49,7 @@ export function PublicFooter() {
         <nav aria-label="เมนูท้ายหน้า" className="flex flex-wrap gap-x-6 gap-y-2">
           <Link to="/verify" className="inline-flex min-h-11 items-center underline">ตรวจสอบเกียรติบัตร</Link>
           <Link to="/search" className="inline-flex min-h-11 items-center underline">ค้นหา</Link>
-          <Link to="/register" className="inline-flex min-h-11 items-center underline">สมัครใช้งาน</Link>
+          <Link to="/register" className="inline-flex min-h-11 items-center underline">ลงทะเบียน</Link>
           <Link to="/login" className="inline-flex min-h-11 items-center underline">เข้าสู่ระบบ</Link>
         </nav>
       </div>

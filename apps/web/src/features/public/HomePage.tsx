@@ -97,7 +97,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
       <section aria-labelledby="people" className="py-12 md:py-16">
         <SectionHead id="people" title="แฟ้มสะสมผลงานแนะนำ" lead="แฟ้มที่เจ้าของเปิดให้ทุกคนดู กดที่การ์ดเพื่อดูผลงานและเกียรติบัตรที่ตรวจสอบได้" more={ppl.length > PREVIEW} />
         <CardGrid loading={people.isPending} error={people.isError} count={ppl.length}
-          empty={<p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน <Link to="/register" className="underline">สมัครใช้งาน</Link> แล้วสร้างแฟ้มของคุณเป็นคนแรก</p>}>
+          empty={<p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน <Link to="/register" className="underline">ลงทะเบียน</Link> แล้วสร้างแฟ้มของคุณเป็นคนแรก</p>}>
           {ppl.slice(0, PREVIEW).map((p, n) => <PersonCard key={p.slug} person={p} index={n} />)}
         </CardGrid>
       </section>

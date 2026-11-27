@@ -1,18 +1,30 @@
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Wizard } from '../../../components/wizard/Wizard'
 import { AuthCard } from '../AuthCard'
 import { registerSteps } from './registerSteps'
-import { EMPTY_REGISTER } from './validation'
+import { emptyRegister, type RegisterKind } from './validation'
 
-/** Sign-up as the same popup as sign-in. The draft is kept in storage, so closing the popup loses nothing. */
+/** Sign-up popup: /register (student, book fig 7) or /register?as=institution (fig 9). The draft survives closing the popup. */
 export function RegisterPage() {
+  const [params] = useSearchParams()
+  const kind: RegisterKind = params.get('as') === 'institution' ? 'institution' : 'student'
+  const institution = kind === 'institution'
   return (
     <AuthCard
-      title="สมัครใช้งาน"
-      lead="เก็บเกียรติบัตรและผลงานของคุณไว้ในที่เดียว พร้อมแชร์ให้ผู้อื่นตรวจสอบ"
-      aside={<p>มีบัญชีอยู่แล้ว <Link to="/login" className="font-medium underline">เข้าสู่ระบบ</Link></p>}
+      key={kind}
+      title={institution ? 'ลงทะเบียนสถาบัน' : 'ลงทะเบียน'}
+      lead={institution ? 'เปิดบัญชีให้สถาบันเพื่ออัปโหลดเกียรติบัตร เจ้าหน้าที่ระบบจะยืนยันสถานะก่อนใช้งาน' : 'เก็บเกียรติบัตรและผลงานของคุณไว้ในที่เดียว พร้อมแชร์ให้ผู้อื่นตรวจสอบ'}
+      aside={
+        <p>
+          มีบัญชีอยู่แล้ว <Link to={`/login?as=${kind}`} className="font-medium underline">เข้าสู่ระบบ</Link>
+          {' · '}
+          <Link to={institution ? '/register' : '/register?as=institution'} className="font-medium underline">
+            {institution ? 'ลงทะเบียนนักเรียน' : 'ลงทะเบียนสถาบัน'}
+          </Link>
+        </p>
+      }
     >
-      <Wizard steps={registerSteps} initial={EMPTY_REGISTER} storageKey="register-draft" draftOmit={['password']} bare />
+      <Wizard key={kind} steps={registerSteps} initial={emptyRegister(kind)} storageKey={`register-draft-${kind}`} draftOmit={['password', 'confirm']} bare />
     </AuthCard>
   )
 }
