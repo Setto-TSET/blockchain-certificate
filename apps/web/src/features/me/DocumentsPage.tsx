@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { CertStatusBadge } from '../../components/CertStatusBadge'
+import { CertShareDialog, ItemShareDialog } from './ShareDialogs'
 import { notifyResult } from '../../lib/notify'
 import { deletePortfolioItem, listPortfolio, listReceived, setItemPublic, signedUrl, type PortfolioItem } from '../../services/portfolio'
 import { useAuth } from '../auth/useAuth'
@@ -51,6 +52,9 @@ export function DocumentsPage() {
     if (r.ok) await refresh()
   }
 
+  const [sharingItem, setSharingItem] = useState<{ id: string; title: string } | null>(null)
+  const [sharingCert, setSharingCert] = useState<{ id: string; activity_name: string; ipfs_cid: string | null } | null>(null)
+
   return (
     <section className="flex flex-col gap-8">
       <h1 className="font-display text-3xl">แฟ้มสะสมผลงาน</h1>
@@ -68,7 +72,10 @@ export function DocumentsPage() {
                 <p className="text-ink-soft">{c.institution_name} · {date(c.issued_at)}</p>
               </div>
               <CertStatusBadge status={c.status} />
-              <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center underline">ตรวจสอบใบรับรอง</Link>
+              <span className="flex flex-wrap items-center gap-2">
+                <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center underline">ตรวจสอบใบรับรอง</Link>
+                {c.status === 'verified' && <Button variant="secondary" onClick={() => setSharingCert({ id: c.id, activity_name: c.activity_name, ipfs_cid: c.ipfs_cid ?? null })}>แชร์</Button>}
+              </span>
             </li>
           ))}
         </ul>
@@ -94,12 +101,15 @@ export function DocumentsPage() {
                 <span>แสดงในแฟ้มที่แชร์</span>
               </label>
               <Button variant="secondary" onClick={() => void open(it)}>เปิดดู</Button>
+              <Button variant="secondary" onClick={() => setSharingItem({ id: it.id, title: it.title })}>แชร์</Button>
               <Button variant="secondary" onClick={() => setDeleting(it)}>ลบ</Button>
             </li>
           ))}
         </ul>
       </div>
 
+      <ItemShareDialog item={sharingItem} onClose={() => setSharingItem(null)} />
+      <CertShareDialog cert={sharingCert} onClose={() => setSharingCert(null)} />
       <Dialog open={deleting !== null} title="ลบผลงาน" onClose={() => setDeleting(null)}>
         <p>ลบ <strong>{deleting?.title}</strong> แล้วจะกู้คืนไม่ได้</p>
         <div className="flex flex-wrap gap-3">

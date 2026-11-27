@@ -9,7 +9,7 @@ export const ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg
 const BUCKET = 'portfolio'
 
 export type PortfolioItem = { id: string; title: string; file_url: string; mime_type: string | null; size_bytes: number; is_public: boolean; created_at: string | null }
-export type ReceivedCert = { id: string; activity_name: string; status: CertStatus; issued_at: string | null; institution_name: string }
+export type ReceivedCert = { id: string; activity_name: string; status: CertStatus; issued_at: string | null; institution_name: string; ipfs_cid?: string | null }
 
 export function uploadPortfolioFile(file: File, title: string): Promise<Result<{ id: string; path: string }>> {
   if (DEMO) return demo.uploadPortfolioFile(file, title)
@@ -36,7 +36,7 @@ export async function listReceived(userId: string): Promise<ReceivedCert[]> {
   if (DEMO) return demo.listReceived()
   const { data, error } = await supabase
     .from('certificates')
-    .select('id, activity_name, status, issued_at, institutions(name)')
+    .select('id, activity_name, status, issued_at, ipfs_cid, institutions(name)')
     .eq('student_id', userId)
     .order('issued_at', { ascending: false })
   if (error) throw error

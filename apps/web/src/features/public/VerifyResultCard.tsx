@@ -48,6 +48,13 @@ export function VerifyResultCard({ result }: { result: VerifyResult }) {
         </div>
       </div>
 
+      {c?.ipfs_cid && (
+        <div className="flex flex-wrap gap-3 px-6 pb-6 md:px-10">
+          <a href={`${gateway}/${c.ipfs_cid}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">
+            ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)
+          </a>
+        </div>
+      )}
       {c && (
         <dl className="grid gap-x-10 gap-y-5 border-t border-ink p-6 sm:grid-cols-2 md:px-10">
           <Fact label="ชื่อกิจกรรม/หลักสูตร" value={c.activity_name} />

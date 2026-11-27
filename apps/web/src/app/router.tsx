@@ -13,6 +13,7 @@ import { HomePage } from '../features/public/HomePage'
 import { PublicInstitutionPage } from '../features/public/PublicInstitutionPage'
 import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
 import { SearchPage } from '../features/public/SearchPage'
+import { SharedFilePage } from '../features/public/SharedFilePage'
 import { VerifyPage } from '../features/public/VerifyPage'
 import { AdminDashboardPage } from '../features/admin/AdminDashboardPage'
 import { AdminsPage } from '../features/admin/AdminsPage'
@@ -86,6 +87,7 @@ export const routes: RouteObject[] = [
   { path: '/verify', element: <VerifyPage /> },
   { path: '/verify/:id', element: <VerifyPage /> },
   { path: '/p/:slug', element: <PublicPortfolioPage /> },
+  { path: '/s/:token', element: <SharedFilePage /> },
   { path: '/search', element: <SearchPage /> },
   { path: '/org/:id', element: <PublicInstitutionPage /> },
   { path: '/register', element: <RegisterPage /> },

@@ -32,6 +32,8 @@
 | `POST /api/system-status` | `super_admin` | ไม่ | — |
 | `POST /api/record-export` | เจ้าหน้าที่ระบบ หรือผู้ดูแลสถาบัน (เฉพาะหมวด `institution_audit` ของสถาบันตัวเอง) | ไม่ | — |
 | `POST /api/upload-image` | ผู้ใช้ที่เข้าสู่ระบบ (รูปโปรไฟล์ของตัวเอง) / ผู้ดูแลสถาบัน (โลโก้) | ไม่ | 20/ชม./ผู้ใช้ |
+| `POST /api/share-link` | เจ้าของผลงาน | ไม่ | 60/ชม./ผู้ใช้ |
+| `POST /api/shared-file` | ใครก็ได้ที่มีลิงก์แชร์ | ไม่ | 60/นาที/IP |
 | `POST /api/admin-files` | `platform_admin`, `super_admin` | ไม่ | — |
 | `POST /api/manage-file` | `platform_admin`, `super_admin` | เฉพาะ `delete` | — |
 | `POST /api/cron/purge-trash` | pg_cron เท่านั้น (วันละครั้ง) | — | — |
@@ -194,4 +196,10 @@ $$);
 - JSON `{ kind, institution_id?, remove: true }` → ลบรูปและล้างค่า
 - โลโก้: ต้อง `is_inst_admin` (`403 forbidden`)
 - รูปโปรไฟล์โผล่บนหน้าแรก/หน้าแฟ้มสาธารณะเฉพาะคนที่ตั้งแฟ้ม "เปิดให้ทุกคน" (`search_public_profiles` ใน 0011 เรียงคนมีรูปขึ้นก่อน และคืน `avatar_url`, `skills`)
+
+## share-link / shared-file (D-038)
+- `share-link` (ต้องเข้าสู่ระบบ, เฉพาะเจ้าของผลงาน): `{ action: 'create', item_id, expires_in_days: 7|30|null }` → token สุ่ม 22 ตัว base62 → `{ id, token, url: APP_URL/s/<token>, expires_at }`; `{ action: 'list', item_id }` → ลิงก์ของตัวเอง (สถานะ, จำนวนครั้งที่เปิด); `{ action: 'revoke', id }`; ผลงานในถังขยะสร้างลิงก์ไม่ได้; audit `share.create` / `share.revoke`
+- `shared-file` (สาธารณะ): `{ token }` → `{ title, mime_type, size_bytes, created_at, owner_name, url (signed 10 นาที), expires_at }` + นับการเปิด; หมดอายุ / ยกเลิก / ไม่มี / ไฟล์อยู่ในถังขยะ ตอบเหมือนกันหมด `404 share_unavailable`; **ใช้ได้แม้แฟ้มตั้งเป็นเฉพาะฉัน** (ผู้ถือ token เห็นไฟล์เดียว)
+- ตาราง `share_links` (0012): เจ้าของอ่านได้ทาง RLS, เขียนผ่าน API เท่านั้น, anon อ่านไม่ได้
+- ใบรับรองไม่มี token: แชร์เป็นลิงก์ `/verify/:id` + คิวอาร์โค้ด + ปุ่ม "ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)" (IPFS gateway) — หน้า `/verify` มีปุ่มดาวน์โหลดเดียวกัน
 

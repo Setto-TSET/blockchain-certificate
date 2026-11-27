@@ -80,6 +80,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'file.restore': 'กู้คืนไฟล์',
   'file.purge': 'ลบไฟล์ถาวร',
   'image.avatar': 'เปลี่ยนรูปโปรไฟล์',
+  'share.create': 'สร้างลิงก์แชร์ผลงาน',
+  'share.revoke': 'ยกเลิกลิงก์แชร์ผลงาน',
   'image.logo': 'เปลี่ยนโลโก้สถาบัน',
   upload_rejected: 'ปฏิเสธไฟล์ที่อัปโหลด',
   login: 'เข้าสู่ระบบ',
