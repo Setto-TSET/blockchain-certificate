@@ -8,6 +8,7 @@ import { RangeFilter, rangeSince, type Range } from '../../components/ui/RangeFi
 import { downloadCsv } from '../../lib/csv'
 import { auditActionLabel } from '../../lib/labels'
 import { listInstitutionAudit, type AuditRow } from '../../services/audit'
+import { recordExport } from '../../services/logs'
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
 
@@ -17,13 +18,15 @@ export function AuditPage() {
   const [range, setRange] = useState<Range>('30d')
   const q = useQuery({ queryKey: ['inst-audit', instId, range], queryFn: () => listInstitutionAudit(instId, rangeSince(range)) })
 
-  const exportCsv = (rows: AuditRow[]) =>
+  const exportCsv = (rows: AuditRow[]) => {
+    void recordExport('institution_audit', rows.length, range, instId)
     downloadCsv(`ประวัติการทำรายการ-${new Date().toISOString().slice(0, 10)}.csv`, rows, [
       { header: 'เวลา', value: (r) => r.created_at }, // GLOSSARY §6: ISO in reports so rows sort
       { header: 'ผู้ทำรายการ', value: (r) => r.actor_name },
       { header: 'การทำรายการ', value: (r) => auditActionLabel(r.action) },
       { header: 'รายการที่เกี่ยวข้อง', value: (r) => r.target_label },
     ])
+  }
 
   return (
     <section className="flex flex-col gap-6">

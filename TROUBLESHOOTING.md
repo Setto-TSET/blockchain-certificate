@@ -59,6 +59,17 @@
 
 <!-- ยังไม่มี -->
 
+## สมัครสมาชิกบน production ได้ 500 `unexpected_failure` (2026-11-13)
+- อาการ: `POST /auth/v1/signup` ตอบ 500 หลังรอ ~2.7 วินาที ผู้ใช้ไม่ถูกสร้าง; บน Supabase ใน Docker สมัครผ่านปกติ
+- สาเหตุ: SMTP ของ Supabase cloud ใส่ช่อง **Username = `smtp.gmail.com`** (ชื่อ host) แทนอีเมล Gmail → Gmail ปฏิเสธการ login SMTP → ส่งรหัสยืนยันไม่ได้ → Supabase ยกเลิกการสมัคร (log ใน console ของ Turnstile เป็นแค่สัญญาณรบกวน)
+- วิธีแยกสาเหตุ: สร้างผู้ใช้ผ่าน admin API (ไม่ส่งอีเมล) ถ้าผ่าน = trigger/DB ปกติ ปัญหาอยู่ที่อีเมล; อ่านค่า SMTP ด้วย Management API `GET /v1/projects/<ref>/config/auth`
+- แก้: Username = อีเมล Gmail ผู้ส่ง, Password = App Password 16 ตัว, Site URL ต้องมี `https://`
+
+## Vite ไม่เห็นไฟล์ที่แก้ (หน้าเว็บไม่อัปเดต) บน WSL + ไดรฟ์ D: (2026-11-13)
+- อาการ: แก้ไฟล์ใน `apps/web/src` แล้วหน้าเว็บยังเป็นโค้ดเก่า
+- สาเหตุ: repo อยู่บน `/mnt/d` (ไฟล์ระบบ Windows) inotify ไม่ทำงาน
+- แก้: รัน dev server ด้วย `CHOKIDAR_USEPOLLING=1 CHOKIDAR_INTERVAL=500 pnpm -C apps/web dev`
+
 ## Vercel API: FUNCTION_INVOCATION_FAILED ทุก route (2026-10-21)
 - อาการ: `/api/health` ตอบ 500 `FUNCTION_INVOCATION_FAILED`; log: `SyntaxError: Cannot use import statement outside a module`
 - สาเหตุ: `apps/api/tsconfig.json` ตั้ง `module: ESNext` → Vercel emit ESM แต่ `package.json` ไม่มี `"type": "module"` Node เลยโหลดเป็น CJS

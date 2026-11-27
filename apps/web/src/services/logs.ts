@@ -1,0 +1,88 @@
+import { DEMO } from '../lib/demo'
+import { supabase } from '../lib/supabase'
+import type { Database } from '../types/database'
+import type { Result } from '../features/auth/session'
+import type { Range } from '../components/ui/RangeFilter'
+import { callApi } from './api'
+import { actorNames } from './audit'
+
+// /admin/logs (PROJECT_PLAN §12.14). Staff read each source table through RLS "staff read"; 0009 hides super_admin logins from platform_admin.
+const LIMIT = 1000
+type TxStatus = Database['public']['Enums']['tx_status']
+type CertStatus = Database['public']['Enums']['cert_status']
+
+export type LoginRow = { id: number; created_at: string | null; email: string | null; success: boolean; ip: string | null; user_agent: string | null }
+export async function listLogins(since?: string): Promise<LoginRow[]> {
+  if (DEMO) return []
+  let q = supabase.from('login_events').select('id, created_at, email, success, ip, user_agent').order('created_at', { ascending: false }).limit(LIMIT)
+  if (since) q = q.gte('created_at', since)
+  const { data, error } = await q
+  if (error) throw error
+  return data.map((r) => ({ ...r, ip: r.ip === null ? null : String(r.ip) }))
+}
+
+export type TxRow = { id: string; created_at: string | null; kind: string; tx_hash: string | null; status: TxStatus; gas_used: number | null; attempts: number | null; confirmed_at: string | null }
+export async function listChainTxs(since?: string): Promise<TxRow[]> {
+  if (DEMO) return []
+  let q = supabase.from('chain_txs').select('id, created_at, kind, tx_hash, status, gas_used, attempts, confirmed_at').order('created_at', { ascending: false }).limit(LIMIT)
+  if (since) q = q.gte('created_at', since)
+  const { data, error } = await q
+  if (error) throw error
+  return data
+}
+
+export type CertLogRow = { id: string; created_at: string | null; institution: string; issuer: string; activity_name: string; status: CertStatus }
+export async function listCertLog(since?: string): Promise<CertLogRow[]> {
+  if (DEMO) return []
+  let q = supabase.from('certificates').select('id, created_at, issued_by, activity_name, status, institutions(name)').order('created_at', { ascending: false }).limit(LIMIT)
+  if (since) q = q.gte('created_at', since)
+  const { data, error } = await q
+  if (error) throw error
+  const names = await actorNames(data.flatMap((r) => (r.issued_by ? [r.issued_by] : [])))
+  return data.map((r) => ({
+    id: r.id, created_at: r.created_at, activity_name: r.activity_name, status: r.status,
+    institution: r.institutions?.name ?? '—',
+    issuer: r.issued_by ? names.get(r.issued_by) ?? '—' : '—',
+  }))
+}
+
+export type Summary = { newUsers: number; newInstitutions: number; issued: number; revoked: number; txConfirmed: number; txFailed: number; gasUsed: number }
+export async function getSummary(since?: string): Promise<Summary> {
+  if (DEMO) return { newUsers: 0, newInstitutions: 0, issued: 0, revoked: 0, txConfirmed: 0, txFailed: 0, gasUsed: 0 }
+  const count = (table: 'profiles' | 'institutions', col = 'created_at') => {
+    let q = supabase.from(table).select('id', { count: 'exact', head: true })
+    if (since) q = q.gte(col, since)
+    return q
+  }
+  const certCount = (col: 'issued_at' | 'revoked_at') => {
+    let q = supabase.from('certificates').select('id', { count: 'exact', head: true }).not(col, 'is', null)
+    if (since) q = q.gte(col, since)
+    return q
+  }
+  let txq = supabase.from('chain_txs').select('status, gas_used').limit(50000)
+  if (since) txq = txq.gte('created_at', since)
+  const [u, i, iss, rev, tx] = await Promise.all([count('profiles'), count('institutions'), certCount('issued_at'), certCount('revoked_at'), txq])
+  for (const r of [u, i, iss, rev, tx]) if (r.error) throw r.error
+  const txs = tx.data ?? []
+  return {
+    newUsers: u.count ?? 0, newInstitutions: i.count ?? 0, issued: iss.count ?? 0, revoked: rev.count ?? 0,
+    txConfirmed: txs.filter((t) => t.status === 'confirmed').length,
+    txFailed: txs.filter((t) => t.status === 'failed').length,
+    gasUsed: txs.reduce((a, t) => a + (t.gas_used ?? 0), 0),
+  }
+}
+
+export type ExportCategory = 'audit' | 'logins' | 'chain' | 'certificates' | 'summary' | 'institution_audit'
+/** §12.14: record each export in audit_logs (best effort — the file is already in the user's hands). */
+export function recordExport(category: ExportCategory, rows: number, range: Range, institution_id?: string): Promise<Result<{ ok: true }>> {
+  if (DEMO) return Promise.resolve({ ok: true, data: { ok: true } })
+  return callApi('record-export', institution_id ? { category, rows, range, institution_id } : { category, rows, range })
+}
+
+export type SystemStatus = {
+  network: 'sepolia'; contract_address: string; wallet_address: string; balance_eth: string | null; issues_left: number | null
+  block: number | null; chain: { ok: boolean; ms: number }; ipfs: { ok: boolean; ms: number }; checked_at: string
+}
+export function getSystemStatus(): Promise<Result<SystemStatus>> {
+  return callApi('system-status', {})
+}

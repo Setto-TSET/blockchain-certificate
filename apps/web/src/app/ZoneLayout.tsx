@@ -45,7 +45,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
               <li key={item.path}>
                 <NavLink
                   to={item.path}
-                  className={({ isActive }) => `flex min-h-11 items-center whitespace-nowrap rounded-md border px-3 transition-colors duration-150 ${isActive ? 'border-ink bg-brand font-medium' : 'border-transparent hover:bg-surface'}`}
+                  className={({ isActive }) => `flex min-h-11 items-center whitespace-nowrap rounded-md border px-3 py-2 leading-snug transition-colors duration-150 md:whitespace-normal ${isActive ? 'border-ink bg-brand font-medium' : 'border-transparent hover:bg-surface'}`}
                 >
                   {item.label}
                 </NavLink>

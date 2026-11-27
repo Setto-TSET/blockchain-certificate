@@ -47,9 +47,9 @@ React+TS (ยืนยัน) | Node.js API บน Vercel | Supabase (Postgres/A
 - ห้าม commit `.env` / private key
 
 ## รันในเครื่อง (ผู้ใช้สั่ง "เปิด/รัน local" → ทำให้เลย ไม่ต้องถาม)
-`export PATH=~/.local/bin:$PATH` (pnpm อยู่ที่นี่) → `pnpm test` ต้องเขียวทั้งหมด → รัน background 2 ตัว: `pnpm -C apps/api dev:local` (API :3000, ไม่ต้อง vercel login) และ `pnpm -C apps/web dev` (เว็บ http://localhost:5173) → เช็ก `curl localhost:3000/api/health` + `:5173` แล้วแจ้งลิงก์
+`export PATH=~/.local/bin:$PATH` (pnpm อยู่ที่นี่) → `pnpm test` ต้องเขียวทั้งหมด → รัน background 2 ตัว: `pnpm -C apps/api dev:local` (API :3000, ไม่ต้อง vercel login) และ `CHOKIDAR_USEPOLLING=1 pnpm -C apps/web dev` (เว็บ http://localhost:5173; polling เพราะ repo อยู่บน /mnt/d) → เช็ก `curl localhost:3000/api/health` + `:5173` แล้วแจ้งลิงก์
 - `.env` ที่ root = copy จาก `env` + `APP_URL`/`VITE_API_URL` เป็น localhost + Turnstile test key (ดู `README.md`)
-- ⚠️ local ใช้ Supabase + contract Sepolia **ตัวเดียวกับ production** — ข้อมูลทดสอบโผล่บนเว็บจริง
+- มี `.env.local` = ใช้ Supabase ใน Docker (`supabase.exe start` ฝั่ง Windows, อีเมลเข้า Mailpit :54324); ไม่มี = ใช้ Supabase cloud (production) — contract Sepolia เป็นตัวเดียวกับ production เสมอ อย่าส่ง tx จากโหมด Docker
 - ลองจนพอใจ → push branch → PR → merge `main` → Vercel (เว็บ `blockchain-certificate-2lxu`, `certchain-api`) + Supabase migration ขึ้นเอง
 
 ## ประหยัด token — กติกาบังคับ

@@ -3,16 +3,16 @@
 > **Claude Code: อ่านไฟล์นี้เป็นอันดับแรกทุก session และอัปเดตทุกครั้งที่จบงานย่อย**
 > เก็บให้สั้น — ประวัติเก่าย้ายไปท้ายไฟล์ (Changelog) แบบบรรทัดเดียวต่อรายการ
 
-อัปเดตล่าสุด: `2026-10-21` โดย: `Claude`
+อัปเดตล่าสุด: `2026-11-27` โดย: `Claude`
 
 ---
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** W4 ของ MVP — W4 D1 merge แล้ว (PR #16); ส่วนหน้าแรกแบบ directory ย้ายจาก PR #15 อยู่ใน PR ใหม่; ถัดไป W4 D2 (ยืดข้อ 1–2) หรือ W5
-- **กำลังทำ:** ย้ายของจาก PR #15 (D-031): migration 0008 (anon ไม่เห็น `owner_id`/`wallet_address`, `search_public_profiles` แทน `search_public`), หน้าแรก directory, `/search`, `/org/:id` — PR #15 ปิดหลัง PR นี้ merge
-- **PR:** #4–#14, #16, #18 merge เข้า `main` แล้ว (ล่าสุด 2026-10-21)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 ตั้งค่า Auth ส่วนที่เพิ่มใน `docs/setup-auth.md` (CAPTCHA Turnstile + Rate Limits) → ตั้ง pg_cron ตาม `docs/api.md` → 👤 `TURNSTILE_SECRET_KEY` + `VITE_TURNSTILE_SITE_KEY` (ไม่มี = หน้า verify ใช้ไม่ได้) → ตั้ง pg_cron `reconcile-txs` (จำเป็นแล้ว: tx ที่ API รอไม่ทันจะค้าง) → W5
+- **Phase:** หลัง MVP — ปรับหน้าตา Positivus + เมนูโซนสถาบัน/เจ้าหน้าที่ระบบครบ (D-034) บน branch `feat/positivus-restyle` (push แล้ว ยังไม่ merge `main`)
+- **กำลังทำ:** รอผู้ใช้ตรวจบน localhost (Docker) แล้วเปิด PR → `main`; merge แล้ว migration `0009` จะขึ้น Supabase cloud เอง
+- **PR:** #4–#14, #16, #18, #20 merge เข้า `main` แล้ว; `feat/positivus-restyle` ยังไม่เปิด PR
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** 👤 ตรวจหน้าใหม่บน localhost → เปิด PR `feat/positivus-restyle` → merge → ถ่าย screenshot ใหม่ทั้งหมดสำหรับเล่ม (หน้าตาเปลี่ยน) → ตั้ง pg_cron `reconcile-txs` บน cloud (ยังค้าง) → (ถ้ามีเวลา) export XLSX/PDF, อีเมลเชิญสมาชิก
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
@@ -50,6 +50,8 @@
 | System wallet address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (Sepolia, 2026-10-21; ใบเดียวกับ deployer; key ใน `.env` + สำรองที่ `.env.wallet-backup`) |
 | Deployer address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (ใบเดียวกับ system wallet — testnet เท่านั้น; ก่อนหน้านี้ key หาย 2 ใบ) |
 | Migrations ที่ push แล้ว | `0001`–`0008` (ตรวจด้วย `supabase migration list --linked` 2026-10-21; 0003–0008 apply ผ่าน Supabase GitHub integration ตอน merge เข้า `main`) |
+| Migration รอ push | `0009_admin_pages` (presence, audit ใบรับรองของสถาบัน, ซ่อน login ของ super_admin) — apply แล้วใน Docker; ขึ้น cloud ตอน merge `main` |
+| Supabase ใน Docker | `supabase.exe start` ฝั่ง Windows; `.env.local` ชี้ให้เว็บ/API ในเครื่องใช้; seed `--dev` แล้ว; Mailpit `:54324`, Studio `:54323` |
 | API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (Vercel `certchain-api`, 2026-10-21); env: Supabase 3 ค่า, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, `TEST_OTP_BYPASS`; ยังไม่มีค่า chain/Pinata/Turnstile |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
 
@@ -68,6 +70,9 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-11-27` D-034 เมนูโซนครบ: ภาพรวมสถาบัน/แอดมิน, ประวัติการทำรายการ (+CSV), สมาชิก + รหัสเชิญ + `/join/:code`, ผู้ใช้ (ระงับ/คืนสถานะ), เจ้าหน้าที่ระบบ, ศูนย์ log 5 แท็บ, ตั้งค่าระบบ; API ใหม่ 7 ตัว; migration 0009; test เว็บ 130 / API 257
+- `2026-11-14` D-034 Positivus: token + หน้าแรก + `/verify` + ป๊อปอัพเข้าสู่ระบบ/สมัคร (ภาพจาก Figma AI) + ตัวเลือก "สถาบัน" ตอนสมัคร + ปุ่มย้อนกลับทุกหน้า + ปุ่มรูปตาช่องรหัสผ่าน
+- `2026-11-13` แก้สมัครไม่ได้บน production: SMTP Username ใส่ host แทนอีเมล (TROUBLESHOOTING); Supabase ใน Docker + `dev:local` (API บน Node ไม่ต้อง vercel login)
 - `2026-10-21` D-033: เอา `ipfsCid` ออกจาก storage → issue 800,668 → 470,362 gas (−41%), deploy contract ใหม่ `0xFbcE…25e2`, ลบข้อมูล e2e รุ่นแรก, `demo:e2e` ผ่านอีกรอบ (revoke ต้องพึ่ง reconcile)
 - `2026-10-21` หาสาเหตุ gas Sepolia สูง: slot ใหม่ ≈ 110,946 gas (hardhat 22,100) จาก hardfork ที่ใหม่กว่า `osaka`
 - `2026-10-21` `PINATA_JWT` ใช้ได้ (สิทธิ์ `pinFileToIPFS` อย่างเดียว) + `demo:e2e` บน Sepolia ผ่านครบ approve → issue → verify ✅ → revoke → verify ❌; ตาราง gas จริงใน `docs/contract.md`

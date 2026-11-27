@@ -24,6 +24,7 @@ function renderAt(path: string, auth: AuthState, element: ReactNode, routePath =
         <Routes>
           <Route path={routePath} element={element} />
           <Route path="/login" element={<p>LOGIN</p>} />
+          <Route path="/admin/login" element={<p>STAFF LOGIN</p>} />
           <Route path="/login/otp" element={<p>OTP</p>} />
           <Route path="/403" element={<p>FORBIDDEN</p>} />
         </Routes>
@@ -33,6 +34,31 @@ function renderAt(path: string, auth: AuthState, element: ReactNode, routePath =
 }
 
 const page = <p>SECRET</p>
+
+describe('RequireRole on staff pages', () => {
+  const staffPage = <RequireRole roles={['platform_admin', 'super_admin']}>{page}</RequireRole>
+  it('sends an anonymous visitor to the staff sign-in, never the page', () => {
+    renderAt('/admin/dashboard', state({ session: null, profile: null }), staffPage)
+    expect(screen.getByText('STAFF LOGIN')).toBeInTheDocument()
+    expect(screen.queryByText('SECRET')).toBeNull()
+  })
+  it('refuses a signed-in learner', () => {
+    renderAt('/admin/dashboard', state(), staffPage)
+    expect(screen.getByText('FORBIDDEN')).toBeInTheDocument()
+  })
+  it('refuses a suspended staff account', () => {
+    renderAt('/admin/dashboard', state({ profile: profile({ role: 'platform_admin', is_active: false }) }), staffPage)
+    expect(screen.getByText('STAFF LOGIN')).toBeInTheDocument()
+  })
+  it('asks staff for the emailed code before the page', () => {
+    renderAt('/admin/dashboard', state({ session: pwSession, otpVerified: false, profile: profile({ role: 'platform_admin' }) }), staffPage)
+    expect(screen.getByText('OTP')).toBeInTheDocument()
+  })
+  it('shows the page to signed-in staff with the code', () => {
+    renderAt('/admin/dashboard', state({ profile: profile({ role: 'super_admin' }) }), staffPage)
+    expect(screen.getByText('SECRET')).toBeInTheDocument()
+  })
+})
 
 describe('RequireRole', () => {
   it('shows loading while auth resolves', () => {

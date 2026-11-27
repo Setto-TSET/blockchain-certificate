@@ -24,6 +24,13 @@
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
 | `POST /api/public-portfolio` | ใครก็ได้ (มีลิงก์ `/p/:slug`) | ไม่ | 60/นาที/IP |
 | `POST /api/login` | ใครก็ได้ (Turnstile ตรวจโดย Supabase Auth) | ไม่ | 30/นาที/IP + ผิดเกิน 5 ครั้ง/15 นาที ต่อ IP+อีเมล |
+| `POST /api/create-invitation` | ผู้ดูแลสถาบันนั้น (`is_inst_admin`) | ไม่ | — |
+| `POST /api/accept-invitation` | ผู้ใช้ที่เข้าสู่ระบบแล้ว | ไม่ | — |
+| `POST /api/manage-member` | ผู้ดูแลสถาบันนั้น (`is_inst_admin`) | ไม่ | — |
+| `POST /api/suspend-user` | `platform_admin`, `super_admin` (บัญชีเจ้าหน้าที่ระงับได้เฉพาะ `super_admin`) | ใช่ | — |
+| `POST /api/manage-platform-admin` | `super_admin` | ใช่ | — |
+| `POST /api/system-status` | `super_admin` | ไม่ | — |
+| `POST /api/record-export` | เจ้าหน้าที่ระบบ หรือผู้ดูแลสถาบัน (เฉพาะหมวด `institution_audit` ของสถาบันตัวเอง) | ไม่ | — |
 | `POST /api/cron/reconcile-txs` | pg_cron เท่านั้น | — | — |
 | `POST /api/test-otp` | บัญชีทดสอบ `@certchain.test` ที่เข้าสู่ระบบด้วยรหัสผ่านแล้ว — ปิดอยู่ (`404`) ถ้า `TEST_OTP_BYPASS` ไม่ใช่ `true` | — | 20/นาที/IP |
 
@@ -145,3 +152,18 @@ $$);
 - ลำดับ: `TEST_OTP_BYPASS !== "true"` → `404 not_found` → ตรวจ token → อีเมลต้องลงท้าย `@certchain.test` → `generateLink(magiclink)` (ไม่ส่งอีเมล) → `verifyOtp(token_hash)` → ตอบ `{ access_token, refresh_token }` ที่ `amr` เป็น `magiclink` (ผ่านทั้ง 2FA และ reauth 300 วินาทีของ D-021)
 - เว็บเรียกแทน `sendLoginOtp` เมื่อ `VITE_TEST_OTP_BYPASS=true` และอีเมลเป็นบัญชีทดสอบ
 - Error: `401 unauthorized`, `403 forbidden` (ไม่ใช่บัญชีทดสอบ), `404 not_found`, `429 rate_limited`
+
+## สมาชิกสถาบันและคำเชิญ (D-034)
+- `create-invitation` Input `{ institution_id, member_role: 'admin'|'issuer'|'member', max_uses 1–100 (ค่าเริ่ม 1), expires_in_hours 1–720 (ค่าเริ่ม 168), email? }` → รหัส 8 ตัว A–Z0–9 → `{ code, link: APP_URL/join/<code>, expires_at, member_role }`; **ให้สิทธิ์ `owner` ไม่ได้**; ยังไม่ส่งอีเมลเชิญ (ผู้ดูแลคัดลอกลิงก์ส่งเอง)
+- `accept-invitation` Input `{ code }` (ไม่สนตัวพิมพ์) → ตรวจหมดอายุ (`410 invitation_expired`) / ใช้ครบ (`410`/`409 invitation_used_up`, นับแบบ compare-and-set) / อีเมลไม่ตรง (`403 invitation_wrong_email`) / ไม่พบ (`404 invitation_invalid`) → upsert สมาชิก `active`; เป็นสมาชิกอยู่แล้วตอบ `already: true` โดยไม่นับครั้ง; ไม่ลดสิทธิ์ `owner`
+- `manage-member` Input `{ institution_id, user_id, action: 'approve'|'set_role'|'remove', member_role? }` → ห้ามแก้ตัวเอง (`409 member_self_change`), ห้ามแตะ `owner` (`409 member_owner_locked`), `approve` เฉพาะคำขอที่รออยู่ (`409 member_not_pending`); `remove` = status `removed` (ใบรับรองที่ออกไปแล้วยังมีผล)
+- ทุก action บันทึก `audit_logs` (`member.invite` / `member.join` / `member.approve` / `member.set_role` / `member.remove`, target = institution)
+
+## ผู้ใช้และเจ้าหน้าที่ระบบ (D-034)
+- `suspend-user` Input `{ user_id, suspend, reason? }` → ban ใน Supabase Auth (refresh token ใช้ต่อไม่ได้) + `profiles.is_active`; ห้ามระงับตัวเอง (`409 user_self_change`) และ `super_admin` (`403`); บัญชีเจ้าหน้าที่ระงับได้เฉพาะ `super_admin`; สถานะเดิมอยู่แล้ว = ไม่ทำอะไร → audit `user.suspend` / `user.unsuspend`
+- `manage-platform-admin` Input `{ action: 'add'|'remove', email }` → `add`: มีบัญชีแล้วเปลี่ยน role เป็น `platform_admin` (+ เปิด 2FA) ไม่มีบัญชีส่งอีเมลตั้งรหัสผ่านผ่าน Supabase Auth (`inviteUserByEmail`) แล้วตั้ง role; `remove`: ลดเป็น `learner`; ห้ามแตะ `super_admin` (`409 admin_is_super`) และตัวเอง → audit `platform_admin.add` / `platform_admin.remove`
+
+## system-status / record-export (D-034)
+- `system-status` → `{ contract_address, wallet_address, balance_eth, issues_left, block, chain: { ok, ms }, ipfs: { ok, ms }, checked_at }`; `issues_left` = ยอดคงเหลือ ÷ (ค่าแก๊สปัจจุบัน × 470,362 gas ต่อการออกใบ, D-033); IPFS เช็กแค่ว่า gateway ตอบ (ไม่ใช่ 5xx); ไม่คืน private key
+- `record-export` Input `{ category: 'audit'|'logins'|'chain'|'certificates'|'summary'|'institution_audit', rows ≤ 100,000, range, institution_id? }` → audit `export_report` (§12.14: ไฟล์ export มีข้อมูลส่วนบุคคล) — ไฟล์ CSV สร้างในเบราว์เซอร์ (UTF-8 BOM, กันสูตร Excel)
+
