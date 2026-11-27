@@ -7,7 +7,7 @@ export type PublicPortfolio = {
   profile: {
     first_name: string | null; last_name: string | null; role: string; bio: string | null; skills: string[]
     university: string | null; education_level: string | null; position: string | null; avatar_url?: string | null
-    address?: string | null; phone?: string | null
+    address?: string | null; phone?: string | null; verified?: boolean; verified_by_label?: string | null
   }
   certificates: { id: string; activity_name: string; institution_name: string; issued_at: string | null; expires_at: string | null }[]
   items: { id: string; title: string | null; mime_type: string | null; size_bytes: number; created_at: string; url: string }[]

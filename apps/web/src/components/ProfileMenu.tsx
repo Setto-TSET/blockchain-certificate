@@ -4,7 +4,7 @@ import { signOut } from '../features/auth/authService'
 import { IDLE_MS, mmss, useIdleLeft } from '../features/auth/idle'
 import { useAuth } from '../features/auth/useAuth'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL, VISIBILITY_LABEL } from '../lib/labels'
-import { DocMarkBadge } from './CertThumb'
+import { VerifiedStatus } from './VerifiedStatus'
 import { initialOf } from './ProfileCover'
 
 /** Time left before the idle sign-out (features/auth/idle.tsx): any activity restarts it. */
@@ -94,7 +94,7 @@ export function ProfileMenu() {
             )}
             <div className="flex justify-between gap-4">
               <dt className="text-ink-soft">สถานะการยืนยัน</dt>
-              <dd className="inline-flex items-center gap-2 font-medium">{profile.verified_at && <DocMarkBadge mark="ok" />}{profile.verified_at ? 'ผ่านการยืนยัน' : 'ยังไม่ผ่านการยืนยัน'}</dd>
+              <dd className="text-right"><VerifiedStatus verified={Boolean(profile.verified_at)} by={profile.verified_by_label} /></dd>
             </div>
             <div className="flex justify-between gap-4"><dt className="text-ink-soft">การเปิดเผยโปรไฟล์</dt><dd className="text-right font-medium">{VISIBILITY_LABEL[profile.visibility]}</dd></div>
           </dl>

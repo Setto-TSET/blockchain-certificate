@@ -1,3 +1,4 @@
+import { DocMarkBadge } from '../../components/CertThumb'
 import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BackButton } from '../../components/BackButton'
@@ -140,6 +141,9 @@ export function PersonCard({ person, index = 0 }: { person: PublicPerson; index?
       <Link to={`/p/${person.slug}`} className={card}>
         <div className="relative aspect-[4/5] overflow-hidden border-b border-ink">
           <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
+          {person.verified && (
+            <span className="absolute right-3 top-3" title={person.verified_by_label ? `ผ่านการยืนยันโดย ${person.verified_by_label}` : 'ผ่านการยืนยัน'}><DocMarkBadge mark="ok" /></span>
+          )}
           {person.cert_count > 0 && (
             <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
               <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>

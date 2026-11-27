@@ -23,12 +23,22 @@ export type UsersDb = {
   setBanned(id: string, banned: boolean): Promise<void>;
   /** Soft delete: deleted_at + inactive; the row stays for certificates and the audit trail. */
   markDeleted(id: string, at: string): Promise<void>;
-  setVerification(id: string, v: { verified_at: string | null; verified_by: string | null; verification_rejected_at: string | null }): Promise<void>;
+  setVerification(id: string, v: Verification): Promise<void>;
+  /** Display name for the "ยืนยันโดย" label. */
+  nameOf(id: string): Promise<string>;
   /** Sends the "set your password" email through Supabase Auth SMTP and returns the new user id. */
   invite(email: string): Promise<string>;
   audit(e: AuditEntry): Promise<void>;
 };
 const STAFF: UserRole[] = ["platform_admin", "super_admin"];
+
+/** D-042: who verified, as stored on the profile (verified_by_label is a snapshot the owner and public can read). */
+export type Verification = {
+  verified_at: string | null; verified_by: string | null; verified_institution_id?: string | null;
+  verified_by_label?: string | null; verification_rejected_at: string | null;
+};
+export const STAFF_ACCOUNT_LABEL = "บัญชีเจ้าหน้าที่ระบบ";
+export const staffVerifier = (name: string) => `เจ้าหน้าที่ระบบ · ${name}`;
 
 export async function setUserSuspended(c: Caller, input: z.infer<typeof suspendSchema>, d: { db: UsersDb }) {
   if (input.user_id === c.id) throw new ApiError(409, "user_self_change");
@@ -58,13 +68,13 @@ export async function manageUser(c: Caller, input: z.infer<typeof manageUserSche
   }
   if (STAFF.includes(u.role)) throw new ApiError(409, "not_verifiable");
   await d.db.setVerification(u.id, input.approve
-    ? { verified_at: at, verified_by: c.id, verification_rejected_at: null }
-    : { verified_at: null, verified_by: null, verification_rejected_at: at });
+    ? { verified_at: at, verified_by: c.id, verified_institution_id: null, verified_by_label: staffVerifier(await d.db.nameOf(c.id)), verification_rejected_at: null }
+    : { verified_at: null, verified_by: null, verified_institution_id: null, verified_by_label: null, verification_rejected_at: at });
   await d.db.audit({ actor_id: c.id, action: input.approve ? "user.verify" : "user.verify_reject", target_type: "user", target_id: u.id });
   return { user_id: u.id, verified: input.approve };
 }
 
-export async function managePlatformAdmin(c: Caller, input: z.infer<typeof platformAdminSchema>, d: { db: UsersDb }) {
+export async function managePlatformAdmin(c: Caller, input: z.infer<typeof platformAdminSchema>, d: { db: UsersDb; now?: Date }) {
   if (c.role !== "super_admin") throw new ApiError(403, "forbidden");
   const email = input.email.toLowerCase();
   let u = await d.db.userByEmail(email);
@@ -77,6 +87,11 @@ export async function managePlatformAdmin(c: Caller, input: z.infer<typeof platf
     }
     if (u.role === "super_admin") throw new ApiError(409, "admin_is_super");
     if (u.role !== "platform_admin") await d.db.setRole(u.id, "platform_admin");
+    // Staff are verified by being staff (D-042): the tick appears as soon as the account is added.
+    await d.db.setVerification(u.id, {
+      verified_at: (d.now ?? new Date()).toISOString(), verified_by: c.id, verified_institution_id: null,
+      verified_by_label: STAFF_ACCOUNT_LABEL, verification_rejected_at: null,
+    });
     await d.db.audit({ actor_id: c.id, action: "platform_admin.add", target_type: "user", target_id: u.id, meta: { invited } });
     return { user_id: u.id, role: "platform_admin" as const, invited };
   }
@@ -95,6 +110,10 @@ export function supabaseUsersDb(db: SupabaseClient, appUrl: string): UsersDb {
     async userByEmail(email) { return must(await db.from("profiles").select(COLS).ilike("email", email).is("deleted_at", null).maybeSingle()) as UserRow | null; },
     async markDeleted(id, at) { must(await db.from("profiles").update({ deleted_at: at, is_active: false }).eq("id", id)); },
     async setVerification(id, v) { must(await db.from("profiles").update(v).eq("id", id)); },
+    async nameOf(id) {
+      const p = must(await db.from("profiles").select("first_name, last_name, email").eq("id", id).maybeSingle()) as { first_name: string | null; last_name: string | null; email: string } | null;
+      return [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.email || "เจ้าหน้าที่ระบบ";
+    },
     async setActive(id, active) { must(await db.from("profiles").update({ is_active: active }).eq("id", id)); },
     async setRole(id, role) {
       must(await db.from("profiles").update(STAFF.includes(role) ? { role, two_factor_enabled: true } : { role }).eq("id", id));

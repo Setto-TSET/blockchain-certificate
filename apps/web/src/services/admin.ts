@@ -40,14 +40,14 @@ export function setInstitutionApproval(institution_id: string, approve: boolean,
 type UserRole = import('../types/database').Database['public']['Enums']['user_role']
 export type AdminUser = {
   id: string; name: string; email: string; role: UserRole; is_active: boolean; created_at: string | null; last_seen_at: string | null
-  avatar_url?: string | null; verified_at?: string | null; university?: string | null
+  avatar_url?: string | null; verified_at?: string | null; university?: string | null; verified_by_label?: string | null
 }
 
 export async function listUsers(opts: { search?: string; role?: UserRole } = {}): Promise<AdminUser[]> {
   if (DEMO) return demoFixtures.people().map(({ profile: p, joined_at }) => ({ id: p.id, name: `${p.first_name} ${p.last_name}`, email: p.email, role: p.role, is_active: p.is_active, created_at: joined_at, last_seen_at: null })).filter((u) => (!opts.role || u.role === opts.role) && (!opts.search || `${u.name} ${u.email}`.includes(opts.search.trim())))
   let q = supabase
     .from('profiles')
-    .select('id, first_name, last_name, email, role, is_active, created_at, last_seen_at, avatar_url, verified_at, university')
+    .select('id, first_name, last_name, email, role, is_active, created_at, last_seen_at, avatar_url, verified_at, university, verified_by_label')
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(300)
@@ -76,7 +76,7 @@ export async function listVerifyQueue(): Promise<AdminUser[]> {
   if (DEMO) return []
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, first_name, last_name, email, role, is_active, created_at, last_seen_at, avatar_url, verified_at, university')
+    .select('id, first_name, last_name, email, role, is_active, created_at, last_seen_at, avatar_url, verified_at, university, verified_by_label')
     .in('role', ['learner', 'educator'])
     .is('verified_at', null)
     .is('verification_rejected_at', null)

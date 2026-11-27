@@ -21,7 +21,7 @@ export const acceptSchema = z.object({ code: z.string().trim().toUpperCase().reg
 export const manageSchema = z.object({
   institution_id: z.uuid(),
   user_id: z.uuid(),
-  action: z.enum(["approve", "set_role", "remove"]),
+  action: z.enum(["approve", "set_role", "remove", "verify"]),
   member_role: z.enum(GRANTABLE).optional(),
 }).strict().refine((v) => v.action !== "set_role" || v.member_role !== undefined, { message: "member_role required" });
 
@@ -38,6 +38,9 @@ export type MembersDb = {
   membership(inst: string, user: string): Promise<Membership | null>;
   upsertMember(row: { institution_id: string; user_id: string; member_role: MemberRole; status: MemberStatus; invited_by: string | null; joined_at: string | null }): Promise<void>;
   updateMember(inst: string, user: string, patch: Partial<{ member_role: MemberRole; status: MemberStatus; joined_at: string }>): Promise<void>;
+  /** D-042: true when the profile already carries a verification (from staff or any institution). */
+  isVerified(user: string): Promise<boolean>;
+  verifyProfile(user: string, v: { verified_at: string; verified_by: string; verified_institution_id: string; verified_by_label: string }): Promise<void>;
   audit(e: AuditEntry): Promise<void>;
 };
 
@@ -90,9 +93,22 @@ export async function manageMember(c: Caller, input: z.infer<typeof manageSchema
   if (!m || m.status === "removed") throw new ApiError(404, "not_found");
   if (m.member_role === "owner") throw new ApiError(409, "member_owner_locked");
 
+  const now = (d.now ?? new Date()).toISOString();
+  // An institution vouches for its own members (D-042): approving a join, or an explicit verify, adds the tick —
+  // never over an existing verification, so "ยืนยันโดย" keeps the first verifier.
+  const vouch = async () => {
+    if (await d.db.isVerified(input.user_id)) return false;
+    const name = (await d.db.institutionName(input.institution_id)) ?? "สถาบัน";
+    await d.db.verifyProfile(input.user_id, { verified_at: now, verified_by: c.id, verified_institution_id: input.institution_id, verified_by_label: name });
+    return true;
+  };
   if (input.action === "approve") {
     if (m.status !== "pending") throw new ApiError(409, "member_not_pending");
-    await d.db.updateMember(input.institution_id, input.user_id, { status: "active", joined_at: (d.now ?? new Date()).toISOString() });
+    await d.db.updateMember(input.institution_id, input.user_id, { status: "active", joined_at: now });
+    await vouch();
+  } else if (input.action === "verify") {
+    if (m.status !== "active") throw new ApiError(409, "member_not_active");
+    if (!(await vouch())) throw new ApiError(409, "already_verified");
   } else if (input.action === "set_role") {
     await d.db.updateMember(input.institution_id, input.user_id, { member_role: input.member_role! });
   } else {
@@ -125,6 +141,10 @@ export function supabaseMembersDb(db: SupabaseClient): MembersDb {
     },
     async upsertMember(row) { must(await db.from("institution_members").upsert(row, { onConflict: "institution_id,user_id" })); },
     async updateMember(inst, user, patch) { must(await db.from("institution_members").update(patch).eq("institution_id", inst).eq("user_id", user)); },
+    async isVerified(user) {
+      return Boolean((must(await db.from("profiles").select("verified_at").eq("id", user).maybeSingle()) as { verified_at: string | null } | null)?.verified_at);
+    },
+    async verifyProfile(user, v) { must(await db.from("profiles").update({ ...v, verification_rejected_at: null }).eq("id", user)); },
     async audit(e) {
       const { error } = await db.from("audit_logs").insert(e);
       if (error) console.error("audit_logs insert failed");

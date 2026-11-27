@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
+import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -102,11 +103,11 @@ export function MembersPage() {
   const members = useQuery({ queryKey: ['members', instId], queryFn: () => listMembers(instId) })
   const invitations = useQuery({ queryKey: ['invitations', instId], queryFn: () => listInvitations(instId) })
 
-  const act = async (m: Member, action: 'approve' | 'set_role' | 'remove', member_role?: GrantableRole) => {
+  const act = async (m: Member, action: 'approve' | 'set_role' | 'remove' | 'verify', member_role?: GrantableRole) => {
     setBusy(m.user_id)
     const r = await manageMember({ institution_id: instId, user_id: m.user_id, action, member_role })
     setBusy(null)
-    notifyResult(r, action === 'approve' ? 'อนุมัติสมาชิกแล้ว' : action === 'remove' ? 'ถอดสมาชิกออกแล้ว' : 'เปลี่ยนบทบาทแล้ว')
+    notifyResult(r, action === 'approve' ? 'อนุมัติสมาชิกแล้ว' : action === 'verify' ? `ยืนยันสถานะ ${m.name} แล้ว` : action === 'remove' ? 'ถอดสมาชิกออกแล้ว' : 'เปลี่ยนบทบาทแล้ว')
     if (r.ok) {
       setRemoving(null)
       await qc.invalidateQueries({ queryKey: ['members', instId] })
@@ -119,7 +120,7 @@ export function MembersPage() {
 
   return (
     <section className="flex flex-col gap-8">
-      <PageHeader title="สมาชิก" lead="เชิญคนเข้าสถาบัน อนุมัติคำขอเข้าร่วม และกำหนดว่าใครออกเกียรติบัตรได้" actions={<Button onClick={() => setInviting(true)}>สร้างรหัสเชิญ</Button>} />
+      <PageHeader title="สมาชิก" lead="เชิญคนเข้าสถาบัน อนุมัติคำขอเข้าร่วม ยืนยันสถานะสมาชิก และกำหนดว่าใครออกเกียรติบัตรได้ การอนุมัติคำขอเข้าร่วมจะยืนยันสถานะให้ด้วย" actions={<Button onClick={() => setInviting(true)}>สร้างรหัสเชิญ</Button>} />
       {members.isPending && <p>กำลังโหลด…</p>}
       {members.isError && <FormError code="network_error" />}
 
@@ -149,7 +150,7 @@ export function MembersPage() {
         <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
           <table className="w-full min-w-[44rem] text-left">
             <thead className="bg-surface">
-              <tr><th className="p-4">ชื่อ</th><th className="p-4">บทบาท</th><th className="p-4">เข้าร่วมเมื่อ</th><th className="p-4"><span className="sr-only">การทำรายการ</span></th></tr>
+              <tr><th className="p-4">ชื่อ</th><th className="p-4">บทบาท</th><th className="p-4">สถานะการยืนยัน</th><th className="p-4">เข้าร่วมเมื่อ</th><th className="p-4"><span className="sr-only">การทำรายการ</span></th></tr>
             </thead>
             <tbody>
               {active.map((m) => {
@@ -169,6 +170,13 @@ export function MembersPage() {
                           {GRANTABLE.map((r) => <option key={r} value={r}>{MEMBER_ROLE_LABEL[r]}</option>)}
                         </select>
                       )}
+                    </td>
+                    <td className="p-4">
+                      {m.verified_at
+                        ? <VerifiedStatus verified by={m.verified_by_label} at={m.verified_at} />
+                        : m.user_id !== profile?.id
+                          ? <Button variant="secondary" loading={busy === m.user_id} onClick={() => void act(m, 'verify')}>ยืนยันสถานะ</Button>
+                          : <VerifiedStatus verified={false} />}
                     </td>
                     <td className="whitespace-nowrap p-4">{thaiDate(m.joined_at)}</td>
                     <td className="p-4">{!locked && <Button variant="secondary" onClick={() => setRemoving(m)}>ถอดออก</Button>}</td>

@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import type { CertStatus } from './certificates'
 
 export type PersonDoc = { id: string; activity_name: string; status: CertStatus; ipfs_cid: string | null; mime_type: string | null }
-export type Person = { user_id: string; name: string; avatar_url: string | null; university: string | null; verified: boolean; docs: PersonDoc[] }
+export type Person = { user_id: string; name: string; avatar_url: string | null; university: string | null; verified: boolean; verified_by_label?: string | null; docs: PersonDoc[] }
 
 const isDoc = (v: unknown): v is PersonDoc =>
   typeof v === 'object' && v !== null && typeof (v as PersonDoc).id === 'string' && typeof (v as PersonDoc).activity_name === 'string'

@@ -15,6 +15,7 @@ function db(users: UserRow[] = [], inviteId = "u-invited") {
     invite: async (e) => { calls.push(["invite", e]); return inviteId; },
     markDeleted: async (...a) => { calls.push(["deleted", ...a]); },
     setVerification: async (...a) => { calls.push(["verify", ...a]); },
+    nameOf: async () => "ปกรณ์ ศรีสุข",
     audit: async (e) => { calls.push(["audit", e.action]); },
   };
   return { d, calls };
@@ -53,6 +54,8 @@ describe("managePlatformAdmin", () => {
     const s = db([learner]);
     await expect(managePlatformAdmin(caller("super_admin"), { action: "add", email: "L@X.test" }, { db: s.d })).resolves.toMatchObject({ user_id: U, invited: false });
     expect(s.calls).toContainEqual(["role", U, "platform_admin"]);
+    // D-042: a staff account is verified the moment it is added.
+    expect(s.calls).toContainEqual(["verify", U, expect.objectContaining({ verified_by: "u-staff", verified_by_label: "บัญชีเจ้าหน้าที่ระบบ", verification_rejected_at: null })]);
     const n = db();
     await expect(managePlatformAdmin(caller("super_admin"), { action: "add", email: "new@x.test" }, { db: n.d })).resolves.toMatchObject({ user_id: "u-invited", invited: true });
     expect(n.calls[0]).toEqual(["invite", "new@x.test"]);
@@ -86,8 +89,8 @@ describe("manageUser (book figs 42–48)", () => {
     await manageUser(caller("platform_admin"), manageUserSchema.parse({ action: "verify", user_id: U, approve: true }), { db: s.d, now });
     await manageUser(caller("platform_admin"), manageUserSchema.parse({ action: "verify", user_id: U, approve: false }), { db: s.d, now });
     expect(s.calls.filter((c) => c[0] === "verify")).toEqual([
-      ["verify", U, { verified_at: at, verified_by: "u-staff", verification_rejected_at: null }],
-      ["verify", U, { verified_at: null, verified_by: null, verification_rejected_at: at }],
+      ["verify", U, { verified_at: at, verified_by: "u-staff", verified_institution_id: null, verified_by_label: "เจ้าหน้าที่ระบบ · ปกรณ์ ศรีสุข", verification_rejected_at: null }],
+      ["verify", U, { verified_at: null, verified_by: null, verified_institution_id: null, verified_by_label: null, verification_rejected_at: at }],
     ]);
     await expect(manageUser(caller("super_admin"), manageUserSchema.parse({ action: "verify", user_id: U, approve: true }), { db: db([{ ...learner, role: "platform_admin" }]).d })).rejects.toMatchObject({ code: "not_verifiable" });
   });

@@ -1,5 +1,6 @@
 import { CertThumb, DocMarkBadge } from './CertThumb'
 import { ProfileCover } from './ProfileCover'
+import { VerifiedStatus } from './VerifiedStatus'
 import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
 import type { Person } from '../services/people'
@@ -32,7 +33,7 @@ export function PersonDialog({ person, onClose }: { person: Person | null; onClo
             <dl className="grid min-w-0 flex-1 gap-1">
               <dt className="font-medium">มหาวิทยาลัย</dt><dd>{person.university || '—'}</dd>
               <dt className="font-medium">สถานะการยืนยัน</dt>
-              <dd className="inline-flex items-center gap-2">{person.verified && <DocMarkBadge mark="ok" />}{person.verified ? 'ผ่านการยืนยัน' : 'ยังไม่ผ่านการยืนยัน'}</dd>
+              <dd><VerifiedStatus verified={person.verified} by={person.verified_by_label} /></dd>
             </dl>
           </div>
           <section aria-label="เอกสาร" className="flex flex-col gap-2">

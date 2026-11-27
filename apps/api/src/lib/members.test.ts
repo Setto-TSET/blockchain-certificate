@@ -9,7 +9,7 @@ const INST = "00000000-0000-4000-8000-000000000001";
 const USER = "00000000-0000-4000-8000-000000000002";
 const authz = (isAdmin: boolean): Authz => ({ canIssue: async () => isAdmin, isInstAdmin: async () => isAdmin });
 
-function db(o: { inv?: Invitation | null; member?: Membership | null; bump?: boolean } = {}) {
+function db(o: { inv?: Invitation | null; member?: Membership | null; bump?: boolean; verified?: boolean } = {}) {
   const calls: unknown[][] = [];
   const d: MembersDb = {
     institutionName: async () => "วิทยาลัยตัวอย่าง",
@@ -19,6 +19,8 @@ function db(o: { inv?: Invitation | null; member?: Membership | null; bump?: boo
     membership: async () => o.member ?? null,
     upsertMember: async (r) => { calls.push(["upsert", r]); },
     updateMember: async (...a) => { calls.push(["update", ...a]); },
+    isVerified: async () => o.verified ?? false,
+    verifyProfile: async (...a) => { calls.push(["vouch", ...a]); },
     audit: async (e) => { calls.push(["audit", e.action]); },
   };
   return { d, calls };
@@ -96,6 +98,18 @@ describe("manageMember", () => {
     await expect(go({ action: "remove" }, null)).rejects.toMatchObject({ code: "not_found" });
     await expect(go({ action: "approve" }, { member_role: "member", status: "active" })).rejects.toMatchObject({ code: "member_not_pending" });
     await expect(manageMember(admin, manageSchema.parse({ institution_id: INST, user_id: USER, action: "remove" }), { db: db().d, authz: authz(true) }).catch((e) => e)).resolves.toBeInstanceOf(ApiError);
+  });
+  it("institution vouches (D-042): approve and verify add the tick with the institution's name, never over an existing one", async () => {
+    const run = (action: string, member: Membership, verified = false) => {
+      const x = db({ member, verified });
+      return manageMember(admin, manageSchema.parse({ institution_id: INST, user_id: USER, action }), { db: x.d, authz: authz(true), now }).then(() => x.calls, (e) => { throw e; });
+    };
+    const vouch = ["vouch", USER, { verified_at: now.toISOString(), verified_by: "u-admin", verified_institution_id: INST, verified_by_label: "วิทยาลัยตัวอย่าง" }];
+    expect(await run("approve", { member_role: "member", status: "pending" })).toContainEqual(vouch);
+    expect(await run("verify", { member_role: "member", status: "active" })).toContainEqual(vouch);
+    expect(await run("approve", { member_role: "member", status: "pending" }, true)).not.toContainEqual(expect.arrayContaining(["vouch"]));
+    await expect(run("verify", { member_role: "member", status: "active" }, true)).rejects.toMatchObject({ code: "already_verified" });
+    await expect(run("verify", { member_role: "member", status: "pending" })).rejects.toMatchObject({ code: "member_not_active" });
   });
   it("refuses to change yourself", async () => {
     const self = { ...admin, id: USER };

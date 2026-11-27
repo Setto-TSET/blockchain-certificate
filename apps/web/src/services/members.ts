@@ -7,7 +7,7 @@ import { callApi } from './api'
 export type MemberRole = Database['public']['Enums']['member_role']
 export type MemberStatus = Database['public']['Enums']['member_status']
 export type GrantableRole = Exclude<MemberRole, 'owner'>
-export type Member = { user_id: string; name: string; email: string; member_role: MemberRole; status: MemberStatus; joined_at: string | null }
+export type Member = { user_id: string; name: string; email: string; member_role: MemberRole; status: MemberStatus; joined_at: string | null; verified_at?: string | null; verified_by_label?: string | null }
 export type Invitation = { id: string; code: string; member_role: MemberRole; email: string | null; max_uses: number | null; used_count: number; expires_at: string | null; created_at: string | null }
 
 /** Institution admins read members and their profiles through RLS (0001 "inst admin read", "inst admin read members"). */
@@ -20,7 +20,7 @@ export async function listMembers(instId: string): Promise<Member[]> {
   }
   const { data, error } = await supabase
     .from('institution_members')
-    .select('user_id, member_role, status, joined_at, profiles!institution_members_user_id_fkey(first_name, last_name, email)')
+    .select('user_id, member_role, status, joined_at, profiles!institution_members_user_id_fkey(first_name, last_name, email, verified_at, verified_by_label)')
     .eq('institution_id', instId)
     .neq('status', 'removed')
     .order('created_at', { ascending: true })
@@ -32,6 +32,8 @@ export async function listMembers(instId: string): Promise<Member[]> {
     member_role: m.member_role,
     status: m.status,
     joined_at: m.joined_at,
+    verified_at: m.profiles?.verified_at ?? null,
+    verified_by_label: m.profiles?.verified_by_label ?? null,
   }))
 }
 
@@ -52,7 +54,7 @@ export function createInvitation(input: { institution_id: string; member_role: G
   return callApi('create-invitation', input.email ? input : { ...input, email: undefined })
 }
 
-export function manageMember(input: { institution_id: string; user_id: string; action: 'approve' | 'set_role' | 'remove'; member_role?: GrantableRole }): Promise<Result<{ user_id: string }>> {
+export function manageMember(input: { institution_id: string; user_id: string; action: 'approve' | 'set_role' | 'remove' | 'verify'; member_role?: GrantableRole }): Promise<Result<{ user_id: string }>> {
   return callApi('manage-member', input)
 }
 

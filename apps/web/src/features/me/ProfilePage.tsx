@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { DocMarkBadge } from '../../components/CertThumb'
+import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { ProfileCover } from '../../components/ProfileCover'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
@@ -145,9 +145,7 @@ function PublicPreview({ profile, privacy }: { profile: Profile; privacy: Privac
       <span className="block size-24 overflow-hidden rounded-full border-2 border-paper"><ProfileCover name={name} image={profile.avatar_url} /></span>
       <p className="font-display text-xl">{name}</p>
       {lines.map((l) => <p key={l}>{l}</p>)}
-      <p className="inline-flex items-center gap-2">
-        {profile.verified_at && <DocMarkBadge mark="ok" />}สถานะการยืนยัน: {profile.verified_at ? 'ผ่านการยืนยัน' : 'ยังไม่ผ่านการยืนยัน'}
-      </p>
+      <VerifiedStatus verified={Boolean(profile.verified_at)} by={profile.verified_by_label} at={profile.verified_at} tone="dark" />
     </div>
   )
 }

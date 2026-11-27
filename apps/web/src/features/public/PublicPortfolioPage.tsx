@@ -1,3 +1,4 @@
+import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { FormError } from '../../components/ui/FormError'
@@ -41,6 +42,7 @@ export function PublicPortfolioPage() {
         <div className="flex flex-col gap-3">
           <SectionLabel as="h1" className="text-[2.25rem] md:text-[3rem]">{name}</SectionLabel>
           {about && <p className="text-lg text-ink-soft">{about}</p>}
+          <VerifiedStatus verified={Boolean(p.verified)} by={p.verified_by_label} />
           {(p.address || p.phone) && <p>{[p.address, p.phone].filter(Boolean).join(' · ')}</p>}
           {p.bio && <p className="max-w-[60ch] whitespace-pre-line">{p.bio}</p>}
           {p.skills.length > 0 && (

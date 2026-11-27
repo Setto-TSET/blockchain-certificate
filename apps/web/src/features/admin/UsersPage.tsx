@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { DocMarkBadge } from '../../components/CertThumb'
+import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { ProfileCover } from '../../components/ProfileCover'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
@@ -117,7 +118,7 @@ export function UsersPage() {
               <dt className="font-medium">สถานศึกษา</dt><dd>{open.university || '—'}</dd>
               <dt className="font-medium">สมัครเมื่อ</dt><dd>{thaiDate(open.created_at)}</dd>
               <dt className="font-medium">สถานะการยืนยัน</dt>
-              <dd className="inline-flex items-center gap-2">{open.verified_at && <DocMarkBadge mark="ok" />}{open.verified_at ? 'ผ่านการยืนยัน' : 'ยังไม่ผ่านการยืนยัน'}</dd>
+              <dd><VerifiedStatus verified={Boolean(open.verified_at)} by={open.verified_by_label} at={open.verified_at} /></dd>
               <dt className="font-medium">บัญชี</dt><dd>{open.is_active ? (online(open) ? 'ออนไลน์' : 'ใช้งานได้') : 'ถูกระงับ'}</dd>
             </dl>
             <div className="flex flex-wrap gap-3">
