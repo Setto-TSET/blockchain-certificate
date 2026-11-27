@@ -10,7 +10,7 @@ import { CERT_STATUS_LABEL } from '../../lib/labels'
 import { listIssued, PAGE_SIZE, retryCertificate, revokeCertificate, type IssuedCert } from '../../services/certificates'
 import { useReauth } from '../auth/useReauth'
 
-const REVOKE_REASONS = ['ข้อมูลในใบรับรองไม่ถูกต้อง', 'ออกให้ผู้รับผิดคน', 'ผู้รับไม่มีสิทธิ์ได้รับ', 'ออกซ้ำ'] as const
+const REVOKE_REASONS = ['ข้อมูลในเกียรติบัตรไม่ถูกต้อง', 'ออกให้ผู้รับผิดคน', 'ผู้รับไม่มีสิทธิ์ได้รับ', 'ออกซ้ำ'] as const
 const OTHER = 'อื่น ๆ'
 const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('th-TH', { dateStyle: 'medium' }) : '—')
@@ -38,10 +38,10 @@ export function IssuedPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="font-display text-3xl">ใบรับรองที่ออกแล้ว</h1>
+      <h1 className="font-display text-3xl">เอกสารที่อัปโหลด</h1>
       {q.isPending && <p>กำลังโหลด…</p>}
       {q.isError && <FormError code="network_error" />}
-      {q.data?.rows.length === 0 && <p>ยังไม่มีใบรับรองที่ออก</p>}
+      {q.data?.rows.length === 0 && <p>ยังไม่มีเกียรติบัตรที่ออก</p>}
       {q.data && q.data.rows.length > 0 && (
         <div className="overflow-x-auto rounded-lg bg-surface shadow-card">
           <table className="w-full min-w-[40rem] text-left">
@@ -106,15 +106,15 @@ export function RevokeDialog({ cert, onClose, onDone, ensure }: {
     setBusy(true)
     const r = await revokeCertificate(cert.id, reason)
     setBusy(false)
-    await onDone(r.ok ? { ok: true, title: 'เพิกถอนใบรับรองแล้ว', detail: `${cert.activity_name} ของ ${cert.recipient_name} มีสถานะ ถูกเพิกถอน` } : r)
+    await onDone(r.ok ? { ok: true, title: 'เพิกถอนเกียรติบัตรแล้ว', detail: `${cert.activity_name} ของ ${cert.recipient_name} มีสถานะ ถูกเพิกถอน` } : r)
   }
 
   return (
-    <Dialog open={cert !== null} title="เพิกถอนใบรับรอง" onClose={onClose}>
+    <Dialog open={cert !== null} title="เพิกถอนเกียรติบัตร" onClose={onClose}>
       {cert && (
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
           <p>{cert.activity_name} ของ <strong>{cert.recipient_name}</strong></p>
-          <p className="text-ink-soft">เพิกถอนแล้วย้อนกลับไม่ได้ ใครตรวจสอบใบรับรองนี้จะเห็นว่าถูกเพิกถอน</p>
+          <p className="text-ink-soft">เพิกถอนแล้วย้อนกลับไม่ได้ ใครตรวจสอบเกียรติบัตรนี้จะเห็นว่าถูกเพิกถอน</p>
           <label className="flex flex-col gap-1">
             <span className="font-medium">เหตุผล</span>
             <select className={fieldClass} value={choice} onChange={(e) => setChoice(e.target.value)}>
@@ -129,7 +129,7 @@ export function RevokeDialog({ cert, onClose, onDone, ensure }: {
           )}
           <FormError code={error} />
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" loading={busy}>เพิกถอนใบรับรอง</Button>
+            <Button type="submit" loading={busy}>เพิกถอนเกียรติบัตร</Button>
             <Button type="button" variant="secondary" onClick={onClose}>ยกเลิก</Button>
           </div>
         </form>

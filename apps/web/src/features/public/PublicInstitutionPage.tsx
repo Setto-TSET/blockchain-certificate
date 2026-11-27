@@ -40,7 +40,7 @@ export function PublicInstitutionPage() {
             <dd>{thaiDate(inst.approved_at)}</dd>
           </dl>
           <p className="text-ink-soft">
-            ใบรับรองที่สถาบันนี้ออกบันทึกไว้บนบล็อกเชน หากได้รับไฟล์ใบรับรองจากสถาบันนี้ <Link to="/verify" className="underline">ตรวจสอบใบรับรอง</Link> ได้ด้วยตัวเอง
+            เกียรติบัตรที่สถาบันนี้ออกบันทึกไว้บนบล็อกเชน หากได้รับไฟล์เกียรติบัตรจากสถาบันนี้ <Link to="/verify" className="underline">ตรวจสอบเกียรติบัตร</Link> ได้ด้วยตัวเอง
           </p>
         </section>
       )}

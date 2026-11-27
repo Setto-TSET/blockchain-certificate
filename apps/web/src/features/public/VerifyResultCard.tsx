@@ -60,14 +60,14 @@ export function VerifyResultCard({ result }: { result: VerifyResult }) {
           <Fact label="ชื่อกิจกรรม/หลักสูตร" value={c.activity_name} />
           <Fact label="ผู้รับ" value={c.recipient_name} />
           <Fact label="สถาบันผู้ออก" value={c.institution.name} />
-          <Fact label="ผู้ออกใบรับรอง" value={c.issued_by_name} />
+          <Fact label="ผู้ออกเกียรติบัตร" value={c.issued_by_name} />
           <Fact label="วันที่ออก" value={thaiDate(c.issued_at ?? result.chain?.issued_at)} />
           <Fact label="มีผลถึง" value={c.expires_at ? thaiDate(c.expires_at) : null} />
         </dl>
       )}
       {result.chain && !c && (
         <p className="border-t border-ink p-6 text-ink-soft md:px-10">
-          พบบันทึกบนบล็อกเชน วันที่ {thaiDate(result.chain.issued_at)} แต่ไม่พบรายละเอียดใบรับรองที่ตรงกันในระบบ
+          พบบันทึกบนบล็อกเชน วันที่ {thaiDate(result.chain.issued_at)} แต่ไม่พบรายละเอียดเกียรติบัตรที่ตรงกันในระบบ
         </p>
       )}
 

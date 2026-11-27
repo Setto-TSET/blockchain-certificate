@@ -18,9 +18,9 @@ export const DEMO = import.meta.env.VITE_DEMO_MODE === 'true' && import.meta.env
 
 export type DemoRole = 'learner' | 'issuer' | 'institution_admin' | 'platform_admin'
 export const DEMO_ROLES: { role: DemoRole; label: string; hint: string }[] = [
-  { role: 'learner', label: 'นักเรียน/นักศึกษา', hint: 'แฟ้มสะสมผลงาน ใบรับรองที่ได้รับ อัปโหลดผลงาน' },
-  { role: 'issuer', label: 'ผู้มีสิทธิ์ออกใบรับรอง', hint: 'ครู/อาจารย์ที่ออกและเพิกถอนใบรับรองได้' },
-  { role: 'institution_admin', label: 'ผู้ดูแลสถาบัน', hint: 'ข้อมูลสถาบัน ออกใบรับรอง ใบรับรองที่ออกแล้ว' },
+  { role: 'learner', label: 'นักเรียน/นักศึกษา', hint: 'แฟ้มสะสมผลงาน เกียรติบัตรที่ได้รับ อัปโหลดผลงาน' },
+  { role: 'issuer', label: 'ผู้มีสิทธิ์ออกเกียรติบัตร', hint: 'ครู/อาจารย์ที่ออกและเพิกถอนเกียรติบัตรได้' },
+  { role: 'institution_admin', label: 'ผู้ดูแลสถาบัน', hint: 'ข้อมูลสถาบัน ออกเกียรติบัตร เกียรติบัตรที่ออกแล้ว' },
   { role: 'platform_admin', label: 'เจ้าหน้าที่ระบบ', hint: 'หน้าของเจ้าหน้าที่ระบบ' },
 ]
 

@@ -46,7 +46,7 @@ export function SharedFilePage() {
         <a href={f.url} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">เปิดไฟล์</a>
         <a href={f.url} download className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">ดาวน์โหลด</a>
       </div>
-      <p className="text-ink-soft">ผลงานนี้อัปโหลดโดยเจ้าของ ไม่ได้บันทึกบนบล็อกเชน ถ้าต้องการตรวจสอบใบรับรอง ไปที่ <Link to="/verify" className="underline">ตรวจสอบใบรับรอง</Link></p>
+      <p className="text-ink-soft">ผลงานนี้อัปโหลดโดยเจ้าของ ไม่ได้บันทึกบนบล็อกเชน ถ้าต้องการตรวจสอบเกียรติบัตร ไปที่ <Link to="/verify" className="underline">ตรวจสอบเกียรติบัตร</Link></p>
     </PublicShell>
   )
 }

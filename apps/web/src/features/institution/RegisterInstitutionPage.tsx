@@ -15,7 +15,7 @@ export function RegisterInstitutionPage() {
     {
       id: 'info',
       title: 'ข้อมูลสถาบัน',
-      description: 'ข้อมูลนี้จะแสดงบนใบรับรองและหน้าตรวจสอบใบรับรอง',
+      description: 'ข้อมูลนี้จะแสดงบนเกียรติบัตรและหน้าตรวจสอบเกียรติบัตร',
       validate: checkInstitution,
       render: ({ data, setData }) => (
         <div className="flex flex-col gap-4">
@@ -56,7 +56,7 @@ export function RegisterInstitutionPage() {
       render: () => (
         <div className="flex flex-col gap-4">
           <p className="inline-flex items-center gap-3 font-display text-2xl"><CheckIcon size={28} className="text-seal" />ส่งคำขอลงทะเบียนสถาบันแล้ว</p>
-          <p>เจ้าหน้าที่ระบบจะตรวจสอบข้อมูล เมื่ออนุมัติแล้วคุณจะออกใบรับรองได้</p>
+          <p>เจ้าหน้าที่ระบบจะตรวจสอบข้อมูล เมื่ออนุมัติแล้วคุณจะออกเกียรติบัตรได้</p>
           <Link to="/me/institutions" className="underline">ไปที่สถาบันของฉัน</Link>
         </div>
       ),

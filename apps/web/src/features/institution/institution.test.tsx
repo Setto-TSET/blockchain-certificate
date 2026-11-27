@@ -56,14 +56,14 @@ describe('IssuedPage', () => {
     renderAt('/institution/i1/issued', <IssuedPage />)
     await user.click(await screen.findByRole('button', { name: 'เพิกถอน' }))
     await user.selectOptions(screen.getByLabelText('เหตุผล', { selector: 'select' }), 'อื่น ๆ')
-    await user.click(screen.getByRole('button', { name: 'เพิกถอนใบรับรอง' }))
+    await user.click(screen.getByRole('button', { name: 'เพิกถอนเกียรติบัตร' }))
     expect(await screen.findByText('ยังไม่ได้ระบุเหตุผล')).toBeInTheDocument()
     expect(revokeCertificate).not.toHaveBeenCalled()
     await user.type(screen.getByLabelText('ระบุเหตุผล'), 'ผู้รับขอยกเลิก')
-    await user.click(screen.getByRole('button', { name: 'เพิกถอนใบรับรอง' }))
+    await user.click(screen.getByRole('button', { name: 'เพิกถอนเกียรติบัตร' }))
     expect(ensure).toHaveBeenCalled()
     expect(revokeCertificate).toHaveBeenCalledWith('c1', 'ผู้รับขอยกเลิก')
-    expect(await screen.findByText('เพิกถอนใบรับรองแล้ว')).toBeInTheDocument()
+    expect(await screen.findByText('เพิกถอนเกียรติบัตรแล้ว')).toBeInTheDocument()
   })
 
   it('revoke is not sent when reauth is cancelled', async () => {
@@ -72,7 +72,7 @@ describe('IssuedPage', () => {
     const user = userEvent.setup()
     renderAt('/institution/i1/issued', <IssuedPage />)
     await user.click(await screen.findByRole('button', { name: 'เพิกถอน' }))
-    await user.click(screen.getByRole('button', { name: 'เพิกถอนใบรับรอง' }))
+    await user.click(screen.getByRole('button', { name: 'เพิกถอนเกียรติบัตร' }))
     expect(await screen.findByText('กรุณายืนยันตัวตนอีกครั้ง', { exact: false })).toBeInTheDocument()
     expect(revokeCertificate).not.toHaveBeenCalled()
   })
@@ -85,7 +85,7 @@ describe('IssuePage', () => {
     await user.type(await screen.findByLabelText('ชื่อ-นามสกุลผู้รับ'), 'สมหญิง ใจดี')
     await user.type(screen.getByLabelText('อีเมลผู้รับ'), 'S@X.th')
     await user.click(screen.getByRole('button', { name: 'ถัดไป' }))
-    await user.click(await screen.findByRole('button', { name: 'ออกใบรับรอง' }))
+    await user.click(await screen.findByRole('button', { name: 'ออกเกียรติบัตร' }))
   }
 
   it('retry after a failure reuses the same idempotency key', async () => {
@@ -96,8 +96,8 @@ describe('IssuePage', () => {
     renderAt('/institution/i1/issue', <IssuePage />)
     await fillAndSubmit(user)
     expect(await screen.findByText('เชื่อมต่อไม่สำเร็จ')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'ออกใบรับรอง' }))
-    expect(await screen.findByText('ออกใบรับรองแล้ว')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'ออกเกียรติบัตร' }))
+    expect(await screen.findByText('ออกเกียรติบัตรแล้ว')).toBeInTheDocument()
     const [first, second] = vi.mocked(issueCertificate).mock.calls.map((c) => c[0])
     expect(first?.idempotency_key).toBeTruthy()
     expect(second?.idempotency_key).toBe(first?.idempotency_key)

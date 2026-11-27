@@ -23,7 +23,7 @@ export const SEAL_STATUS: Record<SealStatus, { label: string; detail: string }> 
 export const MEMBER_ROLE_LABEL: Record<MemberRole, string> = {
   owner: 'เจ้าของบัญชีสถาบัน',
   admin: 'ผู้ดูแลสถาบัน',
-  issuer: 'ผู้มีสิทธิ์ออกใบรับรอง',
+  issuer: 'ผู้มีสิทธิ์ออกเกียรติบัตร',
   member: 'สมาชิก',
 }
 
@@ -57,11 +57,11 @@ export const EDUCATION_LEVEL_LABEL: Record<'secondary' | 'higher' | 'other', str
 
 /** audit_logs.action → plain Thai (GLOSSARY). Unknown actions fall back to a neutral phrase, never the raw code. */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
-  'certificate.create': 'สร้างใบรับรอง',
-  'certificate.issue': 'บันทึกใบรับรองลงบล็อกเชน',
-  'certificate.retry': 'ลองบันทึกใบรับรองอีกครั้ง',
-  'certificate.revoke.requested': 'ส่งคำขอเพิกถอนใบรับรอง',
-  'certificate.revoke': 'เพิกถอนใบรับรอง',
+  'certificate.create': 'สร้างเกียรติบัตร',
+  'certificate.issue': 'บันทึกเกียรติบัตรลงบล็อกเชน',
+  'certificate.retry': 'ลองบันทึกเกียรติบัตรอีกครั้ง',
+  'certificate.revoke.requested': 'ส่งคำขอเพิกถอนเกียรติบัตร',
+  'certificate.revoke': 'เพิกถอนเกียรติบัตร',
   'institution.approve.requested': 'ส่งคำขออนุมัติสถาบัน',
   'institution.approve': 'อนุมัติสถาบัน',
   'institution.suspend.requested': 'ส่งคำขอระงับสถาบัน',

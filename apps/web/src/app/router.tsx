@@ -57,8 +57,8 @@ const INSTITUTION_PAGES: Pages = {
   audit: <AuditPage />,
   members: <MembersPage />,
   // D-025: cut from the MVP — say so instead of "coming soon"
-  jobs: <OutOfScopePage title="งานออกใบรับรองหลายใบ" detail="เวอร์ชันนี้ออกใบรับรองได้ทีละใบจากเมนู ออกใบรับรอง การออกหลายใบจากไฟล์ CSV เป็นงานในเวอร์ชันถัดไป" />,
-  templates: <OutOfScopePage title="แม่แบบใบรับรอง" detail="เวอร์ชันนี้ใช้แม่แบบใบรับรองมาตรฐานของระบบ การออกแบบแม่แบบของสถาบันเองเป็นงานในเวอร์ชันถัดไป" />,
+  jobs: <OutOfScopePage title="งานออกเกียรติบัตรหลายใบ" detail="เวอร์ชันนี้ออกเกียรติบัตรได้ทีละใบจากเมนู ออกเกียรติบัตร การออกหลายใบจากไฟล์ CSV เป็นงานในเวอร์ชันถัดไป" />,
+  templates: <OutOfScopePage title="แม่แบบเกียรติบัตร" detail="เวอร์ชันนี้ใช้แม่แบบเกียรติบัตรมาตรฐานของระบบ การออกแบบแม่แบบของสถาบันเองเป็นงานในเวอร์ชันถัดไป" />,
   info: <InstitutionInfoPage />,
   issue: <IssuePage />,
   issued: <IssuedPage />,

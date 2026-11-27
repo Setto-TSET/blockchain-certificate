@@ -30,7 +30,7 @@ export function InstitutionsPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="font-display text-3xl">สถาบัน</h1>
+      <h1 className="font-display text-3xl">รายชื่อสถาบัน</h1>
       <div role="group" aria-label="กรองตามสถานะ" className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button

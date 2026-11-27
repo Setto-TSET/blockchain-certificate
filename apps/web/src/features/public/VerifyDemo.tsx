@@ -76,7 +76,7 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
         className="flex flex-col gap-5 rounded-lg bg-paper p-6 shadow-card md:p-8 [transform-style:preserve-3d]"
       >
         <div className="flex items-baseline justify-between gap-3 border-b border-rule pb-3">
-          <p className="font-medium">ใบรับรอง-ตัวอย่าง.pdf</p>
+          <p className="font-medium">เกียรติบัตร-ตัวอย่าง.pdf</p>
           <p className="text-ink-soft">ตัวอย่าง</p>
         </div>
 

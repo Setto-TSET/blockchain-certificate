@@ -52,7 +52,7 @@ function InfoForm({ inst }: { inst: Institution }) {
         <dt className="font-medium">ที่อยู่</dt><dd>{inst.address}</dd>
         <dt className="font-medium">สถานะ</dt><dd>{INST_STATUS_LABEL[inst.status]}</dd>
       </dl>
-      <p className="text-ink-soft">ชื่อและที่อยู่สถาบันแก้เองไม่ได้ เพราะแสดงบนใบรับรอง หากต้องการแก้ไขให้ติดต่อเจ้าหน้าที่ระบบ</p>
+      <p className="text-ink-soft">ชื่อและที่อยู่สถาบันแก้เองไม่ได้ เพราะแสดงบนเกียรติบัตร หากต้องการแก้ไขให้ติดต่อเจ้าหน้าที่ระบบ</p>
       <form onSubmit={(e) => void save(e)} className="flex flex-col gap-4">
         <TextField label="อีเมลติดต่อ" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <TextField label="เว็บไซต์ (ไม่บังคับ)" type="url" inputMode="url" value={website} onChange={(e) => setWebsite(e.target.value)} />

@@ -39,8 +39,8 @@ function IssueWizard({ instId }: { instId: string }) {
   const steps: WizardStep<IssueForm>[] = [
     {
       id: 'details',
-      title: 'ข้อมูลใบรับรอง',
-      description: 'ข้อมูลนี้จะพิมพ์บนใบรับรองและแก้ไขภายหลังไม่ได้',
+      title: 'ข้อมูลเกียรติบัตร',
+      description: 'ข้อมูลนี้จะพิมพ์บนเกียรติบัตรและแก้ไขภายหลังไม่ได้',
       validate: checkIssueDetails,
       render: ({ data, setData }) => (
         <div className="flex flex-col gap-4">
@@ -62,7 +62,7 @@ function IssueWizard({ instId }: { instId: string }) {
     {
       id: 'recipient',
       title: 'ผู้รับ',
-      description: 'ถ้าอีเมลนี้มีบัญชีอยู่แล้ว ใบรับรองจะเข้าแฟ้มสะสมผลงานของผู้รับทันที ถ้ายังไม่มี จะรอผู้รับเข้าใช้งาน',
+      description: 'ถ้าอีเมลนี้มีบัญชีอยู่แล้ว เกียรติบัตรจะเข้าแฟ้มสะสมผลงานของผู้รับทันที ถ้ายังไม่มี จะรอผู้รับเข้าใช้งาน',
       validate: checkRecipient,
       render: ({ data, setData }) => (
         <div className="flex flex-col gap-4">
@@ -73,9 +73,9 @@ function IssueWizard({ instId }: { instId: string }) {
     },
     {
       id: 'review',
-      title: 'ตรวจทานและออกใบรับรอง',
-      description: 'ระบบจะขอให้ยืนยันตัวตนอีกครั้ง แล้วบันทึกใบรับรองลงบล็อกเชน ปกติใช้เวลา 15–40 วินาที กรุณาอย่าปิดหน้านี้',
-      nextLabel: 'ออกใบรับรอง',
+      title: 'ตรวจทานและออกเกียรติบัตร',
+      description: 'ระบบจะขอให้ยืนยันตัวตนอีกครั้ง แล้วบันทึกเกียรติบัตรลงบล็อกเชน ปกติใช้เวลา 15–40 วินาที กรุณาอย่าปิดหน้านี้',
+      nextLabel: 'ออกเกียรติบัตร',
       validate: async (d) => {
         if (!(await ensure())) return 'reauth_required'
         const r = await issueCertificate({
@@ -100,7 +100,7 @@ function IssueWizard({ instId }: { instId: string }) {
     },
     {
       id: 'done',
-      title: 'ผลการออกใบรับรอง',
+      title: 'ผลการออกเกียรติบัตร',
       description: '',
       final: true,
       render: () => result && <IssueOutcome instId={instId} result={result} onRetried={setResult} />,
@@ -109,7 +109,7 @@ function IssueWizard({ instId }: { instId: string }) {
 
   return (
     <section className="flex max-w-2xl flex-col gap-6">
-      <h1 className="font-display text-3xl">ออกใบรับรอง</h1>
+      <h1 className="font-display text-3xl">อัปโหลดเกียรติบัตร</h1>
       <Wizard steps={steps} initial={initial} />
       {dialog}
     </section>
@@ -137,15 +137,15 @@ function IssueOutcome({ instId, result, onRetried }: { instId: string; result: I
     <div className="flex flex-col gap-4">
       <p className="inline-flex items-center gap-3 font-display text-2xl">
         {ok ? <CheckIcon size={28} className="text-seal" /> : result.status === 'failed' ? <CrossIcon size={28} className="text-void" /> : <ClockIcon size={28} className="text-amber" />}
-        {ok ? 'ออกใบรับรองแล้ว' : result.status === 'failed' ? 'บันทึกลงบล็อกเชนไม่สำเร็จ' : 'กำลังบันทึกลงบล็อกเชน'}
+        {ok ? 'ออกเกียรติบัตรแล้ว' : result.status === 'failed' ? 'บันทึกลงบล็อกเชนไม่สำเร็จ' : 'กำลังบันทึกลงบล็อกเชน'}
       </p>
       <p className="inline-flex items-center gap-2">สถานะ: <CertStatusBadge status={result.status} /></p>
-      {result.status === 'pending' && <p>ตรวจสถานะได้ที่หน้าใบรับรองที่ออกแล้ว ไม่ต้องออกใบรับรองซ้ำ</p>}
+      {result.status === 'pending' && <p>ตรวจสถานะได้ที่หน้าเกียรติบัตรที่ออกแล้ว ไม่ต้องออกเกียรติบัตรซ้ำ</p>}
       <FormError code={error} />
       <div className="flex flex-wrap gap-3">
         {result.status === 'failed' && <Button loading={busy} onClick={() => void retry()}>ลองอีกครั้ง</Button>}
-        <Link to={`/institution/${instId}/issued`} className="inline-flex min-h-11 items-center underline">ดูใบรับรองที่ออกแล้ว</Link>
-        <Link to={`/institution/${instId}/issue`} reloadDocument className="inline-flex min-h-11 items-center underline">ออกใบรับรองใบใหม่</Link>
+        <Link to={`/institution/${instId}/issued`} className="inline-flex min-h-11 items-center underline">ดูเกียรติบัตรที่ออกแล้ว</Link>
+        <Link to={`/institution/${instId}/issue`} reloadDocument className="inline-flex min-h-11 items-center underline">ออกเกียรติบัตรใบใหม่</Link>
       </div>
       {dialog}
     </div>

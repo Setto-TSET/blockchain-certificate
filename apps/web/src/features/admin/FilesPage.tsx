@@ -105,7 +105,7 @@ export function FilesPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader title="คลังไฟล์" lead="ไฟล์ทั้งหมดในระบบ ทั้งต้นฉบับใบรับรองบน IPFS และไฟล์ผลงานในที่เก็บไฟล์ระบบ ไฟล์ที่ลบจะอยู่ในถังขยะ 30 วันก่อนลบถาวร" />
+      <PageHeader title="คลังไฟล์" lead="ไฟล์ทั้งหมดในระบบ ทั้งต้นฉบับเกียรติบัตรบน IPFS และไฟล์ผลงานในที่เก็บไฟล์ระบบ ไฟล์ที่ลบจะอยู่ในถังขยะ 30 วันก่อนลบถาวร" />
 
       <div role="tablist" aria-label="มุมมอง" className="flex flex-wrap gap-2">
         {(['active', 'trash'] as View[]).map((v) => (
@@ -165,7 +165,7 @@ export function FilesPage() {
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <Button variant="secondary" onClick={() => void open(f)}>เปิดไฟล์</Button>
                     {action}
-                    {view === 'active' && !f.deletable && <span className="text-ink-soft">ใบรับรองยังมีผล ลบไม่ได้</span>}
+                    {view === 'active' && !f.deletable && <span className="text-ink-soft">เกียรติบัตรยังมีผล ลบไม่ได้</span>}
                   </div>
                 </li>
               )

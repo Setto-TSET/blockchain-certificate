@@ -98,7 +98,7 @@ export function ItemShareDialog({ item, onClose }: { item: { id: string; title: 
 export function CertShareDialog({ cert, onClose }: { cert: { id: string; activity_name: string; ipfs_cid: string | null } | null; onClose: () => void }) {
   const url = cert ? `${window.location.origin}/verify/${cert.id}` : ''
   return (
-    <Dialog open={cert !== null} title={`แชร์ใบรับรอง "${cert?.activity_name ?? ''}"`} onClose={onClose}>
+    <Dialog open={cert !== null} title={`แชร์เกียรติบัตร "${cert?.activity_name ?? ''}"`} onClose={onClose}>
       <p className="text-ink-soft">คนที่เปิดลิงก์หรือสแกนคิวอาร์โค้ดจะเห็นผลการตรวจสอบจากบล็อกเชน และดาวน์โหลดไฟล์ต้นฉบับได้ ไม่ต้องมีบัญชี</p>
       {cert && <ShareBox url={url} title={cert.activity_name} />}
       <div className="flex flex-wrap gap-2">

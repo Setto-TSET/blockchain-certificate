@@ -51,8 +51,8 @@ export function PublicPortfolioPage() {
       </header>
 
       <section aria-labelledby="certs" className="flex flex-col gap-3">
-        <h2 id="certs" className="font-display text-2xl">ใบรับรอง</h2>
-        {certificates.length === 0 && <p className="text-ink-soft">ยังไม่มีใบรับรองที่แสดงในแฟ้มนี้</p>}
+        <h2 id="certs" className="font-display text-2xl">เกียรติบัตร</h2>
+        {certificates.length === 0 && <p className="text-ink-soft">ยังไม่มีเกียรติบัตรที่แสดงในแฟ้มนี้</p>}
         <ul className="flex flex-col gap-2">
           {certificates.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface p-4 shadow-card">
@@ -60,7 +60,7 @@ export function PublicPortfolioPage() {
                 <p className="font-semibold">{c.activity_name}</p>
                 <p className="text-ink-soft">{c.institution_name} · {thaiDate(c.issued_at)}{c.expires_at ? ` · มีผลถึง ${thaiDate(c.expires_at)}` : ''}</p>
               </div>
-              <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center underline">ตรวจสอบใบรับรอง</Link>
+              <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center underline">ตรวจสอบเกียรติบัตร</Link>
             </li>
           ))}
         </ul>

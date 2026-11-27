@@ -36,7 +36,7 @@ describe('/p/:slug', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'ธนกร ใจดี' })).toBeInTheDocument()
     expect(loadPublicPortfolio).toHaveBeenCalledWith('abc123xyz0')
     expect(screen.getByText('นักเรียน/นักศึกษา · วิทยาลัยตัวอย่าง · อุดมศึกษา')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'ใบรับรอง' })).getByRole('link', { name: 'ตรวจสอบใบรับรอง' })).toHaveAttribute('href', '/verify/c1')
+    expect(within(screen.getByRole('region', { name: 'เกียรติบัตร' })).getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveAttribute('href', '/verify/c1')
     expect(screen.getByRole('link', { name: 'เปิดผลงาน' })).toHaveAttribute('href', 'https://storage.example/signed/x')
     expect(screen.getByText('Python')).toBeInTheDocument()
   })
@@ -50,7 +50,7 @@ describe('/p/:slug', () => {
   it('empty sections say so', async () => {
     vi.mocked(loadPublicPortfolio).mockResolvedValue({ ok: true, data: { ...sample, certificates: [], items: [] } })
     wrap(<PublicPortfolioPage />, '/p/abc123xyz0')
-    expect(await screen.findByText('ยังไม่มีใบรับรองที่แสดงในแฟ้มนี้')).toBeInTheDocument()
+    expect(await screen.findByText('ยังไม่มีเกียรติบัตรที่แสดงในแฟ้มนี้')).toBeInTheDocument()
     expect(screen.getByText('ยังไม่มีผลงานที่แสดงในแฟ้มนี้')).toBeInTheDocument()
   })
 })

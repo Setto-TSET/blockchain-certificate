@@ -62,7 +62,7 @@ export function UploadPage() {
 
   return (
     <section className="flex max-w-2xl flex-col gap-4">
-      <h1 className="font-display text-3xl">อัปโหลดผลงาน</h1>
+      <h1 className="font-display text-3xl">อัปโหลดเกียรติบัตร</h1>
       <p className="text-ink-soft">รับไฟล์ PDF, PNG และ JPG ขนาดไม่เกิน 4 MB ต่อไฟล์ พื้นที่รวม 50 MB ต่อบัญชี</p>
       <div
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}

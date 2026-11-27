@@ -24,7 +24,7 @@ export function RequestsPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="font-display text-3xl">คำขออนุมัติสถาบัน</h1>
+      <h1 className="font-display text-3xl">คำขอยืนยันสถานะ</h1>
       {q.isPending && <p>กำลังโหลด…</p>}
       {q.isError && <FormError code="network_error" />}
       {q.data?.length === 0 && <p>ไม่มีคำขอที่รออนุมัติ</p>}

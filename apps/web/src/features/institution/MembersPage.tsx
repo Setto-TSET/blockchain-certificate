@@ -119,7 +119,7 @@ export function MembersPage() {
 
   return (
     <section className="flex flex-col gap-8">
-      <PageHeader title="สมาชิก" lead="เชิญคนเข้าสถาบัน อนุมัติคำขอเข้าร่วม และกำหนดว่าใครออกใบรับรองได้" actions={<Button onClick={() => setInviting(true)}>สร้างรหัสเชิญ</Button>} />
+      <PageHeader title="สมาชิก" lead="เชิญคนเข้าสถาบัน อนุมัติคำขอเข้าร่วม และกำหนดว่าใครออกเกียรติบัตรได้" actions={<Button onClick={() => setInviting(true)}>สร้างรหัสเชิญ</Button>} />
       {members.isPending && <p>กำลังโหลด…</p>}
       {members.isError && <FormError code="network_error" />}
 
@@ -140,7 +140,7 @@ export function MembersPage() {
       {members.data && active.length === 0 && (
         <div className="flex flex-col items-start gap-3 rounded-lg bg-surface p-6 shadow-card">
           <p className="text-lg font-medium">ยังไม่มีสมาชิกคนอื่นในสถาบันนี้</p>
-          <p>สร้างรหัสเชิญแล้วส่งให้ครูหรือเจ้าหน้าที่ เพื่อให้เข้าร่วมและออกใบรับรองได้</p>
+          <p>สร้างรหัสเชิญแล้วส่งให้ครูหรือเจ้าหน้าที่ เพื่อให้เข้าร่วมและออกเกียรติบัตรได้</p>
           <Button onClick={() => setInviting(true)}>สร้างรหัสเชิญ</Button>
         </div>
       )}
@@ -204,7 +204,7 @@ export function MembersPage() {
 
       <InviteDialog instId={instId} open={inviting} onClose={() => setInviting(false)} />
       <Dialog open={removing !== null} title="ถอดสมาชิกออก" onClose={() => setRemoving(null)}>
-        <p>ถอด {removing?.name} ออกจากสถาบันนี้? คนนี้จะออกใบรับรองในนามสถาบันไม่ได้อีก แต่ใบรับรองที่ออกไปแล้วยังมีผลเหมือนเดิม</p>
+        <p>ถอด {removing?.name} ออกจากสถาบันนี้? คนนี้จะออกเกียรติบัตรในนามสถาบันไม่ได้อีก แต่เกียรติบัตรที่ออกไปแล้วยังมีผลเหมือนเดิม</p>
         <div className="flex flex-wrap gap-3">
           <Button loading={busy === removing?.user_id} onClick={() => removing && void act(removing, 'remove')}>ถอดออก</Button>
           <Button variant="secondary" onClick={() => setRemoving(null)}>ปิด</Button>

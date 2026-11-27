@@ -76,7 +76,7 @@ export function VerifyPage() {
   return (
     <PublicShell>
       <header className="flex flex-col gap-4 md:flex-row md:items-center md:gap-10">
-        <SectionLabel as="h1" className="shrink-0 text-[2.6875rem] md:text-[3.75rem]">ตรวจสอบใบรับรอง</SectionLabel>
+        <SectionLabel as="h1" className="shrink-0 text-[2.6875rem] md:text-[3.75rem]">ตรวจสอบเกียรติบัตร</SectionLabel>
         <p className="max-w-[46ch] text-lg">
           ระบบเทียบลายนิ้วมือไฟล์กับบันทึกบนบล็อกเชน ซึ่งแก้ย้อนหลังไม่ได้ ไม่ต้องมีบัญชีก็ตรวจสอบได้
         </p>
@@ -87,7 +87,7 @@ export function VerifyPage() {
           <form onSubmit={submit} className="flex flex-col gap-5 rounded-lg bg-surface p-6 shadow-card md:p-10">
             <fieldset className="grid grid-cols-2 gap-1 rounded-md border border-ink bg-paper p-1">
               <legend className="sr-only">วิธีตรวจสอบ</legend>
-              {([['file', 'อัปโหลดไฟล์ต้นฉบับ'], ['code', 'กรอกรหัสตรวจสอบใบรับรอง']] as const).map(([m, label]) => (
+              {([['file', 'อัปโหลดไฟล์ต้นฉบับ'], ['code', 'กรอกรหัสตรวจสอบเกียรติบัตร']] as const).map(([m, label]) => (
                 <button
                   key={m}
                   type="button"
@@ -116,8 +116,8 @@ export function VerifyPage() {
                         <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3" />
                       </svg>
                     </span>
-                    <span className="text-lg font-medium break-all">{file ? file.name : <>เลือกไฟล์ใบรับรอง <span className="whitespace-nowrap">หรือลากมาวางที่นี่</span></>}</span>
-                    <span id="verify-file-label" className="text-ink-soft">ไฟล์ใบรับรอง (PDF ไม่เกิน 4 MB)</span>
+                    <span className="text-lg font-medium break-all">{file ? file.name : <>เลือกไฟล์เกียรติบัตร <span className="whitespace-nowrap">หรือลากมาวางที่นี่</span></>}</span>
+                    <span id="verify-file-label" className="text-ink-soft">ไฟล์เกียรติบัตร (PDF ไม่เกิน 4 MB)</span>
                     <input
                       id="verify-file"
                       type="file"
@@ -131,8 +131,8 @@ export function VerifyPage() {
                 </>
               ) : (
                 <TextField
-                  label="รหัสตรวจสอบใบรับรอง"
-                  hint="รหัสใต้คิวอาร์โค้ดบนใบรับรอง หรือวางลิงก์ตรวจสอบทั้งลิงก์"
+                  label="รหัสตรวจสอบเกียรติบัตร"
+                  hint="รหัสใต้คิวอาร์โค้ดบนเกียรติบัตร หรือวางลิงก์ตรวจสอบทั้งลิงก์"
                   value={code}
                   onChange={(e) => { setCode(e.target.value); setError(null) }}
                   autoComplete="off"
@@ -143,7 +143,7 @@ export function VerifyPage() {
 
             <CaptchaWidget />
             <FormError code={error} />
-            <Button type="submit" loading={busy} className="min-h-14 w-full text-lg">ตรวจสอบใบรับรอง</Button>
+            <Button type="submit" loading={busy} className="min-h-14 w-full text-lg">ตรวจสอบเกียรติบัตร</Button>
           </form>
 
           <aside aria-labelledby="legend" className="flex flex-col gap-5">

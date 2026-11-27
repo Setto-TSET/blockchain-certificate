@@ -18,7 +18,7 @@ export function PublicHeader() {
         <BrandMark />CertChain
       </Link>
       <nav aria-label="เมนูสาธารณะ" className="flex w-full items-center justify-between gap-x-1 sm:w-auto sm:justify-end sm:gap-x-2">
-        <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">ตรวจสอบใบรับรอง</Link>
+        <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">ตรวจสอบเกียรติบัตร</Link>
         <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">เข้าสู่ระบบ</Link>
         <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:min-h-12 sm:px-5">สมัครใช้งาน</Link>
       </nav>
@@ -47,7 +47,7 @@ export function PublicFooter() {
           <BrandMark />CertChain
         </Link>
         <nav aria-label="เมนูท้ายหน้า" className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link to="/verify" className="inline-flex min-h-11 items-center underline">ตรวจสอบใบรับรอง</Link>
+          <Link to="/verify" className="inline-flex min-h-11 items-center underline">ตรวจสอบเกียรติบัตร</Link>
           <Link to="/search" className="inline-flex min-h-11 items-center underline">ค้นหา</Link>
           <Link to="/register" className="inline-flex min-h-11 items-center underline">สมัครใช้งาน</Link>
           <Link to="/login" className="inline-flex min-h-11 items-center underline">เข้าสู่ระบบ</Link>
@@ -142,7 +142,7 @@ export function PersonCard({ person, index = 0 }: { person: PublicPerson; index?
           <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
           {person.cert_count > 0 && (
             <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
-              <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`ใบรับรองที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
+              <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
             </span>
           )}
         </div>

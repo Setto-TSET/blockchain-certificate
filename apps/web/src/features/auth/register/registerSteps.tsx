@@ -6,9 +6,9 @@ import { OtpForm } from '../OtpForm'
 import { normalizeEmail, passwordStrength, toSignUpMeta, validateAccount, validatePersonal, validateRole, type RegisterData } from './validation'
 
 const ROLE_CARDS = [
-  { value: 'learner', title: 'นักเรียน/นักศึกษา', desc: 'เก็บใบรับรองและผลงานไว้ในแฟ้มสะสมผลงาน แชร์ให้ผู้อื่นตรวจสอบ' },
-  { value: 'educator', title: 'ครู/อาจารย์', desc: 'มีแฟ้มสะสมผลงาน และออกใบรับรองเมื่อได้รับสิทธิ์จากสถาบัน' },
-  { value: 'institution', title: 'สถาบัน', desc: 'เปิดบัญชีให้สถาบันเพื่อออกใบรับรอง ต้องรอเจ้าหน้าที่ระบบอนุมัติ' },
+  { value: 'learner', title: 'นักเรียน/นักศึกษา', desc: 'เก็บเกียรติบัตรและผลงานไว้ในแฟ้มสะสมผลงาน แชร์ให้ผู้อื่นตรวจสอบ' },
+  { value: 'educator', title: 'ครู/อาจารย์', desc: 'มีแฟ้มสะสมผลงาน และออกเกียรติบัตรเมื่อได้รับสิทธิ์จากสถาบัน' },
+  { value: 'institution', title: 'สถาบัน', desc: 'เปิดบัญชีให้สถาบันเพื่อออกเกียรติบัตร ต้องรอเจ้าหน้าที่ระบบอนุมัติ' },
 ] as const
 
 const STRENGTH_LABEL = ['ยังไม่ผ่านเกณฑ์', 'พอใช้', 'ดี', 'แข็งแรง'] as const
@@ -46,7 +46,7 @@ export const registerSteps: WizardStep<RegisterData>[] = [
   {
     id: 'personal',
     title: 'ข้อมูลส่วนตัว',
-    description: 'ชื่อนี้จะแสดงบนใบรับรองที่คุณได้รับ',
+    description: 'ชื่อนี้จะแสดงบนเกียรติบัตรที่คุณได้รับ',
     validate: validatePersonal,
     render: ({ data, setData }) => (
       <div className="flex flex-col gap-4">
@@ -143,7 +143,7 @@ export const registerSteps: WizardStep<RegisterData>[] = [
       <div className="flex flex-col gap-4">
         <p className="font-display text-3xl">ยินดีต้อนรับสู่ CertChain!</p>
         {data.role === 'institution' ? (
-          <p>ขั้นต่อไป ลงทะเบียนสถาบันเพื่อขอสิทธิ์ออกใบรับรอง เจ้าหน้าที่ระบบจะตรวจสอบก่อนอนุมัติ</p>
+          <p>ขั้นต่อไป ลงทะเบียนสถาบันเพื่อขอสิทธิ์ออกเกียรติบัตร เจ้าหน้าที่ระบบจะตรวจสอบก่อนอนุมัติ</p>
         ) : (
           <p>เริ่มจากสิ่งที่คุณต้องการได้เลย</p>
         )}

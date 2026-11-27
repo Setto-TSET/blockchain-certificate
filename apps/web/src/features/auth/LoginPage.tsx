@@ -92,7 +92,7 @@ export function LoginPage({ variant = 'user' }: { variant?: Variant }) {
   return (
     <AuthCard
       title={variant === 'admin' ? 'เข้าสู่ระบบสำหรับเจ้าหน้าที่ระบบ' : 'เข้าสู่ระบบ'}
-      lead={variant === 'admin' ? undefined : 'จัดการแฟ้มสะสมผลงานและใบรับรองของคุณ'}
+      lead={variant === 'admin' ? undefined : 'จัดการแฟ้มสะสมผลงานและเกียรติบัตรของคุณ'}
     >
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <TextField label="อีเมล" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />

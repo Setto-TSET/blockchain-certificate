@@ -47,7 +47,7 @@ export function SystemPage() {
         <>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <StatCard tone={low ? 'dark' : 'brand'} label="ยอดคงเหลือในกระเป๋าระบบ" value={s.balance_eth !== null ? `${Number(s.balance_eth).toFixed(4)} ETH` : '—'}
-              note={s.issues_left !== null ? `ออกใบรับรองได้อีกประมาณ ${s.issues_left.toLocaleString('th-TH')} ใบที่ค่าแก๊สตอนนี้${low ? ' ควรเติม ETH ทดสอบ' : ''}` : undefined} />
+              note={s.issues_left !== null ? `ออกเกียรติบัตรได้อีกประมาณ ${s.issues_left.toLocaleString('th-TH')} ใบที่ค่าแก๊สตอนนี้${low ? ' ควรเติม ETH ทดสอบ' : ''}` : undefined} />
             <StatCard label="บล็อกล่าสุด" value={s.block ?? '—'} note="เครือข่าย Sepolia (ทดสอบ)" />
             <StatCard label="ตรวจล่าสุด" value={new Date(s.checked_at).toLocaleTimeString('th-TH', { timeStyle: 'short' })} />
           </div>

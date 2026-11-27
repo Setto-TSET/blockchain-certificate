@@ -26,34 +26,34 @@ export function InstitutionDashboardPage() {
   return (
     <section className="flex flex-col gap-8">
       <PageHeader
-        title="ภาพรวม"
+        title="หน้าหลัก"
         lead={d.name}
         actions={canIssue && d.status === 'approved' ? (
-          <Link to="../issue" relative="path" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">ออกใบรับรอง</Link>
+          <Link to="../issue" relative="path" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">ออกเกียรติบัตร</Link>
         ) : undefined}
       />
 
       {d.status !== 'approved' && (
         <div role="status" className="rounded-lg border-2 border-dashed border-amber bg-paper p-5">
           <p className="font-medium">{d.status === 'pending' ? 'สถาบันนี้รออนุมัติ' : 'สถาบันนี้ถูกระงับ'}</p>
-          <p className="text-ink-soft">{d.status === 'pending' ? 'ยังออกใบรับรองไม่ได้จนกว่าเจ้าหน้าที่ระบบจะอนุมัติ' : 'ออกใบรับรองไม่ได้ในระหว่างนี้ ติดต่อเจ้าหน้าที่ระบบเพื่อสอบถามเหตุผล'}</p>
+          <p className="text-ink-soft">{d.status === 'pending' ? 'ยังออกเกียรติบัตรไม่ได้จนกว่าเจ้าหน้าที่ระบบจะอนุมัติ' : 'ออกเกียรติบัตรไม่ได้ในระหว่างนี้ ติดต่อเจ้าหน้าที่ระบบเพื่อสอบถามเหตุผล'}</p>
         </div>
       )}
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard tone="brand" label="ใบรับรองที่มีผล" value={d.certs.verified} note={canIssue && !isAdmin ? 'เฉพาะที่คุณออก' : undefined} />
+        <StatCard tone="brand" label="เกียรติบัตรที่มีผล" value={d.certs.verified} note={canIssue && !isAdmin ? 'เฉพาะที่คุณออก' : undefined} />
         <StatCard label="ถูกเพิกถอน" value={d.certs.revoked} />
         <StatCard label="กำลังบันทึกลงบล็อกเชน" value={d.certs.pending} />
-        <StatCard tone="dark" label="บันทึกไม่สำเร็จ" value={d.certs.failed} note={d.certs.failed > 0 ? 'ลองบันทึกอีกครั้งได้ที่หน้าใบรับรองที่ออกแล้ว' : undefined} />
+        <StatCard tone="dark" label="บันทึกไม่สำเร็จ" value={d.certs.failed} note={d.certs.failed > 0 ? 'ลองบันทึกอีกครั้งได้ที่หน้าเกียรติบัตรที่ออกแล้ว' : undefined} />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section aria-labelledby="recent-certs" className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="recent-certs" className="text-[1.625rem]">ใบรับรองล่าสุด</h2>
+            <h2 id="recent-certs" className="text-[1.625rem]">เกียรติบัตรล่าสุด</h2>
             {canIssue && <Link to="../issued" relative="path" className="font-medium underline">ดูทั้งหมด</Link>}
           </div>
-          {d.recent.length === 0 ? <p className="text-ink-soft">ยังไม่มีใบรับรอง</p> : (
+          {d.recent.length === 0 ? <p className="text-ink-soft">ยังไม่มีเกียรติบัตร</p> : (
             <ul className="flex flex-col">
               {d.recent.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-ink py-3 last:border-b">

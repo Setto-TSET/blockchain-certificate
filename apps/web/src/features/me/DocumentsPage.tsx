@@ -57,13 +57,13 @@ export function DocumentsPage() {
 
   return (
     <section className="flex flex-col gap-8">
-      <h1 className="font-display text-3xl">แฟ้มสะสมผลงาน</h1>
+      <h1 className="font-display text-3xl">ตรวจสอบเอกสาร</h1>
 
       <div className="flex flex-col gap-3">
-        <h2 className="font-display text-2xl">ใบรับรองที่ได้รับ</h2>
+        <h2 className="font-display text-2xl">เกียรติบัตรที่ได้รับ</h2>
         {certs.isPending && <p>กำลังโหลด…</p>}
         {certs.isError && <FormError code="network_error" />}
-        {certs.data?.length === 0 && <p>ยังไม่มีใบรับรอง เมื่อสถาบันออกใบรับรองให้อีเมลของคุณ ใบรับรองจะแสดงที่นี่</p>}
+        {certs.data?.length === 0 && <p>ยังไม่มีเกียรติบัตร เมื่อสถาบันออกเกียรติบัตรให้อีเมลของคุณ เกียรติบัตรจะแสดงที่นี่</p>}
         <ul className="flex flex-col gap-2">
           {certs.data?.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface p-4 shadow-card">
@@ -73,7 +73,7 @@ export function DocumentsPage() {
               </div>
               <CertStatusBadge status={c.status} />
               <span className="flex flex-wrap items-center gap-2">
-                <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center underline">ตรวจสอบใบรับรอง</Link>
+                <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center underline">ตรวจสอบเกียรติบัตร</Link>
                 {c.status === 'verified' && <Button variant="secondary" onClick={() => setSharingCert({ id: c.id, activity_name: c.activity_name, ipfs_cid: c.ipfs_cid ?? null })}>แชร์</Button>}
               </span>
             </li>

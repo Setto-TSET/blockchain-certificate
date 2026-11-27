@@ -39,20 +39,25 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
           <p className="font-display text-lg leading-snug">{title}</p>
           <p className="text-ink-soft">{profile.first_name} {profile.last_name}<br /><span className="whitespace-nowrap">{roleLabel}</span></p>
         </div>
-        <nav aria-label="เมนูหลัก">
-          <ul className="flex flex-wrap gap-1 md:flex-col md:flex-nowrap">
-            {items.map((item) => (
-              <li key={item.path}>
-                <NavLink
-                  to={item.path}
-                  className={({ isActive }) => `flex min-h-11 items-center whitespace-nowrap rounded-md border px-3 py-2 leading-snug transition-colors duration-150 md:whitespace-normal [text-wrap:pretty] ${isActive ? 'border-ink bg-brand font-medium' : 'border-transparent hover:bg-surface'}`}
-                >
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {[{ label: 'เมนูหลัก', list: items.filter((i) => !i.extra) }, { label: 'เมนูเพิ่มเติม', list: items.filter((i) => i.extra) }]
+          .filter((g) => g.list.length > 0)
+          .map((g) => (
+            <nav key={g.label} aria-label={g.label} className="flex flex-col gap-2">
+              {g.label === 'เมนูเพิ่มเติม' && <p className="px-3 font-medium text-ink-soft">เมนูเพิ่มเติม</p>}
+              <ul className="flex flex-wrap gap-1 md:flex-col md:flex-nowrap">
+                {g.list.map((item) => (
+                  <li key={item.path}>
+                    <NavLink
+                      to={item.path}
+                      className={({ isActive }) => `flex min-h-11 items-center whitespace-nowrap rounded-md border px-3 py-2 leading-snug transition-colors duration-150 md:whitespace-normal [text-wrap:pretty] ${isActive ? 'border-ink bg-brand font-medium' : 'border-transparent hover:bg-surface'}`}
+                    >
+                      {item.label}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         {zone === 'me' && memberships.length > 0 && (
           <nav aria-label="สถาบันของฉัน">
             <p className="text-sm font-semibold text-ink-soft">สถาบันของฉัน</p>

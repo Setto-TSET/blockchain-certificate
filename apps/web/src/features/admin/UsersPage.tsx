@@ -51,7 +51,7 @@ export function UsersPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader title="ผู้ใช้" lead="บัญชีทุกบทบาทในระบบ ค้นหาจากชื่อหรืออีเมล" />
+      <PageHeader title="รายชื่อสมาชิก" lead="บัญชีทุกบทบาทในระบบ ค้นหาจากชื่อหรืออีเมล" />
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setApplied(search) }}>
         <div className="min-w-[16rem] flex-1"><TextField label="ค้นหา" type="search" placeholder="ชื่อ นามสกุล หรืออีเมล" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <div className="flex flex-col gap-1">
@@ -102,7 +102,7 @@ export function UsersPage() {
 
       <Dialog open={target !== null} title={target?.is_active ? 'ระงับบัญชีผู้ใช้' : 'คืนสถานะบัญชีผู้ใช้'} onClose={() => setTarget(null)}>
         <p>{target?.is_active
-          ? `${target.name} จะเข้าสู่ระบบไม่ได้จนกว่าจะคืนสถานะ ใบรับรองและแฟ้มสะสมผลงานยังอยู่ครบ`
+          ? `${target.name} จะเข้าสู่ระบบไม่ได้จนกว่าจะคืนสถานะ เกียรติบัตรและแฟ้มสะสมผลงานยังอยู่ครบ`
           : `${target?.name ?? ''} จะกลับมาเข้าสู่ระบบได้ตามปกติ`}</p>
         {target?.is_active && <TextField label="เหตุผล (ไม่บังคับ)" value={reason} onChange={(e) => setReason(e.target.value)} />}
         <FormError code={error} />

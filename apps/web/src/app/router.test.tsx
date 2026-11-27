@@ -63,7 +63,7 @@ describe('routes', () => {
   })
   it('issuer can open issue page but not members', async () => {
     renderAt('/institution/i1/issue', 'educator', [issuerOf('i1')])
-    expect(await screen.findByRole('heading', { level: 1, name: 'ออกใบรับรอง' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'อัปโหลดเกียรติบัตร' })).toBeInTheDocument()
   })
   it('issuer is forbidden from members page', async () => {
     renderAt('/institution/i1/members', 'educator', [issuerOf('i1')])

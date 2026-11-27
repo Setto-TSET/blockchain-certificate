@@ -18,10 +18,10 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'audit', label: 'การกระทำในระบบ' },
   { id: 'logins', label: 'ประวัติการเข้าสู่ระบบ' },
   { id: 'chain', label: 'ธุรกรรมบล็อกเชน' },
-  { id: 'certificates', label: 'การออกใบรับรอง' },
+  { id: 'certificates', label: 'การออกเกียรติบัตร' },
   { id: 'summary', label: 'สรุปภาพรวม' },
 ]
-const TX_KIND: Record<string, string> = { issue: 'ออกใบรับรอง', revoke: 'เพิกถอนใบรับรอง', approve_issuer: 'อนุมัติสถาบัน', revoke_issuer: 'ระงับสถาบัน' }
+const TX_KIND: Record<string, string> = { issue: 'ออกเกียรติบัตร', revoke: 'เพิกถอนเกียรติบัตร', approve_issuer: 'อนุมัติสถาบัน', revoke_issuer: 'ระงับสถาบัน' }
 const TX_STATUS = { pending: 'รอยืนยัน', confirmed: 'ยืนยันแล้ว', failed: 'ไม่สำเร็จ' } as const
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
 const matches = (q: string, ...fields: (string | number | null | undefined)[]) => !q || fields.some((f) => f !== null && f !== undefined && String(f).toLowerCase().includes(q))
@@ -90,13 +90,13 @@ export function LogsPage() {
     ])
     if (tab === 'certificates') exportCsv('certificates', view.certs, [
       { header: 'เวลา', value: (r) => r.created_at }, { header: 'สถาบัน', value: (r) => r.institution },
-      { header: 'ผู้ออกใบรับรอง', value: (r) => r.issuer }, { header: 'ชื่อกิจกรรม/หลักสูตร', value: (r) => r.activity_name },
+      { header: 'ผู้ออกเกียรติบัตร', value: (r) => r.issuer }, { header: 'ชื่อกิจกรรม/หลักสูตร', value: (r) => r.activity_name },
       { header: 'สถานะ', value: (r) => CERT_STATUS_LABEL[r.status] },
     ])
     if (tab === 'summary' && summary.data) {
       const s = summary.data
       exportCsv('summary', [
-        ['ผู้ใช้ใหม่', s.newUsers], ['สถาบันใหม่', s.newInstitutions], ['ใบรับรองที่ออก', s.issued], ['ใบรับรองที่เพิกถอน', s.revoked],
+        ['ผู้ใช้ใหม่', s.newUsers], ['สถาบันใหม่', s.newInstitutions], ['เกียรติบัตรที่ออก', s.issued], ['เกียรติบัตรที่เพิกถอน', s.revoked],
         ['ธุรกรรมบล็อกเชนสำเร็จ', s.txConfirmed], ['ธุรกรรมบล็อกเชนไม่สำเร็จ', s.txFailed], ['gas รวม', s.gasUsed],
       ] as [string, number][], [{ header: 'รายการ', value: (r) => r[0] }, { header: 'จำนวน', value: (r) => r[1] }])
     }
@@ -147,7 +147,7 @@ export function LogsPage() {
           ])} />
         ) : <p className="text-ink-soft">ไม่มีรายการ</p>)}
         {tab === 'certificates' && certs.data && (view.certs.length ? (
-          <Table head={['เวลา', 'สถาบัน', 'ผู้ออกใบรับรอง', 'ชื่อกิจกรรม/หลักสูตร', 'สถานะ']} minWidth="52rem" rows={view.certs.map((r) => [
+          <Table head={['เวลา', 'สถาบัน', 'ผู้ออกเกียรติบัตร', 'ชื่อกิจกรรม/หลักสูตร', 'สถานะ']} minWidth="52rem" rows={view.certs.map((r) => [
             <span className="whitespace-nowrap text-sm tabular">{when(r.created_at)}</span>, r.institution, r.issuer, r.activity_name, CERT_STATUS_LABEL[r.status],
           ])} />
         ) : <p className="text-ink-soft">ไม่มีรายการ</p>)}
@@ -155,7 +155,7 @@ export function LogsPage() {
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard tone="brand" label="ผู้ใช้ใหม่" value={summary.data.newUsers} />
             <StatCard label="สถาบันใหม่" value={summary.data.newInstitutions} />
-            <StatCard label="ใบรับรองที่ออก" value={summary.data.issued} note={`เพิกถอน ${summary.data.revoked.toLocaleString('th-TH')} ใบ`} />
+            <StatCard label="เกียรติบัตรที่ออก" value={summary.data.issued} note={`เพิกถอน ${summary.data.revoked.toLocaleString('th-TH')} ใบ`} />
             <StatCard tone="dark" label="ธุรกรรมบล็อกเชน" value={summary.data.txConfirmed} note={`ไม่สำเร็จ ${summary.data.txFailed} · gas รวม ${summary.data.gasUsed.toLocaleString('th-TH')}`} />
           </div>
         )}

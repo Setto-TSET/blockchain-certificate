@@ -10,8 +10,8 @@ import { VerifyDemo } from './VerifyDemo'
 
 /** The three-step story. Tones cycle grey → lime → dark like Positivus service cards. */
 const STEPS = [
-  { title: 'สถาบันออกใบรับรอง', body: 'ลายนิ้วมือไฟล์ของใบรับรองแต่ละใบถูกบันทึกไว้บนบล็อกเชน ซึ่งแก้ย้อนหลังไม่ได้', tone: 'grey' },
-  { title: 'ผู้รับเก็บไว้ในแฟ้มสะสมผลงาน', keep: 'แฟ้มสะสมผลงาน', body: 'ใบรับรองอยู่รวมกับผลงานที่อัปโหลดเอง พร้อมแชร์ลิงก์ให้ผู้อื่นดู', tone: 'brand' },
+  { title: 'สถาบันออกเกียรติบัตร', body: 'ลายนิ้วมือไฟล์ของเกียรติบัตรแต่ละใบถูกบันทึกไว้บนบล็อกเชน ซึ่งแก้ย้อนหลังไม่ได้', tone: 'grey' },
+  { title: 'ผู้รับเก็บไว้ในแฟ้มสะสมผลงาน', keep: 'แฟ้มสะสมผลงาน', body: 'เกียรติบัตรอยู่รวมกับผลงานที่อัปโหลดเอง พร้อมแชร์ลิงก์ให้ผู้อื่นดู', tone: 'brand' },
   { title: 'ใครก็ตรวจสอบได้', body: 'อัปโหลดไฟล์ต้นฉบับหรือเปิดลิงก์ตรวจสอบ แล้วเห็นผลทันทีโดยไม่ต้องมีบัญชี', tone: 'dark' },
 ] as const
 const STEP_LOOK = {
@@ -76,17 +76,17 @@ export function HomePage({ still = false }: { still?: boolean }) {
           <h1 className="text-[2.375rem] leading-[1.3] sm:text-[2.6875rem] md:text-[3.75rem]">
             {/* Deliberate line breaks: Thai has no spaces, so the browser would split ผล|งาน mid-phrase. */}
             <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]"><span data-line className="block whitespace-nowrap">แฟ้มสะสมผลงาน</span></span>
-            <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]"><span data-line className="block whitespace-nowrap">และใบรับรอง</span></span>
+            <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]"><span data-line className="block whitespace-nowrap">และเกียรติบัตร</span></span>
             <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]">
               <span data-line className="block whitespace-nowrap"><span className="rounded-sm bg-brand px-2">ที่ใครก็ตรวจสอบได้</span></span>
             </span>
           </h1>
           <p data-fade className="max-w-[48ch] text-lg md:text-xl">
-            ดูแฟ้มสะสมผลงานที่เจ้าของเปิดให้ทุกคน และสถาบันที่เข้าร่วม ใบรับรองทุกใบบันทึกไว้บนบล็อกเชน ไม่ต้องมีบัญชีก็ดูได้
+            ดูแฟ้มสะสมผลงานที่เจ้าของเปิดให้ทุกคน และสถาบันที่เข้าร่วม เกียรติบัตรทุกใบบันทึกไว้บนบล็อกเชน ไม่ต้องมีบัญชีก็ดูได้
           </p>
           <div data-fade className="flex flex-wrap gap-3">
             <Link to="/verify" className="inline-flex min-h-14 items-center rounded-md bg-ink px-8 text-lg font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
-              ตรวจสอบใบรับรอง
+              ตรวจสอบเกียรติบัตร
             </Link>
           </div>
           <div data-fade><SearchBox /></div>
@@ -95,7 +95,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
       </section>
 
       <section aria-labelledby="people" className="py-12 md:py-16">
-        <SectionHead id="people" title="แฟ้มสะสมผลงานแนะนำ" lead="แฟ้มที่เจ้าของเปิดให้ทุกคนดู กดที่การ์ดเพื่อดูผลงานและใบรับรองที่ตรวจสอบได้" more={ppl.length > PREVIEW} />
+        <SectionHead id="people" title="แฟ้มสะสมผลงานแนะนำ" lead="แฟ้มที่เจ้าของเปิดให้ทุกคนดู กดที่การ์ดเพื่อดูผลงานและเกียรติบัตรที่ตรวจสอบได้" more={ppl.length > PREVIEW} />
         <CardGrid loading={people.isPending} error={people.isError} count={ppl.length}
           empty={<p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน <Link to="/register" className="underline">สมัครใช้งาน</Link> แล้วสร้างแฟ้มของคุณเป็นคนแรก</p>}>
           {ppl.slice(0, PREVIEW).map((p, n) => <PersonCard key={p.slug} person={p} index={n} />)}
@@ -103,7 +103,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
       </section>
 
       <section aria-labelledby="how" className="py-12 md:py-16" data-steps>
-        <SectionHead id="how" title="ทำงานอย่างไร" lead="จากสถาบันถึงผู้ตรวจสอบ ใบรับรองหนึ่งใบผ่านสามขั้นนี้ และทุกขั้นพิสูจน์ได้ด้วยบล็อกเชน" />
+        <SectionHead id="how" title="ทำงานอย่างไร" lead="จากสถาบันถึงผู้ตรวจสอบ เกียรติบัตรหนึ่งใบผ่านสามขั้นนี้ และทุกขั้นพิสูจน์ได้ด้วยบล็อกเชน" />
         <ol className="grid gap-8 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s.title} data-step className={`flex min-h-[260px] flex-col justify-between gap-8 rounded-lg p-8 shadow-card md:p-10 ${STEP_LOOK[s.tone].card}`}>
@@ -120,7 +120,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
       </section>
 
       <section aria-labelledby="orgs" className="py-12 md:py-16">
-        <SectionHead id="orgs" title="สถาบันที่เข้าร่วม" lead="สถาบันที่ผ่านการอนุมัติจากเจ้าหน้าที่ระบบแล้วเท่านั้นจึงออกใบรับรองได้ กดที่การ์ดเพื่อดูรายละเอียด" more={inst.length > PREVIEW} />
+        <SectionHead id="orgs" title="สถาบันที่เข้าร่วม" lead="สถาบันที่ผ่านการอนุมัติจากเจ้าหน้าที่ระบบแล้วเท่านั้นจึงออกเกียรติบัตรได้ กดที่การ์ดเพื่อดูรายละเอียด" more={inst.length > PREVIEW} />
         <CardGrid loading={institutions.isPending} error={institutions.isError} count={inst.length} empty={<p>ยังไม่มีสถาบันที่เข้าร่วม</p>}>
           {inst.slice(0, PREVIEW).map((i, n) => <InstitutionCard key={i.id} inst={i} index={n} />)}
         </CardGrid>
@@ -128,10 +128,10 @@ export function HomePage({ still = false }: { still?: boolean }) {
 
 
       <section aria-labelledby="cta" className="my-12 flex flex-col items-start gap-6 rounded-lg bg-surface p-8 shadow-card md:my-16 md:p-14">
-        <h2 id="cta" className="text-[2rem] md:text-[2.5rem]">มีใบรับรองอยู่ในมือ?</h2>
-        <p className="max-w-[52ch] text-lg">อัปโหลดไฟล์ PDF หรือสแกนคิวอาร์โค้ดบนใบรับรอง แล้วรู้ผลในไม่กี่วินาที ไม่ต้องสมัครใช้งาน</p>
+        <h2 id="cta" className="text-[2rem] md:text-[2.5rem]">มีเกียรติบัตรอยู่ในมือ?</h2>
+        <p className="max-w-[52ch] text-lg">อัปโหลดไฟล์ PDF หรือสแกนคิวอาร์โค้ดบนเกียรติบัตร แล้วรู้ผลในไม่กี่วินาที ไม่ต้องสมัครใช้งาน</p>
         <Link to="/verify" className="inline-flex min-h-14 items-center rounded-md bg-ink px-8 text-lg font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
-          ตรวจสอบใบรับรอง
+          ตรวจสอบเกียรติบัตร
         </Link>
       </section>
 

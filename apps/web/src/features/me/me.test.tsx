@@ -105,6 +105,6 @@ describe('DocumentsPage', () => {
     expect(screen.getByText('ตรวจสอบแล้ว')).toBeInTheDocument()
     expect(await screen.findByText('โครงงาน')).toBeInTheDocument()
     expect(screen.getByText('2 KB', { exact: false })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'ตรวจสอบใบรับรอง' })).toHaveAttribute('href', '/verify/c1')
+    expect(screen.getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveAttribute('href', '/verify/c1')
   })
 })

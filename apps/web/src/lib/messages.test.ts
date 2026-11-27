@@ -14,7 +14,7 @@ describe('msgOf', () => {
     expect(msgOf(undefined).detail).toContain('unknown')
   })
   it('never uses banned words (GLOSSARY.md)', () => {
-    const banned = ['เกียรติบัตร', 'OTP', 'hash', 'token', 'JWT', '2FA']
+    const banned = ['ใบรับรอง', 'OTP', 'hash', 'token', 'JWT', '2FA']
     for (const m of Object.values(MESSAGES)) {
       const text = `${m.title} ${m.detail} ${m.action ?? ''}`
       for (const word of banned) expect(text).not.toContain(word)
