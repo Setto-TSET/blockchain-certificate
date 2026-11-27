@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CertThumb, DocMarkBadge, markOf, type DocMark } from '../../components/CertThumb'
+import { FileTypeTiles, ICON } from '../../components/FileTypeTiles'
 import { ShareBox } from '../../components/ShareBox'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
@@ -48,6 +49,8 @@ export function DocumentsPage() {
   const certs = useQuery({ queryKey: ['received', uid], queryFn: () => listReceived(uid), enabled: Boolean(uid) })
   const items = useQuery({ queryKey: ['portfolio', uid], queryFn: () => listPortfolio(uid), enabled: Boolean(uid) })
   const [open, setOpen] = useState<Doc | null>(null)
+  const [filter, setFilter] = useState<'' | 'ok' | 'item' | 'revoked'>('')
+  const [layout, setLayout] = useState<'cards' | 'table'>('cards')
   const [picking, setPicking] = useState(false)
   const [deleting, setDeleting] = useState<PortfolioItem | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -60,6 +63,9 @@ export function DocumentsPage() {
     ...(certs.data ?? []).filter((c) => c.status !== 'failed').map((cert): Doc => ({ kind: 'cert', cert })),
     ...(items.data ?? []).map((item): Doc => ({ kind: 'item', item })),
   ]
+
+  const shown = docs.filter((d) => !filter || (filter === 'item' ? d.kind === 'item' : d.kind === 'cert' && docMark(d) === filter))
+  const countOf = (f: typeof filter) => docs.filter((d) => !f || (f === 'item' ? d.kind === 'item' : d.kind === 'cert' && docMark(d) === f)).length
 
   const openItem = async (item: PortfolioItem) => {
     // Open the tab synchronously so pop-up blockers allow it, then point it at the signed URL.
@@ -101,8 +107,24 @@ export function DocumentsPage() {
         </div>
       )}
       {docs.length > 0 && (
+        <>
+          <FileTypeTiles label="ประเภทเอกสาร" value={filter} onChange={setFilter} tiles={[
+            { id: '', label: 'เอกสารทั้งหมด', count: countOf(''), icon: ICON.all, tone: 'ink' },
+            { id: 'ok', label: 'ผ่านการยืนยัน', count: countOf('ok'), icon: ICON.cert, tone: 'brand', note: 'เกียรติบัตรจากสถาบัน' },
+            { id: 'item', label: 'อัปโหลดเอง', count: countOf('item'), icon: ICON.upload, tone: 'grey', note: 'ยังไม่ผ่านการตรวจสอบ' },
+            { id: 'revoked', label: 'ถูกเพิกถอน', count: countOf('revoked'), icon: ICON.revoked, tone: 'paper' },
+          ]} />
+          <div role="group" aria-label="รูปแบบการแสดง" className="inline-flex gap-1 self-end rounded-md border border-ink bg-paper p-1">
+            {([['cards', 'การ์ด'], ['table', 'ตาราง']] as const).map(([v, l]) => (
+              <button key={v} type="button" aria-pressed={layout === v} onClick={() => setLayout(v)}
+                className="min-h-10 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">{l}</button>
+            ))}
+          </div>
+        </>
+      )}
+      {shown.length > 0 && layout === 'cards' && (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4">
-          {docs.map((d) => (
+          {shown.map((d) => (
             <li key={docKey(d)}>
               <button type="button" onClick={() => setOpen(d)} className="flex w-full flex-col gap-2 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
                 {d.kind === 'cert'
@@ -115,6 +137,28 @@ export function DocumentsPage() {
           ))}
         </ul>
       )}
+
+      {shown.length > 0 && layout === 'table' && (
+        <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
+          <table className="w-full min-w-[44rem] text-left">
+            <thead className="bg-surface">
+              <tr><th className="p-4 font-medium">เอกสาร</th><th className="p-4 font-medium">สถาบัน</th><th className="p-4 font-medium">วันที่</th><th className="p-4 font-medium">สถานะเอกสาร</th><th className="p-4 text-right font-medium">การทำรายการ</th></tr>
+            </thead>
+            <tbody>
+              {shown.map((d) => (
+                <tr key={docKey(d)} className="border-t border-ink">
+                  <td className="p-4 font-medium">{docTitle(d)}</td>
+                  <td className="p-4">{d.kind === 'cert' ? d.cert.institution_name : 'อัปโหลดเอง'}</td>
+                  <td className="whitespace-nowrap p-4">{thaiDate(d.kind === 'cert' ? d.cert.issued_at : d.item.created_at)}</td>
+                  <td className="p-4"><span className="inline-flex items-center gap-2"><DocMarkBadge mark={docMark(d)} />{STATUS_TEXT[docMark(d)]}</span></td>
+                  <td className="p-4 text-right"><Button variant="secondary" className="min-h-11 px-4" onClick={() => setOpen(d)}>ดูรายละเอียด</Button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {docs.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">ไม่มีเอกสารในหมวดนี้</p>}
 
       <Dialog open={open !== null} title={open ? docTitle(open) : ''} onClose={() => setOpen(null)}>
         {open && (

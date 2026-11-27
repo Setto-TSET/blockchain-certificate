@@ -129,5 +129,11 @@ describe('DocumentsPage', () => {
     await user.click(file)
     expect(within(screen.getByRole('dialog')).getByText('ไม่พบข้อมูลในระบบ')).toBeInTheDocument()
     expect(screen.getByText('2 KB')).toBeInTheDocument()
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'ย้อนกลับ' }))
+    // File-manager tiles filter by type; the table view lists the same documents.
+    await user.click(within(screen.getByRole('group', { name: 'ประเภทเอกสาร' })).getByRole('button', { name: /อัปโหลดเอง/ }))
+    expect(screen.queryByRole('button', { name: /ค่ายวิทย์/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'ตาราง' }))
+    expect(screen.getByRole('cell', { name: 'โครงงาน' })).toBeInTheDocument()
   })
 })

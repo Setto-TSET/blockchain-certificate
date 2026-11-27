@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { FileTypeTiles, ICON } from '../../components/FileTypeTiles'
 import { thaiDate } from '../../lib/format'
 import { notifyResult } from '../../lib/notify'
 import { listLibrary, manageLibraryFile, type FileKind, type FileSource, type LibraryFile } from '../../services/files'
@@ -14,7 +15,6 @@ import { useReauth } from '../auth/useReauth'
 type View = 'active' | 'trash'
 type CertStatus = Database['public']['Enums']['cert_status']
 const SOURCES: { id: FileSource | ''; label: string }[] = [{ id: '', label: 'ทุกแหล่ง' }, { id: 'ipfs', label: 'IPFS' }, { id: 'storage', label: 'ที่เก็บไฟล์ระบบ' }]
-const KINDS: { id: FileKind | ''; label: string }[] = [{ id: '', label: 'ทุกชนิด' }, { id: 'pdf', label: 'PDF' }, { id: 'image', label: 'รูปภาพ' }, { id: 'other', label: 'อื่น ๆ' }]
 const KIND_LABEL: Record<FileKind, string> = { pdf: 'PDF', image: 'รูปภาพ', other: 'อื่น ๆ' }
 const DAY = 86_400_000
 
@@ -60,8 +60,9 @@ export function FilesPage() {
   const [error, setError] = useState<string | null>(null)
 
   const files = useQuery({
-    queryKey: ['library', view, source, kind, q],
-    queryFn: () => listLibrary({ view, source: source || undefined, kind: kind || undefined, q: q || undefined }),
+    // Kind is filtered here, not on the server, so the type tiles can show a count for every kind.
+    queryKey: ['library', view, source, q],
+    queryFn: () => listLibrary({ view, source: source || undefined, q: q || undefined }),
   })
   const trashCount = useQuery({ queryKey: ['library', 'trash-count'], queryFn: async () => (await listLibrary({ view: 'trash' })).length })
 
@@ -100,27 +101,46 @@ export function FilesPage() {
     document.getElementById(`files-tab-${next}`)?.focus()
   }
 
-  const rows = files.data ?? []
+  const all = files.data ?? []
+  const rows = kind ? all.filter((f) => f.kind === kind) : all
   const searchActive = Boolean(q || source || kind)
+  const count = (k: FileKind | '') => (k ? all.filter((f) => f.kind === k).length : all.length)
+  const recent = view === 'active' && !q ? [...rows].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '')).slice(0, 3) : []
+
+  const actionsFor = (f: LibraryFile): ReactNode => (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <Button variant="secondary" className="min-h-11 px-4" onClick={() => void open(f)}>เปิดไฟล์</Button>
+      {view === 'trash'
+        ? <Button className="min-h-11 px-4" loading={busy === f.id} onClick={() => void restore(f)}>กู้คืน</Button>
+        : f.deletable
+          ? <Button variant="secondary" className="min-h-11 px-4" onClick={() => { setTrashing(f); setError(null) }}>ย้ายไปถังขยะ</Button>
+          : <span className="text-ink-soft">ยังมีผล ลบไม่ได้</span>}
+    </div>
+  )
 
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="คลังไฟล์" lead="ไฟล์ทั้งหมดในระบบ ทั้งต้นฉบับเกียรติบัตรบน IPFS และไฟล์ผลงานในที่เก็บไฟล์ระบบ ไฟล์ที่ลบจะอยู่ในถังขยะ 30 วันก่อนลบถาวร" />
 
-      <div role="tablist" aria-label="มุมมอง" className="flex flex-wrap gap-2">
-        {(['active', 'trash'] as View[]).map((v) => (
-          <button key={v} role="tab" id={`files-tab-${v}`} aria-selected={view === v} aria-controls="files-panel" tabIndex={view === v ? 0 : -1}
-            onClick={() => setView(v)} onKeyDown={onTabKey}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-surface aria-selected:bg-ink aria-selected:text-on-dark">
-            {v === 'active' ? 'ไฟล์ทั้งหมด' : 'ถังขยะ'}
-            {v === 'trash' && (trashCount.data ?? 0) > 0 && <span className="rounded-sm bg-brand px-1.5 text-ink tabular">{trashCount.data}</span>}
-          </button>
-        ))}
-      </div>
+      <FileTypeTiles label="ชนิดไฟล์" value={kind} onChange={setKind} tiles={[
+        { id: '', label: view === 'trash' ? 'ในถังขยะ' : 'ไฟล์ทั้งหมด', count: count(''), icon: view === 'trash' ? ICON.trash : ICON.all, tone: 'ink' },
+        { id: 'pdf', label: 'PDF', count: count('pdf'), icon: ICON.pdf, tone: 'brand' },
+        { id: 'image', label: 'รูปภาพ', count: count('image'), icon: ICON.image, tone: 'grey' },
+        { id: 'other', label: 'อื่น ๆ', count: count('other'), icon: ICON.other, tone: 'paper' },
+      ]} />
 
       <div className="flex flex-wrap items-end gap-4">
+        <div role="tablist" aria-label="มุมมอง" className="flex flex-wrap gap-2">
+          {(['active', 'trash'] as View[]).map((v) => (
+            <button key={v} role="tab" id={`files-tab-${v}`} aria-selected={view === v} aria-controls="files-panel" tabIndex={view === v ? 0 : -1}
+              onClick={() => setView(v)} onKeyDown={onTabKey}
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-surface aria-selected:bg-ink aria-selected:text-on-dark">
+              {v === 'active' ? 'ไฟล์ทั้งหมด' : 'ถังขยะ'}
+              {v === 'trash' && (trashCount.data ?? 0) > 0 && <span className="rounded-sm bg-brand px-1.5 text-ink tabular">{trashCount.data}</span>}
+            </button>
+          ))}
+        </div>
         <Segmented label="แหล่งเก็บไฟล์" value={source} options={SOURCES} onChange={setSource} />
-        <Segmented label="ชนิดไฟล์" value={kind} options={KINDS} onChange={setKind} />
         <form role="search" className="flex min-w-[16rem] flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); setQ(text.trim()) }}>
           <label htmlFor="file-q" className="sr-only">ค้นหาไฟล์</label>
           <input id="file-q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="ชื่อไฟล์ เจ้าของ หรือสถาบัน"
@@ -129,48 +149,75 @@ export function FilesPage() {
         </form>
       </div>
 
-      <div id="files-panel" role="tabpanel" aria-labelledby={`files-tab-${view}`} className="flex flex-col gap-4">
+      <div id="files-panel" role="tabpanel" aria-labelledby={`files-tab-${view}`} className="flex flex-col gap-6">
         {files.isPending && <p>กำลังโหลด…</p>}
         {files.isError && <FormError code={files.error.message === 'forbidden' ? 'forbidden' : 'network_error'} />}
         {files.data && rows.length === 0 && (
           <div className="rounded-lg bg-surface p-6 shadow-card">
             <p className="text-lg font-medium">{searchActive ? 'ไม่พบไฟล์ที่ตรงกับเงื่อนไข' : view === 'trash' ? 'ถังขยะว่างอยู่' : 'ยังไม่มีไฟล์ในระบบ'}</p>
-            {searchActive && <p className="text-ink-soft">ลองเปลี่ยนแหล่งเก็บ ชนิดไฟล์ หรือคำค้น</p>}
+            {searchActive && <p className="text-ink-soft">ลองเปลี่ยนชนิดไฟล์ แหล่งเก็บ หรือคำค้น</p>}
           </div>
         )}
-        {rows.length > 0 && (
-          <ul className="flex flex-col">
-            {rows.map((f) => {
-              const daysLeft = f.purge_at ? Math.max(0, Math.ceil((new Date(f.purge_at).getTime() - Date.now()) / DAY)) : null
-              let action: ReactNode = null
-              if (view === 'trash') action = <Button loading={busy === f.id} onClick={() => void restore(f)}>กู้คืน</Button>
-              else if (f.deletable) action = <Button variant="secondary" onClick={() => { setTrashing(f); setError(null) }}>ย้ายไปถังขยะ</Button>
-              return (
-                <li key={`${f.source}:${f.id}`} className="flex flex-col gap-3 border-t border-ink py-4 last:border-b sm:flex-row sm:items-center">
-                  <div className="flex min-w-0 flex-1 items-center gap-4">
+
+        {recent.length > 0 && (
+          <section aria-labelledby="files-recent" className="flex flex-col gap-3">
+            <h2 id="files-recent" className="font-display text-xl">ไฟล์ล่าสุด</h2>
+            <ul className="grid gap-4 md:grid-cols-3">
+              {recent.map((f) => (
+                <li key={`r:${f.source}:${f.id}`} className="flex flex-col gap-3 rounded-lg bg-surface p-4 shadow-card">
+                  <div className="flex items-start gap-3">
                     <KindMark kind={f.kind} />
-                    <div className="flex min-w-0 flex-col">
-                      <span className="font-medium">{f.name}</span>
-                      <span className="text-ink-soft">
-                        {f.owner}{f.institution ? ` · ${f.institution}` : ''} · {KIND_LABEL[f.kind]} · {f.source === 'ipfs' ? 'IPFS' : 'ที่เก็บไฟล์ระบบ'} · {size(f.size_bytes)}
-                      </span>
-                      <span className="flex flex-wrap items-center gap-x-3 text-ink-soft">
-                        {view === 'trash'
-                          ? <strong className="text-ink">ลบถาวรในอีก {daysLeft} วัน ({thaiDate(f.purge_at)})</strong>
-                          : <>อัปโหลดเมื่อ {thaiDate(f.created_at)}</>}
-                        {f.cert_status && <CertStatusBadge status={f.cert_status as CertStatus} />}
-                      </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{f.name}</p>
+                      <p className="truncate text-ink-soft">{f.owner}</p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <Button variant="secondary" onClick={() => void open(f)}>เปิดไฟล์</Button>
-                    {action}
-                    {view === 'active' && !f.deletable && <span className="text-ink-soft">เกียรติบัตรยังมีผล ลบไม่ได้</span>}
-                  </div>
+                  <p className="flex flex-wrap items-center justify-between gap-2 text-ink-soft">
+                    <span>{thaiDate(f.created_at)} · {size(f.size_bytes)}</span>
+                    {f.cert_status && <CertStatusBadge status={f.cert_status as CertStatus} />}
+                  </p>
+                  <Button variant="secondary" className="min-h-11 self-start px-4" onClick={() => void open(f)}>เปิดไฟล์</Button>
                 </li>
-              )
-            })}
-          </ul>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {rows.length > 0 && (
+          <section aria-labelledby="files-table" className="flex flex-col gap-3">
+            <h2 id="files-table" className="font-display text-xl">{view === 'trash' ? 'ไฟล์ในถังขยะ' : 'ไฟล์'} <span className="font-sans text-base font-normal text-ink-soft">({rows.length})</span></h2>
+            <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
+              <table className="w-full min-w-[52rem] text-left">
+                <thead className="bg-surface">
+                  <tr>
+                    <th className="p-4 font-medium">ชื่อไฟล์</th><th className="p-4 font-medium">เจ้าของ</th><th className="p-4 font-medium">ขนาด</th>
+                    <th className="p-4 font-medium">{view === 'trash' ? 'ลบถาวรใน' : 'อัปโหลดเมื่อ'}</th><th className="p-4 font-medium">สถานะ</th>
+                    <th className="p-4 text-right font-medium">การทำรายการ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((f) => {
+                    const daysLeft = f.purge_at ? Math.max(0, Math.ceil((new Date(f.purge_at).getTime() - Date.now()) / DAY)) : null
+                    return (
+                      <tr key={`${f.source}:${f.id}`} className="border-t border-ink">
+                        <td className="p-4">
+                          <span className="flex items-center gap-3">
+                            <KindMark kind={f.kind} />
+                            <span className="flex min-w-0 flex-col"><span className="font-medium">{f.name}</span><span className="text-ink-soft">{KIND_LABEL[f.kind]} · {f.source === 'ipfs' ? 'IPFS' : 'ที่เก็บไฟล์ระบบ'}</span></span>
+                          </span>
+                        </td>
+                        <td className="p-4">{f.owner}{f.institution && <span className="block text-ink-soft">{f.institution}</span>}</td>
+                        <td className="whitespace-nowrap p-4 tabular">{size(f.size_bytes)}</td>
+                        <td className="whitespace-nowrap p-4">{view === 'trash' ? <strong>{daysLeft} วัน</strong> : thaiDate(f.created_at)}</td>
+                        <td className="p-4">{f.cert_status ? <CertStatusBadge status={f.cert_status as CertStatus} /> : <span className="text-ink-soft">ผลงาน</span>}</td>
+                        <td className="p-4">{actionsFor(f)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
       </div>
 
