@@ -9,6 +9,7 @@ export type Database = {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string | null,"id": number,"meta": Json | null,"target_id": string | null,"target_type": string | null
                   }
+                  ComputedFields: never
                   Insert: {
                     "action": string,"actor_id"?: string | null,"created_at"?: string | null,"id"?: number,"meta"?: Json | null,"target_id"?: string | null,"target_type"?: string | null
                   }
@@ -22,6 +23,7 @@ export type Database = {
                   Row: {
                     "background_url": string | null,"created_at": string | null,"created_by": string | null,"id": string,"institution_id": string,"is_default": boolean | null,"layout": NonNullable<Json>,"name": string,"signature_url": string | null,"signer_name": string | null,"signer_title": string | null
                   }
+                  ComputedFields: never
                   Insert: {
                     "background_url"?: string | null,"created_at"?: string | null,"created_by"?: string | null,"id"?: string,"institution_id": string,"is_default"?: boolean | null,"layout": NonNullable<Json>,"name": string,"signature_url"?: string | null,"signer_name"?: string | null,"signer_title"?: string | null
                   }
@@ -47,6 +49,7 @@ isOneToOne: false
                   Row: {
                     "activity_name": string,"category": Database["public"]['Enums']["cert_category"] | null,"cert_uid": string,"claimed_at": string | null,"contract_address": string | null,"created_at": string | null,"description": string | null,"doc_hash": string,"expires_at": string | null,"file_deleted_at": string | null,"file_deleted_by": string | null,"file_purged_at": string | null,"file_url": string | null,"id": string,"idempotency_key": string | null,"institution_id": string,"ipfs_cid": string | null,"issued_at": string | null,"issued_by": string | null,"metadata": Json | null,"mime_type": string | null,"revoke_reason": string | null,"revoked_at": string | null,"status": Database["public"]['Enums']["cert_status"],"student_email": string | null,"student_id": string | null,"template_id": string | null,"tx_hash_issue": string | null,"tx_hash_revoke": string | null,"visibility": boolean
                   }
+                  ComputedFields: never
                   Insert: {
                     "activity_name": string,"category"?: Database["public"]['Enums']["cert_category"] | null,"cert_uid": string,"claimed_at"?: string | null,"contract_address"?: string | null,"created_at"?: string | null,"description"?: string | null,"doc_hash": string,"expires_at"?: string | null,"file_deleted_at"?: string | null,"file_deleted_by"?: string | null,"file_purged_at"?: string | null,"file_url"?: string | null,"id"?: string,"idempotency_key"?: string | null,"institution_id": string,"ipfs_cid"?: string | null,"issued_at"?: string | null,"issued_by"?: string | null,"metadata"?: Json | null,"mime_type"?: string | null,"revoke_reason"?: string | null,"revoked_at"?: string | null,"status"?: Database["public"]['Enums']["cert_status"],"student_email"?: string | null,"student_id"?: string | null,"template_id"?: string | null,"tx_hash_issue"?: string | null,"tx_hash_revoke"?: string | null,"visibility"?: boolean
                   }
@@ -90,6 +93,7 @@ isOneToOne: false
                   Row: {
                     "attempts": number | null,"confirmed_at": string | null,"created_at": string | null,"error": string | null,"gas_used": number | null,"id": string,"kind": string,"nonce": number | null,"ref_id": string | null,"status": Database["public"]['Enums']["tx_status"],"tx_hash": string | null
                   }
+                  ComputedFields: never
                   Insert: {
                     "attempts"?: number | null,"confirmed_at"?: string | null,"created_at"?: string | null,"error"?: string | null,"gas_used"?: number | null,"id"?: string,"kind": string,"nonce"?: number | null,"ref_id"?: string | null,"status"?: Database["public"]['Enums']["tx_status"],"tx_hash"?: string | null
                   }
@@ -103,6 +107,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string | null,"doc_type": string,"file_url": string,"id": string,"institution_id": string,"uploaded_by": string | null
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string | null,"doc_type": string,"file_url": string,"id"?: string,"institution_id": string,"uploaded_by"?: string | null
                   }
@@ -128,6 +133,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string | null,"department": string | null,"id": string,"institution_id": string,"invited_by": string | null,"joined_at": string | null,"member_role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"],"user_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string | null,"department"?: string | null,"id"?: string,"institution_id": string,"invited_by"?: string | null,"joined_at"?: string | null,"member_role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"],"user_id": string
                   }
@@ -159,6 +165,7 @@ isOneToOne: false
                   Row: {
                     "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"description": string | null,"facebook_url": string | null,"id": string,"is_platform": boolean,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null
                   }
+                  ComputedFields: never
                   Insert: {
                     "address": string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name": string,"owner_id": string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
                   }
@@ -184,6 +191,7 @@ isOneToOne: false
                   Row: {
                     "code": string,"created_at": string | null,"created_by": string | null,"email": string | null,"expires_at": string | null,"id": string,"institution_id": string,"max_uses": number | null,"member_role": Database["public"]['Enums']["member_role"],"used_count": number | null
                   }
+                  ComputedFields: never
                   Insert: {
                     "code": string,"created_at"?: string | null,"created_by"?: string | null,"email"?: string | null,"expires_at"?: string | null,"id"?: string,"institution_id": string,"max_uses"?: number | null,"member_role"?: Database["public"]['Enums']["member_role"],"used_count"?: number | null
                   }
@@ -209,6 +217,7 @@ isOneToOne: false
                   Row: {
                     "activity_name": string | null,"certificate_id": string | null,"description": string | null,"error": string | null,"expires_at": string | null,"id": string,"job_id": string,"recipient_email": string | null,"recipient_name": string | null,"row_no": number | null,"status": Database["public"]['Enums']["job_status"]
                   }
+                  ComputedFields: never
                   Insert: {
                     "activity_name"?: string | null,"certificate_id"?: string | null,"description"?: string | null,"error"?: string | null,"expires_at"?: string | null,"id"?: string,"job_id": string,"recipient_email"?: string | null,"recipient_name"?: string | null,"row_no"?: number | null,"status"?: Database["public"]['Enums']["job_status"]
                   }
@@ -234,6 +243,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string | null,"created_by": string | null,"done": number,"failed": number,"finished_at": string | null,"id": string,"institution_id": string,"status": Database["public"]['Enums']["job_status"],"template_id": string | null,"total": number
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string | null,"created_by"?: string | null,"done"?: number,"failed"?: number,"finished_at"?: string | null,"id"?: string,"institution_id": string,"status"?: Database["public"]['Enums']["job_status"],"template_id"?: string | null,"total"?: number
                   }
@@ -265,6 +275,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string | null,"email": string | null,"id": number,"ip": unknown,"success": boolean,"user_agent": string | null,"user_id": string | null
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string | null,"email"?: string | null,"id"?: number,"ip"?: unknown,"success": boolean,"user_agent"?: string | null,"user_id"?: string | null
                   }
@@ -284,6 +295,7 @@ isOneToOne: false
                   Row: {
                     "body": string | null,"created_at": string | null,"email_sent": boolean,"id": string,"is_read": boolean,"link": string | null,"title": string,"type": Database["public"]['Enums']["notif_type"],"user_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "body"?: string | null,"created_at"?: string | null,"email_sent"?: boolean,"id"?: string,"is_read"?: boolean,"link"?: string | null,"title": string,"type": Database["public"]['Enums']["notif_type"],"user_id": string
                   }
@@ -303,6 +315,7 @@ isOneToOne: false
                   Row: {
                     "certificate_id": string | null,"created_at": string | null,"deleted_at": string | null,"deleted_by": string | null,"doc_hash": string | null,"file_url": string,"id": string,"is_public": boolean | null,"mime_type": string | null,"review_note": string | null,"review_status": string,"reviewed_at": string | null,"reviewed_by": string | null,"reviewed_by_label": string | null,"scan_status": string,"size_bytes": number,"student_id": string,"title": string | null
                   }
+                  ComputedFields: never
                   Insert: {
                     "certificate_id"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"doc_hash"?: string | null,"file_url": string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"review_note"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewed_by_label"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id": string,"title"?: string | null
                   }
@@ -340,6 +353,7 @@ isOneToOne: false
                   Row: {
                     "address": string | null,"avatar_url": string | null,"bio": string | null,"consent_at": string | null,"consent_version": string | null,"created_at": string | null,"deleted_at": string | null,"education_level": Database["public"]['Enums']["education_level"] | null,"email": string,"first_name": string | null,"id": string,"is_active": boolean,"last_name": string | null,"last_seen_at": string | null,"notify_email": boolean,"phone": string | null,"position": string | null,"privacy": NonNullable<Json>,"role": Database["public"]['Enums']["user_role"],"share_slug": string | null,"skills": (string)[] | null,"two_factor_enabled": boolean,"university": string | null,"updated_at": string | null,"verification_rejected_at": string | null,"verified_at": string | null,"verified_by": string | null,"verified_by_label": string | null,"verified_institution_id": string | null,"visibility": Database["public"]['Enums']["profile_visibility"]
                   }
+                  ComputedFields: never
                   Insert: {
                     "address"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"consent_at"?: string | null,"consent_version"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"education_level"?: Database["public"]['Enums']["education_level"] | null,"email": string,"first_name"?: string | null,"id": string,"is_active"?: boolean,"last_name"?: string | null,"last_seen_at"?: string | null,"notify_email"?: boolean,"phone"?: string | null,"position"?: string | null,"privacy"?: NonNullable<Json>,"role": Database["public"]['Enums']["user_role"],"share_slug"?: string | null,"skills"?: (string)[] | null,"two_factor_enabled"?: boolean,"university"?: string | null,"updated_at"?: string | null,"verification_rejected_at"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_by_label"?: string | null,"verified_institution_id"?: string | null,"visibility"?: Database["public"]['Enums']["profile_visibility"]
                   }
@@ -365,6 +379,7 @@ isOneToOne: false
                   Row: {
                     "count": number,"key": string,"window_start": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "count"?: number,"key": string,"window_start"?: string
                   }
@@ -378,6 +393,7 @@ isOneToOne: false
                   Row: {
                     "cert_ids": (string)[],"created_at": string,"expires_at": string | null,"id": string,"item_id": string | null,"item_ids": (string)[],"last_viewed_at": string | null,"owner_id": string,"revoked_at": string | null,"token": string,"view_count": number
                   }
+                  ComputedFields: never
                   Insert: {
                     "cert_ids"?: (string)[],"created_at"?: string,"expires_at"?: string | null,"id"?: string,"item_id"?: string | null,"item_ids"?: (string)[],"last_viewed_at"?: string | null,"owner_id": string,"revoked_at"?: string | null,"token": string,"view_count"?: number
                   }
@@ -403,6 +419,7 @@ isOneToOne: false
                   Row: {
                     "key": string,"updated_at": string | null,"updated_by": string | null,"value": NonNullable<Json>
                   }
+                  ComputedFields: never
                   Insert: {
                     "key": string,"updated_at"?: string | null,"updated_by"?: string | null,"value": NonNullable<Json>
                   }
@@ -416,6 +433,7 @@ isOneToOne: false
                   Row: {
                     "address": string,"balance_checked_at": string | null,"id": number,"last_balance_wei": number | null,"next_nonce": number
                   }
+                  ComputedFields: never
                   Insert: {
                     "address": string,"balance_checked_at"?: string | null,"id"?: number,"last_balance_wei"?: number | null,"next_nonce"?: number
                   }
@@ -429,6 +447,7 @@ isOneToOne: false
                   Row: {
                     "created_at": string | null,"id": string,"institution_id": string,"note": string | null,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["inst_status"]
                   }
+                  ComputedFields: never
                   Insert: {
                     "created_at"?: string | null,"id"?: string,"institution_id": string,"note"?: string | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["inst_status"]
                   }
@@ -454,6 +473,7 @@ isOneToOne: false
                   Row: {
                     "address": string,"created_at": string | null,"encrypted_private_key": string,"user_id": string
                   }
+                  ComputedFields: never
                   Insert: {
                     "address": string,"created_at"?: string | null,"encrypted_private_key": string,"user_id": string
                   }
@@ -638,4 +658,3 @@ export const Constants = {
           }
         }
 } as const
-
