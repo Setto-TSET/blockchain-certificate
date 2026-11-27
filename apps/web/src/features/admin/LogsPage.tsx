@@ -9,19 +9,22 @@ import { downloadCsv, type CsvColumn } from '../../lib/csv'
 import { shortValue } from '../../lib/format'
 import { auditActionLabel, CERT_STATUS_LABEL } from '../../lib/labels'
 import { listAllAudit } from '../../services/audit'
-import { getSummary, listCertLog, listChainTxs, listLogins, recordExport, type ExportCategory } from '../../services/logs'
+import { getSummary, getWalletHistory, listCertLog, listChainTxs, listLogins, recordExport, type ExportCategory } from '../../services/logs'
 import { AuditTable } from '../institution/AuditPage'
 
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
-type Tab = 'audit' | 'logins' | 'chain' | 'certificates' | 'summary'
+type Tab = 'audit' | 'logins' | 'chain' | 'wallet' | 'certificates' | 'summary'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'audit', label: 'การกระทำในระบบ' },
   { id: 'logins', label: 'ประวัติการเข้าสู่ระบบ' },
   { id: 'chain', label: 'ธุรกรรมบล็อกเชน' },
+  { id: 'wallet', label: 'เหรียญเข้า-ออก' },
   { id: 'certificates', label: 'การออกเกียรติบัตร' },
   { id: 'summary', label: 'สรุปภาพรวม' },
 ]
 const TX_KIND: Record<string, string> = { issue: 'ออกเกียรติบัตร', revoke: 'เพิกถอนเกียรติบัตร', approve_issuer: 'อนุมัติสถาบัน', revoke_issuer: 'ระงับสถาบัน' }
+const PURPOSE: Record<string, string> = { ...TX_KIND, deposit: 'เติมเหรียญ', deploy: 'ติดตั้งสัญญาบนบล็อกเชน', admin: 'ตั้งค่าเจ้าของสัญญา', transfer: 'โอนออก' }
+const eth = (v: string, digits = 6) => Number(v).toLocaleString('th-TH', { maximumFractionDigits: digits })
 const TX_STATUS = { pending: 'รอยืนยัน', confirmed: 'ยืนยันแล้ว', failed: 'ไม่สำเร็จ' } as const
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
 const matches = (q: string, ...fields: (string | number | null | undefined)[]) => !q || fields.some((f) => f !== null && f !== undefined && String(f).toLowerCase().includes(q))
@@ -50,17 +53,20 @@ export function LogsPage() {
   const chain = useQuery({ queryKey: ['logs', 'chain', range], queryFn: () => listChainTxs(since), enabled: tab === 'chain' })
   const certs = useQuery({ queryKey: ['logs', 'certs', range], queryFn: () => listCertLog(since), enabled: tab === 'certificates' })
   const summary = useQuery({ queryKey: ['logs', 'summary', range], queryFn: () => getSummary(since), enabled: tab === 'summary' })
+  const wallet = useQuery({ queryKey: ['logs', 'wallet', range], queryFn: () => getWalletHistory(since ?? null), enabled: tab === 'wallet' })
+  const [flow, setFlow] = useState<'' | 'in' | 'out'>('')
 
   const view = useMemo(() => ({
     audit: (audit.data ?? []).filter((r) => matches(q, r.actor_name, auditActionLabel(r.action), r.target_label)),
     logins: (logins.data ?? []).filter((r) => matches(q, r.email, r.ip)),
     chain: (chain.data ?? []).filter((r) => matches(q, r.tx_hash, TX_KIND[r.kind] ?? r.kind)),
     certs: (certs.data ?? []).filter((r) => matches(q, r.institution, r.issuer, r.activity_name)),
-  }), [audit.data, logins.data, chain.data, certs.data, q])
+    wallet: (wallet.data?.entries ?? []).filter((r) => (!flow || r.direction === flow) && matches(q, r.hash, r.counterparty, r.purpose ? PURPOSE[r.purpose] : 'ไม่ทราบ')),
+  }), [audit.data, logins.data, chain.data, certs.data, wallet.data, flow, q])
 
-  const active = { audit, logins, chain, certificates: certs, summary }[tab]
+  const active = { audit, logins, chain, wallet, certificates: certs, summary }[tab]
   const exportable = tab === 'summary' ? Boolean(summary.data)
-    : ({ audit: view.audit, logins: view.logins, chain: view.chain, certificates: view.certs }[tab]?.length ?? 0) > 0
+    : ({ audit: view.audit, logins: view.logins, chain: view.chain, wallet: view.wallet, certificates: view.certs }[tab]?.length ?? 0) > 0
   const onTabKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     const i = TABS.findIndex((t) => t.id === tab)
     const next = e.key === 'ArrowRight' ? (i + 1) % TABS.length : e.key === 'ArrowLeft' ? (i - 1 + TABS.length) % TABS.length
@@ -87,6 +93,12 @@ export function LogsPage() {
       { header: 'เวลา', value: (r) => r.created_at }, { header: 'ประเภท', value: (r) => TX_KIND[r.kind] ?? r.kind },
       { header: 'tx hash', value: (r) => r.tx_hash }, { header: 'สถานะ', value: (r) => TX_STATUS[r.status] },
       { header: 'gas', value: (r) => r.gas_used }, { header: 'จำนวนครั้งที่ลอง', value: (r) => r.attempts },
+    ])
+    if (tab === 'wallet') exportCsv('wallet', view.wallet, [
+      { header: 'เวลา', value: (r) => r.at }, { header: 'ทิศทาง', value: (r) => (r.direction === 'in' ? 'เข้า' : 'ออก') },
+      { header: 'รายการ', value: (r) => (r.purpose ? PURPOSE[r.purpose] ?? r.purpose : 'ไม่ทราบ') }, { header: 'คู่ธุรกรรม', value: (r) => r.counterparty },
+      { header: 'จำนวน (ETH)', value: (r) => r.value_eth }, { header: 'ค่าแก๊ส (ETH)', value: (r) => r.fee_eth },
+      { header: 'สำเร็จ', value: (r) => (r.ok ? 'ใช่' : 'ไม่') }, { header: 'tx hash', value: (r) => r.hash },
     ])
     if (tab === 'certificates') exportCsv('certificates', view.certs, [
       { header: 'เวลา', value: (r) => r.created_at }, { header: 'สถาบัน', value: (r) => r.institution },
@@ -146,6 +158,36 @@ export function LogsPage() {
             <span className="tabular">{r.gas_used?.toLocaleString('th-TH') ?? '—'}</span>, r.attempts ?? 0,
           ])} />
         ) : <p className="text-ink-soft">ไม่มีรายการ</p>)}
+        {tab === 'wallet' && wallet.data && (
+          <>
+            {!wallet.data.source_ok && <p role="alert" className="rounded-lg border-2 border-ink bg-paper p-4">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ) ยอดคงเหลือยังถูกต้อง ลองใหม่ภายหลัง</p>}
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard tone="brand" label="ยอดคงเหลือ" value={wallet.data.balance_eth !== null ? `${eth(wallet.data.balance_eth, 4)} ETH` : '—'} note="กระเป๋าระบบ (Sepolia)" />
+              <StatCard label="เหรียญเข้า" value={`+${eth(wallet.data.in_eth, 4)}`} note="เติมจาก faucet หรือโอนเข้า ในช่วงที่เลือก" />
+              <StatCard label="เหรียญออก" value={`−${eth(wallet.data.out_eth, 4)}`} note={`ค่าแก๊สรวม ${eth(wallet.data.fees_eth)} ETH`} />
+              <StatCard tone="dark" label="จำนวนรายการ" value={wallet.data.entries.length} note={<a href={`${explorer}/address/${wallet.data.address}`} target="_blank" rel="noreferrer" className="underline">ดูกระเป๋าบน Etherscan</a>} />
+            </div>
+            <div role="group" aria-label="ทิศทาง" className="inline-flex gap-1 self-start rounded-md border border-ink bg-paper p-1">
+              {([['', 'ทั้งหมด'], ['in', 'เข้า'], ['out', 'ออก']] as const).map(([v, l]) => (
+                <button key={v} type="button" aria-pressed={flow === v} onClick={() => setFlow(v)}
+                  className="min-h-10 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">{l}</button>
+              ))}
+            </div>
+            {view.wallet.length ? (
+              <Table head={['เวลา', 'รายการ', 'คู่ธุรกรรม', 'จำนวน (ETH)', 'ค่าแก๊ส (ETH)', 'tx hash']} minWidth="56rem" rows={view.wallet.map((r) => [
+                <span className="whitespace-nowrap text-sm tabular">{when(r.at)}</span>,
+                <span className="inline-flex items-center gap-2">
+                  <span aria-hidden="true" className={`grid size-7 place-items-center rounded-full border border-ink ${r.direction === 'in' ? 'bg-brand' : 'bg-paper'}`}>{r.direction === 'in' ? '↓' : '↑'}</span>
+                  <span>{r.direction === 'in' ? 'เข้า' : 'ออก'} · {r.purpose ? PURPOSE[r.purpose] ?? r.purpose : 'ไม่ทราบ'}{!r.ok && <strong> (ไม่สำเร็จ)</strong>}</span>
+                </span>,
+                <span className="font-mono text-sm">{shortValue(r.counterparty, 8, 6)}</span>,
+                <span className={`tabular font-medium ${r.direction === 'in' ? 'text-seal' : ''}`}>{r.direction === 'in' ? '+' : '−'}{eth(r.value_eth)}</span>,
+                <span className="tabular text-ink-soft">{r.direction === 'out' ? eth(r.fee_eth, 8) : '—'}</span>,
+                <a href={`${explorer}/tx/${r.hash}`} target="_blank" rel="noreferrer" className="font-mono text-sm underline">{shortValue(r.hash, 10, 6)}</a>,
+              ])} />
+            ) : <p className="text-ink-soft">ไม่มีรายการในช่วงเวลานี้</p>}
+          </>
+        )}
         {tab === 'certificates' && certs.data && (view.certs.length ? (
           <Table head={['เวลา', 'สถาบัน', 'ผู้ออกเกียรติบัตร', 'ชื่อกิจกรรม/หลักสูตร', 'สถานะ']} minWidth="52rem" rows={view.certs.map((r) => [
             <span className="whitespace-nowrap text-sm tabular">{when(r.created_at)}</span>, r.institution, r.issuer, r.activity_name, CERT_STATUS_LABEL[r.status],

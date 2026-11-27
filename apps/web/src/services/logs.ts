@@ -72,7 +72,7 @@ export async function getSummary(since?: string): Promise<Summary> {
   }
 }
 
-export type ExportCategory = 'audit' | 'logins' | 'chain' | 'certificates' | 'summary' | 'institution_audit'
+export type ExportCategory = 'audit' | 'logins' | 'chain' | 'certificates' | 'summary' | 'institution_audit' | 'wallet'
 /** §12.14: record each export in audit_logs (best effort — the file is already in the user's hands). */
 export function recordExport(category: ExportCategory, rows: number, range: Range, institution_id?: string): Promise<Result<{ ok: true }>> {
   if (DEMO) return Promise.resolve({ ok: true, data: { ok: true } })
@@ -85,4 +85,13 @@ export type SystemStatus = {
 }
 export function getSystemStatus(): Promise<Result<SystemStatus>> {
   return callApi('system-status', {})
+}
+
+/** D-040: system wallet money in / out, read from the chain explorer by the API. */
+export type WalletEntry = { hash: string; at: string; direction: 'in' | 'out'; counterparty: string; value_eth: string; fee_eth: string; ok: boolean; purpose: string | null }
+export type WalletHistory = { address: string; balance_eth: string | null; in_eth: string; out_eth: string; fees_eth: string; entries: WalletEntry[]; source_ok: boolean }
+export async function getWalletHistory(since: string | null): Promise<WalletHistory> {
+  const r = await callApi<WalletHistory>('wallet-history', since ? { since } : {})
+  if (!r.ok) throw new Error(r.code)
+  return r.data
 }

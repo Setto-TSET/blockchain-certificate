@@ -206,3 +206,10 @@ $$);
 - ตาราง `share_links` (0012, 0016 เพิ่ม `item_ids`/`cert_ids` และ `item_id` เป็น null ได้): เจ้าของอ่านได้ทาง RLS, เขียนผ่าน API เท่านั้น, anon อ่านไม่ได้
 - ใบรับรองไม่มี token: แชร์เป็นลิงก์ `/verify/:id` + คิวอาร์โค้ด + ปุ่ม "ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)" (IPFS gateway) — หน้า `/verify` มีปุ่มดาวน์โหลดเดียวกัน
 
+## wallet-history (D-040)
+- staff (`platform_admin`, `super_admin`): `{ since? }` (ISO datetime) → `{ address, balance_eth, in_eth, out_eth, fees_eth, entries[{ hash, at, direction: 'in'|'out', counterparty, value_eth, fee_eth, ok, purpose }], source_ok }`
+- ดึงจาก Blockscout Sepolia (`WALLET_EXPLORER_API`, ค่าเริ่มต้น `https://eth-sepolia.blockscout.com/api` ไม่ต้องใช้คีย์) ทั้ง `txlist` และ `txlistinternal`; ค่าแก๊สคิดเฉพาะธุรกรรมที่กระเป๋าระบบส่งเอง (`gasUsed × gasPrice`), ธุรกรรมที่ล้มเหลวไม่นับมูลค่าแต่นับค่าแก๊ส
+- `purpose`: จาก `chain_txs.kind` ตาม `tx_hash` ก่อน ถ้าไม่มีใช้ method ของสัญญา (`issueCertificate`→`issue` ฯลฯ), สร้างสัญญา → `deploy`, เงินเข้า → `deposit`
+- explorer ล่ม → `source_ok: false` + รายการว่าง (ยอดคงเหลือจาก RPC ยังแสดง), ไม่ตอบ error
+- rate limit 30 ครั้ง/นาที/คน; ส่งออก CSV หมวด `wallet` ผ่าน `record-export`
+

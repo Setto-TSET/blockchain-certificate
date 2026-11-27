@@ -80,7 +80,7 @@ export function liveProbe(fetchFn: typeof fetch = fetch): SystemProbe {
 
 // §12.14: every export is recorded, because exported files carry personal data.
 export const exportSchema = z.object({
-  category: z.enum(["audit", "logins", "chain", "certificates", "summary", "institution_audit"]),
+  category: z.enum(["audit", "logins", "chain", "certificates", "summary", "institution_audit", "wallet"]),
   rows: z.number().int().min(0).max(100_000),
   range: z.enum(["today", "7d", "30d", "all"]),
   institution_id: z.uuid().optional(),
