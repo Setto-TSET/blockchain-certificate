@@ -7,6 +7,7 @@ import { thaiDate } from '../../lib/format'
 import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { getInstitutionDashboard } from '../../services/dashboard'
+import { DirectoryShowcase } from '../public/DirectoryShowcase'
 import { useAuth } from '../auth/useAuth'
 
 /** /institution/:instId/dashboard (PROJECT_PLAN §8): issued/revoked counts, latest certificates and members. */
@@ -85,6 +86,8 @@ export function InstitutionDashboardPage() {
           </section>
         )}
       </div>
+
+      <DirectoryShowcase excludeInstitution={instId} />
     </section>
   )
 }

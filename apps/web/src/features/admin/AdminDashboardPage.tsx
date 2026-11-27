@@ -5,6 +5,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
 import { INST_STATUS_LABEL, USER_ROLE_LABEL } from '../../lib/labels'
 import { getAdminDashboard, type MonthBar } from '../../services/dashboard'
+import { DirectoryShowcase } from '../public/DirectoryShowcase'
 
 const MONTH = (key: string) => new Date(`${key}-01T00:00:00`).toLocaleDateString('th-TH', { month: 'short' })
 
@@ -76,6 +77,8 @@ export function AdminDashboardPage() {
           <p className="text-ink-soft">สถาบัน: {(Object.keys(d.institutions) as (keyof typeof d.institutions)[]).map((s) => `${INST_STATUS_LABEL[s]} ${d.institutions[s]}`).join(' · ')}</p>
         </section>
       </div>
+
+      <DirectoryShowcase />
     </section>
   )
 }
