@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton'
 import { Button } from '../components/ui/Button'
+import { BrandMark } from '../features/public/directory'
 import { signOut } from '../features/auth/authService'
 import { useAuth } from '../features/auth/useAuth'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL } from '../lib/labels'
@@ -32,9 +33,10 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
   return (
     <div className="min-h-screen md:grid md:grid-cols-[260px_1fr]">
       <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
-      <aside className="flex flex-col gap-4 border-b border-rule bg-surface p-4 md:min-h-screen md:border-r md:border-b-0">
-        <div>
-          <p className="font-display text-xl">{title}</p>
+      <aside className="flex flex-col gap-5 border-b border-ink bg-paper p-4 md:sticky md:top-0 md:h-screen md:overflow-y-auto md:border-r md:border-b-0 md:p-6">
+        <Link to="/" className="inline-flex items-center gap-2 font-display text-xl font-bold"><BrandMark className="size-7" />CertChain</Link>
+        <div className="rounded-md bg-surface p-3">
+          <p className="font-display text-lg leading-snug">{title}</p>
           <p className="text-sm text-ink-soft">{profile.first_name} {profile.last_name} · {roleLabel}</p>
         </div>
         <nav aria-label="เมนูหลัก">
@@ -43,7 +45,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
               <li key={item.path}>
                 <NavLink
                   to={item.path}
-                  className={({ isActive }) => `flex min-h-11 items-center whitespace-nowrap rounded-md px-3 ${isActive ? 'bg-surface-sunk font-semibold' : ''}`}
+                  className={({ isActive }) => `flex min-h-11 items-center whitespace-nowrap rounded-md border px-3 transition-colors duration-150 ${isActive ? 'border-ink bg-brand font-medium' : 'border-transparent hover:bg-surface'}`}
                 >
                   {item.label}
                 </NavLink>
@@ -57,7 +59,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
             <ul className="flex flex-col gap-1">
               {memberships.map((m) => (
                 <li key={m.institution_id}>
-                  <Link to={`/institution/${m.institution_id}/dashboard`} className="flex min-h-11 items-center rounded-md px-3">{m.institution_name}</Link>
+                  <Link to={`/institution/${m.institution_id}/dashboard`} className="flex min-h-11 items-center rounded-md px-3 transition-colors duration-150 hover:bg-surface">{m.institution_name}</Link>
                 </li>
               ))}
             </ul>
@@ -66,7 +68,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
         {zone === 'institution' && <Link to="/me/dashboard" className="underline">กลับไปแฟ้มสะสมผลงานของฉัน</Link>}
         <Button variant="secondary" loading={busy} onClick={() => void logout()} className="mt-auto">ออกจากระบบ</Button>
       </aside>
-      <main id="main" className="p-4 md:p-8">
+      <main id="main" className="min-w-0 p-4 md:p-10">
         <BackButton fallback={zone === 'institution' ? `/institution/${instId}/dashboard` : `/${zone}/dashboard`} className="-mx-2 mb-4" />
         <div key={pathname} className="animate-enter">
           <Outlet />

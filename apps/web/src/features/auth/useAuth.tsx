@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
 import { DEMO, demoAuth, demoRole, subscribeDemo } from '../../lib/demo'
 import { fetchAuthBundle, getSession, onSessionChange } from './authService'
+import { touchLastSeen } from '../../services/presence'
 import { isOtpSession, type Membership, type Profile } from './session'
 
 export type AuthState = {
@@ -49,6 +50,16 @@ function SupabaseAuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const userId = session?.user.id
+
+  // Presence for /admin/dashboard "online" (0009 touch_last_seen): on sign-in, then every 2 minutes while the tab is visible.
+  useEffect(() => {
+    if (!userId) return
+    const beat = () => { if (document.visibilityState === 'visible') void touchLastSeen() }
+    beat()
+    const t = window.setInterval(beat, 120_000)
+    return () => window.clearInterval(t)
+  }, [userId])
+
   const bundle = useQuery({
     queryKey: ['auth-bundle', userId],
     queryFn: () => fetchAuthBundle(userId as string),

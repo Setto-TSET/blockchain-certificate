@@ -433,7 +433,10 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "can_issue":
+            "touch_last_seen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"can_issue":
 { Args: { "inst": string }; Returns: boolean
                            },
 "check_rate_limit":

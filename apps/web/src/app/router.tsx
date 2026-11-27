@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
+import { OutOfScopePage } from '../components/OutOfScopePage'
 import { PlaceholderPage } from '../components/PlaceholderPage'
 import { StatusPage } from '../components/StatusPage'
 import { RequireMemberRole, RequireRole, RequireSession } from '../features/auth/guards'
@@ -12,11 +13,14 @@ import { PublicInstitutionPage } from '../features/public/PublicInstitutionPage'
 import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
 import { SearchPage } from '../features/public/SearchPage'
 import { VerifyPage } from '../features/public/VerifyPage'
+import { AdminDashboardPage } from '../features/admin/AdminDashboardPage'
 import { InstitutionsPage } from '../features/admin/InstitutionsPage'
 import { RequestsPage } from '../features/admin/RequestsPage'
 import { DocumentsPage } from '../features/me/DocumentsPage'
 import { ProfilePage } from '../features/me/ProfilePage'
 import { UploadPage } from '../features/me/UploadPage'
+import { AuditPage } from '../features/institution/AuditPage'
+import { InstitutionDashboardPage } from '../features/institution/InstitutionDashboardPage'
 import { InstitutionInfoPage } from '../features/institution/InstitutionInfoPage'
 import { IssuedPage } from '../features/institution/IssuedPage'
 import { IssuePage } from '../features/institution/IssuePage'
@@ -38,12 +42,18 @@ const ME_PAGES: Pages = {
   institutions: <MyInstitutionsPage />,
 }
 const INSTITUTION_PAGES: Pages = {
+  dashboard: <InstitutionDashboardPage />,
+  audit: <AuditPage />,
+  // D-025: cut from the MVP — say so instead of "coming soon"
+  jobs: <OutOfScopePage title="งานออกใบรับรองหลายใบ" detail="เวอร์ชันนี้ออกใบรับรองได้ทีละใบจากเมนู ออกใบรับรอง การออกหลายใบจากไฟล์ CSV เป็นงานในเวอร์ชันถัดไป" />,
+  templates: <OutOfScopePage title="แม่แบบใบรับรอง" detail="เวอร์ชันนี้ใช้แม่แบบใบรับรองมาตรฐานของระบบ การออกแบบแม่แบบของสถาบันเองเป็นงานในเวอร์ชันถัดไป" />,
   info: <InstitutionInfoPage />,
   issue: <IssuePage />,
   issued: <IssuedPage />,
   revoke: <Navigate to="../issued" replace />, // D-025: revoke one at a time from the issued list
 }
 const ADMIN_PAGES: Pages = {
+  dashboard: <AdminDashboardPage />,
   requests: <RequestsPage />,
   institutions: <InstitutionsPage />,
 }

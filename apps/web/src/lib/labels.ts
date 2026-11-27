@@ -54,3 +54,29 @@ export const EDUCATION_LEVEL_LABEL: Record<'secondary' | 'higher' | 'other', str
   higher: 'อุดมศึกษา',
   other: 'อื่น ๆ',
 }
+
+/** audit_logs.action → plain Thai (GLOSSARY). Unknown actions fall back to a neutral phrase, never the raw code. */
+export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  'certificate.create': 'สร้างใบรับรอง',
+  'certificate.issue': 'บันทึกใบรับรองลงบล็อกเชน',
+  'certificate.retry': 'ลองบันทึกใบรับรองอีกครั้ง',
+  'certificate.revoke.requested': 'ส่งคำขอเพิกถอนใบรับรอง',
+  'certificate.revoke': 'เพิกถอนใบรับรอง',
+  'institution.approve.requested': 'ส่งคำขออนุมัติสถาบัน',
+  'institution.approve': 'อนุมัติสถาบัน',
+  'institution.suspend.requested': 'ส่งคำขอระงับสถาบัน',
+  'institution.suspend': 'ระงับสถาบัน',
+  'member.invite': 'สร้างรหัสเชิญ',
+  'member.join': 'เข้าร่วมสถาบันด้วยรหัสเชิญ',
+  'member.approve': 'อนุมัติสมาชิก',
+  'member.set_role': 'เปลี่ยนบทบาทสมาชิก',
+  'member.remove': 'ถอดสมาชิกออก',
+  'user.suspend': 'ระงับบัญชีผู้ใช้',
+  'user.unsuspend': 'คืนสถานะบัญชีผู้ใช้',
+  'platform_admin.add': 'เพิ่มเจ้าหน้าที่ระบบ',
+  'platform_admin.remove': 'ถอดเจ้าหน้าที่ระบบ',
+  'export_report': 'ส่งออกรายงาน',
+  upload_rejected: 'ปฏิเสธไฟล์ที่อัปโหลด',
+  login: 'เข้าสู่ระบบ',
+}
+export const auditActionLabel = (a: string): string => AUDIT_ACTION_LABEL[a] ?? 'การทำรายการอื่น'
