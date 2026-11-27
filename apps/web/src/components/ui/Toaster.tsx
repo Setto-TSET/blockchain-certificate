@@ -6,7 +6,7 @@ export function Toaster() {
   const [items, setItems] = useState<Toast[]>([])
   useEffect(() => subscribeToasts(setItems), [])
   return (
-    <div aria-live="polite" className="fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 sm:left-auto sm:w-96">
+    <div aria-live="polite" className="fixed inset-x-4 bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+4rem)] z-50 flex flex-col gap-2 sm:left-auto sm:w-96 md:right-8">
       {items.map((t) => (
         <div key={t.id} role={t.kind === 'error' ? 'alert' : 'status'}
           className="animate-toast flex items-start gap-3 rounded-md bg-surface p-3 shadow-card">

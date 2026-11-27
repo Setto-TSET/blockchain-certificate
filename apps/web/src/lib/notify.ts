@@ -25,10 +25,15 @@ function push(t: Omit<Toast, 'id'>): void {
   const id = ++seq
   toasts = [...toasts, { ...t, id }]
   emit()
-  if (t.kind === 'success') setTimeout(() => dismissToast(id), 4000)
+  if (t.kind === 'success') setTimeout(() => dismissToast(id), t.detail ? 6000 : 4000)
 }
 
 /** The one way to report a mutation result (CLAUDE.md, PROJECT_PLAN §8.1). Error text always comes from messages.ts. */
+/** A success toast with a second line (e.g. "อัปโหลดเสร็จสิ้น" + what happens next). */
+export function notifySuccess(title: string, detail?: string): void {
+  push({ kind: 'success', title, detail })
+}
+
 export function notifyResult<T>(result: Result<T>, success: string): Result<T> {
   if (result.ok) push({ kind: 'success', title: success })
   else {

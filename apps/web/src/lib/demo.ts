@@ -205,8 +205,9 @@ export const demo = {
     return issued.filter((c) => c.student_email === 'learner@example.ac.th' && c.status !== 'failed')
       .map((c) => ({ id: c.id, activity_name: c.activity_name, status: c.status, issued_at: c.issued_at, institution_name: institution.name }))
   },
-  async uploadPortfolioFile(file: File, title: string): Promise<Result<{ id: string; path: string }>> {
-    await wait(800)
+  async uploadPortfolioFile(file: File, title: string, onProgress?: (pct: number) => void): Promise<Result<{ id: string; path: string }>> {
+    for (const pct of [12, 30, 55, 78, 100]) { await wait(160); onProgress?.(pct) }
+    await wait(300)
     const id = crypto.randomUUID()
     portfolio = [{ id, title, file_url: `demo/${id}`, mime_type: file.type, size_bytes: file.size, is_public: true, created_at: now() }, ...portfolio]
     return ok({ id, path: `demo/${id}` })

@@ -1,7 +1,7 @@
 import { DEMO, demo } from '../lib/demo'
 import { supabase } from '../lib/supabase'
 import type { Result } from '../features/auth/session'
-import { callApiForm } from './api'
+import { callApiForm, callApiFormProgress } from './api'
 import type { CertStatus } from './certificates'
 
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024 // same as apps/api scan.ts (Vercel body limit, D-027)
@@ -11,13 +11,13 @@ const BUCKET = 'portfolio'
 export type PortfolioItem = { id: string; title: string; file_url: string; mime_type: string | null; size_bytes: number; is_public: boolean; created_at: string | null }
 export type ReceivedCert = { id: string; activity_name: string; status: CertStatus; issued_at: string | null; institution_name: string; ipfs_cid?: string | null; cert_uid?: string | null; mime_type?: string | null }
 
-export function uploadPortfolioFile(file: File, title: string): Promise<Result<{ id: string; path: string }>> {
-  if (DEMO) return demo.uploadPortfolioFile(file, title)
+export function uploadPortfolioFile(file: File, title: string, onProgress?: (pct: number) => void): Promise<Result<{ id: string; path: string }>> {
+  if (DEMO) return demo.uploadPortfolioFile(file, title, onProgress)
   const form = new FormData()
   form.set('file', file)
   form.set('context', 'portfolio')
   form.set('title', title)
-  return callApiForm('upload-file', form)
+  return onProgress ? callApiFormProgress('upload-file', form, onProgress) : callApiForm('upload-file', form)
 }
 
 export async function listPortfolio(userId: string): Promise<PortfolioItem[]> {

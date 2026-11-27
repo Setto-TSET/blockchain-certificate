@@ -11,6 +11,7 @@ import { listPortfolio, listReceived, uploadPortfolioFile } from '../../services
 import { newShareSlug, updateProfile } from '../../services/profile'
 import { parseSkills, precheck } from './skills'
 import { UploadPage } from './UploadPage'
+import { Toaster } from '../../components/ui/Toaster'
 import { ProfilePage } from './ProfilePage'
 import { DocumentsPage } from './DocumentsPage'
 
@@ -53,19 +54,20 @@ describe('helpers', () => {
 })
 
 describe('UploadPage', () => {
-  it('uploads in turn, shows per-file result, then a summary modal', async () => {
+  it('uploads in turn with a 0–100 progress bar, then announces "รอตรวจสอบยืนยัน" at the bottom-right', async () => {
     vi.mocked(uploadPortfolioFile)
-      .mockResolvedValueOnce({ ok: true, data: { id: 'i1', path: 'u1/x.pdf' } })
+      .mockImplementationOnce(async (_f, _t, onProgress) => { onProgress?.(40); onProgress?.(100); return { ok: true, data: { id: 'i1', path: 'u1/x.pdf' } } })
       .mockResolvedValueOnce({ ok: false, code: 'file_magic_mismatch' })
     const user = userEvent.setup({ applyAccept: false }) // drag-and-drop bypasses the accept filter, so test without it
-    renderWith(<UploadPage />)
+    renderWith(<><UploadPage /><Toaster /></>)
     await user.upload(screen.getByLabelText('เลือกไฟล์ผลงาน'), [
       new File(['%PDF-1'], 'ผลงาน1.pdf', { type: 'application/pdf' }),
       new File(['MZ'], 'ปลอม.pdf', { type: 'application/pdf' }),
       new File(['<svg/>'], 'รูป.svg', { type: 'image/svg+xml' }),
     ])
     await user.click(screen.getByRole('button', { name: 'อัปโหลด' }))
-    expect(await screen.findByText('อัปโหลดสำเร็จ 1 ไฟล์ ไม่สำเร็จ 2 ไฟล์', { exact: false })).toBeInTheDocument()
+    expect(await screen.findByText('อัปโหลดเสร็จ 1 ไฟล์ รอตรวจสอบยืนยัน')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'ความคืบหน้า ผลงาน1.pdf' })).toHaveAttribute('aria-valuenow', '100')
     expect(uploadPortfolioFile).toHaveBeenCalledTimes(2) // the SVG never leaves the browser
     expect(vi.mocked(uploadPortfolioFile).mock.calls[0]?.[1]).toBe('ผลงาน1')
     expect(screen.getByText('ไฟล์ไม่ตรงกับชนิดที่ระบุ', { exact: false })).toBeInTheDocument()
