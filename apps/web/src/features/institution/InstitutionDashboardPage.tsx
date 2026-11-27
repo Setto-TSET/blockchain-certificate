@@ -55,7 +55,7 @@ export function InstitutionDashboardPage() {
             const shown = (people.data ?? []).filter((p) => !search || p.name.includes(search) || (p.university ?? '').includes(search))
             if (shown.length === 0) return <p className="rounded-lg bg-surface p-6 shadow-card">{search ? `ไม่พบนักเรียนที่ตรงกับ “${search}”` : 'ยังไม่มีนักเรียนในสถาบันนี้ เมื่ออัปโหลดเกียรติบัตรให้นักเรียนหรือมีสมาชิกเข้าร่วม จะแสดงที่นี่'}</p>
             return (
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
+              <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
                 {shown.map((p) => <li key={p.user_id}><PersonCard person={p} caption={p.university ?? `${p.docs.length} เอกสาร`} onOpen={() => setOpen(p)} /></li>)}
               </ul>
             )

@@ -177,7 +177,11 @@ export function LogsPage() {
               <Table head={['เวลา', 'รายการ', 'คู่ธุรกรรม', 'จำนวน (ETH)', 'ค่าแก๊ส (ETH)', 'tx hash']} minWidth="56rem" rows={view.wallet.map((r) => [
                 <span className="whitespace-nowrap text-sm tabular">{when(r.at)}</span>,
                 <span className="inline-flex items-center gap-2">
-                  <span aria-hidden="true" className={`grid size-7 place-items-center rounded-full border border-ink ${r.direction === 'in' ? 'bg-brand' : 'bg-paper'}`}>{r.direction === 'in' ? '↓' : '↑'}</span>
+                  <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border border-ink ${r.direction === 'in' ? 'bg-brand' : 'bg-paper'}`}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      {r.direction === 'in' ? <path d="M12 5v14M6 13l6 6 6-6" /> : <path d="M12 19V5M6 11l6-6 6 6" />}
+                    </svg>
+                  </span>
                   <span>{r.direction === 'in' ? 'เข้า' : 'ออก'} · {r.purpose ? PURPOSE[r.purpose] ?? r.purpose : 'ไม่ทราบ'}{!r.ok && <strong> (ไม่สำเร็จ)</strong>}</span>
                 </span>,
                 <span className="font-mono text-sm">{shortValue(r.counterparty, 8, 6)}</span>,

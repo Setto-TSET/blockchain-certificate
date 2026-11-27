@@ -64,7 +64,7 @@ export function IssuedPage() {
       {list.isError && <FormError code="network_error" />}
       {list.data?.rows.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">{q ? `ไม่พบเอกสารที่ตรงกับ “${q}”` : 'ยังไม่มีเกียรติบัตรที่อัปโหลด'}</p>}
       {list.data && list.data.rows.length > 0 && (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
+        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
           {list.data.rows.map((c) => (
             <li key={c.id}>
               <button type="button" onClick={() => setOpen(c)}

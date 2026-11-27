@@ -96,7 +96,13 @@ export function DocumentsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader title="ตรวจสอบเอกสาร" lead="เครื่องหมายมุมขวาบน: ✓ ผ่านการยืนยันจากสถาบันบนบล็อกเชน · ? เอกสารจากภายนอกที่ยังไม่ผ่านการตรวจสอบ · ✕ ถูกสถาบันเพิกถอน"
+      <PageHeader title="ตรวจสอบเอกสาร" lead={
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="inline-flex items-center gap-1.5"><DocMarkBadge mark="ok" size="sm" />ผ่านการยืนยันจากสถาบันบนบล็อกเชน</span>
+            <span className="inline-flex items-center gap-1.5"><DocMarkBadge mark="unknown" size="sm" />เอกสารจากภายนอกที่ยังไม่ผ่านการตรวจสอบ</span>
+            <span className="inline-flex items-center gap-1.5"><DocMarkBadge mark="revoked" size="sm" />ถูกสถาบันเพิกถอน</span>
+          </span>
+        }
         actions={<Button onClick={() => setPicking(true)} disabled={docs.length === 0}>แชร์</Button>} />
       {(certs.isPending || items.isPending) && <p>กำลังโหลด…</p>}
       {(certs.isError || items.isError) && <FormError code="network_error" />}
@@ -123,7 +129,7 @@ export function DocumentsPage() {
         </>
       )}
       {shown.length > 0 && layout === 'cards' && (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4">
+        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4">
           {shown.map((d) => (
             <li key={docKey(d)}>
               <button type="button" onClick={() => setOpen(d)} className="flex w-full flex-col gap-2 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">

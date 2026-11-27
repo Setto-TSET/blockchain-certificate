@@ -73,7 +73,7 @@ export function ProfileMenu() {
 
       {open && (
         <div id={panelId} role="region" aria-label="โปรไฟล์โดยย่อ"
-          className="auth-pop absolute right-0 top-[calc(100%+0.75rem)] z-40 flex w-[min(22rem,calc(100vw-2rem))] flex-col rounded-lg bg-paper text-ink shadow-card">
+          className="animate-popover absolute right-0 top-[calc(100%+0.75rem)] z-40 flex w-[min(22rem,calc(100vw-2rem))] flex-col rounded-lg bg-paper text-ink shadow-card">
           <div className="flex items-center gap-3 p-5">
             <Avatar name={name} image={profile.avatar_url} size="lg" />
             <div className="min-w-0">

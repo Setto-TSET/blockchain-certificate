@@ -9,7 +9,7 @@ export function Toaster() {
     <div aria-live="polite" className="fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 sm:left-auto sm:w-96">
       {items.map((t) => (
         <div key={t.id} role={t.kind === 'error' ? 'alert' : 'status'}
-          className={`flex items-start gap-3 rounded-md border-l-4 bg-surface p-3 shadow-card ${t.kind === 'success' ? 'border-seal' : 'border-void'}`}>
+          className="animate-toast flex items-start gap-3 rounded-md bg-surface p-3 shadow-card">
           <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-ink ${t.kind === 'success' ? 'bg-brand text-ink' : 'bg-paper text-void'}`}>
             {t.kind === 'success' ? <CheckIcon size={16} /> : <CrossIcon size={16} />}
           </span>

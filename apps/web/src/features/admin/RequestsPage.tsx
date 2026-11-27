@@ -95,7 +95,7 @@ export function RequestsPage() {
       {(insts.isError || members.isError) && <FormError code="network_error" />}
       {!loading && reqs.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">ไม่มีคำขอที่รอการยืนยัน</p>}
       {reqs.length > 0 && (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
+        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
           {reqs.map((r, n) => {
             const k = keyOf(r)
             const on = picked.has(k)

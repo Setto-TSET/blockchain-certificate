@@ -47,12 +47,12 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
     <div className="min-h-[calc(100dvh-var(--demo-h))] bg-surface md:flex">
       <IdleWatcher />
       <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
-      {drawer && <button type="button" aria-label="ปิดเมนู" className="fixed inset-0 z-30 bg-ink/50 md:hidden" onClick={() => setDrawer(false)} />}
+      {drawer && <button type="button" aria-label="ปิดเมนู" className="animate-veil fixed inset-0 z-30 bg-ink/50 md:hidden" onClick={() => setDrawer(false)} />}
 
       <aside id="zone-nav" aria-label="แถบเมนู"
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col gap-4 overflow-y-auto bg-ink p-4 text-on-dark transition-[transform,width] duration-200 ease-out md:sticky md:top-0 md:z-auto md:h-[calc(100dvh-var(--demo-h))] md:translate-x-0 md:rounded-r-[2rem] ${drawer ? 'translate-x-0' : '-translate-x-full'} ${rail ? 'w-[5.5rem] items-center' : 'w-[17rem]'}`}>
+        className={`on-dark fixed inset-y-0 left-0 z-40 flex flex-col gap-4 overflow-y-auto overflow-x-hidden bg-ink p-4 text-on-dark transition-[transform,width] duration-300 ease-[var(--ease-out)] md:sticky md:top-0 md:z-auto md:h-[calc(100dvh-var(--demo-h))] md:translate-x-0 md:rounded-r-[2rem] ${drawer ? 'translate-x-0' : '-translate-x-full'} ${rail ? 'w-[5.5rem] items-center' : 'w-[17rem]'}`}>
         <Link to="/" className={`flex min-h-12 items-center gap-2 font-display text-xl font-bold ${rail ? 'justify-center' : 'px-2'}`} aria-label="CertChain หน้าแรก">
-          <BrandMark className="size-8" />{!rail && 'CertChain'}
+          <BrandMark className="size-8 shrink-0" /><span className={`whitespace-nowrap transition-[opacity,max-width] duration-300 ease-[var(--ease-out)] ${rail ? 'max-w-0 opacity-0' : 'max-w-40 opacity-100'}`}>CertChain</span>
         </Link>
         {!rail && <p className="rounded-md bg-on-dark/10 px-3 py-2 font-display leading-snug">{title}</p>}
 
@@ -62,10 +62,16 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
             <ul className="flex flex-col gap-1">
               {g.list.map((item) => (
                 <li key={item.path}>
-                  <NavLink to={item.path} title={rail ? item.label : undefined}
-                    className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-2xl border px-3 leading-snug transition-colors duration-150 ${rail ? 'justify-center' : ''} ${isActive ? 'border-brand bg-brand font-medium text-ink' : 'border-transparent text-on-dark/75 hover:bg-on-dark/10 hover:text-on-dark'}`}>
-                    <NavIcon zone={zone} path={item.path} />
-                    <span className={rail ? 'sr-only' : '[text-wrap:pretty]'}>{item.label}</span>
+                  <NavLink to={item.path} title={rail ? item.label : undefined} viewTransition
+                    className={({ isActive }) => `relative flex min-h-12 items-center gap-3 rounded-2xl px-3 leading-snug transition-[color,background-color,transform] duration-200 active:scale-[0.98] ${rail ? 'justify-center' : ''} ${isActive ? 'font-medium text-ink' : 'text-on-dark/75 hover:bg-on-dark/10 hover:text-on-dark'}`}>
+                    {({ isActive }) => (
+                      <>
+                        {/* The pill is its own element so it can glide between items (view-transition-name). */}
+                        {isActive && <span aria-hidden="true" className="absolute inset-0 rounded-2xl bg-brand [view-transition-name:nav-pill]" />}
+                        <span className="relative"><NavIcon zone={zone} path={item.path} /></span>
+                        <span className={`relative overflow-hidden whitespace-nowrap transition-[opacity,max-width] duration-300 ease-[var(--ease-out)] ${rail ? 'max-w-0 opacity-0' : 'max-w-52 opacity-100 [text-wrap:pretty] md:whitespace-normal'}`}>{item.label}</span>
+                      </>
+                    )}
                   </NavLink>
                 </li>
               ))}

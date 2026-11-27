@@ -78,12 +78,40 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 ::-webkit-scrollbar-track { background: var(--paper); }
 .tabular { font-variant-numeric: tabular-nums; }
 
-/* DESIGN_SYSTEM.md §1 Motion — quiet arrival for pages and route changes */
+/* DESIGN_SYSTEM.md §1 Motion — one curve for arrivals, a sharper one for exits; exits are faster than entrances. */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.4, 0, 1, 1); }
+/* Page arrival: a short rise that comes into focus (blur is bounded to 4px on one element per navigation). */
 @keyframes enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translate3d(0, 10px, 0); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
 }
-.animate-enter { animation: enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-enter { animation: enter 380ms var(--ease-out) both; }
+
+/* Card grids arrive as a list: capped stagger (6 steps, 240 ms total) so long lists never wait. */
+.stagger > * { animation: rise 420ms var(--ease-out) both; }
+.stagger > :nth-child(2) { animation-delay: 40ms; }
+.stagger > :nth-child(3) { animation-delay: 80ms; }
+.stagger > :nth-child(4) { animation-delay: 120ms; }
+.stagger > :nth-child(5) { animation-delay: 160ms; }
+.stagger > :nth-child(6) { animation-delay: 200ms; }
+.stagger > :nth-child(n + 7) { animation-delay: 240ms; }
+
+/* Account card grows out of the avatar it belongs to. */
+@keyframes popover-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
+.animate-popover { transform-origin: top right; animation: popover-in 220ms var(--ease-out) both; }
+/* Toasts slide in from the edge they live on. */
+@keyframes toast-in { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); } to { opacity: 1; transform: none; } }
+.animate-toast { animation: toast-in 320ms var(--ease-out) both; }
+/* A failed submit nudges its message once so the eye finds it. */
+@keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+.animate-shake { animation: shake 320ms var(--ease-out) both; }
+.animate-veil { animation: veil-in 220ms ease-out both; }
+
+/* Sidebar: the lime "you are here" pill glides between menu items (View Transitions; the page itself uses .animate-enter). */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(nav-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
+::view-transition-old(nav-pill) { animation: none; opacity: 0; }
+::view-transition-new(nav-pill) { animation: none; }
 
 /* Sign-in / sign-up popup: compositor-only (transform + opacity) so it holds 60 fps; no backdrop blur. */
 @keyframes pop-in { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.965); } to { opacity: 1; transform: none; } }
@@ -115,6 +143,10 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
   @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
   @keyframes art-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes step-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popover-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes toast-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes shake { from, to { transform: none; } }
+  ::view-transition-group(nav-pill) { animation: none; }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
 }

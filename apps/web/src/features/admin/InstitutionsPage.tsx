@@ -49,7 +49,7 @@ export function InstitutionsPage() {
       {q.isError && <FormError code="network_error" />}
       {q.data?.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">ไม่มีสถาบันในสถานะนี้</p>}
       {q.data && q.data.length > 0 && (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
+        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
           {q.data.map((i) => (
             <li key={i.id}>
               <button type="button" onClick={() => setOpen(i)} aria-label={`ดูข้อมูล ${i.name}`}

@@ -64,7 +64,7 @@ function BundleView({ b }: { b: SharedBundle }) {
       {b.certificates.length > 0 && (
         <section aria-labelledby="b-certs" className="flex flex-col gap-3">
           <h2 id="b-certs" className="font-display text-2xl">เกียรติบัตร</h2>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
+          <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
             {b.certificates.map((c) => (
               <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
                 <CertThumb cid={c.ipfs_cid} mime={c.mime_type} status={c.status} />
@@ -79,7 +79,7 @@ function BundleView({ b }: { b: SharedBundle }) {
       {b.files.length > 0 && (
         <section aria-labelledby="b-files" className="flex flex-col gap-3">
           <h2 id="b-files" className="font-display text-2xl">ผลงานและ CV</h2>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
+          <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
             {b.files.map((f) => (
               <li key={f.id} className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
                 {f.mime_type?.startsWith('image/')

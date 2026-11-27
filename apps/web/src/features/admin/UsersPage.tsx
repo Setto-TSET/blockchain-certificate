@@ -80,7 +80,7 @@ export function UsersPage() {
       {q.isError && <FormError code="network_error" />}
       {q.data?.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">{applied.trim() || role ? 'ไม่พบสมาชิกที่ตรงกับเงื่อนไข ลองเปลี่ยนคำค้นหรือบทบาท' : 'ยังไม่มีสมาชิกในระบบ'}</p>}
       {q.data && q.data.length > 0 && (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-4">
+        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-4">
           {q.data.map((u, n) => (
             <li key={u.id}>
               <button type="button" onClick={() => { setOpen(u); setError(null) }} aria-label={`ดูข้อมูล ${u.name}`}

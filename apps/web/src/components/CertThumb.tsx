@@ -11,10 +11,10 @@ export function markOf(status: CertStatus | null | undefined): DocMark {
 }
 const MARK_LABEL: Record<DocMark, string> = { ok: 'ผ่านการยืนยัน', unknown: 'ยังไม่พบข้อมูลบนบล็อกเชน', revoked: 'ถูกเพิกถอน' }
 
-export function DocMarkBadge({ mark }: { mark: DocMark }) {
+export function DocMarkBadge({ mark, size = 'md' }: { mark: DocMark; size?: 'sm' | 'md' }) {
   const cls = mark === 'ok' ? 'bg-seal text-on-dark' : mark === 'revoked' ? 'bg-void text-on-dark' : 'bg-ink text-on-dark'
   return (
-    <span role="img" aria-label={MARK_LABEL[mark]} title={MARK_LABEL[mark]} className={`grid size-8 place-items-center rounded-full border-2 border-paper ${cls}`}>
+    <span role="img" aria-label={MARK_LABEL[mark]} title={MARK_LABEL[mark]} className={`grid ${size === 'sm' ? 'size-6' : 'size-8'} shrink-0 place-items-center rounded-full border-2 border-paper ${cls}`}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {mark === 'ok' && <path d="M5 12.5l4.5 4.5L19 7.5" />}
         {mark === 'revoked' && <path d="M6 6l12 12M18 6L6 18" />}

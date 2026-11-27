@@ -114,7 +114,7 @@ export function IdleCountdown({ compact = false }: { compact?: boolean }) {
   return (
     <p className={`flex flex-col gap-0.5 px-2 ${compact ? 'items-center text-center' : ''}`} aria-live="off">
       <span className={`font-display text-lg tabular ${warn ? 'text-brand' : 'text-on-dark/80'}`}>{mmss(left)}</span>
-      {!compact && <span className="text-on-dark/45 leading-snug">ออกจากระบบอัตโนมัติเมื่อไม่ใช้งานครบ 15 นาที</span>}
+      {!compact && <span className="text-on-dark/60 leading-snug">ออกจากระบบอัตโนมัติเมื่อไม่ใช้งานครบ 15 นาที</span>}
     </p>
   )
 }

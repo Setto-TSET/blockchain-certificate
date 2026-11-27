@@ -11,7 +11,7 @@ const TONE = {
 /** File-manager category tiles (big icon, label, count) that double as the type filter. */
 export function FileTypeTiles<T extends string>({ label, tiles, value, onChange }: { label: string; tiles: Tile<T>[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+    <div role="group" aria-label={label} className="stagger grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
       {tiles.map((t) => (
         <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)}
           className={`flex flex-col items-start gap-3 rounded-lg border border-ink p-4 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 aria-pressed:shadow-card ${TONE[t.tone]}`}>

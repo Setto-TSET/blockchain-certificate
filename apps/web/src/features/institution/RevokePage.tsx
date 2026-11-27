@@ -108,7 +108,7 @@ export function RevokePage() {
           {list.isError && <FormError code="network_error" />}
           {list.data?.rows.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">{q ? `ไม่พบเกียรติบัตรที่ตรงกับ “${q}”` : 'ไม่มีเกียรติบัตรที่เพิกถอนได้'}</p>}
           {list.data && list.data.rows.length > 0 && (
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4">
+            <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4">
               {list.data.rows.map((c) => {
                 const on = picked.has(c.id)
                 const full = !on && picked.size >= MAX_BATCH

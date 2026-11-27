@@ -21,12 +21,14 @@ export function BackButton({ fallback = '/' }: { fallback?: string }) {
     <button
       type="button"
       onClick={goBack}
-      className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 z-30 inline-flex min-h-12 items-center gap-2 rounded-full border border-ink bg-ink px-5 font-medium text-on-dark shadow-card transition-[transform,background-color] duration-150 hover:-translate-y-0.5 hover:bg-ink-soft md:right-8"
+      aria-label="ย้อนกลับ"
+      className="animate-toast fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-30 inline-flex size-12 items-center justify-center gap-2 rounded-full border border-ink bg-ink font-medium text-on-dark shadow-card transition-[transform,background-color] duration-150 hover:-translate-y-0.5 hover:bg-ink-soft active:translate-y-0 md:right-8 md:h-12 md:w-auto md:px-5"
     >
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M16 10H4M9 5l-5 5 5 5" />
       </svg>
-      ย้อนกลับ
+      {/* Phones: a round icon button so it covers less of the page; the word returns on wider screens. */}
+      <span className="sr-only md:not-sr-only">ย้อนกลับ</span>
     </button>
   )
 }
