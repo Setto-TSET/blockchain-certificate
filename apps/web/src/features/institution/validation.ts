@@ -5,6 +5,17 @@ export function validEmail(v: string): boolean {
   return EMAIL.test(v.trim())
 }
 
+/** Facebook page link: https only, facebook.com or fb.com (book fig 17). */
+export function validFacebook(v: string): boolean {
+  if (!v.trim()) return true
+  try {
+    const u = new URL(v.trim())
+    return u.protocol === 'https:' && /(^|\.)(facebook\.com|fb\.com)$/.test(u.hostname)
+  } catch {
+    return false
+  }
+}
+
 export function validWebsite(v: string): boolean {
   if (!v.trim()) return true
   try {

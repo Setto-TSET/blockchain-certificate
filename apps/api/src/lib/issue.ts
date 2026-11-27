@@ -26,6 +26,8 @@ export type IssueDeps = {
   now?: () => Date; newId?: () => string;
 };
 export type IssueInput = z.infer<typeof issueSchema>;
+/** A file the institution designed itself (book fig 19, D-039): already scanned; hashed and anchored as-is instead of rendering. */
+export type IssueUpload = { bytes: Uint8Array; ext: "pdf" | "png" | "jpg"; mime: string };
 export type IssueResult = { id: string; cert_uid: string; status: CertStatus; tx_hash: string | null; cid: string | null };
 
 const result = (r: CertRow): IssueResult => ({ id: r.id, cert_uid: r.cert_uid, status: r.status, tx_hash: r.tx_hash_issue, cid: r.ipfs_cid });
@@ -35,7 +37,7 @@ function sameIssuer(c: Caller, r: CertRow): IssueResult {
 }
 const ready = (i: InstRow | null): i is InstRow & { wallet_address: string } => !!i && i.status === "approved" && !!i.wallet_address;
 
-export async function createCertificate(c: Caller, authz: Authz, input: IssueInput, d: IssueDeps): Promise<IssueResult> {
+export async function createCertificate(c: Caller, authz: Authz, input: IssueInput, d: IssueDeps, upload?: IssueUpload): Promise<IssueResult> {
   if (!(await authz.canIssue(input.institution_id))) throw new ApiError(403, "forbidden");
   const prior = await d.store.certByIdem(input.idempotency_key);
   if (prior) return sameIssuer(c, prior);
@@ -48,15 +50,16 @@ export async function createCertificate(c: Caller, authz: Authz, input: IssueInp
   const metadata = {
     recipient_name: input.recipient_name, activity_name: input.activity_name,
     institution_name: inst.name, issue_date: bangkokDate(now()),
+    ...(upload ? { source: "upload" } : {}),
   };
-  const bytes = await d.render(metadata, id);
+  const bytes = upload ? upload.bytes : await d.render(metadata, id);
   const row: NewCert = {
     id, cert_uid: certUidOf(id), institution_id: inst.id, issued_by: c.id,
     student_id: await d.store.studentIdByEmail(input.student_email), student_email: input.student_email,
     activity_name: input.activity_name, description: input.description ?? null, doc_hash: sha256Hex(bytes),
-    file_url: `${inst.id}/${id}.pdf`, status: "pending", expires_at: input.expires_at ?? null,
+    file_url: `${inst.id}/${id}.${upload?.ext ?? "pdf"}`, status: "pending", expires_at: input.expires_at ?? null,
     idempotency_key: input.idempotency_key, metadata,
-    category: input.category ?? "other", mime_type: "application/pdf", contract_address: process.env.CONTRACT_ADDRESS ?? null,
+    category: input.category ?? "other", mime_type: upload?.mime ?? "application/pdf", contract_address: process.env.CONTRACT_ADDRESS ?? null,
   };
   if ((await d.store.insertCert(row)) === "duplicate") {
     const winner = await d.store.certByIdem(input.idempotency_key);
@@ -78,7 +81,7 @@ export async function finishIssue(row: CertRow, inst: InstRow, d: IssueDeps, giv
     if (sha256Hex(bytes) !== row.doc_hash) throw new Error("file hash mismatch");
     if (!stored && row.file_url) await d.store.upload(row.file_url, bytes);
 
-    const cid = row.ipfs_cid ?? (await d.pin(bytes, `${row.id}.pdf`));
+    const cid = row.ipfs_cid ?? (await d.pin(bytes, row.file_url?.split("/").pop() ?? `${row.id}.pdf`));
     if (!row.ipfs_cid) await d.store.updateCert(row.id, { ipfs_cid: cid });
 
     let txHash = row.tx_hash_issue;

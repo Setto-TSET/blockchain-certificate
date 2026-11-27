@@ -85,6 +85,18 @@ describe("createCertificate", () => {
     expect(r).toEqual({ id: ID, cert_uid: certUidOf(ID), status: "unclaimed", tx_hash: "0xtx", cid: "bafycid" });
     expect(updates.at(-1)).toEqual([ID, expect.objectContaining({ status: "unclaimed", tx_hash_issue: "0xtx" }), ["pending"]]);
   });
+  it("uploaded file (book fig 19): anchors the institution's own bytes, never renders", async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+    let inserted: Record<string, unknown> = {};
+    const { d, issuePlan } = deps({ insertCert: async (r) => { inserted = r; return "ok"; } });
+    await createCertificate(caller, allow, input, d, { bytes: png, ext: "png", mime: "image/png" });
+    expect(d.render).not.toHaveBeenCalled();
+    const hash = sha256Hex(png);
+    expect(inserted).toMatchObject({ doc_hash: hash, file_url: `i1/${ID}.png`, mime_type: "image/png" });
+    expect((inserted.metadata as Record<string, string>).source).toBe("upload");
+    expect(d.pin).toHaveBeenCalledWith(png, `${ID}.png`);
+    expect(issuePlan).toHaveBeenCalledWith(expect.objectContaining({ docHash: docHashOf(hash) }));
+  });
   it("uses the recipient uuid hash when the email has an account → verified", async () => {
     const { d, issuePlan } = deps({ studentIdByEmail: async () => "u-student" });
     const r = await createCertificate(caller, allow, input, d);

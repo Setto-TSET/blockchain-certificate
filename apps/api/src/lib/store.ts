@@ -12,7 +12,7 @@ export type CertRow = {
   idempotency_key: string | null; metadata: RenderMeta; created_at: string;
 };
 export type NewCert = Omit<CertRow, "created_at" | "tx_hash_issue" | "tx_hash_revoke" | "revoke_reason" | "ipfs_cid"> & {
-  category: "activity" | "academic" | "training" | "skill" | "award" | "other"; mime_type: "application/pdf"; contract_address: string | null;
+  category: "activity" | "academic" | "training" | "skill" | "award" | "other"; mime_type: string; contract_address: string | null;
 };
 export type CertPatch = Partial<Pick<CertRow, "status" | "ipfs_cid" | "tx_hash_issue" | "tx_hash_revoke" | "revoke_reason">> & { issued_at?: string; revoked_at?: string };
 export type InstRow = { id: string; name: string; status: "pending" | "approved" | "suspended"; wallet_address: string | null; logo_url: string | null; approved_by?: string | null };
@@ -154,7 +154,9 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
       if (error) fail("chain_txs update");
     },
     async upload(path, bytes) {
-      const { error } = await db.storage.from(CERT_BUCKET).upload(path, bytes, { contentType: "application/pdf", upsert: true });
+      const ext = path.split(".").pop();
+      const contentType = ext === "png" ? "image/png" : ext === "jpg" ? "image/jpeg" : "application/pdf";
+      const { error } = await db.storage.from(CERT_BUCKET).upload(path, bytes, { contentType, upsert: true });
       if (error) fail("storage upload");
     },
     async download(path) {

@@ -5,7 +5,7 @@ import type { Result } from '../features/auth/session'
 import { callApi } from './api'
 
 export type InstStatus = Database['public']['Enums']['inst_status']
-export type Institution = { id: string; name: string; address: string; contact_email: string | null; website: string | null; status: InstStatus; logo_url?: string | null }
+export type Institution = { id: string; name: string; address: string; contact_email: string | null; website: string | null; status: InstStatus; logo_url?: string | null; description?: string | null; facebook_url?: string | null }
 export type MyInstitution = { id: string; name: string; status: InstStatus; member_role: Database['public']['Enums']['member_role'] }
 export type RegisterInput = { name: string; address: string; contact_email: string; website: string }
 
@@ -24,19 +24,21 @@ export async function getInstitution(id: string): Promise<Institution | null> {
   if (DEMO) return demo.getInstitution(id)
   const { data, error } = await supabase
     .from('institutions')
-    .select('id, name, address, contact_email, website, status, logo_url')
+    .select('id, name, address, contact_email, website, status, logo_url, description, facebook_url')
     .eq('id', id)
     .maybeSingle()
   if (error) throw error
   return data
 }
 
-/** D-013: only contact_email and website are client-editable; name/address changes go through review later. */
-export async function updateInstitutionContact(id: string, patch: { contact_email: string; website: string }): Promise<Result> {
+export type InstitutionProfilePatch = { contact_email: string; website: string; description: string; facebook_url: string }
+
+/** D-013 + D-039: contact details and the book's profile fields (summary, Facebook) are client-editable; name/address go through review. */
+export async function updateInstitutionContact(id: string, patch: InstitutionProfilePatch): Promise<Result> {
   if (DEMO) return demo.updateInstitutionContact(patch)
   const { data, error } = await supabase
     .from('institutions')
-    .update({ contact_email: patch.contact_email || null, website: patch.website || null })
+    .update({ contact_email: patch.contact_email || null, website: patch.website || null, description: patch.description || null, facebook_url: patch.facebook_url || null })
     .eq('id', id)
     .select('id')
   if (error) return { ok: false, code: 'internal_error' }

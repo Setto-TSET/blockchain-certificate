@@ -2,11 +2,14 @@ import { DEMO, demo } from '../lib/demo'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { Result } from '../features/auth/session'
-import { callApi } from './api'
+import { callApi, callApiForm } from './api'
 
 export type CertStatus = Database['public']['Enums']['cert_status']
 export type CertCategory = Database['public']['Enums']['cert_category']
-export type IssuedCert = { id: string; recipient_name: string; student_email: string | null; activity_name: string; status: CertStatus; issued_at: string | null; created_at: string | null }
+export type IssuedCert = {
+  id: string; recipient_name: string; student_email: string | null; activity_name: string; status: CertStatus; issued_at: string | null; created_at: string | null
+  ipfs_cid?: string | null; mime_type?: string | null; revoke_reason?: string | null
+}
 export type IssueInput = {
   institution_id: string; recipient_name: string; activity_name: string; description?: string
   student_email: string; category?: CertCategory; expires_at?: string; idempotency_key: string
@@ -16,15 +19,21 @@ export type IssueResult = { id: string; cert_uid: string; status: CertStatus; tx
 export const PAGE_SIZE = 20
 
 /** RLS decides the rows: institution admins see all of the institution's, issuers only their own (§8 `issued`). */
-export async function listIssued(institutionId: string, page: number): Promise<{ rows: IssuedCert[]; total: number }> {
-  if (DEMO) return demo.listIssued(page, PAGE_SIZE)
-  const from = page * PAGE_SIZE
-  const { data, error, count } = await supabase
+export async function listIssued(
+  institutionId: string, page: number, opts: { q?: string; live?: boolean; size?: number } = {},
+): Promise<{ rows: IssuedCert[]; total: number }> {
+  const size = opts.size ?? PAGE_SIZE
+  if (DEMO) return demo.listIssued(page, size, opts)
+  const from = page * size
+  let query = supabase
     .from('certificates')
-    .select('id, student_email, activity_name, status, issued_at, created_at, metadata', { count: 'exact' })
+    .select('id, student_email, activity_name, status, issued_at, created_at, metadata, ipfs_cid, mime_type, revoke_reason', { count: 'exact' })
     .eq('institution_id', institutionId)
-    .order('created_at', { ascending: false })
-    .range(from, from + PAGE_SIZE - 1)
+  // Search by activity or recipient (book figs 20, 22). PostgREST filter syntax: strip characters that would break it.
+  const q = (opts.q ?? '').replace(/[,()*%\\]/g, ' ').trim()
+  if (q) query = query.or(`activity_name.ilike.*${q}*,metadata->>recipient_name.ilike.*${q}*`)
+  if (opts.live) query = query.in('status', ['verified', 'unclaimed'])
+  const { data, error, count } = await query.order('created_at', { ascending: false }).range(from, from + size - 1)
   if (error) throw error
   return {
     total: count ?? 0,
@@ -35,8 +44,15 @@ export async function listIssued(institutionId: string, page: number): Promise<{
   }
 }
 
-export const issueCertificate = (input: IssueInput): Promise<Result<IssueResult>> =>
-  DEMO ? demo.issueCertificate(input) : callApi('issue-certificate', input)
+/** Without a file the system renders the PDF; with one, the institution's own file is anchored as-is (book fig 19, D-039). */
+export function issueCertificate(input: IssueInput, file?: File): Promise<Result<IssueResult>> {
+  if (DEMO) return demo.issueCertificate(input)
+  if (!file) return callApi('issue-certificate', input)
+  const form = new FormData()
+  form.append('file', file)
+  form.append('meta', JSON.stringify(input))
+  return callApiForm('issue-certificate', form)
+}
 export const retryCertificate = (certificate_id: string): Promise<Result<IssueResult>> =>
   DEMO ? demo.retryCertificate(certificate_id) : callApi('retry-chain-tx', { certificate_id })
 export const revokeCertificate = (certificate_id: string, reason: string): Promise<Result<{ id: string; status: 'revoked'; tx_hash: string | null }>> =>

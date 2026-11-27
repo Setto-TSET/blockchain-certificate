@@ -33,6 +33,7 @@ import { AuditPage } from '../features/institution/AuditPage'
 import { InstitutionDashboardPage } from '../features/institution/InstitutionDashboardPage'
 import { InstitutionInfoPage } from '../features/institution/InstitutionInfoPage'
 import { IssuedPage } from '../features/institution/IssuedPage'
+import { RevokePage } from '../features/institution/RevokePage'
 import { IssuePage } from '../features/institution/IssuePage'
 import { MyInstitutionsPage } from '../features/institution/MyInstitutionsPage'
 import { RegisterInstitutionPage } from '../features/institution/RegisterInstitutionPage'
@@ -62,7 +63,7 @@ const INSTITUTION_PAGES: Pages = {
   info: <InstitutionInfoPage />,
   issue: <IssuePage />,
   issued: <IssuedPage />,
-  revoke: <Navigate to="../issued" replace />, // D-025: revoke one at a time from the issued list
+  revoke: <RevokePage />, // D-039: book fig 22, several at once (one chain tx each)
 }
 const ADMIN_PAGES: Pages = {
   dashboard: <AdminDashboardPage />,

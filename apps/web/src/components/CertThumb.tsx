@@ -1,0 +1,49 @@
+import type { CertStatus } from '../services/certificates'
+
+const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
+
+/** Corner mark from the book (figs 20, 30): ✓ verified on chain, ? not found / waiting, ✕ revoked. */
+export type DocMark = 'ok' | 'unknown' | 'revoked'
+export function markOf(status: CertStatus | null | undefined): DocMark {
+  if (status === 'verified' || status === 'unclaimed') return 'ok'
+  if (status === 'revoked') return 'revoked'
+  return 'unknown'
+}
+const MARK_LABEL: Record<DocMark, string> = { ok: 'ผ่านการยืนยัน', unknown: 'ยังไม่พบข้อมูลบนบล็อกเชน', revoked: 'ถูกเพิกถอน' }
+
+export function DocMarkBadge({ mark }: { mark: DocMark }) {
+  const cls = mark === 'ok' ? 'bg-seal text-on-dark' : mark === 'revoked' ? 'bg-void text-on-dark' : 'bg-ink text-on-dark'
+  return (
+    <span role="img" aria-label={MARK_LABEL[mark]} title={MARK_LABEL[mark]} className={`grid size-8 place-items-center rounded-full border-2 border-paper ${cls}`}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {mark === 'ok' && <path d="M5 12.5l4.5 4.5L19 7.5" />}
+        {mark === 'revoked' && <path d="M6 6l12 12M18 6L6 18" />}
+        {mark === 'unknown' && <><path d="M9.2 9a3 3 0 015.6 1.2c0 2-2.8 2.4-2.8 4.3" /><path d="M12 18.5h.01" /></>}
+      </svg>
+    </span>
+  )
+}
+
+/** A certificate drawn in the world's line weight, for files without an image preview (PDF). */
+function CertGlyph() {
+  return (
+    <svg viewBox="0 0 120 84" className="h-auto w-3/4 text-ink" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+      <rect x="4" y="4" width="112" height="70" rx="6" className="fill-paper" />
+      <rect x="11" y="11" width="98" height="56" rx="3" strokeWidth="1.5" />
+      <path d="M36 25h48M28 36h64M28 45h40" />
+      <circle cx="88" cy="54" r="9" className="fill-brand" />
+      <path d="M83 62l-3 12 8-4 8 4-3-12" className="fill-brand" />
+    </svg>
+  )
+}
+
+/** Thumbnail tile: image files show themselves (from IPFS), everything else the drawn certificate; status mark in the corner. */
+export function CertThumb({ cid, mime, status, className = '' }: { cid?: string | null; mime?: string | null; status: CertStatus | null | undefined; className?: string }) {
+  const image = !!cid && !!mime && mime.startsWith('image/')
+  return (
+    <div className={`relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-ink bg-surface-sunk ${className}`}>
+      {image ? <img src={`${gateway}/${cid}`} alt="" loading="lazy" className="size-full object-cover" /> : <CertGlyph />}
+      <span className="absolute right-2 top-2"><DocMarkBadge mark={markOf(status)} /></span>
+    </div>
+  )
+}

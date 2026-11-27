@@ -1,18 +1,19 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { TextField } from '../../components/ui/TextField'
-import { Wizard, type WizardStep } from '../../components/wizard/Wizard'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { thaiDate } from '../../lib/format'
 import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
 import { issueCertificate, retryCertificate, type IssueResult } from '../../services/certificates'
 import { getInstitution } from '../../services/institutions'
 import { useReauth } from '../auth/useReauth'
-import { checkIssueDetails, checkRecipient, expiresIso, type IssueForm } from './validation'
+import { checkIssueDetails, checkRecipient, expiresIso, type IssueForm as IssueFormData } from './validation'
 
-const CATEGORY_LABEL: Record<IssueForm['category'], string> = {
+const CATEGORY_LABEL: Record<IssueFormData['category'], string> = {
   activity: 'กิจกรรม', academic: 'วิชาการ', training: 'การอบรม', skill: 'ทักษะ', award: 'รางวัล', other: 'อื่น ๆ',
 }
 const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
@@ -23,94 +24,131 @@ export function IssuePage() {
   if (inst.isPending) return <p>กำลังโหลด…</p>
   if (inst.isError || !inst.data) return <FormError code={inst.isError ? 'network_error' : 'not_found'} />
   if (inst.data.status !== 'approved') return <FormError code="institution_not_ready" />
-  return <IssueWizard instId={instId} />
+  return <IssueForm instId={instId} instName={inst.data.name} />
 }
 
-function IssueWizard({ instId }: { instId: string }) {
+type Mode = 'upload' | 'generate'
+const MAX_FILE = 4 * 1024 * 1024
+const ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg'
+
+/**
+ * Book fig 19 (D-039): one form — institution name (auto), activity name, the certificate file, upload date (auto), บันทึก.
+ * "ให้ระบบสร้าง" keeps the original flow (the API renders the PDF with a QR code). Either way the file's hash goes on chain.
+ */
+function IssueForm({ instId, instName }: { instId: string; instName: string }) {
   const qc = useQueryClient()
   const { ensure, dialog } = useReauth()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [mode, setMode] = useState<Mode>('upload')
+  const [file, setFile] = useState<File | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<IssueResult | null>(null)
-  // One key per wizard: a retry after a network error returns the same certificate instead of issuing twice.
-  const [initial] = useState<IssueForm>(() => ({
+  // One key per form: a retry after a network error returns the same certificate instead of issuing twice.
+  const [data, setDataState] = useState<IssueFormData>(() => ({
     activity_name: '', category: 'activity', description: '', expires_at: '',
     recipient_name: '', student_email: '', idempotency_key: crypto.randomUUID(),
   }))
+  const setData = (p: Partial<IssueFormData>) => setDataState((d) => ({ ...d, ...p }))
 
-  const steps: WizardStep<IssueForm>[] = [
-    {
-      id: 'details',
-      title: 'ข้อมูลเกียรติบัตร',
-      description: 'ข้อมูลนี้จะพิมพ์บนเกียรติบัตรและแก้ไขภายหลังไม่ได้',
-      validate: checkIssueDetails,
-      render: ({ data, setData }) => (
-        <div className="flex flex-col gap-4">
-          <TextField label="ชื่อกิจกรรม/หลักสูตร" value={data.activity_name} onChange={(e) => setData({ activity_name: e.target.value })} required maxLength={120} />
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">ประเภท</span>
-            <select className={fieldClass} value={data.category} onChange={(e) => setData({ category: e.target.value as IssueForm['category'] })}>
-              {Object.entries(CATEGORY_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">รายละเอียด (ไม่บังคับ)</span>
-            <textarea className={`${fieldClass} py-2`} rows={3} maxLength={1000} value={data.description} onChange={(e) => setData({ description: e.target.value })} />
-          </label>
-          <TextField label="วันหมดอายุ (ไม่บังคับ)" type="date" value={data.expires_at} onChange={(e) => setData({ expires_at: e.target.value })} />
-        </div>
-      ),
-    },
-    {
-      id: 'recipient',
-      title: 'ผู้รับ',
-      description: 'ถ้าอีเมลนี้มีบัญชีอยู่แล้ว เกียรติบัตรจะเข้าแฟ้มสะสมผลงานของผู้รับทันที ถ้ายังไม่มี จะรอผู้รับเข้าใช้งาน',
-      validate: checkRecipient,
-      render: ({ data, setData }) => (
-        <div className="flex flex-col gap-4">
-          <TextField label="ชื่อ-นามสกุลผู้รับ" value={data.recipient_name} onChange={(e) => setData({ recipient_name: e.target.value })} required maxLength={120} />
-          <TextField label="อีเมลผู้รับ" type="email" inputMode="email" value={data.student_email} onChange={(e) => setData({ student_email: e.target.value })} required />
-        </div>
-      ),
-    },
-    {
-      id: 'review',
-      title: 'ตรวจทานและออกเกียรติบัตร',
-      description: 'ระบบจะขอให้ยืนยันตัวตนอีกครั้ง แล้วบันทึกเกียรติบัตรลงบล็อกเชน ปกติใช้เวลา 15–40 วินาที กรุณาอย่าปิดหน้านี้',
-      nextLabel: 'ออกเกียรติบัตร',
-      validate: async (d) => {
-        if (!(await ensure())) return 'reauth_required'
-        const r = await issueCertificate({
-          institution_id: instId, recipient_name: d.recipient_name.trim(), activity_name: d.activity_name.trim(),
-          description: d.description.trim() || undefined, student_email: d.student_email.trim().toLowerCase(),
-          category: d.category, expires_at: expiresIso(d.expires_at), idempotency_key: d.idempotency_key,
-        })
-        if (!r.ok) return r.code
-        setResult(r.data)
-        await qc.invalidateQueries({ queryKey: ['issued', instId] })
-        return true
-      },
-      render: ({ data }) => (
-        <dl className="grid gap-2 sm:grid-cols-[10rem_1fr]">
-          <dt className="font-medium">ชื่อกิจกรรม/หลักสูตร</dt><dd>{data.activity_name}</dd>
-          <dt className="font-medium">ประเภท</dt><dd>{CATEGORY_LABEL[data.category]}</dd>
-          <dt className="font-medium">รายละเอียด</dt><dd>{data.description || '—'}</dd>
-          <dt className="font-medium">วันหมดอายุ</dt><dd>{data.expires_at || 'ไม่มี'}</dd>
-          <dt className="font-medium">ผู้รับ</dt><dd>{data.recipient_name} ({data.student_email})</dd>
-        </dl>
-      ),
-    },
-    {
-      id: 'done',
-      title: 'ผลการออกเกียรติบัตร',
-      description: '',
-      final: true,
-      render: () => result && <IssueOutcome instId={instId} result={result} onRetried={setResult} />,
-    },
-  ]
+  const pick = (f: File | undefined) => {
+    if (!f) return
+    if (f.size > MAX_FILE) return setError('file_too_large')
+    setError(null)
+    setFile(f)
+  }
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const bad = checkIssueDetails(data) !== true ? checkIssueDetails(data) : checkRecipient(data) !== true ? checkRecipient(data) : mode === 'upload' && !file ? 'certificate_file_required' : null
+    setError(typeof bad === 'string' ? bad : null)
+    if (typeof bad === 'string') return
+    if (!(await ensure())) return setError('reauth_required')
+    setBusy(true)
+    const r = await issueCertificate({
+      institution_id: instId, recipient_name: data.recipient_name.trim(), activity_name: data.activity_name.trim(),
+      description: data.description.trim() || undefined, student_email: data.student_email.trim().toLowerCase(),
+      category: data.category, expires_at: expiresIso(data.expires_at), idempotency_key: data.idempotency_key,
+    }, mode === 'upload' ? file ?? undefined : undefined)
+    setBusy(false)
+    if (!r.ok) return setError(r.code)
+    setResult(r.data)
+    await qc.invalidateQueries({ queryKey: ['issued', instId] })
+  }
+
+  if (result) {
+    return (
+      <section className="flex max-w-3xl flex-col gap-6">
+        <PageHeader title="อัปโหลดเกียรติบัตร" />
+        <div className="rounded-lg bg-surface p-6 shadow-card"><IssueOutcome instId={instId} result={result} onRetried={setResult} /></div>
+      </section>
+    )
+  }
 
   return (
-    <section className="flex max-w-2xl flex-col gap-6">
-      <h1 className="font-display text-3xl">อัปโหลดเกียรติบัตร</h1>
-      <Wizard steps={steps} initial={initial} />
+    <section className="flex max-w-3xl flex-col gap-6">
+      <PageHeader title="อัปโหลดเกียรติบัตร" lead="ระบบจะบันทึกลายนิ้วมือของไฟล์ลงบล็อกเชน ใช้เวลาประมาณ 15–40 วินาที กรุณาอย่าปิดหน้านี้" />
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-5 rounded-lg bg-surface p-6 shadow-card">
+        <TextField label="ชื่อสถาบัน" value={instName} readOnly />
+        <TextField label="ชื่อกิจกรรม" value={data.activity_name} onChange={(e) => setData({ activity_name: e.target.value })} required maxLength={120} />
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 font-medium">ไฟล์เกียรติบัตร</legend>
+          <div role="radiogroup" aria-label="วิธีสร้างไฟล์" className="inline-flex flex-wrap gap-1 self-start rounded-md border border-ink bg-paper p-1">
+            {([['upload', 'อัปโหลดไฟล์ของสถาบัน'], ['generate', 'ให้ระบบสร้างเกียรติบัตร']] as const).map(([m, label]) => (
+              <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => { setMode(m); setError(null) }}
+                className="min-h-10 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-checked:bg-ink aria-checked:text-on-dark">
+                {label}
+              </button>
+            ))}
+          </div>
+          {mode === 'upload' ? (
+            <div
+              onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e: DragEvent) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files[0]) }}
+              className={`flex flex-col items-center gap-3 rounded-lg border-2 border-dashed p-8 text-center ${dragging ? 'border-ink bg-surface-sunk' : 'border-rule bg-paper'}`}
+            >
+              {file
+                ? <p className="font-medium">{file.name} <span className="font-normal text-ink-soft">({Math.max(1, Math.round(file.size / 1024))} KB)</span></p>
+                : <p>กดเลือกไฟล์เพื่ออัปโหลด หรือลากไฟล์มาวางที่นี่</p>}
+              <Button type="button" variant="secondary" onClick={() => fileInput.current?.click()}>{file ? 'เปลี่ยนไฟล์' : 'เลือกไฟล์'}</Button>
+              <input ref={fileInput} type="file" accept={ACCEPT} className="sr-only" aria-label="เลือกไฟล์เกียรติบัตร"
+                onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+              <p className="text-ink-soft">PDF, PNG หรือ JPG ไม่เกิน 4 MB</p>
+            </div>
+          ) : (
+            <p className="rounded-md bg-paper p-4">ระบบจะสร้างไฟล์ PDF จากชื่อสถาบัน ชื่อกิจกรรม และชื่อผู้รับ พร้อมคิวอาร์โค้ดสำหรับตรวจสอบ</p>
+          )}
+        </fieldset>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField label="ชื่อ-นามสกุลผู้รับ" value={data.recipient_name} onChange={(e) => setData({ recipient_name: e.target.value })} required maxLength={120} />
+          <TextField label="อีเมลผู้รับ" type="email" inputMode="email" hint="เกียรติบัตรจะเข้าแฟ้มสะสมผลงานของเจ้าของอีเมลนี้" value={data.student_email} onChange={(e) => setData({ student_email: e.target.value })} required />
+        </div>
+
+        <details className="rounded-md border border-rule p-4">
+          <summary className="cursor-pointer font-medium">ตัวเลือกเพิ่มเติม</summary>
+          <div className="mt-4 flex flex-col gap-4">
+            <label className="flex flex-col gap-1">
+              <span className="font-medium">ประเภท</span>
+              <select className={fieldClass} value={data.category} onChange={(e) => setData({ category: e.target.value as IssueFormData['category'] })}>
+                {Object.entries(CATEGORY_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-medium">รายละเอียด (ไม่บังคับ)</span>
+              <textarea className={`${fieldClass} py-2`} rows={3} maxLength={1000} value={data.description} onChange={(e) => setData({ description: e.target.value })} />
+            </label>
+            <TextField label="วันหมดอายุ (ไม่บังคับ)" type="date" value={data.expires_at} onChange={(e) => setData({ expires_at: e.target.value })} />
+          </div>
+        </details>
+
+        <TextField label="วันที่อัปโหลด" value={thaiDate(new Date().toISOString())} readOnly />
+        <FormError code={error} />
+        <Button type="submit" loading={busy} className="w-fit self-end">บันทึก</Button>
+      </form>
       {dialog}
     </section>
   )
@@ -140,12 +178,12 @@ function IssueOutcome({ instId, result, onRetried }: { instId: string; result: I
         {ok ? 'ออกเกียรติบัตรแล้ว' : result.status === 'failed' ? 'บันทึกลงบล็อกเชนไม่สำเร็จ' : 'กำลังบันทึกลงบล็อกเชน'}
       </p>
       <p className="inline-flex items-center gap-2">สถานะ: <CertStatusBadge status={result.status} /></p>
-      {result.status === 'pending' && <p>ตรวจสถานะได้ที่หน้าเกียรติบัตรที่ออกแล้ว ไม่ต้องออกเกียรติบัตรซ้ำ</p>}
+      {result.status === 'pending' && <p>ตรวจสถานะได้ที่หน้าเอกสารที่อัปโหลด ไม่ต้องอัปโหลดซ้ำ</p>}
       <FormError code={error} />
       <div className="flex flex-wrap gap-3">
         {result.status === 'failed' && <Button loading={busy} onClick={() => void retry()}>ลองอีกครั้ง</Button>}
-        <Link to={`/institution/${instId}/issued`} className="inline-flex min-h-11 items-center underline">ดูเกียรติบัตรที่ออกแล้ว</Link>
-        <Link to={`/institution/${instId}/issue`} reloadDocument className="inline-flex min-h-11 items-center underline">ออกเกียรติบัตรใบใหม่</Link>
+        <Link to={`/institution/${instId}/issued`} className="inline-flex min-h-11 items-center underline">ดูเอกสารที่อัปโหลด</Link>
+        <Link to={`/institution/${instId}/issue`} reloadDocument className="inline-flex min-h-11 items-center underline">อัปโหลดเกียรติบัตรใบใหม่</Link>
       </div>
       {dialog}
     </div>

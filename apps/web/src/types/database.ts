@@ -157,14 +157,14 @@ isOneToOne: false
                   ]
                 },"institutions": {
                   Row: {
-                    "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"id": string,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null
+                    "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"description": string | null,"facebook_url": string | null,"id": string,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"id"?: string,"logo_url"?: string | null,"name": string,"owner_id": string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
+                    "address": string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"logo_url"?: string | null,"name": string,"owner_id": string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
                   }
                   Update: {
-                    "address"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"id"?: string,"logo_url"?: string | null,"name"?: string,"owner_id"?: string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
+                    "address"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"logo_url"?: string | null,"name"?: string,"owner_id"?: string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
                   }
                   Relationships: [
                     {
@@ -327,14 +327,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "address": string | null,"avatar_url": string | null,"bio": string | null,"consent_at": string | null,"consent_version": string | null,"created_at": string | null,"deleted_at": string | null,"education_level": Database["public"]['Enums']["education_level"] | null,"email": string,"first_name": string | null,"id": string,"is_active": boolean,"last_name": string | null,"last_seen_at": string | null,"notify_email": boolean,"position": string | null,"role": Database["public"]['Enums']["user_role"],"share_slug": string | null,"skills": (string)[] | null,"two_factor_enabled": boolean,"university": string | null,"updated_at": string | null,"visibility": Database["public"]['Enums']["profile_visibility"]
+                    "address": string | null,"avatar_url": string | null,"bio": string | null,"consent_at": string | null,"consent_version": string | null,"created_at": string | null,"deleted_at": string | null,"education_level": Database["public"]['Enums']["education_level"] | null,"email": string,"first_name": string | null,"id": string,"is_active": boolean,"last_name": string | null,"last_seen_at": string | null,"notify_email": boolean,"phone": string | null,"privacy": Json,"position": string | null,"role": Database["public"]['Enums']["user_role"],"share_slug": string | null,"skills": (string)[] | null,"two_factor_enabled": boolean,"university": string | null,"verified_at": string | null,"verified_by": string | null,"updated_at": string | null,"visibility": Database["public"]['Enums']["profile_visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"consent_at"?: string | null,"consent_version"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"education_level"?: Database["public"]['Enums']["education_level"] | null,"email": string,"first_name"?: string | null,"id": string,"is_active"?: boolean,"last_name"?: string | null,"last_seen_at"?: string | null,"notify_email"?: boolean,"position"?: string | null,"role": Database["public"]['Enums']["user_role"],"share_slug"?: string | null,"skills"?: (string)[] | null,"two_factor_enabled"?: boolean,"university"?: string | null,"updated_at"?: string | null,"visibility"?: Database["public"]['Enums']["profile_visibility"]
+                    "address"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"consent_at"?: string | null,"consent_version"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"education_level"?: Database["public"]['Enums']["education_level"] | null,"email": string,"first_name"?: string | null,"id": string,"is_active"?: boolean,"last_name"?: string | null,"last_seen_at"?: string | null,"notify_email"?: boolean,"phone"?: string | null,"privacy"?: Json,"position"?: string | null,"role": Database["public"]['Enums']["user_role"],"share_slug"?: string | null,"skills"?: (string)[] | null,"two_factor_enabled"?: boolean,"university"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"updated_at"?: string | null,"visibility"?: Database["public"]['Enums']["profile_visibility"]
                   }
                   Update: {
-                    "address"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"consent_at"?: string | null,"consent_version"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"education_level"?: Database["public"]['Enums']["education_level"] | null,"email"?: string,"first_name"?: string | null,"id"?: string,"is_active"?: boolean,"last_name"?: string | null,"last_seen_at"?: string | null,"notify_email"?: boolean,"position"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"share_slug"?: string | null,"skills"?: (string)[] | null,"two_factor_enabled"?: boolean,"university"?: string | null,"updated_at"?: string | null,"visibility"?: Database["public"]['Enums']["profile_visibility"]
+                    "address"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"consent_at"?: string | null,"consent_version"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"education_level"?: Database["public"]['Enums']["education_level"] | null,"email"?: string,"first_name"?: string | null,"id"?: string,"is_active"?: boolean,"last_name"?: string | null,"last_seen_at"?: string | null,"notify_email"?: boolean,"phone"?: string | null,"privacy"?: Json,"position"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"share_slug"?: string | null,"skills"?: (string)[] | null,"two_factor_enabled"?: boolean,"university"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"updated_at"?: string | null,"visibility"?: Database["public"]['Enums']["profile_visibility"]
                   }
                   Relationships: [
                     
@@ -459,6 +459,9 @@ isOneToOne: true
                            },
 "reserve_nonce":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"institution_people":
+{ Args: { "inst": string }; Returns: { "user_id": string; "name": string; "avatar_url": string | null; "university": string | null; "verified": boolean; "docs": Json }[]
                            },
 "search_public_profiles":
 { Args: { "p_query": string }; Returns: Json

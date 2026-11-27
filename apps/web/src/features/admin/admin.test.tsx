@@ -34,8 +34,8 @@ beforeEach(() => {
 describe('adminStatusLabel', () => {
   it('shows a never-approved suspended institution as "ไม่อนุมัติ"', () => {
     expect(adminStatusLabel({ status: 'suspended', approved_at: null })).toBe('ไม่อนุมัติ')
-    expect(adminStatusLabel({ status: 'suspended', approved_at: '2026-10-01T00:00:00Z' })).toBe('ถูกระงับ')
-    expect(adminStatusLabel({ status: 'approved', approved_at: '2026-10-01T00:00:00Z' })).toBe('อนุมัติแล้ว')
+    expect(adminStatusLabel({ status: 'suspended', approved_at: '2026-10-01T00:00:00Z' })).toBe('ยกเลิกสถานะแล้ว')
+    expect(adminStatusLabel({ status: 'approved', approved_at: '2026-10-01T00:00:00Z' })).toBe('ผ่านการยืนยัน')
   })
 })
 
@@ -116,7 +116,7 @@ describe('/admin/institutions', () => {
     const row = (await screen.findByText('สถาบันอนุมัติแล้ว')).closest('tr')!
     expect(within(row).getByRole('button', { name: 'ระงับสถาบัน' })).toBeInTheDocument()
     expect(within(screen.getByText('สถาบันไม่อนุมัติ').closest('tr')!).getByText('ไม่อนุมัติ')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'ถูกระงับ' }))
+    await user.click(screen.getByRole('button', { name: 'ยกเลิกสถานะแล้ว' }))
     expect(listInstitutionsForAdmin).toHaveBeenLastCalledWith('suspended')
   })
 

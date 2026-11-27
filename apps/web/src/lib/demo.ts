@@ -159,20 +159,25 @@ export const demo = {
   async getInstitution(id: string): Promise<Institution | null> {
     return id === INST_ID ? { ...institution } : null
   },
-  async updateInstitutionContact(patch: { contact_email: string; website: string }): Promise<Result> {
+  async updateInstitutionContact(patch: { contact_email: string; website: string; description: string; facebook_url: string }): Promise<Result> {
     await wait()
     institution.contact_email = patch.contact_email || null
     institution.website = patch.website || null
+    institution.description = patch.description || null
+    institution.facebook_url = patch.facebook_url || null
     return ok(undefined)
   },
   async registerInstitution(_input: RegisterInput): Promise<Result<{ id: string; status: 'pending' }>> {
     await wait()
     return ok({ id: INST_ID, status: 'pending' })
   },
-  async listIssued(page: number, size: number): Promise<{ rows: IssuedCert[]; total: number }> {
+  async listIssued(page: number, size: number, opts: { q?: string; live?: boolean } = {}): Promise<{ rows: IssuedCert[]; total: number }> {
     const role = demoRole()
     // Issuers see only their own (RLS in the real app); in the demo the issuer "issued" every other one.
-    const rows = role === 'issuer' ? issued.filter((_, i) => i % 2 === 0) : issued
+    const q = (opts.q ?? '').trim()
+    const rows = (role === 'issuer' ? issued.filter((_, i) => i % 2 === 0) : issued)
+      .filter((c) => !q || c.activity_name.includes(q) || c.recipient_name.includes(q))
+      .filter((c) => !opts.live || c.status === 'verified' || c.status === 'unclaimed')
     return { rows: rows.slice(page * size, page * size + size), total: rows.length }
   },
   async issueCertificate(input: IssueInput): Promise<Result<IssueResult>> {

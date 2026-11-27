@@ -37,9 +37,9 @@ export const CERT_STATUS_LABEL: Record<CertStatus, string> = {
 }
 
 export const INST_STATUS_LABEL: Record<InstStatus, string> = {
-  pending: 'รออนุมัติ',
-  approved: 'อนุมัติแล้ว',
-  suspended: 'ถูกระงับ',
+  pending: 'รอการยืนยัน',
+  approved: 'ผ่านการยืนยัน',
+  suspended: 'ยกเลิกสถานะแล้ว',
 }
 
 // GLOSSARY.md §7 (2026-10-18)

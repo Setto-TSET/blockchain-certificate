@@ -2,7 +2,7 @@ import { msgOf } from '../../lib/messages'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 
-export type DialogResult = { ok: true; title: string; detail?: string } | { ok: false; code: string }
+export type DialogResult = { ok: true; title: string; detail?: string } | { ok: false; code: string; detail?: string }
 
 /** §8.1 modal level: issue, revoke, register institution. Failure text always comes from messages.ts. */
 export function ResultDialog({ result, onClose, retry }: { result: DialogResult | null; onClose: () => void; retry?: () => void }) {
@@ -12,6 +12,7 @@ export function ResultDialog({ result, onClose, retry }: { result: DialogResult 
       {result?.ok ? result.detail && <p>{result.detail}</p> : m && (
         <>
           <p>{m.detail}</p>
+          {result && !result.ok && result.detail && <p>{result.detail}</p>}
           {m.action && <p className="text-ink-soft">{m.action}</p>}
         </>
       )}
