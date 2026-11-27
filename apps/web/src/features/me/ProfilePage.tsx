@@ -8,6 +8,8 @@ import { VISIBILITY_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
 import { newShareSlug, updateProfile } from '../../services/profile'
 import type { Profile } from '../auth/session'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { ImageUploadField } from '../../components/ui/ImageUploadField'
 import { useAuth } from '../auth/useAuth'
 import { parseSkills } from './skills'
 
@@ -52,13 +54,15 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
   return (
     <section className="flex max-w-2xl flex-col gap-6">
-      <div className="flex items-center gap-4">
-        {/* D-027: no photo upload in MVP; initials instead */}
-        <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-sunk font-display text-2xl">
-          {(profile.first_name?.[0] ?? '') + (profile.last_name?.[0] ?? '')}
-        </span>
-        <h1 className="font-display text-3xl">ข้อมูลส่วนตัว</h1>
-      </div>
+      <PageHeader title="ข้อมูลส่วนตัว" />
+      {/* D-037: photo shown on the home cards and the public portfolio when the portfolio is "เปิดให้ทุกคน" */}
+      <ImageUploadField
+        target={{ kind: 'avatar' }}
+        current={profile.avatar_url}
+        name={`${profile.first_name ?? ''} ${profile.last_name ?? ''}`}
+        label="รูปโปรไฟล์"
+        onChanged={() => void refresh()}
+      />
 
       <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface p-4 shadow-card">
         <p className="flex-1">ความเป็นส่วนตัวของแฟ้มสะสมผลงาน: <strong>{VISIBILITY_LABEL[profile.visibility]}</strong></p>

@@ -9,7 +9,7 @@ const URL_TTL_SEC = 600;
 
 export type PublicProfileRow = {
   id: string; role: string; first_name: string | null; last_name: string | null; bio: string | null; skills: string[] | null;
-  university: string | null; education_level: string | null; position: string | null;
+  university: string | null; education_level: string | null; position: string | null; avatar_url?: string | null;
   visibility: "public" | "link_only" | "private"; is_active: boolean; deleted_at: string | null;
 };
 export type PublicCertRow = { id: string; activity_name: string; institution_name: string; issued_at: string | null; expires_at: string | null };
@@ -36,7 +36,7 @@ export async function loadPublicPortfolio(slug: string, d: PublicPortfolioDeps) 
   return {
     profile: {
       first_name: p.first_name, last_name: p.last_name, role: p.role, bio: p.bio, skills: p.skills ?? [],
-      university: p.university, education_level: p.education_level, position: p.position,
+      university: p.university, education_level: p.education_level, position: p.position, avatar_url: p.avatar_url ?? null,
     },
     certificates: certs.map((c) => ({ id: c.id, activity_name: c.activity_name, institution_name: c.institution_name, issued_at: c.issued_at, expires_at: c.expires_at })),
     items: signed.flatMap(({ i, url }) =>
@@ -48,7 +48,7 @@ export function supabasePublicPortfolioDeps(db: SupabaseClient): PublicPortfolio
   return {
     async profileBySlug(slug) {
       const { data, error } = await db.from("profiles")
-        .select("id,role,first_name,last_name,bio,skills,university,education_level,position,visibility,is_active,deleted_at")
+        .select("id,role,first_name,last_name,bio,skills,university,education_level,position,avatar_url,visibility,is_active,deleted_at")
         .eq("share_slug", slug).maybeSingle();
       if (error) throw new Error("profile read failed", { cause: error.code });
       return data as PublicProfileRow | null;

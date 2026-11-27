@@ -5,7 +5,7 @@ import type { Result } from '../features/auth/session'
 import { callApi } from './api'
 
 export type InstStatus = Database['public']['Enums']['inst_status']
-export type Institution = { id: string; name: string; address: string; contact_email: string | null; website: string | null; status: InstStatus }
+export type Institution = { id: string; name: string; address: string; contact_email: string | null; website: string | null; status: InstStatus; logo_url?: string | null }
 export type MyInstitution = { id: string; name: string; status: InstStatus; member_role: Database['public']['Enums']['member_role'] }
 export type RegisterInput = { name: string; address: string; contact_email: string; website: string }
 
@@ -24,7 +24,7 @@ export async function getInstitution(id: string): Promise<Institution | null> {
   if (DEMO) return demo.getInstitution(id)
   const { data, error } = await supabase
     .from('institutions')
-    .select('id, name, address, contact_email, website, status')
+    .select('id, name, address, contact_email, website, status, logo_url')
     .eq('id', id)
     .maybeSingle()
   if (error) throw error

@@ -31,6 +31,7 @@
 | `POST /api/manage-platform-admin` | `super_admin` | ใช่ | — |
 | `POST /api/system-status` | `super_admin` | ไม่ | — |
 | `POST /api/record-export` | เจ้าหน้าที่ระบบ หรือผู้ดูแลสถาบัน (เฉพาะหมวด `institution_audit` ของสถาบันตัวเอง) | ไม่ | — |
+| `POST /api/upload-image` | ผู้ใช้ที่เข้าสู่ระบบ (รูปโปรไฟล์ของตัวเอง) / ผู้ดูแลสถาบัน (โลโก้) | ไม่ | 20/ชม./ผู้ใช้ |
 | `POST /api/admin-files` | `platform_admin`, `super_admin` | ไม่ | — |
 | `POST /api/manage-file` | `platform_admin`, `super_admin` | เฉพาะ `delete` | — |
 | `POST /api/cron/purge-trash` | pg_cron เท่านั้น (วันละครั้ง) | — | — |
@@ -187,4 +188,10 @@ select cron.schedule('purge-trash', '15 3 * * *', $$
   );
 $$);
 ```
+
+## upload-image (D-037)
+- multipart `{ file, kind: 'avatar' | 'institution_logo', institution_id? }` → ตรวจ magic bytes (PNG/JPEG เท่านั้น, ≤ 2 MB → `413 image_too_large`, อื่น ๆ `422 image_invalid`) → เก็บที่ bucket สาธารณะ `public-images` path `avatars/<user>/<uuid>` หรือ `institutions/<id>/<uuid>` (client เลือก path ไม่ได้) → ตั้ง `profiles.avatar_url` / `institutions.logo_url` → ลบรูปเก่า → audit `image.avatar` / `image.logo`
+- JSON `{ kind, institution_id?, remove: true }` → ลบรูปและล้างค่า
+- โลโก้: ต้อง `is_inst_admin` (`403 forbidden`)
+- รูปโปรไฟล์โผล่บนหน้าแรก/หน้าแฟ้มสาธารณะเฉพาะคนที่ตั้งแฟ้ม "เปิดให้ทุกคน" (`search_public_profiles` ใน 0011 เรียงคนมีรูปขึ้นก่อน และคืน `avatar_url`, `skills`)
 

@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BackButton } from '../../components/BackButton'
 import { animate, stagger } from 'animejs'
+import { ProfileCover, toneAt } from '../../components/ProfileCover'
+import { StatusSeal } from '../../components/StatusSeal'
 import { thaiDate } from '../../lib/format'
 import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
 import { prefersReducedMotion } from '../../lib/motion'
@@ -96,46 +98,63 @@ function useStagger(ready: boolean) {
   return ref
 }
 
-const card = 'flex h-full flex-col gap-1 rounded-lg bg-surface p-6 shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]'
+/** Portrait card (D-037): photo or generated cover on top, facts below; lifts onto its block shadow on hover. */
+const card = 'group flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]'
 
 export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
   const ref = useStagger(!loading && count > 0)
   if (loading) {
     return (
-      <ul aria-busy="true" aria-label="กำลังโหลด" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2].map((i) => <li key={i} className="h-32 animate-pulse rounded-lg bg-surface-sunk motion-reduce:animate-none" />)}
+      <ul aria-busy="true" aria-label="กำลังโหลด" className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <li key={i} className="aspect-[4/5] animate-pulse rounded-lg bg-surface-sunk motion-reduce:animate-none" />)}
       </ul>
     )
   }
   if (error) return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
   if (count === 0) return <div className="text-ink-soft">{empty}</div>
-  return <ul ref={ref} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</ul>
+  return <ul ref={ref} className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">{children}</ul>
 }
 
-export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
+export function InstitutionCard({ inst, index = 0 }: { inst: PublicInstitution; index?: number }) {
   return (
     <li>
       <Link to={`/org/${inst.id}`} className={card}>
-        <span className="font-display text-lg">{inst.name}</span>
-        <span className="text-ink-soft">{inst.address}</span>
-        <span className="mt-auto pt-2 text-ink-soft">เข้าร่วมเมื่อ {thaiDate(inst.approved_at)}</span>
+        <div className="aspect-[4/5] overflow-hidden border-b border-ink">
+          <ProfileCover name={inst.name} image={inst.logo_url} fit="contain" tone={toneAt(index + 1)} label="สถาบัน" />
+        </div>
+        <div className="flex flex-1 flex-col gap-1 p-4">
+          <span className="font-medium leading-snug">{inst.name}</span>
+          <span className="line-clamp-2 text-ink-soft">{inst.address}</span>
+          <span className="mt-auto pt-2 text-ink-soft">เข้าร่วมเมื่อ {thaiDate(inst.approved_at)}</span>
+        </div>
       </Link>
     </li>
   )
 }
 
-export function PersonCard({ person }: { person: PublicPerson }) {
+export function PersonCard({ person, index = 0 }: { person: PublicPerson; index?: number }) {
   const name = fullName(person)
   const where = person.position ?? [person.education_level && EDUCATION_LEVEL_LABEL[person.education_level], person.university].filter(Boolean).join(' · ')
   return (
     <li>
-      <Link to={`/p/${person.slug}`} className={`${card} flex-row items-start gap-4`}>
-        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full border border-ink bg-brand font-display text-xl">{name.replace(/^[เแโใไ]/, '').slice(0, 1)}</span>
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className="font-display text-lg">{name}</span>
-          {where && <span className="text-ink-soft">{where}</span>}
-          <span className="text-ink-soft">ใบรับรอง {person.cert_count} ใบ</span>
-        </span>
+      <Link to={`/p/${person.slug}`} className={card}>
+        <div className="relative aspect-[4/5] overflow-hidden border-b border-ink">
+          <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
+          {person.cert_count > 0 && (
+            <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
+              <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`ใบรับรองที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
+            </span>
+          )}
+        </div>
+        <div className="flex flex-1 flex-col gap-1 p-4">
+          <span className="font-medium leading-snug">{name}</span>
+          {where && <span className="line-clamp-2 text-ink-soft">{where}</span>}
+          {person.skills && person.skills.length > 0 && (
+            <span className="mt-auto flex flex-wrap gap-1 pt-2">
+              {person.skills.slice(0, 2).map((sk) => <span key={sk} className="rounded-sm bg-surface px-2 text-ink-soft">{sk}</span>)}
+            </span>
+          )}
+        </div>
       </Link>
     </li>
   )

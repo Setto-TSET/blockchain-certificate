@@ -5,7 +5,7 @@ import type { Database } from '../types/database'
 /** Reads for visitors without an account (D-031). Only the safe columns migration 0008 exposes. */
 type EducationLevel = Database['public']['Enums']['education_level']
 export type PublicInstitution = { id: string; name: string; address: string; contact_email: string | null; website: string | null; logo_url: string | null; approved_at: string | null }
-export type PublicPerson = { slug: string; first_name: string | null; last_name: string | null; education_level: EducationLevel | null; university: string | null; position: string | null; cert_count: number }
+export type PublicPerson = { slug: string; first_name: string | null; last_name: string | null; education_level: EducationLevel | null; university: string | null; position: string | null; cert_count: number; avatar_url?: string | null; skills?: string[] | null }
 
 const INST_COLUMNS = 'id, name, address, contact_email, website, logo_url, approved_at'
 

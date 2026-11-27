@@ -1,0 +1,21 @@
+import { DEMO } from '../lib/demo'
+import type { Result } from '../features/auth/session'
+import { callApi, callApiForm } from './api'
+
+// D-037: profile photo / institution logo. Server scans the bytes (PNG/JPEG ≤ 2 MB) and stores them in a public bucket.
+export type ImageKind = { kind: 'avatar' } | { kind: 'institution_logo'; institution_id: string }
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024
+
+export function uploadImage(target: ImageKind, file: File): Promise<Result<{ url: string }>> {
+  if (DEMO) return Promise.resolve({ ok: false, code: 'demo_unavailable' })
+  const form = new FormData()
+  form.append('file', file)
+  form.append('kind', target.kind)
+  if (target.kind === 'institution_logo') form.append('institution_id', target.institution_id)
+  return callApiForm('upload-image', form)
+}
+
+export function removeImage(target: ImageKind): Promise<Result<{ url: null }>> {
+  if (DEMO) return Promise.resolve({ ok: false, code: 'demo_unavailable' })
+  return callApi('upload-image', { ...target, remove: true })
+}

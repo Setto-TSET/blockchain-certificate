@@ -79,6 +79,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'file.trash': 'ย้ายไฟล์ไปถังขยะ',
   'file.restore': 'กู้คืนไฟล์',
   'file.purge': 'ลบไฟล์ถาวร',
+  'image.avatar': 'เปลี่ยนรูปโปรไฟล์',
+  'image.logo': 'เปลี่ยนโลโก้สถาบัน',
   upload_rejected: 'ปฏิเสธไฟล์ที่อัปโหลด',
   login: 'เข้าสู่ระบบ',
 }

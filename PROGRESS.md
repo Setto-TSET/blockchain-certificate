@@ -50,7 +50,7 @@
 | System wallet address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (Sepolia, 2026-10-21; ใบเดียวกับ deployer; key ใน `.env` + สำรองที่ `.env.wallet-backup`) |
 | Deployer address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (ใบเดียวกับ system wallet — testnet เท่านั้น; ก่อนหน้านี้ key หาย 2 ใบ) |
 | Migrations ที่ push แล้ว | `0001`–`0008` (ตรวจด้วย `supabase migration list --linked` 2026-10-21; 0003–0008 apply ผ่าน Supabase GitHub integration ตอน merge เข้า `main`) |
-| Migration รอ push | `0009_admin_pages`, `0010_file_trash` (presence, audit ใบรับรองของสถาบัน, ซ่อน login ของ super_admin) — apply แล้วใน Docker; ขึ้น cloud ตอน merge `main` |
+| Migration รอ push | `0009_admin_pages`, `0010_file_trash`, `0011_public_images` (presence, audit ใบรับรองของสถาบัน, ซ่อน login ของ super_admin) — apply แล้วใน Docker; ขึ้น cloud ตอน merge `main` |
 | Supabase ใน Docker | `supabase.exe start` ฝั่ง Windows; `.env.local` ชี้ให้เว็บ/API ในเครื่องใช้; seed `--dev` แล้ว; Mailpit `:54324`, Studio `:54323` |
 | API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (Vercel `certchain-api`, 2026-10-21); env: Supabase 3 ค่า, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, `TEST_OTP_BYPASS`; ยังไม่มีค่า chain/Pinata/Turnstile |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
@@ -70,6 +70,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-11-27` D-037 การ์ดแนวตั้งหน้าแรก (แฟ้มแนะนำ + สถาบัน) + อัปโหลดรูปโปรไฟล์/โลโก้ (`upload-image`, migration 0011, bucket `public-images`) + หัวหน้าแฟ้ม/สถาบันมีรูปใหญ่
 - `2026-11-27` D-036 คลังไฟล์ (IPFS + ที่เก็บไฟล์ระบบ) + ถังขยะ 30 วัน + cron `purge-trash`, migration 0010 — 👤 ต้องสร้าง Pinata key ที่มีสิทธิ์ unpin และตั้ง pg_cron `purge-trash`
 - `2026-11-27` impeccable finish review 2 รอบ: แก้ล้นจอมือถือ, ตัวอักษร 16px, ลบอีโมจิ (ใช้ `CertStatusBadge`), เมนูข้าง, ป๊อปอัพสมัคร; D-035 ลืมรหัสผ่าน (OTP) — 👤 ต้องตั้งแม่แบบ Reset Password ใน Supabase cloud
 - `2026-11-27` D-034 เมนูโซนครบ: ภาพรวมสถาบัน/แอดมิน, ประวัติการทำรายการ (+CSV), สมาชิก + รหัสเชิญ + `/join/:code`, ผู้ใช้ (ระงับ/คืนสถานะ), เจ้าหน้าที่ระบบ, ศูนย์ log 5 แท็บ, ตั้งค่าระบบ; API ใหม่ 7 ตัว; migration 0009; test เว็บ 130 / API 257

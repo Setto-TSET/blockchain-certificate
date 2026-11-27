@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
+import { ImageUploadField } from '../../components/ui/ImageUploadField'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { TextField } from '../../components/ui/TextField'
@@ -38,6 +39,14 @@ function InfoForm({ inst }: { inst: Institution }) {
   return (
     <section className="flex max-w-2xl flex-col gap-4">
       <h1 className="font-display text-3xl">ข้อมูลสถาบัน</h1>
+      <ImageUploadField
+        target={{ kind: 'institution_logo', institution_id: inst.id }}
+        current={inst.logo_url}
+        name={inst.name}
+        label="โลโก้สถาบัน"
+        shape="square"
+        onChanged={() => void qc.invalidateQueries({ queryKey: ['institution', inst.id] })}
+      />
       <dl className="grid gap-2 rounded-lg bg-surface p-4 shadow-card sm:grid-cols-[10rem_1fr]">
         <dt className="font-medium">ชื่อสถาบัน</dt><dd>{inst.name}</dd>
         <dt className="font-medium">ที่อยู่</dt><dd>{inst.address}</dd>

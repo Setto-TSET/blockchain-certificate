@@ -4,7 +4,9 @@ import { StatusPage } from '../../components/StatusPage'
 import { INST_STATUS_LABEL } from '../../lib/labels'
 import { getPublicInstitution } from '../../services/public'
 import { thaiDate } from '../../lib/format'
-import { PublicHeader } from './directory'
+import { ProfileCover } from '../../components/ProfileCover'
+import { SectionLabel } from '../../components/ui/SectionLabel'
+import { PublicFooter, PublicHeader } from './directory'
 
 /** Public page of an approved institution (/org/:id; /institution/:instId is the members' zone, D-031). */
 export function PublicInstitutionPage() {
@@ -14,17 +16,22 @@ export function PublicInstitutionPage() {
   const inst = q.data
 
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-10 px-4 pb-16 md:px-8">
+    <main className="mx-auto flex max-w-[1240px] flex-col gap-10 px-4 md:px-10">
       <PublicHeader />
       {q.isPending && <div aria-busy="true" aria-label="กำลังโหลด" className="h-40 animate-pulse rounded-lg bg-surface-sunk motion-reduce:animate-none" />}
       {q.isError && <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>}
       {inst && (
         <section className="animate-enter flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <p className="text-ink-soft">สถาบันที่เข้าร่วม · {INST_STATUS_LABEL.approved}</p>
-            <h1 className="font-display text-4xl">{inst.name}</h1>
-          </div>
-          <dl className="grid gap-4 rounded-lg border border-rule bg-surface p-6 sm:grid-cols-[10rem_1fr]">
+          <header className="grid items-end gap-6 md:grid-cols-[14rem_1fr] md:gap-10">
+            <div className="aspect-square w-40 overflow-hidden rounded-lg shadow-card md:w-56">
+              <ProfileCover name={inst.name} image={inst.logo_url} fit="contain" tone="grey" label="สถาบัน" />
+            </div>
+            <div className="flex flex-col gap-3">
+              <SectionLabel as="h1" className="text-[2.25rem] md:text-[3rem]">{inst.name}</SectionLabel>
+              <p className="text-lg text-ink-soft">สถาบันที่เข้าร่วม · {INST_STATUS_LABEL.approved}</p>
+            </div>
+          </header>
+          <dl className="grid gap-4 rounded-lg bg-surface p-6 shadow-card sm:grid-cols-[10rem_1fr] md:p-8">
             <dt className="text-ink-soft">ที่อยู่</dt>
             <dd>{inst.address}</dd>
             {inst.contact_email && <><dt className="text-ink-soft">อีเมลติดต่อ</dt><dd><a href={`mailto:${inst.contact_email}`} className="underline">{inst.contact_email}</a></dd></>}
@@ -37,6 +44,7 @@ export function PublicInstitutionPage() {
           </p>
         </section>
       )}
+      <PublicFooter />
     </main>
   )
 }
