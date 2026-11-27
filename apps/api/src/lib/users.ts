@@ -6,9 +6,14 @@ import type { AuditEntry } from "./store";
 
 // PROJECT_PLAN §7 suspend-user / manage-platform-admin. profiles.role and is_active are service-role writes (CLAUDE.md).
 export const suspendSchema = z.object({ user_id: z.uuid(), suspend: z.boolean(), reason: z.string().trim().max(500).optional() }).strict();
+/** Book figs 42–48 (D-039): delete an account (soft) or answer a member's verification request. */
+export const manageUserSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("delete"), user_id: z.uuid() }).strict(),
+  z.object({ action: z.literal("verify"), user_id: z.uuid(), approve: z.boolean() }).strict(),
+]);
 export const platformAdminSchema = z.object({ action: z.enum(["add", "remove"]), email: z.email().max(254) }).strict();
 
-export type UserRow = { id: string; email: string; role: UserRole; is_active: boolean };
+export type UserRow = { id: string; email: string; role: UserRole; is_active: boolean; deleted_at?: string | null };
 export type UsersDb = {
   userById(id: string): Promise<UserRow | null>;
   userByEmail(email: string): Promise<UserRow | null>;
@@ -16,6 +21,9 @@ export type UsersDb = {
   setRole(id: string, role: UserRole): Promise<void>;
   /** Supabase Auth ban, so existing refresh tokens stop working too. */
   setBanned(id: string, banned: boolean): Promise<void>;
+  /** Soft delete: deleted_at + inactive; the row stays for certificates and the audit trail. */
+  markDeleted(id: string, at: string): Promise<void>;
+  setVerification(id: string, v: { verified_at: string | null; verified_by: string | null; verification_rejected_at: string | null }): Promise<void>;
   /** Sends the "set your password" email through Supabase Auth SMTP and returns the new user id. */
   invite(email: string): Promise<string>;
   audit(e: AuditEntry): Promise<void>;
@@ -33,6 +41,27 @@ export async function setUserSuspended(c: Caller, input: z.infer<typeof suspendS
   await d.db.setActive(u.id, !input.suspend);
   await d.db.audit({ actor_id: c.id, action: input.suspend ? "user.suspend" : "user.unsuspend", target_type: "user", target_id: u.id, meta: input.reason ? { reason: input.reason } : undefined });
   return { user_id: u.id, is_active: !input.suspend };
+}
+
+export async function manageUser(c: Caller, input: z.infer<typeof manageUserSchema>, d: { db: UsersDb; now?: Date }) {
+  if (input.user_id === c.id) throw new ApiError(409, "user_self_change");
+  const u = await d.db.userById(input.user_id);
+  if (!u || u.deleted_at) throw new ApiError(404, "not_found");
+  const at = (d.now ?? new Date()).toISOString();
+  if (input.action === "delete") {
+    // Same rule as suspend: staff accounts only by a super_admin, never a super_admin.
+    if (u.role === "super_admin" || (STAFF.includes(u.role) && c.role !== "super_admin")) throw new ApiError(403, "forbidden");
+    await d.db.setBanned(u.id, true);
+    await d.db.markDeleted(u.id, at);
+    await d.db.audit({ actor_id: c.id, action: "user.delete", target_type: "user", target_id: u.id });
+    return { user_id: u.id, deleted: true };
+  }
+  if (STAFF.includes(u.role)) throw new ApiError(409, "not_verifiable");
+  await d.db.setVerification(u.id, input.approve
+    ? { verified_at: at, verified_by: c.id, verification_rejected_at: null }
+    : { verified_at: null, verified_by: null, verification_rejected_at: at });
+  await d.db.audit({ actor_id: c.id, action: input.approve ? "user.verify" : "user.verify_reject", target_type: "user", target_id: u.id });
+  return { user_id: u.id, verified: input.approve };
 }
 
 export async function managePlatformAdmin(c: Caller, input: z.infer<typeof platformAdminSchema>, d: { db: UsersDb }) {
@@ -60,10 +89,12 @@ export async function managePlatformAdmin(c: Caller, input: z.infer<typeof platf
 
 export function supabaseUsersDb(db: SupabaseClient, appUrl: string): UsersDb {
   const must = <T>(r: { data: T; error: unknown }): T => { if (r.error) throw new Error("users db error"); return r.data; };
-  const COLS = "id, email, role, is_active";
+  const COLS = "id, email, role, is_active, deleted_at";
   return {
     async userById(id) { return must(await db.from("profiles").select(COLS).eq("id", id).maybeSingle()) as UserRow | null; },
     async userByEmail(email) { return must(await db.from("profiles").select(COLS).ilike("email", email).is("deleted_at", null).maybeSingle()) as UserRow | null; },
+    async markDeleted(id, at) { must(await db.from("profiles").update({ deleted_at: at, is_active: false }).eq("id", id)); },
+    async setVerification(id, v) { must(await db.from("profiles").update(v).eq("id", id)); },
     async setActive(id, active) { must(await db.from("profiles").update({ is_active: active }).eq("id", id)); },
     async setRole(id, role) {
       must(await db.from("profiles").update(STAFF.includes(role) ? { role, two_factor_enabled: true } : { role }).eq("id", id));

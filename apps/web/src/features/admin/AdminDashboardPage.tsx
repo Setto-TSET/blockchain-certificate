@@ -2,10 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { StatCard } from '../../components/ui/StatCard'
+import { Donut } from '../../components/Donut'
 import { INST_STATUS_LABEL, USER_ROLE_LABEL } from '../../lib/labels'
 import { getAdminDashboard, type MonthBar } from '../../services/dashboard'
-import { DirectoryShowcase } from '../public/DirectoryShowcase'
 
 const MONTH = (key: string) => new Date(`${key}-01T00:00:00`).toLocaleDateString('th-TH', { month: 'short' })
 
@@ -41,24 +40,36 @@ function MonthChart({ bars }: { bars: MonthBar[] }) {
   )
 }
 
-/** /admin/dashboard (PROJECT_PLAN §8): users by role, institutions by status, certificates, monthly chart, online now. */
+/** /admin/dashboard — book fig 36: members by type and online/offline as donuts; then the monthly certificate chart and roles. */
 export function AdminDashboardPage() {
   const q = useQuery({ queryKey: ['admin-dashboard'], queryFn: () => getAdminDashboard(), refetchInterval: 60_000 })
   if (q.isPending) return <p>กำลังโหลด…</p>
   if (q.isError) return <FormError code="network_error" />
   const d = q.data
   const totalUsers = Object.values(d.users).reduce((a, b) => a + b, 0)
+  const instTotal = Object.values(d.institutions).reduce((a, b) => a + b, 0)
 
   return (
     <section className="flex flex-col gap-8">
-      <PageHeader title="หน้าหลัก" lead="ภาพรวมของทั้งระบบ อัปเดตทุก 1 นาที" />
+      <PageHeader title="หน้าหลัก" lead="ภาพรวมการใช้งานทั้งระบบ อัปเดตทุก 1 นาที" />
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard tone="brand" label="ผู้ใช้ทั้งหมด" value={totalUsers} note={`ออนไลน์ตอนนี้ ${d.online.toLocaleString('th-TH')} คน`} />
-        <StatCard label="เกียรติบัตรที่มีผล" value={d.certs.verified} note={`เพิกถอนแล้ว ${d.certs.revoked.toLocaleString('th-TH')} ใบ`} />
-        <StatCard label="สถาบันที่อนุมัติแล้ว" value={d.institutions.approved} note={`ถูกระงับ ${d.institutions.suspended.toLocaleString('th-TH')} แห่ง`} />
-        <StatCard tone="dark" label="คำขออนุมัติสถาบัน" value={d.institutions.pending} note={d.institutions.pending > 0 ? <Link to="../requests" relative="path" className="underline">ไปที่คำขออนุมัติ</Link> : 'ไม่มีคำขอค้าง'} />
+      {/* Book fig 36: everyone registered by type, and who is using the system right now */}
+      <div className="grid gap-6 rounded-lg bg-surface p-6 shadow-card md:p-8 lg:grid-cols-2">
+        <Donut title="สมาชิกทั้งหมด" slices={[
+          { label: 'ผู้ดูแลระบบ', value: d.users.platform_admin + d.users.super_admin, tone: 'ink' },
+          { label: 'สถาบัน', value: instTotal, tone: 'grey' },
+          { label: 'สมาชิก', value: d.users.learner + d.users.educator, tone: 'brand' },
+        ]} />
+        <Donut title="กำลังใช้งาน" slices={[
+          { label: 'ออนไลน์', value: d.online, tone: 'seal' },
+          { label: 'ออฟไลน์', value: Math.max(0, totalUsers - d.online), tone: 'grey' },
+        ]} />
       </div>
+      {d.institutions.pending > 0 && (
+        <p role="status" className="rounded-lg border-2 border-dashed border-ink bg-paper p-4">
+          มีคำขอยืนยันสถานะสถาบันรอ {d.institutions.pending} แห่ง <Link to="../requests" relative="path" className="font-medium underline">ไปที่คำขอยืนยันสถานะ</Link>
+        </p>
+      )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section aria-labelledby="monthly" className="flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-card md:p-8">
@@ -78,7 +89,6 @@ export function AdminDashboardPage() {
         </section>
       </div>
 
-      <DirectoryShowcase />
     </section>
   )
 }

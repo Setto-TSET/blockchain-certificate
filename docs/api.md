@@ -70,7 +70,8 @@
 - Output `201`: `{ id, cert_uid, status, tx_hash, cid }`
 - ส่ง `idempotency_key` เดิมซ้ำจะได้ผลเดิม (ผู้ออกคนเดิม); คนอื่นใช้คีย์เดียวกัน → `409 idempotency_conflict`
 - ถ้าอีเมลตรงกับนักศึกษาที่มีบัญชี ใบจะเป็น `verified` ทันที ไม่งั้น `unclaimed`
-- Error: `400 invalid_input`, `403 reauth_required | otp_required | forbidden`, `409 institution_not_ready | idempotency_conflict`, `502 issue_failed`, `503 chain_pending`
+- **อัปโหลดไฟล์ของสถาบันเอง (D-039, เล่มรูปที่ 19):** ส่งแบบ `multipart/form-data` — `file` (PDF/PNG/JPG ≤ 4 MB ผ่าน `scanFile`) + `meta` (JSON ของ input ด้านบน) → ระบบไม่สร้าง PDF แต่ hash ไฟล์นั้นตรง ๆ, `file_url` ใช้นามสกุลจริง, `metadata.source = "upload"`; ไฟล์ไม่ผ่านการสแกน → `422 file_<reason>`
+- Error: `400 invalid_input`, `403 reauth_required | otp_required | forbidden`, `409 institution_not_ready | idempotency_conflict`, `413 file_too_large`, `422 file_*`, `502 issue_failed`, `503 chain_pending`
 
 ## retry-chain-tx
 ลองส่งใบรับรองที่ `failed` ใหม่ (ถามเชนก่อนเสมอ จึงไม่ออกซ้ำถ้า tx เก่าขึ้นเชนทีหลัง)
@@ -167,6 +168,7 @@ $$);
 
 ## ผู้ใช้และเจ้าหน้าที่ระบบ (D-034)
 - `suspend-user` Input `{ user_id, suspend, reason? }` → ban ใน Supabase Auth (refresh token ใช้ต่อไม่ได้) + `profiles.is_active`; ห้ามระงับตัวเอง (`409 user_self_change`) และ `super_admin` (`403`); บัญชีเจ้าหน้าที่ระงับได้เฉพาะ `super_admin`; สถานะเดิมอยู่แล้ว = ไม่ทำอะไร → audit `user.suspend` / `user.unsuspend`
+- `manage-user` (D-039, เล่มรูปที่ 42–48; staff + reauth): `{ action: 'delete', user_id }` → ban + `profiles.deleted_at` + `is_active=false` (ลบแบบซ่อน แถวยังอยู่ให้เกียรติบัตร/audit อ้างอิง) กติกาเดียวกับ suspend; `{ action: 'verify', user_id, approve }` → `verified_at/verified_by` หรือ `verification_rejected_at` (ออกจากคิวคำขอ); บัญชีเจ้าหน้าที่ → `409 not_verifiable` → audit `user.delete` / `user.verify` / `user.verify_reject`
 - `manage-platform-admin` Input `{ action: 'add'|'remove', email }` → `add`: มีบัญชีแล้วเปลี่ยน role เป็น `platform_admin` (+ เปิด 2FA) ไม่มีบัญชีส่งอีเมลตั้งรหัสผ่านผ่าน Supabase Auth (`inviteUserByEmail`) แล้วตั้ง role; `remove`: ลดเป็น `learner`; ห้ามแตะ `super_admin` (`409 admin_is_super`) และตัวเอง → audit `platform_admin.add` / `platform_admin.remove`
 
 ## system-status / record-export (D-034)
@@ -200,6 +202,7 @@ $$);
 ## share-link / shared-file (D-038)
 - `share-link` (ต้องเข้าสู่ระบบ, เฉพาะเจ้าของผลงาน): `{ action: 'create', item_id, expires_in_days: 7|30|null }` → token สุ่ม 22 ตัว base62 → `{ id, token, url: APP_URL/s/<token>, expires_at }`; `{ action: 'list', item_id }` → ลิงก์ของตัวเอง (สถานะ, จำนวนครั้งที่เปิด); `{ action: 'revoke', id }`; ผลงานในถังขยะสร้างลิงก์ไม่ได้; audit `share.create` / `share.revoke`
 - `shared-file` (สาธารณะ): `{ token }` → `{ title, mime_type, size_bytes, created_at, owner_name, url (signed 10 นาที), expires_at }` + นับการเปิด; หมดอายุ / ยกเลิก / ไม่มี / ไฟล์อยู่ในถังขยะ ตอบเหมือนกันหมด `404 share_unavailable`; **ใช้ได้แม้แฟ้มตั้งเป็นเฉพาะฉัน** (ผู้ถือ token เห็นไฟล์เดียว)
-- ตาราง `share_links` (0012): เจ้าของอ่านได้ทาง RLS, เขียนผ่าน API เท่านั้น, anon อ่านไม่ได้
+- **ลิงก์รวมหลายเอกสาร (D-039, เล่มรูปที่ 31–32):** `{ action: 'create_bundle', item_ids (≤20), cert_ids (≤20), expires_in_days }` → ต้องเป็นของผู้เรียกทั้งหมด (ผลงานไม่อยู่ในถังขยะ, เกียรติบัตร `verified|revoked`) ไม่งั้น `404 not_found`; `shared-file` ตอบ `{ kind: 'bundle', owner_name, expires_at, files[{ id, title, mime_type, size_bytes, created_at, url }], certificates[{ id, activity_name, institution_name, status, ipfs_cid, mime_type }] }` (ลิงก์เดี่ยวตอบ `kind: 'file'`) → audit `share.create_bundle`
+- ตาราง `share_links` (0012, 0016 เพิ่ม `item_ids`/`cert_ids` และ `item_id` เป็น null ได้): เจ้าของอ่านได้ทาง RLS, เขียนผ่าน API เท่านั้น, anon อ่านไม่ได้
 - ใบรับรองไม่มี token: แชร์เป็นลิงก์ `/verify/:id` + คิวอาร์โค้ด + ปุ่ม "ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)" (IPFS gateway) — หน้า `/verify` มีปุ่มดาวน์โหลดเดียวกัน
 

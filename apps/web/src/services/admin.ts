@@ -6,7 +6,7 @@ import type { InstStatus } from './institutions'
 
 export type AdminInstitution = {
   id: string; name: string; address: string; contact_email: string | null; website: string | null
-  status: InstStatus; created_at: string | null; approved_at: string | null
+  status: InstStatus; created_at: string | null; approved_at: string | null; logo_url?: string | null
   /** The open verification request, if any (0001 verification_requests). */
   request: { id: string; created_at: string | null } | null
 }
@@ -17,7 +17,7 @@ export async function listInstitutionsForAdmin(status?: InstStatus): Promise<Adm
   if (DEMO) return demo.adminInstitutions(status)
   let q = supabase
     .from('institutions')
-    .select('id, name, address, contact_email, website, status, created_at, approved_at, verification_requests(id, status, created_at)')
+    .select('id, name, address, contact_email, website, status, created_at, approved_at, logo_url, verification_requests(id, status, created_at)')
     .order('created_at', { ascending: false })
     .limit(200)
   if (status) q = q.eq('status', status)
@@ -38,13 +38,16 @@ export function setInstitutionApproval(institution_id: string, approve: boolean,
 // ===== /admin/users and /admin/admins (D-034) — staff read profiles through RLS "staff read"; writes go through the API =====
 
 type UserRole = import('../types/database').Database['public']['Enums']['user_role']
-export type AdminUser = { id: string; name: string; email: string; role: UserRole; is_active: boolean; created_at: string | null; last_seen_at: string | null }
+export type AdminUser = {
+  id: string; name: string; email: string; role: UserRole; is_active: boolean; created_at: string | null; last_seen_at: string | null
+  avatar_url?: string | null; verified_at?: string | null; university?: string | null
+}
 
 export async function listUsers(opts: { search?: string; role?: UserRole } = {}): Promise<AdminUser[]> {
   if (DEMO) return demoFixtures.people().map(({ profile: p, joined_at }) => ({ id: p.id, name: `${p.first_name} ${p.last_name}`, email: p.email, role: p.role, is_active: p.is_active, created_at: joined_at, last_seen_at: null })).filter((u) => (!opts.role || u.role === opts.role) && (!opts.search || `${u.name} ${u.email}`.includes(opts.search.trim())))
   let q = supabase
     .from('profiles')
-    .select('id, first_name, last_name, email, role, is_active, created_at, last_seen_at')
+    .select('id, first_name, last_name, email, role, is_active, created_at, last_seen_at, avatar_url, verified_at, university')
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(300)
@@ -67,6 +70,32 @@ export async function listStaff(): Promise<AdminUser[]> {
   if (error) throw error
   return data.map(({ first_name, last_name, ...u }) => ({ ...u, name: [first_name, last_name].filter(Boolean).join(' ') || u.email }))
 }
+
+/** Book figs 45–48: members waiting for staff verification (not yet verified, not rejected, still active). */
+export async function listVerifyQueue(): Promise<AdminUser[]> {
+  if (DEMO) return []
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, first_name, last_name, email, role, is_active, created_at, last_seen_at, avatar_url, verified_at, university')
+    .in('role', ['learner', 'educator'])
+    .is('verified_at', null)
+    .is('verification_rejected_at', null)
+    .is('deleted_at', null)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+    .limit(60)
+  if (error) throw error
+  return data.map(({ first_name, last_name, ...u }) => ({ ...u, name: [first_name, last_name].filter(Boolean).join(' ') || u.email }))
+}
+
+/** manage-user (D-039): soft-delete an account, or answer a member's verification request. */
+export function manageUser(input: { action: 'delete'; user_id: string } | { action: 'verify'; user_id: string; approve: boolean }): Promise<Result<{ user_id: string }>> {
+  if (DEMO) return Promise.resolve({ ok: false, code: 'demo_unavailable' })
+  return callApi('manage-user', input)
+}
+
+/** Short display id from the book's cards ("ID : S001"): last 6 hex digits of the uuid. */
+export const shortId = (id: string) => id.replace(/-/g, '').slice(-6).toUpperCase()
 
 export function setUserSuspended(user_id: string, suspend: boolean, reason?: string): Promise<Result<{ user_id: string; is_active: boolean }>> {
   return callApi('suspend-user', reason ? { user_id, suspend, reason } : { user_id, suspend })

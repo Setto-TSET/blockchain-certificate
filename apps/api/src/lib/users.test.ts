@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { managePlatformAdmin, platformAdminSchema, setUserSuspended, suspendSchema, type UserRow, type UsersDb } from "./users";
+import { managePlatformAdmin, manageUser, manageUserSchema, platformAdminSchema, setUserSuspended, suspendSchema, type UserRow, type UsersDb } from "./users";
 
 const caller = (role: "platform_admin" | "super_admin", id = "u-staff") => ({ id, email: "s@x.test", role, otp: true, token: "t", authAt: 0 });
 const U = "00000000-0000-4000-8000-000000000009";
@@ -13,6 +13,8 @@ function db(users: UserRow[] = [], inviteId = "u-invited") {
     setRole: async (...a) => { calls.push(["role", ...a]); },
     setBanned: async (...a) => { calls.push(["ban", ...a]); },
     invite: async (e) => { calls.push(["invite", e]); return inviteId; },
+    markDeleted: async (...a) => { calls.push(["deleted", ...a]); },
+    setVerification: async (...a) => { calls.push(["verify", ...a]); },
     audit: async (e) => { calls.push(["audit", e.action]); },
   };
   return { d, calls };
@@ -61,5 +63,32 @@ describe("managePlatformAdmin", () => {
     await expect(managePlatformAdmin(caller("super_admin"), { action: "remove", email: "l@x.test" }, { db: db([{ ...learner, role: "super_admin" }]).d })).rejects.toMatchObject({ code: "not_found" });
     await expect(managePlatformAdmin(caller("super_admin"), { action: "add", email: "l@x.test" }, { db: db([{ ...learner, role: "super_admin" }]).d })).rejects.toMatchObject({ code: "admin_is_super" });
     await expect(managePlatformAdmin(caller("super_admin", U), { action: "remove", email: "l@x.test" }, { db: db([{ ...learner, role: "platform_admin" }]).d })).rejects.toMatchObject({ code: "user_self_change" });
+  });
+});
+
+describe("manageUser (book figs 42–48)", () => {
+  const now = new Date("2026-11-27T00:00:00Z");
+  const at = now.toISOString();
+  it("deletes softly: ban + deleted_at, audited", async () => {
+    const s = db([learner]);
+    await expect(manageUser(caller("platform_admin"), manageUserSchema.parse({ action: "delete", user_id: U }), { db: s.d, now })).resolves.toEqual({ user_id: U, deleted: true });
+    expect(s.calls).toEqual([["ban", U, true], ["deleted", U, at], ["audit", "user.delete"]]);
+  });
+  it("refuses self, super_admin, staff by a platform admin, and already deleted", async () => {
+    const st = { ...learner, role: "platform_admin" as const };
+    await expect(manageUser(caller("platform_admin", U), manageUserSchema.parse({ action: "delete", user_id: U }), { db: db([learner]).d })).rejects.toMatchObject({ code: "user_self_change" });
+    await expect(manageUser(caller("super_admin"), manageUserSchema.parse({ action: "delete", user_id: U }), { db: db([{ ...learner, role: "super_admin" }]).d })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(manageUser(caller("platform_admin"), manageUserSchema.parse({ action: "delete", user_id: U }), { db: db([st]).d })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(manageUser(caller("platform_admin"), manageUserSchema.parse({ action: "delete", user_id: U }), { db: db([{ ...learner, deleted_at: at }]).d })).rejects.toMatchObject({ code: "not_found" });
+  });
+  it("verifies or rejects a member; staff are not verifiable", async () => {
+    const s = db([learner]);
+    await manageUser(caller("platform_admin"), manageUserSchema.parse({ action: "verify", user_id: U, approve: true }), { db: s.d, now });
+    await manageUser(caller("platform_admin"), manageUserSchema.parse({ action: "verify", user_id: U, approve: false }), { db: s.d, now });
+    expect(s.calls.filter((c) => c[0] === "verify")).toEqual([
+      ["verify", U, { verified_at: at, verified_by: "u-staff", verification_rejected_at: null }],
+      ["verify", U, { verified_at: null, verified_by: null, verification_rejected_at: at }],
+    ]);
+    await expect(manageUser(caller("super_admin"), manageUserSchema.parse({ action: "verify", user_id: U, approve: true }), { db: db([{ ...learner, role: "platform_admin" }]).d })).rejects.toMatchObject({ code: "not_verifiable" });
   });
 });
