@@ -79,3 +79,19 @@ describe('routes', () => {
     expect(await screen.findByText('ไม่พบหน้าที่ต้องการ')).toBeInTheDocument()
   })
 })
+
+describe('legal pages', () => {
+  it.each([
+    ['/privacy', 'นโยบายความเป็นส่วนตัว', ['controller', 'data', 'blockchain', 'retention', 'rights', 'contact'], '/terms'],
+    ['/terms', 'เงื่อนไขการใช้งาน', ['service', 'institutions', 'verification', 'availability', 'law', 'contact'], '/privacy'],
+  ])('%s renders its heading, a working table of contents and a link to the other page', async (path, title, ids, other) => {
+    renderAt(path, 'learner')
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    const toc = screen.getByRole('navigation', { name: 'สารบัญ' })
+    const targets = Array.from(toc.querySelectorAll('a'), (a) => a.getAttribute('href') ?? '')
+    expect(targets).toEqual(expect.arrayContaining(ids.map((id) => `#${id}`)))
+    // every anchor lands on a section that exists on the page
+    for (const href of targets) expect(document.getElementById(href.slice(1))).not.toBeNull()
+    expect(screen.getAllByRole('link').some((a) => a.getAttribute('href') === other)).toBe(true)
+  })
+})

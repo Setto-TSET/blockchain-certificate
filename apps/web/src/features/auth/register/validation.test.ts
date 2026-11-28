@@ -33,7 +33,7 @@ describe('register validation (book figs 7, 9)', () => {
     expect(passwordStrength('Abcdefghijk1!')).toBe(3)
   })
   it('builds signup metadata per form', () => {
-    expect(toSignUpMeta(s({ full_name: ' ก  ข ', university: '' }))).toEqual({ role: 'learner', first_name: 'ก', last_name: 'ข', university: undefined, consent_version: 'v1' })
+    expect(toSignUpMeta(s({ full_name: ' ก  ข ', university: '' }))).toEqual({ role: 'learner', first_name: 'ก', last_name: 'ข', university: undefined, consent_version: 'v2' })
     const inst = toSignUpMeta(i({ institution_name: ' ม.ทดสอบ ' }))
     expect(inst).toMatchObject({ role: 'educator', first_name: 'ม.ทดสอบ', university: 'ม.ทดสอบ' })
   })

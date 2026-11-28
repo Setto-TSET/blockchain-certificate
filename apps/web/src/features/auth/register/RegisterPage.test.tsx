@@ -36,7 +36,7 @@ describe('RegisterPage', () => {
     expect(signUp).toHaveBeenCalledWith({
       email: 'thanakorn@example.com',
       password: 'secret123',
-      meta: { role: 'learner', first_name: 'ธนกร', last_name: 'ศรีวัฒน์', university: undefined, consent_version: 'v1' },
+      meta: { role: 'learner', first_name: 'ธนกร', last_name: 'ศรีวัฒน์', university: undefined, consent_version: 'v2' },
     })
     await verify(user)
     expect(verifySignupOtp).toHaveBeenCalledWith('thanakorn@example.com', '123456')
