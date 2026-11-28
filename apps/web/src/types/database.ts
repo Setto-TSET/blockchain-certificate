@@ -163,14 +163,14 @@ isOneToOne: false
                   ]
                 },"institutions": {
                   Row: {
-                    "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"description": string | null,"facebook_url": string | null,"id": string,"is_platform": boolean,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null
+                    "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"default_signer_name": string | null,"default_signer_title": string | null,"default_template": string | null,"description": string | null,"facebook_url": string | null,"id": string,"is_platform": boolean,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name": string,"owner_id": string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
+                    "address": string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"default_signer_name"?: string | null,"default_signer_title"?: string | null,"default_template"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name": string,"owner_id": string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
                   }
                   Update: {
-                    "address"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name"?: string,"owner_id"?: string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
+                    "address"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"default_signer_name"?: string | null,"default_signer_title"?: string | null,"default_template"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name"?: string,"owner_id"?: string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
                   }
                   Relationships: [
                     {

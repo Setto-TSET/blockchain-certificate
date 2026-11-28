@@ -26,6 +26,7 @@ import { ZoneLayout } from './ZoneLayout'
 
 // Institution and staff screens load on demand: a verifier opening /verify from a QR never downloads them.
 const InstitutionInfoPage = lazy(() => import('../features/institution/InstitutionInfoPage').then((m) => ({ default: m.InstitutionInfoPage })))
+const TemplatesPage = lazy(() => import('../features/institution/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
 const IssuePage = lazy(() => import('../features/institution/IssuePage').then((m) => ({ default: m.IssuePage })))
 const IssuedPage = lazy(() => import('../features/institution/IssuedPage').then((m) => ({ default: m.IssuedPage })))
 const RegisterInstitutionPage = lazy(() => import('../features/institution/RegisterInstitutionPage').then((m) => ({ default: m.RegisterInstitutionPage })))
@@ -61,7 +62,7 @@ const INSTITUTION_PAGES: Pages = {
   members: <MembersPage />,
   // D-025: cut from the MVP — say so instead of "coming soon"
   jobs: <OutOfScopePage title="งานออกเกียรติบัตรหลายใบ" detail="เวอร์ชันนี้ออกเกียรติบัตรได้ทีละใบจากเมนู ออกเกียรติบัตร การออกหลายใบจากไฟล์ CSV เป็นงานในเวอร์ชันถัดไป" />,
-  templates: <OutOfScopePage title="แม่แบบเกียรติบัตร" detail="เวอร์ชันนี้ใช้แม่แบบเกียรติบัตรมาตรฐานของระบบ การออกแบบแม่แบบของสถาบันเองเป็นงานในเวอร์ชันถัดไป" />,
+  templates: <TemplatesPage />, // D-050: 4 ready-made templates + institution defaults (0024)
   info: <InstitutionInfoPage />,
   issue: <IssuePage />,
   issued: <IssuedPage />,

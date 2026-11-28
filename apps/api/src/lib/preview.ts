@@ -19,7 +19,8 @@ type Deps = { store: Pick<Store, "institution">; render: typeof renderCertificat
 
 /** Watermarked sample of a template with the real institution name/logo (D-050). Nothing is stored or anchored. */
 export async function previewCertificate(authz: Authz, input: z.infer<typeof previewSchema>, d: Deps): Promise<Uint8Array> {
-  if (!(await authz.canIssue(input.institution_id))) throw new ApiError(403, "forbidden");
+  // Issuers preview from the issue form; owner/admin also from the แม่แบบเกียรติบัตร page, even before approval.
+  if (!(await authz.canIssue(input.institution_id)) && !(await authz.isInstAdmin(input.institution_id))) throw new ApiError(403, "forbidden");
   const inst = await d.store.institution(input.institution_id);
   if (!inst) throw new ApiError(404, "not_found");
   const meta = {

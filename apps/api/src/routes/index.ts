@@ -14,6 +14,7 @@ export const ROUTES: Record<string, () => Promise<RouteModule>> = {
   "cron/purge-trash": () => import("./cron/purge-trash"),
   "cron/reconcile-txs": () => import("./cron/reconcile-txs"),
   "health": () => import("./health"),
+  "institution-settings": () => import("./institution-settings"),
   "issue-certificate": () => import("./issue-certificate"),
   "preview-certificate": () => import("./preview-certificate"),
   "login": () => import("./login"),
