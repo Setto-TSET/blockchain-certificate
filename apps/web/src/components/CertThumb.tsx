@@ -1,3 +1,4 @@
+import { Img } from './ui/Img'
 import type { CertStatus } from '../services/certificates'
 
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
@@ -42,7 +43,7 @@ export function CertThumb({ cid, mime, status, mark, className = '' }: { cid?: s
   const image = !!cid && !!mime && mime.startsWith('image/')
   return (
     <div className={`relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-ink bg-surface-sunk ${className}`}>
-      {image ? <img src={`${gateway}/${cid}`} alt="" loading="lazy" className="size-full object-cover" /> : <CertGlyph />}
+      {image ? <Img src={`${gateway}/${cid}`} alt="" width={400} height={300} className="size-full object-cover" /> : <CertGlyph />}
       <span className="absolute right-2 top-2"><DocMarkBadge mark={mark ?? markOf(status)} /></span>
     </div>
   )

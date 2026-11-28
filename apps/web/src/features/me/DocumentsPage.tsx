@@ -18,6 +18,7 @@ import { createBundleShare } from '../../services/shares'
 import { useAuth } from '../auth/useAuth'
 import { CertShareDialog, ItemShareDialog } from './ShareDialogs'
 import { formatBytes } from './skills'
+import { SkeletonCards } from '../../components/ui/Skeleton'
 
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
@@ -111,7 +112,7 @@ export function DocumentsPage() {
           </span>
         }
         actions={<Button onClick={() => setPicking(true)} disabled={docs.length === 0}>แชร์</Button>} />
-      {(certs.isPending || items.isPending) && <p>กำลังโหลด…</p>}
+      {(certs.isPending || items.isPending) && <SkeletonCards framed aspect="aspect-[4/3]" gridClass="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4" />}
       {(certs.isError || items.isError) && <FormError code="network_error" />}
       {certs.data && items.data && docs.length === 0 && (
         <div className="flex flex-col gap-2 rounded-lg bg-surface p-6 shadow-card">
