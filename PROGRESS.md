@@ -77,7 +77,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
-- `2026-11-28` (ยังไม่ปล่อย) web-quality #1: skeleton 200ms + รูปเฟด (`Img`) + cache `/assets` 1 ปี + รูปอัปโหลด cache 1 ปี; **แก้ CSP บล็อกรูป Supabase/IPFS/blob บนเว็บจริง**; ติดตั้ง skill ui-ux-pro-max/taste/design-motion-principles ที่ `~/.claude/skills`
+- `2026-11-28` **beta 0.0.0.5** web-quality #1: skeleton 200ms + รูปเฟด (`Img`) + cache `/assets` 1 ปี + รูปอัปโหลด cache 1 ปี; **แก้ CSP บล็อกรูป Supabase/IPFS/blob บนเว็บจริง**; ติดตั้ง skill ui-ux-pro-max/taste/design-motion-principles ที่ `~/.claude/skills`
 - `2026-11-28` **beta 0.0.0.4** D-050 แม่แบบเกียรติบัตร 4 แบบ (ทางการ/ทันสมัย/มินิมอล/รางวัล) + ผู้ลงนาม + โลโก้ + ปุ่มดูตัวอย่าง (`preview-certificate`), ไม่มี migration
 - `2026-11-28` **beta 0.0.0.3**: สถาบันที่ seed เป็น approved แต่ไม่มี address → ปุ่ม "ยืนยันสถานะ" ในรายชื่อสถาบัน (👤 เจ้าหน้าที่ต้องกดให้ มหาวิทยาลัยตัวอย่าง), วันที่อัปโหลดล็อก; แท็บเก่าหลัง deploy โหลด chunk ไม่ได้ → รีโหลดเองครั้งเดียว + หน้า error ภาษาไทย (`lib/chunkReload.ts`, `app/RouteError.tsx`)
 - `2026-11-28` **beta 0.0.0.2**: อีเมล auth บน cloud ส่งรหัส 6 หลัก + Site URL https (`scripts/push-auth-emails.sh`), ลิงก์ลืมรหัสผ่านทุกหน้าเข้าสู่ระบบ (รวมเจ้าหน้าที่) กลับหน้าเดิม, `deploy.yml` (D-049) — 👤 เจ้าของ Vercel ต้องสร้าง Deploy Hook + ใส่ secret
