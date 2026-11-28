@@ -46,6 +46,14 @@ pnpm -C contracts test
 
 แชร์ให้เครื่องอื่นในวงแลนเดียวกัน: ตั้ง `VITE_SUPABASE_URL`/`SUPABASE_URL`/`VITE_API_URL`/`APP_URL` ใน `.env.local` เป็น IP วงแลนของเครื่อง → รัน `scripts\lan-share.ps1 on` แบบ Administrator (ส่งต่อพอร์ต 5173/3000 เข้า WSL + เปิด firewall เฉพาะวงแลน) → รันเว็บด้วย `--host 0.0.0.0` → เปิด `http://<IP>:5173`; รีสตาร์ทเครื่องแล้วต้องรันสคริปต์ใหม่ (IP ของ WSL เปลี่ยน); ปิดด้วย `scripts\lan-share.ps1 off`
 
+## ทดสอบบล็อกเชนในเครื่อง (เชนจำลอง, D-052)
+
+โหมด Docker (`.env.local`) ห้ามส่งธุรกรรมไป Sepolia จริง — ให้ใช้เชนจำลองแทน:
+1. เทอร์มินัลแรก: `LOCAL_CHAIN_ID=11155111 pnpm -C contracts exec hardhat node --hostname 127.0.0.1`
+2. `scripts/local-chain.sh` — deploy contract, ตั้ง `.env.local` (RPC/กุญแจทดสอบสาธารณะ/CONTRACT_ADDRESS), ตั้ง nonce, ล้างที่อยู่สถาบันใน DB local
+3. รีสตาร์ท API (`pnpm -C apps/api dev:local`) แล้วให้เจ้าหน้าที่กด "ยืนยันสถานะ" สถาบัน → ออก/เพิกถอนเกียรติบัตรได้ไม่จำกัด ไม่เสียเงิน
+- เชนจำลองไม่เก็บข้อมูลหลังปิด: เปิดใหม่ต้องทำข้อ 2–3 ซ้ำ; ไฟล์ยังขึ้น Pinata จริง (ใช้ `PINATA_JWT` เดิม)
+
 ## Deploy เว็บจริง
 
 - merge เข้า `main` → `.github/workflows/deploy.yml` ยิง Vercel Deploy Hook ของ `certchain-web` และ `certchain-api` (ใช้ได้แม้ผู้ merge ไม่ใช่เจ้าของบัญชี Vercel) — เจ้าของต้องตั้ง secret `VERCEL_DEPLOY_HOOK_WEB` / `VERCEL_DEPLOY_HOOK_API` ครั้งเดียว (D-049)
