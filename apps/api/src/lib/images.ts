@@ -67,8 +67,9 @@ export function supabaseImagesDb(db: SupabaseClient): ImagesDb {
       if (meta.kind === "avatar") return (must(await db.from("profiles").select("avatar_url").eq("id", userId).maybeSingle()) as { avatar_url: string | null } | null)?.avatar_url ?? null;
       return (must(await db.from("institutions").select("logo_url").eq("id", meta.institution_id).maybeSingle()) as { logo_url: string | null } | null)?.logo_url ?? null;
     },
+    // Every upload gets a new uuid name (the name is the version), so the browser may cache it for a year.
     async put(path, bytes, mime) {
-      const { error } = await db.storage.from(IMAGE_BUCKET).upload(path, bytes, { contentType: mime, upsert: false });
+      const { error } = await db.storage.from(IMAGE_BUCKET).upload(path, bytes, { contentType: mime, upsert: false, cacheControl: "31536000" });
       if (error) throw new Error("image upload failed");
       return db.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
     },

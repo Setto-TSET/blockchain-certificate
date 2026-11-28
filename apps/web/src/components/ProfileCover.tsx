@@ -1,3 +1,4 @@
+import { Img } from './ui/Img'
 // D-040 home and detail covers: the uploaded photo, or a generated Positivus poster (big initial, lime/ink/grey fields).
 export type CoverTone = 'brand' | 'dark' | 'grey'
 const TONE: Record<CoverTone, string> = { brand: 'bg-brand text-ink', dark: 'bg-ink text-on-dark', grey: 'bg-surface text-ink' }
@@ -9,8 +10,10 @@ export const initialOf = (name: string) => name.trim().replace(/^[เแโใ�
 export function ProfileCover({ name, image, tone = 'brand', fit = 'cover', label }: { name: string; image?: string | null; tone?: CoverTone; fit?: 'cover' | 'contain'; label?: string }) {
   if (image) {
     return (
-      <img src={image} alt="" loading="lazy" decoding="async"
-        className={`h-full w-full ${fit === 'contain' ? 'bg-paper object-contain p-8' : 'object-cover'}`} />
+      <span className={`block h-full w-full ${fit === 'contain' ? 'bg-paper' : 'bg-surface-sunk'}`}>
+        <Img src={image} alt="" width={400} height={500}
+          className={`h-full w-full ${fit === 'contain' ? 'object-contain p-8' : 'object-cover'}`} />
+      </span>
     )
   }
   return (

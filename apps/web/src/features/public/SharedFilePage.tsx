@@ -1,3 +1,4 @@
+import { Img } from '../../components/ui/Img'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { FormError } from '../../components/ui/FormError'
@@ -83,7 +84,7 @@ function BundleView({ b }: { b: SharedBundle }) {
             {b.files.map((f) => (
               <li key={f.id} className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
                 {f.mime_type?.startsWith('image/')
-                  ? <img src={f.url} alt={f.title} loading="lazy" className="aspect-[4/3] w-full rounded-md border border-ink object-cover" />
+                  ? <Img src={f.url} alt={f.title} width={400} height={300} className="aspect-[4/3] w-full rounded-md border border-ink bg-surface-sunk object-cover" />
                   : <CertThumb mime={f.mime_type} status={null} />}
                 <span className="font-medium leading-snug">{f.title}</span>
                 <span className="text-ink-soft">{size(f.size_bytes)}</span>

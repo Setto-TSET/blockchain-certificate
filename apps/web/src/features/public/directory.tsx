@@ -9,6 +9,7 @@ import { thaiDate } from '../../lib/format'
 import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
 import { prefersReducedMotion } from '../../lib/motion'
 import { fullName, type PublicInstitution, type PublicPerson } from '../../services/public'
+import { SkeletonCards } from '../../components/ui/Skeleton'
 
 /** Wordmark + sign-in links shared by every page a visitor can open without an account. */
 export function PublicHeader() {
@@ -109,13 +110,7 @@ const card = 'group flex h-full flex-col overflow-hidden rounded-lg bg-paper sha
 
 export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
   const ref = useStagger(!loading && count > 0)
-  if (loading) {
-    return (
-      <ul aria-busy="true" aria-label="กำลังโหลด" className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <li key={i} className="aspect-[4/5] animate-pulse rounded-lg bg-surface-sunk motion-reduce:animate-none" />)}
-      </ul>
-    )
-  }
+  if (loading) return <SkeletonCards gridClass="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4" />
   if (error) return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
   if (count === 0) return <div className="text-ink-soft">{empty}</div>
   return <ul ref={ref} className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">{children}</ul>

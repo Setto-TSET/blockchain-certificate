@@ -74,6 +74,7 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
               width={1024}
               height={1280}
               decoding="async"
+              fetchPriority="high"
               className="h-full w-full rounded-[calc(var(--r-lg)-12px)] border border-ink object-cover object-[40%_45%]"
             />
             <button

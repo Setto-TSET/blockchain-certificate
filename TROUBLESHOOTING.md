@@ -99,3 +99,7 @@
 ## สถาบันได้รับอนุมัติแล้วแต่ออกเกียรติบัตรไม่ได้ ("สถาบันยังออกเกียรติบัตรไม่ได้" / `institution_not_ready`) (2026-11-28)
 - สาเหตุ: `seed --dev` สร้าง "มหาวิทยาลัยตัวอย่าง" เป็น `approved` ตรง ๆ ในฐานข้อมูล → `wallet_address` เป็น null และไม่เคย `approveIssuer` บนเชน (API ต้องมีทั้งสถานะและ address)
 - แก้: หน้า รายชื่อสถาบัน แสดงคำเตือน + ปุ่ม "ยืนยันสถานะ" เมื่อ approved แต่ไม่มี address → เจ้าหน้าที่กดแล้ว API (`setInstitutionApproval`) สร้าง address + ส่ง approveIssuer ให้เอง
+
+## รูปโปรไฟล์/โลโก้/ภาพย่อ IPFS/ตัวอย่างเกียรติบัตรไม่ขึ้นบนเว็บจริง แต่ในเครื่องขึ้น (2026-11-28)
+- สาเหตุ: CSP ใน `apps/web/vercel.json` เป็น `img-src 'self' data:` และ `frame-src` มีแค่ Turnstile → เบราว์เซอร์บล็อกรูปจาก Supabase/IPFS และ `blob:` (dev server ไม่ส่ง CSP เลยไม่เจอในเครื่อง)
+- แก้: เพิ่ม `blob:`, Supabase, `gateway.pinata.cloud`, `ipfs.io` ใน `img-src` และ `frame-src`; เช็กด้วย `curl -sI <เว็บ> | grep -i content-security`

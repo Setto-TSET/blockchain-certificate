@@ -14,6 +14,7 @@ import { listIssued, PAGE_SIZE, retryCertificate, type IssuedCert } from '../../
 import { getInstitution } from '../../services/institutions'
 import { useReauth } from '../auth/useReauth'
 import { CertShareDialog } from '../me/ShareDialogs'
+import { SkeletonCards } from '../../components/ui/Skeleton'
 
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 
@@ -60,7 +61,7 @@ export function IssuedPage() {
     <section className="flex flex-col gap-6">
       <PageHeader title="เอกสารที่อัปโหลด" />
       <SearchForm label="ค้นหาเอกสาร" placeholder="ชื่อกิจกรรม หรือชื่อผู้รับ" onSearch={(v) => { setQ(v); setPage(0) }} />
-      {list.isPending && <p>กำลังโหลด…</p>}
+      {list.isPending && <SkeletonCards framed aspect="aspect-[4/3]" gridClass="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4" />}
       {list.isError && <FormError code="network_error" />}
       {list.data?.rows.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">{q ? `ไม่พบเอกสารที่ตรงกับ “${q}”` : 'ยังไม่มีเกียรติบัตรที่อัปโหลด'}</p>}
       {list.data && list.data.rows.length > 0 && (

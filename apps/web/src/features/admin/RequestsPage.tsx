@@ -1,3 +1,4 @@
+import { Img } from '../../components/ui/Img'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ProfileCover } from '../../components/ProfileCover'
@@ -166,7 +167,7 @@ export function RequestsPage() {
                       : (
                         <button type="button" onClick={() => setPreview(r.doc)} aria-label={`ดูไฟล์ ${nameOf(r)}`} className="block size-full">
                           {r.doc.url && r.doc.mime_type?.startsWith('image/')
-                            ? <img src={r.doc.url} alt="" loading="lazy" className="size-full object-cover" />
+                            ? <Img src={r.doc.url} alt="" width={160} height={120} className="size-full object-cover" />
                             : <CertThumb mime={r.doc.mime_type} status={null} mark="unknown" className="size-full rounded-none border-0" />}
                         </button>
                       )}
