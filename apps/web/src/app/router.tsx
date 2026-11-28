@@ -42,6 +42,8 @@ const FilesPage = lazy(() => import('../features/admin/FilesPage').then((m) => (
 const LogsPage = lazy(() => import('../features/admin/LogsPage').then((m) => ({ default: m.LogsPage })))
 const SystemPage = lazy(() => import('../features/admin/SystemPage').then((m) => ({ default: m.SystemPage })))
 const UsersPage = lazy(() => import('../features/admin/UsersPage').then((m) => ({ default: m.UsersPage })))
+const PrivacyPage = lazy(() => import('../features/public/LegalPage').then((m) => ({ default: m.PrivacyPage })))
+const TermsPage = lazy(() => import('../features/public/LegalPage').then((m) => ({ default: m.TermsPage })))
 
 const ME_ROLES: UserRole[] = ['learner', 'educator', 'institution_admin']
 const STAFF: UserRole[] = ['platform_admin', 'super_admin']
@@ -93,8 +95,8 @@ function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => 
 
 export const routes: RouteObject[] = [
   { path: '/', element: <HomePage /> },
-  { path: '/privacy', element: <PlaceholderPage title="นโยบายความเป็นส่วนตัว" backTo="/" /> },
-  { path: '/terms', element: <PlaceholderPage title="เงื่อนไขการใช้งาน" backTo="/" /> },
+  { path: '/privacy', element: <Suspense fallback={<p className="p-8">กำลังโหลด…</p>}><PrivacyPage /></Suspense> },
+  { path: '/terms', element: <Suspense fallback={<p className="p-8">กำลังโหลด…</p>}><TermsPage /></Suspense> },
   { path: '/verify', element: <VerifyPage /> },
   { path: '/verify/:id', element: <VerifyPage /> },
   { path: '/p/:slug', element: <PublicPortfolioPage /> },
