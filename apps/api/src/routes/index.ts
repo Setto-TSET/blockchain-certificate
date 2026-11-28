@@ -8,6 +8,7 @@ export type RouteModule = Partial<Record<"GET" | "POST" | "OPTIONS", Handler>>;
 
 export const ROUTES: Record<string, () => Promise<RouteModule>> = {
   "accept-invitation": () => import("./accept-invitation"),
+  "account-settings": () => import("./account-settings"),
   "admin-files": () => import("./admin-files"),
   "approve-institution": () => import("./approve-institution"),
   "create-invitation": () => import("./create-invitation"),

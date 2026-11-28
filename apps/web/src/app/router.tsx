@@ -19,6 +19,7 @@ import { JoinPage } from '../features/me/JoinPage'
 import { DocumentsPage } from '../features/me/DocumentsPage'
 import { MeDashboardPage } from '../features/me/MeDashboardPage'
 import { ProfilePage } from '../features/me/ProfilePage'
+import { SettingsPage } from '../features/me/SettingsPage'
 import { UploadPage } from '../features/me/UploadPage'
 import { MyInstitutionsPage } from '../features/institution/MyInstitutionsPage'
 import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, type NavItem } from './nav'
@@ -54,6 +55,7 @@ const ME_PAGES: Pages = {
   upload: <UploadPage />,
   profile: <ProfilePage />,
   institutions: <MyInstitutionsPage />,
+  settings: <SettingsPage />,
 }
 const INSTITUTION_PAGES: Pages = {
   dashboard: <InstitutionDashboardPage />,
@@ -73,6 +75,7 @@ const ADMIN_PAGES: Pages = {
   profile: <ProfilePage />,
   upload: <UploadPage />,
   documents: <DocumentsPage />,
+  settings: <SettingsPage />,
   users: <UsersPage />,
   admins: <AdminsPage />,
   logs: <LogsPage />,

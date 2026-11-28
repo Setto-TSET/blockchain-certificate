@@ -837,9 +837,11 @@ Input: `{ institution_id, template_id, items: [...] }` (มาจาก CSV ท�
 
 ### `delete-account` (POST, auth เจ้าของ, ต้อง reauth)
 soft delete: `profiles.deleted_at`, ปิด login (ban ผ่าน `auth.admin.updateUserById`), unpin ไฟล์พอร์ต; cron ลบถาวรหลัง 30 วัน (ใบรับรองที่ได้รับจะเหลือแต่ hash บนเชน ไฟล์ IPFS ของใบยังอยู่เพราะเป็นของสถาบัน)
+- ทำจริง: route เดียว `account-settings` (POST, ทุก role, ต้อง reauth) มี 2 action — `two_factor { enabled }` (ปิดไม่ได้ถ้าบัญชีถูกบังคับ → 409 `two_factor_forced`; migration 0025 ถอนสิทธิ์ client เขียน `two_factor_enabled`) และ `delete { confirm_email }` ใช้ `softDeleteUser()` ตัวเดียวกับ `manage-user` (ban + `deleted_at` + `is_active=false` + audit `user.delete_self`); ปฏิเสธ `confirm_email_mismatch` (400), `last_super_admin` (409), `institution_has_members` (409) — ยังไม่มี unpin/cron ลบถาวร
 
 ### `export-data` (POST, auth เจ้าของ)
 รวม profile + portfolio_items + certificates เป็น JSON + zip ไฟล์ → อัป bucket ชั่วคราว (signed URL หมดอายุ 24 ชม.) → ส่งอีเมล
+- ทำจริง: ไม่มี API route — หน้า `/me/settings` อ่านข้อมูลของตัวเองผ่าน RLS (profile, portfolio_items, certificates, institution_members, notifications แบบเลือกคอลัมน์) แล้วดาวน์โหลดเป็นไฟล์ JSON ในเบราว์เซอร์ (`services/account.ts` `exportMyData`) ไม่รวมตัวไฟล์
 
 ### `admin-delete-user` / `suspend-user` (POST, staff, ต้อง reauth)
 ระงับ = ban + `is_active=false`; ลบ = soft delete แบบเดียวกับ delete-account → audit + email แจ้งผู้ใช้

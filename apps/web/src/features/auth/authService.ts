@@ -165,3 +165,13 @@ export async function signOut(): Promise<void> {
   if (DEMO) return setDemoRole(null)
   await supabase.auth.signOut()
 }
+
+/** /me/settings "ออกจากระบบทุกอุปกรณ์": revokes every refresh token of this account, not just this browser's (§10.2). */
+export async function signOutEverywhere(): Promise<Result> {
+  if (DEMO) {
+    setDemoRole(null)
+    return { ok: true, data: undefined }
+  }
+  const { error } = await supabase.auth.signOut({ scope: 'global' })
+  return error ? fail(error) : { ok: true, data: undefined }
+}
