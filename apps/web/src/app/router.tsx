@@ -1,3 +1,4 @@
+import { PageLoading } from '../components/TopProgress'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { PlaceholderPage } from '../components/PlaceholderPage'
@@ -98,8 +99,8 @@ function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => 
 
 export const routes: RouteObject[] = [
   { path: '/', element: <HomePage /> },
-  { path: '/privacy', element: <Suspense fallback={<p className="p-8">กำลังโหลด…</p>}><PrivacyPage /></Suspense> },
-  { path: '/terms', element: <Suspense fallback={<p className="p-8">กำลังโหลด…</p>}><TermsPage /></Suspense> },
+  { path: '/privacy', element: <Suspense fallback={<PageLoading />}><PrivacyPage /></Suspense> },
+  { path: '/terms', element: <Suspense fallback={<PageLoading />}><TermsPage /></Suspense> },
   { path: '/verify', element: <VerifyPage /> },
   { path: '/verify/:id', element: <VerifyPage /> },
   { path: '/p/:slug', element: <PublicPortfolioPage /> },
@@ -118,7 +119,7 @@ export const routes: RouteObject[] = [
     children: zoneChildren(ME_NAV, (_item, page) => page, ME_PAGES),
   },
   // Must come before /institution/:instId, or "register" would be read as an institution id.
-  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><Suspense fallback={<p className="p-8">กำลังโหลด…</p>}><RegisterInstitutionPage /></Suspense></RequireRole> },
+  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><Suspense fallback={<PageLoading />}><RegisterInstitutionPage /></Suspense></RequireRole> },
   {
     path: '/institution/:instId',
     element: (

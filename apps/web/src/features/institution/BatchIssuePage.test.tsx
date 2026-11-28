@@ -3,7 +3,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { issueCertificate, retryCertificate } from '../../services/certificates'
+import { issueCertificate, previewCertificate, retryCertificate } from '../../services/certificates'
+import { listRecipients } from '../../services/members'
 import { BatchIssuePage } from './BatchIssuePage'
 
 vi.mock('../../services/certificates', () => ({
@@ -12,6 +13,7 @@ vi.mock('../../services/certificates', () => ({
   previewCertificate: vi.fn(),
   CERT_TEMPLATES: ['classic', 'modern', 'minimal', 'award'],
 }))
+vi.mock('../../services/members', () => ({ listRecipients: vi.fn() }))
 vi.mock('../../services/institutions', () => ({
   getInstitution: vi.fn().mockResolvedValue({ id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'approved' }),
 }))
@@ -33,30 +35,39 @@ const ok = (id: string) => ({ ok: true as const, data: { id, cert_uid: '0x', sta
 type User = ReturnType<typeof userEvent.setup>
 const next = (user: User, name = 'ถัดไป') => user.click(screen.getByRole('button', { name }))
 
-async function uploadAndReachRun(user: User, csv: string) {
-  await user.upload(await screen.findByLabelText('เลือกไฟล์ CSV'), csvFile(csv))
-  expect(await screen.findByText(/2 แถว/)).toBeInTheDocument()
-  await next(user)
-  await screen.findByRole('heading', { name: 'ตรวจสอบข้อมูล' })
-  await next(user)
-  await screen.findByRole('heading', { name: 'เลือกแม่แบบเกียรติบัตร' })
+const PEOPLE = [
+  { user_id: 'p1', name: 'สมหญิง ใจดี', email: 'S@X.th', avatar_url: null, member_role: 'member' as const, verified: true },
+  { user_id: 'p2', name: 'สมชาย ดีมาก', email: 'b@x.th', avatar_url: null, member_role: 'member' as const, verified: false },
+  { user_id: 'p3', name: 'อ.มานะ', email: 'mana@x.th', avatar_url: null, member_role: 'issuer' as const, verified: true },
+]
+
+/** ① activity + template → ② tick p1, p2 → ③ review with the first person's preview → confirm → ④ run. */
+async function pickAndReachRun(user: User) {
+  await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์')
+  await user.selectOptions(screen.getByLabelText('ประเภท'), 'award')
   await user.click(screen.getByRole('radio', { name: /ทันสมัย/ }))
   await user.type(screen.getByLabelText('ชื่อผู้ลงนาม (ไม่บังคับ)'), 'ดร.สมศักดิ์')
   await next(user)
-  await screen.findByRole('heading', { name: 'ตรวจทาน' })
-  expect(screen.getByText('2 ใบ')).toBeInTheDocument()
-  expect(screen.getByText('ทันสมัย')).toBeInTheDocument()
+  await screen.findByRole('heading', { name: 'เลือกผู้รับ' })
+  await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+  await user.click(screen.getByLabelText('เลือก สมชาย ดีมาก'))
+  expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('2/50')
   await next(user)
-  await screen.findByRole('heading', { name: 'ยืนยันตัวตน' })
-  await next(user, 'ออกเกียรติบัตร')
+  await screen.findByRole('heading', { name: 'ตรวจทานและดูตัวอย่าง' })
+  expect(screen.getByText('2 ใบ (1 คน 1 ใบ)')).toBeInTheDocument()
+  expect(await screen.findByTitle('ตัวอย่างเกียรติบัตรใบแรก')).toBeInTheDocument()
+  expect(previewCertificate).toHaveBeenCalledWith(expect.objectContaining({ recipient_name: 'สมหญิง ใจดี', activity_name: 'ค่ายวิทย์', template: 'modern' }))
+  await next(user, 'ยืนยันและออกเกียรติบัตร')
   await screen.findByRole('heading', { name: 'ความคืบหน้า' })
 }
-
-const CSV = 'ชื่อ-นามสกุลผู้รับ,อีเมลผู้รับ,ชื่อกิจกรรม,ประเภท\r\nสมหญิง ใจดี,S@X.th,ค่ายวิทย์,รางวัล\r\nสมชาย ดีมาก,b@x.th,ค่ายวิทย์,\r\n'
 
 beforeEach(() => {
   vi.clearAllMocks()
   ensure.mockResolvedValue(true)
+  vi.mocked(listRecipients).mockResolvedValue(PEOPLE)
+  vi.mocked(previewCertificate).mockResolvedValue({ ok: true, data: new Blob(['%PDF'], { type: 'application/pdf' }) })
+  URL.createObjectURL = vi.fn(() => 'blob:preview')
+  URL.revokeObjectURL = vi.fn()
 })
 
 describe('BatchIssuePage (งานออกเกียรติบัตรหลายใบ)', () => {
@@ -67,7 +78,7 @@ describe('BatchIssuePage (งานออกเกียรติบัตรห
       .mockResolvedValueOnce(ok('c2'))
     const user = userEvent.setup()
     renderPage()
-    await uploadAndReachRun(user, CSV)
+    await pickAndReachRun(user)
 
     expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
     const rows = within(screen.getByRole('list', { name: 'สถานะรายแถว' })).getAllByRole('listitem')
@@ -75,14 +86,14 @@ describe('BatchIssuePage (งานออกเกียรติบัตรห
     expect(within(rows[1]!).getByText('ไม่สำเร็จ')).toBeInTheDocument()
     expect(within(rows[1]!).getByText('ออกเกียรติบัตรไม่สำเร็จ')).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2')
-    expect(ensure).toHaveBeenCalledTimes(1) // step ⑤ only; the run reuses that confirmation
+    expect(ensure).toHaveBeenCalledTimes(1) // the confirm step only; the run reuses that confirmation
 
     const calls = vi.mocked(issueCertificate).mock.calls.map((c) => c[0])
     expect(calls[0]).toMatchObject({
       institution_id: 'i1', recipient_name: 'สมหญิง ใจดี', student_email: 's@x.th', activity_name: 'ค่ายวิทย์', category: 'award',
       template: 'modern', signer_name: 'ดร.สมศักดิ์',
     })
-    expect(calls[1]).toMatchObject({ student_email: 'b@x.th', category: 'activity' })
+    expect(calls[1]).toMatchObject({ student_email: 'b@x.th', recipient_name: 'สมชาย ดีมาก', category: 'award', activity_name: 'ค่ายวิทย์' })
     expect(calls[0]!.idempotency_key).not.toBe(calls[1]!.idempotency_key)
     expect(vi.mocked(issueCertificate).mock.calls[0]?.[1]).toBeUndefined() // system-generated file, no upload
 
@@ -101,7 +112,7 @@ describe('BatchIssuePage (งานออกเกียรติบัตรห
     vi.mocked(retryCertificate).mockResolvedValueOnce(ok('c2'))
     const user = userEvent.setup()
     renderPage()
-    await uploadAndReachRun(user, CSV)
+    await pickAndReachRun(user)
     expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
     expect(retryCertificate).toHaveBeenCalledWith('c2')
     expect(screen.queryByText('ไม่สำเร็จ')).toBeNull()
@@ -114,44 +125,46 @@ describe('BatchIssuePage (งานออกเกียรติบัตรห
       .mockResolvedValueOnce(ok('c2'))
     const user = userEvent.setup()
     renderPage()
-    await uploadAndReachRun(user, CSV)
+    await pickAndReachRun(user)
     expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
     expect(ensure).toHaveBeenCalledTimes(2)
     const keys = vi.mocked(issueCertificate).mock.calls.map((c) => c[0].idempotency_key)
     expect(keys[2]).toBe(keys[1])
   })
 
-  it('blocks the review step on row errors and duplicates until they are fixed inline or removed', async () => {
+  it('needs an activity name, then at least one recipient', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.upload(await screen.findByLabelText('เลือกไฟล์ CSV'),
-      csvFile('recipient_name,student_email,activity_name\nสมหญิง,not-an-email,ค่าย\nสมชาย,b@x.th,ค่าย\nสมชาย ซ้ำ,B@x.th,ค่าย\n'))
+    await screen.findByLabelText('ชื่อกิจกรรม')
     await next(user)
-    await screen.findByRole('heading', { name: 'ตรวจสอบข้อมูล' })
-    expect(screen.getByText(/ต้องแก้/, { selector: 'p[aria-live]' })).toHaveTextContent('ต้องแก้ 2 แถว')
-    expect(screen.getByText('รายการซ้ำกับแถวที่ 2')).toBeInTheDocument()
+    expect(await screen.findByText('ข้อมูลกิจกรรมยังไม่ถูกต้อง')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('ชื่อกิจกรรม'), 'ค่าย')
     await next(user)
-    expect(await screen.findByText('ยังมีแถวที่ต้องแก้')).toBeInTheDocument()
-
-    const first = screen.getByRole('listitem', { name: /แถวที่ 1/ })
-    const email = within(first).getByLabelText('อีเมลผู้รับ')
-    await user.clear(email)
-    await user.type(email, 'a@x.th')
-    await user.click(screen.getByRole('button', { name: 'ลบแถวที่ 3' }))
-    expect(screen.getByText(/ข้อมูลครบทุกแถว/)).toBeInTheDocument()
+    await screen.findByRole('heading', { name: 'เลือกผู้รับ' })
     await next(user)
-    expect(await screen.findByRole('heading', { name: 'เลือกแม่แบบเกียรติบัตร' })).toBeInTheDocument()
+    expect(await screen.findByText('ยังไม่ได้เลือกผู้รับ')).toBeInTheDocument()
   })
 
-  it('rejects a file with too many rows or the wrong type with a clear message', async () => {
-    const user = userEvent.setup({ applyAccept: false })
+  it('search filters the members and "เลือกทั้งหมดที่แสดง" ticks only what is shown', async () => {
+    const user = userEvent.setup()
     renderPage()
-    const many = Array.from({ length: 51 }, (_, i) => `คน ${i},p${i}@x.th,ค่าย`).join('\n')
-    await user.upload(await screen.findByLabelText('เลือกไฟล์ CSV'), csvFile(`recipient_name,student_email,activity_name\n${many}`))
-    expect(await screen.findByText('รายชื่อเกิน 50 แถว')).toBeInTheDocument()
-    await user.upload(screen.getByLabelText('เลือกไฟล์ CSV'), new File(['x'], 'list.xlsx'))
-    expect(await screen.findByText('ไม่รองรับไฟล์ชนิดนี้')).toBeInTheDocument()
+    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่าย')
     await next(user)
-    expect(await screen.findByText('ยังไม่ได้เลือกไฟล์ CSV')).toBeInTheDocument()
+    await user.type(await screen.findByLabelText('ค้นหาผู้รับ'), 'มานะ')
+    expect(screen.queryByLabelText('เลือก สมหญิง ใจดี')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'เลือกทั้งหมดที่แสดง' }))
+    expect(screen.getByLabelText('เลือก อ.มานะ')).toBeChecked()
+    expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('1/50')
+  })
+
+  it('people outside the institution can be added from a CSV (name + email only)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่าย')
+    await next(user)
+    await screen.findByRole('heading', { name: 'เลือกผู้รับ' })
+    await user.upload(screen.getByLabelText('เลือกไฟล์ CSV'), csvFile('recipient_name,student_email\nแขกรับเชิญ,guest@x.th\n'))
+    expect(await screen.findByText('แขกรับเชิญ')).toBeInTheDocument()
+    expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('1/50')
   })
 })

@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { CertThumb } from '../../components/CertThumb'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
+import { SkeletonCards } from '../../components/ui/Skeleton'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialog'
@@ -11,6 +12,9 @@ import { thaiDate } from '../../lib/format'
 import { listIssued, revokeCertificate, type IssuedCert } from '../../services/certificates'
 import { useReauth } from '../auth/useReauth'
 import { SearchForm } from './IssuedPage'
+import { CertCode } from '../../components/CertCode'
+
+const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 
 export const REVOKE_REASONS = ['ข้อมูลในเกียรติบัตรไม่ถูกต้อง', 'ออกให้ผู้รับผิดคน', 'ผู้รับไม่มีสิทธิ์ได้รับ', 'ออกซ้ำ'] as const
 const OTHER = 'อื่น ๆ'
@@ -26,6 +30,7 @@ export function RevokePage() {
   const [q, setQ] = useState('')
   const [choice, setChoice] = useState<string>(REVOKE_REASONS[0])
   const [other, setOther] = useState('')
+  const [viewing, setViewing] = useState<IssuedCert | null>(null)
   const [picked, setPicked] = useState<Map<string, IssuedCert>>(new Map())
   const [confirming, setConfirming] = useState(false)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
@@ -104,7 +109,7 @@ export function RevokePage() {
             <h2 className="font-display text-2xl">เกียรติบัตร</h2>
             <p className="text-ink-soft" aria-live="polite">เลือกแล้ว {picked.size} ใบ (ครั้งละไม่เกิน {MAX_BATCH} ใบ)</p>
           </div>
-          {list.isPending && <p>กำลังโหลด…</p>}
+          {list.isPending && <SkeletonCards framed aspect="aspect-[4/3]" gridClass="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4" />}
           {list.isError && <FormError code="network_error" />}
           {list.data?.rows.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">{q ? `ไม่พบเกียรติบัตรที่ตรงกับ “${q}”` : 'ไม่มีเกียรติบัตรที่เพิกถอนได้'}</p>}
           {list.data && list.data.rows.length > 0 && (
@@ -113,8 +118,8 @@ export function RevokePage() {
                 const on = picked.has(c.id)
                 const full = !on && picked.size >= MAX_BATCH
                 return (
-                  <li key={c.id}>
-                    <label className={`flex h-full cursor-pointer flex-col gap-2 rounded-lg bg-surface p-3 shadow-card has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${on ? 'ring-2 ring-ink' : ''} ${full ? 'opacity-60' : ''}`}>
+                  <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
+                    <label className={`flex flex-1 cursor-pointer flex-col gap-2 rounded-md has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${on ? 'ring-2 ring-ink' : ''} ${full ? 'opacity-60' : ''}`}>
                       <span className="relative">
                         <CertThumb cid={c.ipfs_cid} mime={c.mime_type} status={c.status} />
                         <input type="checkbox" checked={on} disabled={full} onChange={() => toggle(c)} className="absolute left-2 top-2 size-6 accent-ink"
@@ -123,6 +128,8 @@ export function RevokePage() {
                       <span className="font-medium leading-snug">{c.activity_name}</span>
                       <span className="text-ink-soft">{c.recipient_name}</span>
                     </label>
+                    <Button variant="secondary" className="w-full" disabled={!c.ipfs_cid} onClick={() => setViewing(c)}
+                      aria-label={`ดูไฟล์ ${c.activity_name} ของ ${c.recipient_name}`}>ดูไฟล์</Button>
                   </li>
                 )
               })}
@@ -142,6 +149,23 @@ export function RevokePage() {
           <Button loading={progress !== null} onClick={() => void run()}>ยืนยันการเพิกถอน</Button>
           <Button variant="secondary" disabled={progress !== null} onClick={() => setConfirming(false)}>ยกเลิก</Button>
         </div>
+      </Dialog>
+      <Dialog open={viewing !== null} title={viewing ? `${viewing.activity_name} · ${viewing.recipient_name}` : ''} onClose={() => setViewing(null)}>
+        {viewing?.ipfs_cid && (
+          <div className="flex flex-col gap-4">
+            <div className="aspect-[842/595] w-full overflow-hidden rounded-md border border-rule bg-surface-sunk">
+              {viewing.mime_type?.startsWith('image/')
+                ? <img src={`${gateway}/${viewing.ipfs_cid}`} alt={`เกียรติบัตร ${viewing.activity_name}`} className="size-full object-contain" />
+                : <iframe title={`ไฟล์เกียรติบัตร ${viewing.activity_name}`} src={`${gateway}/${viewing.ipfs_cid}#toolbar=0&view=FitH`} className="size-full bg-paper" />}
+            </div>
+            <CertCode id={viewing.id} />
+            <div className="flex flex-wrap gap-2">
+              <a href={`${gateway}/${viewing.ipfs_cid}`} target="_blank" rel="noreferrer"
+                className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">เปิดในแท็บใหม่</a>
+              <Button variant="secondary" onClick={() => setViewing(null)}>ปิด</Button>
+            </div>
+          </div>
+        )}
       </Dialog>
       <ResultDialog result={result} onClose={() => setResult(null)} />
       {dialog}

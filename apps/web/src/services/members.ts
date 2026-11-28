@@ -119,3 +119,17 @@ export async function listMemberCertificates(instId: string): Promise<Record<str
   for (const { student_id, ...c } of data) if (student_id) (by[student_id] ??= []).push(c)
   return by
 }
+
+/** Active people of the institution with name + email, for issuers choosing recipients (D-059, RPC 0027). */
+export type Recipient = { user_id: string; name: string; email: string; avatar_url: string | null; member_role: MemberRole; verified: boolean }
+export async function listRecipients(instId: string): Promise<Recipient[]> {
+  if (DEMO) {
+    return demoFixtures.people().filter((p) => p.membership).map((p) => ({
+      user_id: p.profile.id, name: `${p.profile.first_name} ${p.profile.last_name}`.trim(), email: p.profile.email,
+      avatar_url: null, member_role: p.membership!.member_role as MemberRole, verified: false,
+    }))
+  }
+  const { data, error } = await supabase.rpc('institution_recipients', { inst: instId })
+  if (error) throw error
+  return data.map((r) => ({ ...r, avatar_url: r.avatar_url ?? null }))
+}
