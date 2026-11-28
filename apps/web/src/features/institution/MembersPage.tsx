@@ -1,3 +1,6 @@
+import { CertShareDialog } from '../me/ShareDialogs'
+import { CertStatusBadge } from '../../components/CertStatusBadge'
+import { CertCode } from '../../components/CertCode'
 import { copyText } from '../../lib/clipboard'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
@@ -12,8 +15,8 @@ import { thaiDate } from '../../lib/format'
 import { MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
 import {
-  createInvitation, listInvitations, listMembers, manageMember,
-  type CreatedInvitation, type GrantableRole, type Member,
+  createInvitation, listInvitations, listMemberCertificates, listMembers, manageMember,
+  type CreatedInvitation, type GrantableRole, type Member, type MemberCertificate,
 } from '../../services/members'
 import { useAuth } from '../auth/useAuth'
 
@@ -99,6 +102,9 @@ export function MembersPage() {
   const [q, setQ] = useState('')
   const members = useQuery({ queryKey: ['members', instId], queryFn: () => listMembers(instId) })
   const invitations = useQuery({ queryKey: ['invitations', instId], queryFn: () => listInvitations(instId) })
+  const certs = useQuery({ queryKey: ['member-certificates', instId], queryFn: () => listMemberCertificates(instId) })
+  const [viewing, setViewing] = useState<Member | null>(null)
+  const [sharing, setSharing] = useState<MemberCertificate | null>(null)
 
   const act = async (m: Member, action: 'set_role' | 'remove' | 'verify', member_role?: GrantableRole) => {
     setBusy(m.user_id)
@@ -143,9 +149,9 @@ export function MembersPage() {
 
       {active.length > 0 && (
         <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
-          <table className="w-full min-w-[44rem] text-left">
+          <table className="w-full min-w-[52rem] text-left">
             <thead className="bg-surface">
-              <tr><th className="p-4">ชื่อ</th><th className="p-4">บทบาท</th><th className="p-4">สถานะการยืนยัน</th><th className="p-4">เข้าร่วมเมื่อ</th><th className="p-4"><span className="sr-only">การทำรายการ</span></th></tr>
+              <tr><th className="p-4">ชื่อ</th><th className="p-4">บทบาท</th><th className="p-4">สถานะการยืนยัน</th><th className="p-4">เข้าร่วมเมื่อ</th><th className="p-4">เกียรติบัตร</th><th className="p-4"><span className="sr-only">การทำรายการ</span></th></tr>
             </thead>
             <tbody>
               {active.map((m) => {
@@ -174,6 +180,11 @@ export function MembersPage() {
                           : <VerifiedStatus verified={false} />}
                     </td>
                     <td className="whitespace-nowrap p-4">{thaiDate(m.joined_at)}</td>
+                    <td className="p-4">
+                      {(certs.data?.[m.user_id]?.length ?? 0) > 0
+                        ? <Button variant="secondary" onClick={() => setViewing(m)}>ดูเกียรติบัตร ({certs.data?.[m.user_id]?.length})</Button>
+                        : <span className="text-ink-soft">—</span>}
+                    </td>
                     <td className="p-4">{!locked && <Button variant="secondary" onClick={() => setRemoving(m)}>ถอดออก</Button>}</td>
                   </tr>
                 )
@@ -182,6 +193,31 @@ export function MembersPage() {
           </table>
         </div>
       )}
+
+      <Dialog open={viewing !== null} title={`เกียรติบัตรของ ${viewing?.name ?? ''}`} onClose={() => setViewing(null)}>
+        {viewing && (
+          <div className="flex flex-col gap-4">
+            <p className="text-ink-soft">เกียรติบัตรที่สถาบันนี้ออกให้ ใช้รหัสเกียรติบัตรตรวจสอบได้ที่หน้าตรวจสอบเกียรติบัตร</p>
+            <ul className="flex flex-col">
+              {(certs.data?.[viewing.user_id] ?? []).map((c) => (
+                <li key={c.id} className="flex flex-col gap-2 border-t border-ink py-3 last:border-b">
+                  <span className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium">{c.activity_name}</span>
+                    <CertStatusBadge status={c.status} />
+                  </span>
+                  <span className="text-ink-soft">ออกเมื่อ {thaiDate(c.issued_at)}</span>
+                  <CertCode id={c.id} />
+                  {(c.status === 'verified' || c.status === 'unclaimed') && (
+                    <Button className="w-fit" onClick={() => { setSharing(c); setViewing(null) }}>แชร์</Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <Button variant="secondary" className="w-fit" onClick={() => setViewing(null)}>ปิด</Button>
+          </div>
+        )}
+      </Dialog>
+      <CertShareDialog cert={sharing} onClose={() => setSharing(null)} />
 
       <section aria-labelledby="invites" className="flex flex-col gap-3">
         <h2 id="invites" className="text-[1.625rem]">รหัสเชิญที่สร้างไว้</h2>

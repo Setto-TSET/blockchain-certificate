@@ -102,3 +102,20 @@ export async function myMembershipStatus(userId: string): Promise<Record<string,
 export function requestJoin(institution_id: string, action: 'request' | 'cancel'): Promise<Result<{ institution_id: string; status: MemberStatus }>> {
   return callApi('request-join', { institution_id, action })
 }
+
+/** Certificates this institution issued to its members, grouped by recipient (RLS "inst admin read all", 0001). */
+export type MemberCertificate = { id: string; activity_name: string; status: Database['public']['Enums']['cert_status']; ipfs_cid: string | null; issued_at: string | null }
+export async function listMemberCertificates(instId: string): Promise<Record<string, MemberCertificate[]>> {
+  if (DEMO) return {}
+  const { data, error } = await supabase
+    .from('certificates')
+    .select('id, student_id, activity_name, status, ipfs_cid, issued_at')
+    .eq('institution_id', instId)
+    .not('student_id', 'is', null)
+    .order('issued_at', { ascending: false })
+    .limit(1000)
+  if (error) throw error
+  const by: Record<string, MemberCertificate[]> = {}
+  for (const { student_id, ...c } of data) if (student_id) (by[student_id] ??= []).push(c)
+  return by
+}

@@ -133,6 +133,8 @@ describe('IssuePage', () => {
     expect(await screen.findByText('เชื่อมต่อไม่สำเร็จ')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'บันทึก' }))
     expect(await screen.findByText('ออกเกียรติบัตรแล้ว')).toBeInTheDocument()
+    expect(screen.getByText('c1')).toBeInTheDocument() // รหัสเกียรติบัตร shown for the verify page
+    expect(screen.getByRole('button', { name: 'แชร์' })).toBeInTheDocument()
     const [first, second] = vi.mocked(issueCertificate).mock.calls.map((c) => c[0])
     expect(first?.idempotency_key).toBeTruthy()
     expect(second?.idempotency_key).toBe(first?.idempotency_key)
