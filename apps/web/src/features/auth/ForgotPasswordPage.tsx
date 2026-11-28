@@ -1,12 +1,13 @@
 import { looksLikeEmail } from '../../lib/email'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { TextField } from '../../components/ui/TextField'
 import { notifyResult } from '../../lib/notify'
 import { AuthCard } from './AuthCard'
 import { sendPasswordResetCode, setNewPassword, verifyRecoveryOtp } from './authService'
+import { loginReturnPath } from './loginPath'
 import { OtpForm } from './OtpForm'
 import { isPasswordAcceptable, normalizeEmail, passwordStrength } from './register/validation'
 
@@ -16,6 +17,8 @@ const STRENGTH_LABEL = ['ยังไม่ผ่านเกณฑ์', 'พอ
 /** /login/forgot (D-038): email → 6-digit recovery code → new password. Same popup as sign-in. */
 export function ForgotPasswordPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const loginPath = loginReturnPath(params.get('back'))
   const [step, setStep] = useState<Step>('email')
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
@@ -45,7 +48,7 @@ export function ForgotPasswordPage() {
     setBusy(false)
     if (!r.ok) return setError(r.code)
     notifyResult(r, 'ตั้งรหัสผ่านใหม่แล้ว เข้าสู่ระบบด้วยรหัสผ่านใหม่ได้เลย')
-    navigate('/login', { replace: true })
+    navigate(loginPath, { replace: true })
   }
 
   const strength = passwordStrength(pw)
@@ -85,7 +88,7 @@ export function ForgotPasswordPage() {
           </form>
         )}
       </div>
-      <p className="text-center">นึกออกแล้ว <Link to="/login" className="font-medium underline">เข้าสู่ระบบ</Link></p>
+      <p className="text-center">นึกออกแล้ว <Link to={loginPath} className="font-medium underline">เข้าสู่ระบบ</Link></p>
     </AuthCard>
   )
 }

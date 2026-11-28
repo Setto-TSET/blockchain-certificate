@@ -1,0 +1,39 @@
+# Production deploy through Vercel Deploy Hooks (D-049).
+# The Vercel projects are on the owner's Hobby account, where Git-integration builds are
+# blocked for commits authored by other people. A Deploy Hook builds the branch head no matter
+# who pushed, so anyone with write access who merges to main gets a deploy.
+# One-time setup by the Vercel owner: Project → Settings → Git → Deploy Hooks (branch main),
+# then add the URLs as repo secrets VERCEL_DEPLOY_HOOK_WEB / VERCEL_DEPLOY_HOOK_API.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: true
+
+jobs:
+  hooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger Vercel deploy hooks
+        env:
+          WEB_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_WEB }}
+          API_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_API }}
+        run: |
+          if [ -z "$WEB_HOOK" ] && [ -z "$API_HOOK" ]; then
+            echo "::notice::Deploy hook secrets are not set; Vercel's Git integration is the only deploy path."
+            exit 0
+          fi
+          for name in WEB API; do
+            var="${name}_HOOK"; url="${!var}"
+            [ -z "$url" ] && { echo "::warning::VERCEL_DEPLOY_HOOK_$name is not set"; continue; }
+            curl -fsS -X POST "$url" -o /dev/null && echo "$name deploy triggered"
+          done

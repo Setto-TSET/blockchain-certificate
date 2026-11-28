@@ -78,6 +78,16 @@ describe('LoginPage', () => {
     expect(signOut).toHaveBeenCalled()
   })
 
+  it('shows the forgot-password link on every sign-in page and keeps the way back', () => {
+    renderLogin('user', '/login?as=institution')
+    expect(screen.getByRole('link', { name: 'ลืมรหัสผ่าน' })).toHaveAttribute('href', `/login/forgot?back=${encodeURIComponent('/login?as=institution')}`)
+  })
+
+  it('shows the forgot-password link on the staff sign-in too', () => {
+    renderLogin('admin')
+    expect(screen.getByRole('link', { name: 'ลืมรหัสผ่าน' })).toBeInTheDocument()
+  })
+
   it('refuses suspended accounts', async () => {
     vi.mocked(fetchAuthBundle).mockResolvedValue({ profile: profile({ is_active: false }), memberships: [] })
     const user = userEvent.setup()

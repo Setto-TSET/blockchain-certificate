@@ -87,3 +87,7 @@
 - วิธีตรวจ (ใช้ได้กับ Alchemy free tier ซึ่งไม่มี `debug_traceTransaction`): `eth_estimateGas` ไปที่ address สมมุติ + state override `code: 0x600160005500` (SSTORE slot 0) เทียบกับ `0x00`
 - รายละเอียด + ผลต่อเล่ม: `docs/contract.md` หัวข้อ "ทำไม gas บน Sepolia สูงกว่า hardhat"
 
+
+## อีเมลลืมรหัสผ่านบนเว็บจริงส่งเป็นลิงก์แทนรหัส 6 หลัก / ลิงก์ขึ้น `requested path is invalid` (2026-11-28)
+- สาเหตุ: template ใน `supabase/templates/` ไม่ขึ้น cloud เอง (มีผลแค่ Docker) และ Site URL บน cloud ไม่มี `https://`
+- แก้: ใส่ `SUPABASE_ACCESS_TOKEN` ใน `.env` แล้วรัน `scripts/push-auth-emails.sh` (ส่งเฉพาะ template/OTP/Site URL — **ห้ามใช้ `supabase config push`** เพราะ config.toml เป็นค่า localhost)
