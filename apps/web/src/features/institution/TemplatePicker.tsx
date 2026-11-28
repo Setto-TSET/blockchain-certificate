@@ -50,7 +50,8 @@ export function TemplatePicker({ instId, value, onChange, recipient, activity }:
       signer_name: value.signer_name.trim() || undefined, signer_title: value.signer_title.trim() || undefined,
     })
     setBusy(false)
-    if (!r.ok) return setError(r.code === 'network_error' ? 'network_error' : 'preview_failed')
+    // Known codes (sign-in, permission, rate limit) explain themselves; only a server fault becomes preview_failed.
+    if (!r.ok) return setError(r.code === 'internal_error' ? 'preview_failed' : r.code)
     setUrl(URL.createObjectURL(r.data))
   }
 

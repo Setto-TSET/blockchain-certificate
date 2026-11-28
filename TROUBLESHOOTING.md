@@ -103,3 +103,8 @@
 ## รูปโปรไฟล์/โลโก้/ภาพย่อ IPFS/ตัวอย่างเกียรติบัตรไม่ขึ้นบนเว็บจริง แต่ในเครื่องขึ้น (2026-11-28)
 - สาเหตุ: CSP ใน `apps/web/vercel.json` เป็น `img-src 'self' data:` และ `frame-src` มีแค่ Turnstile → เบราว์เซอร์บล็อกรูปจาก Supabase/IPFS และ `blob:` (dev server ไม่ส่ง CSP เลยไม่เจอในเครื่อง)
 - แก้: เพิ่ม `blob:`, Supabase, `gateway.pinata.cloud`, `ipfs.io` ใน `img-src` และ `frame-src`; เช็กด้วย `curl -sI <เว็บ> | grep -i content-security`
+
+## "แสดงตัวอย่างไม่สำเร็จ" / สร้าง PDF เกียรติบัตรบนเว็บจริงได้ 500 แต่ในเครื่องได้ (2026-11-28)
+- อาการ: `preview-certificate` ผ่านการตรวจสิทธิ์แล้วตอบ `500 internal_error`; test และสคริปต์ในเครื่องสร้าง PDF ได้
+- สาเหตุ (ไม่เห็น log Vercel — ตัดทุกจุดที่อ่านไฟล์): ตัวสร้าง PDF อ่านไฟล์ตอนรัน 2 ที่ — ฟอนต์ Sarabun จาก `assets/` ผ่าน `process.cwd()` และ AFM ของ Helvetica ที่ pdfkit โหลดเป็นฟอนต์เริ่มต้น ซึ่ง bundle ของฟังก์ชัน catch-all อาจไม่มี
+- แก้: ฝังฟอนต์ในโค้ด (`src/lib/fonts.generated.ts` สร้างจาก `scripts/embed-fonts.mjs`) + `new PDFDocument({ font: "" })` ไม่โหลด Helvetica → ระหว่าง render อ่านไฟล์ 0 ครั้ง (เช็กด้วยการดัก `fs.readFileSync`)

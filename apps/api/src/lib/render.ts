@@ -1,8 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import { need } from "./env";
+import { SARABUN_BOLD, SARABUN_REGULAR } from "./fonts.generated";
 
 /** Ready-made layouts the institution picks from (D-050). The choice is stored in certificates.metadata. */
 export const TEMPLATES = ["classic", "modern", "minimal", "award"] as const;
@@ -36,13 +35,9 @@ const GOLD: Rgb = [166, 124, 46];
 const FAINT: Rgb = [200, 205, 212];
 
 let fonts: { regular: Buffer; bold: Buffer } | undefined;
-// Read once per cold start. cwd = apps/api locally (pnpm -C / vitest) and the function root on Vercel,
-// where vercel.json includeFiles ships assets/ with every function.
+// Embedded (scripts/embed-fonts.mjs): no file reads at runtime, so the serverless bundle cannot miss them.
 function fontBytes() {
-  const dir = [join(process.cwd(), "assets"), join(process.cwd(), "apps", "api", "assets")].find((p) => existsSync(p));
-  if (!dir) throw new Error("font assets not found");
-  const f = (name: string) => readFileSync(join(dir, name));
-  fonts ??= { regular: f("Sarabun-Regular.ttf"), bold: f("Sarabun-Bold.ttf") };
+  fonts ??= { regular: Buffer.from(SARABUN_REGULAR, "base64"), bold: Buffer.from(SARABUN_BOLD, "base64") };
   return fonts;
 }
 
@@ -87,10 +82,14 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
   const template: TemplateId = meta.template && TEMPLATES.includes(meta.template) ? meta.template : "classic";
   const logo = meta.logo_url ? await (opts.fetchLogo ?? fetchPublicLogo)(meta.logo_url) : null;
 
+  const { regular, bold } = fontBytes();
   const epoch = new Date(0);
   const doc = new PDFDocument({
     size: [W, H],
     margin: 0,
+    // No default font: pdfkit would otherwise load Helvetica's AFM file from disk, which serverless bundles can miss.
+    // Every draw call below picks "th"/"thb" (embedded Sarabun) first.
+    font: "",
     info: { CreationDate: epoch, ModDate: epoch, Producer: "CertChain", Creator: "CertChain", Title: "เกียรติบัตร" },
   });
   const chunks: Uint8Array[] = [];
@@ -100,7 +99,6 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
     doc.on("error", reject);
   });
 
-  const { regular, bold } = fontBytes();
   doc.registerFont("th", regular);
   doc.registerFont("thb", bold);
   type Font = "th" | "thb";
