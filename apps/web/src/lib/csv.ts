@@ -14,7 +14,12 @@ export function toCsv<T>(rows: T[], columns: CsvColumn<T>[]): string {
 }
 
 export function downloadCsv<T>(filename: string, rows: T[], columns: CsvColumn<T>[]): void {
-  const url = URL.createObjectURL(new Blob([toCsv(rows, columns)], { type: 'text/csv;charset=utf-8' }))
+  downloadCsvText(filename, toCsv(rows, columns))
+}
+
+/** Save CSV text that is already built (e.g. by toCsv) as a file. */
+export function downloadCsvText(filename: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url
   a.download = filename
