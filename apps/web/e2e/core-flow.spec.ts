@@ -17,7 +17,7 @@ async function logout(page: Page) {
 }
 
 async function openOwnCertificate(page: Page) {
-  await pickRole(page, 'นักเรียน/นักศึกษา')
+  await pickRole(page, 'ผู้ใช้ทั่วไป/นักเรียน')
   await expect(page.getByRole('heading', { level: 1, name: 'ตรวจสอบเอกสาร' })).toBeVisible()
   await page.getByRole('button', { name: new RegExp(ACTIVITY) }).first().click()
   await page.getByRole('dialog').getByRole('link', { name: 'ตรวจสอบบนบล็อกเชน' }).click()

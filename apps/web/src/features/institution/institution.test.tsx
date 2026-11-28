@@ -8,6 +8,7 @@ import { issueCertificate, listIssued, previewCertificate, revokeCertificate } f
 import { IssuedPage } from './IssuedPage'
 import { IssuePage } from './IssuePage'
 import { RevokePage } from './RevokePage'
+import { getInstitution } from '../../services/institutions'
 
 vi.mock('../../services/certificates', () => ({
   PAGE_SIZE: 20,
@@ -160,6 +161,16 @@ describe('IssuePage', () => {
     await user.click(screen.getByRole('button', { name: 'บันทึก' }))
     expect(await screen.findByText('ออกเกียรติบัตรแล้ว')).toBeInTheDocument()
     expect(vi.mocked(issueCertificate).mock.calls.at(-1)?.[0]).toMatchObject({ template: 'award', signer_name: 'ดร.สมศักดิ์', signer_title: 'อธิการบดี' })
+  })
+
+  it('ให้ระบบสร้าง starts from the institution defaults (แม่แบบเกียรติบัตร page)', async () => {
+    vi.mocked(getInstitution).mockResolvedValueOnce({ id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'approved', default_template: 'minimal', default_signer_name: 'ผอ.', default_signer_title: 'ผู้อำนวยการ' })
+    const user = userEvent.setup()
+    renderAt('/institution/i1/issue', <IssuePage />)
+    await user.click(await screen.findByRole('radio', { name: 'ให้ระบบสร้างเกียรติบัตร' }))
+    expect(screen.getByRole('radio', { name: /มินิมอล/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByLabelText('ชื่อผู้ลงนาม (ไม่บังคับ)')).toHaveValue('ผอ.')
+    expect(screen.getByLabelText('ตำแหน่งผู้ลงนาม (ไม่บังคับ)')).toHaveValue('ผู้อำนวยการ')
   })
 
   it('upload mode (book fig 19) needs a file, then sends it with the form', async () => {

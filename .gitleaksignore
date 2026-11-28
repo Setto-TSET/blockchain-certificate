@@ -1,2 +1,4 @@
 # false positive: env flag name, not a key (reworded in the next commit)
 392c1a0adc9463b80f32f16eca2f17864f555fb4:docs/test-accounts.md:generic-api-key:20
+# false positive: Hardhat's public dev account #0 key (documented test key, no value on any real network; local chain only, D-052)
+f59b6ab82c349d61b5c9208bc5e02088c94bae19:scripts/local-chain.sh:generic-api-key:18

@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import type { Membership, MemberRole, Profile, Result, UserRole } from '../features/auth/session'
 import type { CertStatus, IssuedCert, IssueInput, IssueResult } from '../services/certificates'
-import type { Institution, MyInstitution, RegisterInput } from '../services/institutions'
+import type { Institution, MyInstitution, RegisterInput, TemplateDefaults } from '../services/institutions'
 import type { PortfolioItem, ReceivedCert } from '../services/portfolio'
 import type { ProfilePatch } from '../services/profile'
 import type { AdminInstitution, ApprovalResult } from '../services/admin'
@@ -18,7 +18,7 @@ export const DEMO = import.meta.env.VITE_DEMO_MODE === 'true' && import.meta.env
 
 export type DemoRole = 'learner' | 'issuer' | 'institution_admin' | 'platform_admin'
 export const DEMO_ROLES: { role: DemoRole; label: string; hint: string }[] = [
-  { role: 'learner', label: 'นักเรียน/นักศึกษา', hint: 'แฟ้มสะสมผลงาน เกียรติบัตรที่ได้รับ อัปโหลดผลงาน' },
+  { role: 'learner', label: 'ผู้ใช้ทั่วไป/นักเรียน', hint: 'แฟ้มสะสมผลงาน เกียรติบัตรที่ได้รับ อัปโหลดผลงาน' },
   { role: 'issuer', label: 'ผู้มีสิทธิ์ออกเกียรติบัตร', hint: 'ครู/อาจารย์ที่ออกและเพิกถอนเกียรติบัตรได้' },
   { role: 'institution_admin', label: 'ผู้ดูแลสถาบัน', hint: 'ข้อมูลสถาบัน ออกเกียรติบัตร เกียรติบัตรที่ออกแล้ว' },
   { role: 'platform_admin', label: 'เจ้าหน้าที่ระบบ', hint: 'หน้าของเจ้าหน้าที่ระบบ' },
@@ -172,6 +172,11 @@ export const demo = {
     institution.description = patch.description || null
     institution.facebook_url = patch.facebook_url || null
     return ok(undefined)
+  },
+  async saveTemplateDefaults(d: TemplateDefaults): Promise<Result<TemplateDefaults>> {
+    await wait()
+    Object.assign(institution, d)
+    return ok(d)
   },
   async registerInstitution(_input: RegisterInput): Promise<Result<{ id: string; status: 'pending' }>> {
     await wait()

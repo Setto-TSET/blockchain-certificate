@@ -80,8 +80,8 @@ test('screenshots', async ({ page }) => {
   await visit(page, '/login', '11-login')
   await visit(page, '/admin/login', '12-admin-login')
 
-  // นักเรียน/นักศึกษา
-  await asRole(page, 'นักเรียน/นักศึกษา')
+  // ผู้ใช้ทั่วไป/นักเรียน
+  await asRole(page, 'ผู้ใช้ทั่วไป/นักเรียน')
   await visit(page, '/me/documents', '20-learner-documents', true)
   await visit(page, '/me/upload', '21-learner-upload')
   await visit(page, '/me/profile', '22-learner-profile')

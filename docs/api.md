@@ -19,7 +19,9 @@
 | `POST /api/register-institution` | ผู้ใช้ที่เข้าสู่ระบบแล้ว | ไม่ | 3/วัน/ผู้ใช้ |
 | `POST /api/approve-institution` | `platform_admin`, `super_admin` | ใช่ | — |
 | `POST /api/issue-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น | ใช่ | 20/นาที/ผู้ใช้ |
-| `POST /api/preview-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น | ไม่ | 30/นาที/ผู้ใช้ |
+| `POST /api/preview-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น หรือ owner/admin ของสถาบัน | ไม่ | 30/นาที/ผู้ใช้ |
+| `POST /api/institution-settings` | owner/admin ของสถาบันนั้น | ไม่ | 30/นาที/ผู้ใช้ |
+| `POST /api/account-settings` | ผู้ใช้ที่เข้าสู่ระบบแล้ว (ตัวเอง) | ใช่ | — |
 | `POST /api/retry-chain-tx` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 10/นาที/ผู้ใช้ |
 | `POST /api/revoke-certificate` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 20/นาที/ผู้ใช้ |
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
@@ -28,6 +30,7 @@
 | `POST /api/create-invitation` | ผู้ดูแลสถาบันนั้น (`is_inst_admin`) | ไม่ | — |
 | `POST /api/accept-invitation` | ผู้ใช้ที่เข้าสู่ระบบแล้ว | ไม่ | — |
 | `POST /api/manage-member` | ผู้ดูแลสถาบันนั้น (`is_inst_admin`) | ไม่ | — |
+| `POST /api/request-join` | ผู้ใช้ที่เข้าสู่ระบบแล้ว (ไม่ใช่เจ้าหน้าที่ระบบ) | ไม่ | 10/นาที/ผู้ใช้ |
 | `POST /api/suspend-user` | `platform_admin`, `super_admin` (บัญชีเจ้าหน้าที่ระงับได้เฉพาะ `super_admin`) | ใช่ | — |
 | `POST /api/manage-platform-admin` | `super_admin` | ใช่ | — |
 | `POST /api/system-status` | `super_admin` | ไม่ | — |
@@ -81,6 +84,21 @@ PDF ตัวอย่างของแม่แบบเกียรติบ�
 - Input: `institution_id` (uuid), `template` (`classic|modern|minimal|award`), `recipient_name` / `activity_name` (≤ 120, ไม่บังคับ — ว่างใช้ข้อความตัวอย่าง), `signer_name` / `signer_title` (≤ 80, ไม่บังคับ)
 - Output `200`: `application/pdf` (`cache-control: no-store`)
 - โลโก้ดึงเฉพาะจาก bucket `public-images` ของโปรเจกต์ (PNG/JPEG ≤ 2 MB, timeout 5 วินาที) ดึงไม่ได้ = ไม่มีโลโก้
+- สิทธิ์: ผู้มีสิทธิ์ออก (`can_issue`) หรือ owner/admin (`is_inst_admin`) — ให้หน้าแม่แบบเกียรติบัตรดูตัวอย่างได้แม้สถาบันยังรออนุมัติ
+- Error: `400 invalid_input`, `403 forbidden`, `404 not_found`, `429 rate_limited`
+
+## account-settings
+ตั้งค่าบัญชีของตัวเอง (D-055) ต้องยืนยันตัวตนอีกครั้งทุก action
+- `{ action: "two_factor", enabled }` → เปิด/ปิดการยืนยัน 2 ขั้นตอน; บัญชีที่บังคับเปิด (STRICT_ROLES หรือมีบทบาท owner/admin/issuer ในสถาบัน) ปิดไม่ได้ → `409 two_factor_forced`; บันทึก audit (`two_factor_enabled` เขียนผ่าน API เท่านั้นตั้งแต่ migration 0025)
+- `{ action: "delete", confirm_email }` → ลบบัญชีตัวเองแบบเดียวกับเจ้าหน้าที่ลบ (`softDeleteUser`: แบน + `deleted_at` + `is_active=false`, audit `user.delete_self`); Error `400 confirm_email_mismatch`, `409 last_super_admin`, `409 institution_has_members`
+- ส่งออกข้อมูล = ทำในเบราว์เซอร์จากข้อมูลที่ RLS ให้อ่านอยู่แล้ว (JSON) ไม่มี route
+
+## institution-settings
+ค่าเริ่มต้นของแม่แบบเกียรติบัตรของสถาบัน (หน้า แม่แบบเกียรติบัตร, migration 0024) — ใช้เติมฟอร์ม "ให้ระบบสร้างเกียรติบัตร" ล่วงหน้า ผู้ออกยังเปลี่ยนได้ทุกใบ
+- Input (ครบทุกช่อง, `.strict()`): `institution_id` (uuid), `default_template` (`classic|modern|minimal|award` หรือ `null` = ทางการ), `default_signer_name` / `default_signer_title` (≤ 80 หรือ `null`; ตัดช่องว่าง, ว่าง = `null`; ไม่มีชื่อผู้ลงนาม → ตำแหน่งถูกล้างเป็น `null`)
+- Output `200`: `{ default_template, default_signer_name, default_signer_title }` ที่บันทึกจริง
+- เขียนด้วย service role (ไคลเอนต์ไม่มีสิทธิ์ UPDATE 3 คอลัมน์นี้) + `audit_logs` action `institution.template_defaults` (meta = ค่าใหม่)
+- อ่าน: สมาชิก/เจ้าหน้าที่อ่านจากตาราง `institutions` ตาม RLS เดิม; `anon` อ่าน 3 คอลัมน์นี้ไม่ได้
 - Error: `400 invalid_input`, `403 forbidden`, `404 not_found`, `429 rate_limited`
 
 ## retry-chain-tx
@@ -200,7 +218,8 @@ $$);
 ## สมาชิกสถาบันและคำเชิญ (D-037)
 - `create-invitation` Input `{ institution_id, member_role: 'admin'|'issuer'|'member', max_uses 1–100 (ค่าเริ่ม 1), expires_in_hours 1–720 (ค่าเริ่ม 168), email? }` → รหัส 8 ตัว A–Z0–9 → `{ code, link: APP_URL/join/<code>, expires_at, member_role }`; **ให้สิทธิ์ `owner` ไม่ได้**; ยังไม่ส่งอีเมลเชิญ (ผู้ดูแลคัดลอกลิงก์ส่งเอง)
 - `accept-invitation` Input `{ code }` (ไม่สนตัวพิมพ์) → ตรวจหมดอายุ (`410 invitation_expired`) / ใช้ครบ (`410`/`409 invitation_used_up`, นับแบบ compare-and-set) / อีเมลไม่ตรง (`403 invitation_wrong_email`) / ไม่พบ (`404 invitation_invalid`) → upsert สมาชิก `active`; เป็นสมาชิกอยู่แล้วตอบ `already: true` โดยไม่นับครั้ง; ไม่ลดสิทธิ์ `owner`
-- `manage-member` Input `{ institution_id, user_id, action: 'approve'|'set_role'|'remove', member_role? }` → ห้ามแก้ตัวเอง (`409 member_self_change`), ห้ามแตะ `owner` (`409 member_owner_locked`), `approve` เฉพาะคำขอที่รออยู่ (`409 member_not_pending`); `remove` = status `removed` (ใบรับรองที่ออกไปแล้วยังมีผล)
+- `request-join` (D-051) Input `{ institution_id, action: 'request'|'cancel' }` → `request` สร้างแถว `pending` บทบาท `member` (ส่งซ้ำระหว่างรอ = ไม่เปลี่ยนอะไร; หลังถูกปฏิเสธ/ถูกนำออก เปิดแถวเดิมใหม่เป็น `member` ไม่คืนบทบาทเก่า) แล้วแจ้งเจ้าของ/ผู้ดูแลสถาบัน (`join_request`, ในแอป); `cancel` ถอนคำขอที่รออยู่ → Output `{ institution_id, status }`; Error `409 already_member | member_not_pending | staff_cannot_join`, `404 not_found` (สถาบันยังไม่อนุมัติ/เป็นสถาบันของระบบ)
+- `manage-member` Input `{ institution_id, user_id, action: 'approve'|'reject'|'set_role'|'remove'|'verify', member_role? }` — `reject` ปิดคำขอที่รออยู่ (status `removed`), `approve`/`reject` แจ้งผู้ขอ (`join_approved`/`join_rejected`); `set_role` เฉพาะสมาชิกที่ active (`409 member_not_active`) ได้ 3 ระดับ `member|admin|issuer`; → ห้ามแก้ตัวเอง (`409 member_self_change`), ห้ามแตะ `owner` (`409 member_owner_locked`), `approve` เฉพาะคำขอที่รออยู่ (`409 member_not_pending`); `remove` = status `removed` (ใบรับรองที่ออกไปแล้วยังมีผล)
 - ทุก action บันทึก `audit_logs` (`member.invite` / `member.join` / `member.approve` / `member.set_role` / `member.remove`, target = institution)
 
 ## ผู้ใช้และเจ้าหน้าที่ระบบ (D-037)

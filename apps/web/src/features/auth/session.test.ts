@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
-import { homePath, isOtpSession, isStaff, isTestAccount, needsOtp, otpAgeSec, sessionAmr, type Membership, type Profile } from './session'
+import { homePath, isOtpSession, isStaff, isTestAccount, needsOtp, otpAgeSec, sessionAmr, twoFactorForced, type Membership, type Profile } from './session'
 
 function fakeSession(amr: { method: string }[]): Session {
   const payload = btoa(JSON.stringify({ sub: 'u1', amr })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
@@ -29,6 +29,11 @@ describe('session rules', () => {
     expect(needsOtp(profile({ role: 'educator' }), [member('issuer')])).toBe(true)
     expect(needsOtp(profile({ role: 'institution_admin' }), [])).toBe(true)
     expect(needsOtp(profile({ role: 'platform_admin' }), [])).toBe(true)
+  })
+  it('twoFactorForced ignores the opt-in flag (what /me/settings cannot switch off)', () => {
+    expect(twoFactorForced(profile({ two_factor_enabled: true }), [])).toBe(false)
+    expect(twoFactorForced(profile(), [member('owner')])).toBe(true)
+    expect(twoFactorForced(profile({ role: 'super_admin' }), [])).toBe(true)
   })
   it('routes staff to /admin and everyone else to /me', () => {
     expect(isStaff('super_admin')).toBe(true)

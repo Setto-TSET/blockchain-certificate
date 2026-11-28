@@ -53,6 +53,16 @@ export async function setUserSuspended(c: Caller, input: z.infer<typeof suspendS
   return { user_id: u.id, is_active: !input.suspend };
 }
 
+/**
+ * The one account deletion (D-042): ban in Supabase Auth so refresh tokens die, then soft-delete the profile (the row stays
+ * for certificates and the audit trail). Used by staff (manage-user) and by the owner (account-settings).
+ */
+export async function softDeleteUser(db: Pick<UsersDb, "setBanned" | "markDeleted" | "audit">, actorId: string, userId: string, at: string, action: "user.delete" | "user.delete_self") {
+  await db.setBanned(userId, true);
+  await db.markDeleted(userId, at);
+  await db.audit({ actor_id: actorId, action, target_type: "user", target_id: userId });
+}
+
 export async function manageUser(c: Caller, input: z.infer<typeof manageUserSchema>, d: { db: UsersDb; now?: Date }) {
   if (input.user_id === c.id) throw new ApiError(409, "user_self_change");
   const u = await d.db.userById(input.user_id);
@@ -61,9 +71,7 @@ export async function manageUser(c: Caller, input: z.infer<typeof manageUserSche
   if (input.action === "delete") {
     // Same rule as suspend: staff accounts only by a super_admin, never a super_admin.
     if (u.role === "super_admin" || (STAFF.includes(u.role) && c.role !== "super_admin")) throw new ApiError(403, "forbidden");
-    await d.db.setBanned(u.id, true);
-    await d.db.markDeleted(u.id, at);
-    await d.db.audit({ actor_id: c.id, action: "user.delete", target_type: "user", target_id: u.id });
+    await softDeleteUser(d.db, c.id, u.id, at, "user.delete");
     return { user_id: u.id, deleted: true };
   }
   if (STAFF.includes(u.role)) throw new ApiError(409, "not_verifiable");

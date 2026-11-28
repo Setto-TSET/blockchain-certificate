@@ -4,7 +4,7 @@ import { scrub } from "./chain";
 import { certIssuedEmail, certRevokedEmail, institutionEmail, type EmailContent, type InstDecision } from "./emails";
 import { sendMail, type SendMail } from "./mailer";
 
-type NotifType = "cert_issued" | "cert_revoked" | "institution_approved" | "institution_rejected" | "institution_suspended";
+type NotifType = "cert_issued" | "cert_revoked" | "institution_approved" | "institution_rejected" | "institution_suspended" | "join_request" | "join_approved" | "join_rejected";
 export type NewNotification = { user_id: string; type: NotifType; title: string; body: string | null; link: string };
 export type NotifyCert = { id: string; student_id: string | null; student_email: string | null; activity_name: string; revoke_reason: string | null; institution: string };
 export type NotifyInst = { id: string; name: string; status: "pending" | "approved" | "suspended"; approved_at: string | null };
@@ -27,9 +27,15 @@ export type Notifier = {
   certRevoked(certId: string): Promise<void>;
   /** Reads the institution's current status: approved, rejected (suspended, never approved — D-030) or suspended. */
   institutionDecision(instId: string, reason?: string): Promise<void>;
+  /** D-051: tells the institution's owners/admins that someone asked to join (in-app only). */
+  joinRequested(instId: string): Promise<void>;
+  /** D-051: tells the person whether the institution accepted their request (in-app only). */
+  joinDecided(instId: string, userId: string, approved: boolean): Promise<void>;
 };
 
-export const silentNotifier: Notifier = { certIssued: async () => {}, certRevoked: async () => {}, institutionDecision: async () => {} };
+export const silentNotifier: Notifier = {
+  certIssued: async () => {}, certRevoked: async () => {}, institutionDecision: async () => {}, joinRequested: async () => {}, joinDecided: async () => {},
+};
 
 const decisionOf = (i: NotifyInst): InstDecision | null =>
   i.status === "approved" ? "approved" : i.status === "suspended" ? (i.approved_at ? "suspended" : "rejected") : null;
@@ -78,6 +84,22 @@ export function notifier(s: NotifyStore = supabaseNotifyStore(), mail: SendMail 
       for (const userId of await s.instAdmins(i.id)) {
         await toUser({ user_id: userId, type: INST_TYPE[decision], title, body: i.name, link: `/institution/${i.id}/dashboard` }, email);
       }
+    }),
+    joinRequested: (instId) => safe("join_request", async () => {
+      const i = await s.institution(instId);
+      if (!i) return;
+      for (const userId of await s.instAdmins(i.id)) {
+        await toUser({ user_id: userId, type: "join_request", title: "มีคำขอเข้าร่วมสถาบันใหม่", body: i.name, link: `/institution/${i.id}/requests` }, null);
+      }
+    }),
+    joinDecided: (instId, userId, approved) => safe("join_decision", async () => {
+      const i = await s.institution(instId);
+      if (!i) return;
+      await toUser({
+        user_id: userId, type: approved ? "join_approved" : "join_rejected",
+        title: approved ? "สถาบันยืนยันคำขอเข้าร่วมแล้ว" : "คำขอเข้าร่วมสถาบันไม่ได้รับการยืนยัน",
+        body: i.name, link: "/me/institutions",
+      }, null);
     }),
   };
 }

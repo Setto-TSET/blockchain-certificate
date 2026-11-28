@@ -43,7 +43,12 @@ const STRICT_ROLES: UserRole[] = ['institution_admin', 'platform_admin', 'super_
 
 /** §10.1: the second step is mandatory for admins and anyone who can issue; optional for others. */
 export function needsOtp(profile: Profile, memberships: Membership[]): boolean {
-  return profile.two_factor_enabled || STRICT_ROLES.includes(profile.role) || memberships.some((m) => m.member_role !== 'member')
+  return profile.two_factor_enabled || twoFactorForced(profile, memberships)
+}
+
+/** The part of §10.1 the user cannot switch off (/me/settings shows it locked; the API refuses it too). */
+export function twoFactorForced(profile: Pick<Profile, 'role'>, memberships: Membership[]): boolean {
+  return STRICT_ROLES.includes(profile.role) || memberships.some((m) => m.member_role !== 'member')
 }
 
 /** Seed test accounts (@certchain.test) skip the emailed code when VITE_TEST_OTP_BYPASS is on; the API must allow it too (TEST_OTP_BYPASS). */

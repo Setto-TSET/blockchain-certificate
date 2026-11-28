@@ -11,7 +11,8 @@ import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
 import { issueCertificate, retryCertificate, type IssueResult } from '../../services/certificates'
 import { getInstitution } from '../../services/institutions'
 import { useReauth } from '../auth/useReauth'
-import { TemplatePicker, type TemplateChoice } from './TemplatePicker'
+import { initialChoice, type TemplateChoice } from './templateChoice'
+import { TemplatePicker } from './TemplatePicker'
 import { checkIssueDetails, checkRecipient, expiresIso, type IssueForm as IssueFormData } from './validation'
 
 const CATEGORY_LABEL: Record<IssueFormData['category'], string> = {
@@ -25,7 +26,7 @@ export function IssuePage() {
   if (inst.isPending) return <p>กำลังโหลด…</p>
   if (inst.isError || !inst.data) return <FormError code={inst.isError ? 'network_error' : 'not_found'} />
   if (inst.data.status !== 'approved') return <FormError code="institution_not_ready" />
-  return <IssueForm instId={instId} instName={inst.data.name} />
+  return <IssueForm instId={instId} instName={inst.data.name} defaults={initialChoice(inst.data)} />
 }
 
 type Mode = 'upload' | 'generate'
@@ -36,7 +37,7 @@ const ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg'
  * Book fig 19 (D-042): one form — institution name (auto), activity name, the certificate file, upload date (auto), บันทึก.
  * "ให้ระบบสร้าง" keeps the original flow (the API renders the PDF with a QR code). Either way the file's hash goes on chain.
  */
-function IssueForm({ instId, instName }: { instId: string; instName: string }) {
+function IssueForm({ instId, instName, defaults }: { instId: string; instName: string; defaults: TemplateChoice }) {
   const qc = useQueryClient()
   const { ensure, dialog } = useReauth()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -52,7 +53,7 @@ function IssueForm({ instId, instName }: { instId: string; instName: string }) {
     recipient_name: '', student_email: '', idempotency_key: crypto.randomUUID(),
   }))
   const setData = (p: Partial<IssueFormData>) => setDataState((d) => ({ ...d, ...p }))
-  const [tpl, setTpl] = useState<TemplateChoice>({ template: 'classic', signer_name: '', signer_title: '' })
+  const [tpl, setTpl] = useState<TemplateChoice>(defaults)
 
   const pick = (f: File | undefined) => {
     if (!f) return

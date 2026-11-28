@@ -6,7 +6,9 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'a@test.local', '{"role":"learner","consent_version":"v1"}'),
   ('00000000-0000-0000-0000-0000000000c3', 'c@test.local', '{"role":"learner"}');
 update public.profiles set role = 'super_admin' where id = '00000000-0000-0000-0000-0000000000c3';
-insert into public.system_wallet_state (address, next_nonce) values ('0xabc', 7);
+-- Upsert: a dev database may already hold the row (scripts/local-chain.sh); the test rolls back either way.
+insert into public.system_wallet_state (id, address, next_nonce) values (1, '0xabc', 7)
+  on conflict (id) do update set address = excluded.address, next_nonce = excluded.next_nonce;
 
 select isnt((select consent_at from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'), null, 'consent time recorded');
 select is((select consent_version from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'), 'v1', 'consent version recorded');
@@ -22,7 +24,7 @@ set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","
 select throws_ok($$select public.reserve_nonce()$$, '42501', null, 'learner cannot reserve nonce');
 select throws_ok($$select public.check_rate_limit('x', 1, interval '1 minute')$$, '42501', null, 'learner cannot touch rate limits');
 select is((select count(*)::int from public.system_config), 0, 'learner cannot read config');
-select lives_ok($$update public.profiles set notify_email = false, two_factor_enabled = true where id = '00000000-0000-0000-0000-0000000000a1'$$, 'learner edits own preferences');
+select lives_ok($$update public.profiles set notify_email = false where id = '00000000-0000-0000-0000-0000000000a1'$$, 'learner edits own email preference (2FA moved to the API in 0025)');
 select throws_ok($$update public.profiles set deleted_at = now() where id = '00000000-0000-0000-0000-0000000000a1'$$, '42501', null, 'soft delete goes through API');
 select throws_ok($$update public.profiles set consent_at = null where id = '00000000-0000-0000-0000-0000000000a1'$$, '42501', null, 'consent is not client-editable');
 select throws_ok($$insert into storage.objects (bucket_id, name) values ('portfolio', '00000000-0000-0000-0000-0000000000a1/x.pdf')$$, '42501', null, 'no direct upload to storage');

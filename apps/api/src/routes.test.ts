@@ -7,15 +7,18 @@ const protectedRoutes: Record<string, () => Promise<Route>> = {
   "approve-institution": () => import("./routes/approve-institution"),
   "issue-certificate": () => import("./routes/issue-certificate"),
   "preview-certificate": () => import("./routes/preview-certificate"),
+  "institution-settings": () => import("./routes/institution-settings"),
   "register-institution": () => import("./routes/register-institution"),
   "retry-chain-tx": () => import("./routes/retry-chain-tx"),
   "revoke-certificate": () => import("./routes/revoke-certificate"),
   "upload-file": () => import("./routes/upload-file"),
   "accept-invitation": () => import("./routes/accept-invitation"),
+  "account-settings": () => import("./routes/account-settings"),
   "admin-files": () => import("./routes/admin-files"),
   "create-invitation": () => import("./routes/create-invitation"),
   "manage-file": () => import("./routes/manage-file"),
   "manage-member": () => import("./routes/manage-member"),
+  "request-join": () => import("./routes/request-join"),
   "manage-platform-admin": () => import("./routes/manage-platform-admin"),
   "manage-user": () => import("./routes/manage-user"),
   "record-export": () => import("./routes/record-export"),
@@ -67,7 +70,8 @@ describe("protected API routes", () => {
     const { revokeSchema } = await import("./lib/revoke");
     const { uploadMetaSchema } = await import("./lib/upload");
     const { publicPortfolioSchema } = await import("./lib/publicPortfolio");
-    for (const schema of [approvalSchema, registerSchema, issueSchema, revokeSchema, uploadMetaSchema, publicPortfolioSchema]) {
+    const { templateDefaultsSchema } = await import("./lib/templateDefaults");
+    for (const schema of [approvalSchema, registerSchema, issueSchema, revokeSchema, uploadMetaSchema, publicPortfolioSchema, templateDefaultsSchema]) {
       for (const extra of [{ status: "verified" }, { role: "super_admin" }, { student_id: "00000000-0000-0000-0000-000000000000" }]) {
         expect(schema.safeParse(extra).success).toBe(false);
         const keys = schema.safeParse(extra).error?.issues.map((i) => i.code) ?? [];

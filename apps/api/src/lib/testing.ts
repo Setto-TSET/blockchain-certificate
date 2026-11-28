@@ -20,6 +20,8 @@ export function recordingNotifier() {
     certIssued: async (id) => { sent.push(["certIssued", id]); },
     certRevoked: async (id) => { sent.push(["certRevoked", id]); },
     institutionDecision: async (...a) => { sent.push(["institutionDecision", ...a]); },
+    joinRequested: async (...a) => { sent.push(["joinRequested", ...a]); },
+    joinDecided: async (...a) => { sent.push(["joinDecided", ...a]); },
   };
   return { notify, sent };
 }

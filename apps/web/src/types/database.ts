@@ -163,14 +163,14 @@ isOneToOne: false
                   ]
                 },"institutions": {
                   Row: {
-                    "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"description": string | null,"facebook_url": string | null,"id": string,"is_platform": boolean,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null
+                    "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"default_signer_name": string | null,"default_signer_title": string | null,"default_template": string | null,"description": string | null,"facebook_url": string | null,"id": string,"is_platform": boolean,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name": string,"owner_id": string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
+                    "address": string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"default_signer_name"?: string | null,"default_signer_title"?: string | null,"default_template"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name": string,"owner_id": string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
                   }
                   Update: {
-                    "address"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name"?: string,"owner_id"?: string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
+                    "address"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"default_signer_name"?: string | null,"default_signer_title"?: string | null,"default_template"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name"?: string,"owner_id"?: string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
                   }
                   Relationships: [
                     {
@@ -538,7 +538,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "cert_category": "activity"|"academic"|"training"|"skill"|"award"|"other","cert_status": "pending"|"verified"|"revoked"|"failed"|"unclaimed","education_level": "secondary"|"higher"|"other","inst_status": "pending"|"approved"|"suspended","job_status": "queued"|"running"|"done"|"failed"|"partial","member_role": "owner"|"admin"|"issuer"|"member","member_status": "pending"|"active"|"removed","notif_type": "cert_issued"|"cert_revoked"|"institution_approved"|"institution_rejected"|"institution_suspended"|"new_verification_request"|"login_new_device"|"account_deleted"|"invited_to_institution"|"join_request"|"join_approved"|"member_role_changed"|"issue_failed","profile_visibility": "public"|"link_only"|"private","tx_status": "pending"|"confirmed"|"failed","user_role": "learner"|"educator"|"institution_admin"|"platform_admin"|"super_admin"
+            "cert_category": "activity"|"academic"|"training"|"skill"|"award"|"other","cert_status": "pending"|"verified"|"revoked"|"failed"|"unclaimed","education_level": "secondary"|"higher"|"other","inst_status": "pending"|"approved"|"suspended","job_status": "queued"|"running"|"done"|"failed"|"partial","member_role": "owner"|"admin"|"issuer"|"member","member_status": "pending"|"active"|"removed","notif_type": "cert_issued"|"cert_revoked"|"institution_approved"|"institution_rejected"|"institution_suspended"|"new_verification_request"|"login_new_device"|"account_deleted"|"invited_to_institution"|"join_request"|"join_approved"|"member_role_changed"|"issue_failed"|"join_rejected","profile_visibility": "public"|"link_only"|"private","tx_status": "pending"|"confirmed"|"failed","user_role": "learner"|"educator"|"institution_admin"|"platform_admin"|"super_admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -654,7 +654,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "cert_category": ["activity", "academic", "training", "skill", "award", "other"],"cert_status": ["pending", "verified", "revoked", "failed", "unclaimed"],"education_level": ["secondary", "higher", "other"],"inst_status": ["pending", "approved", "suspended"],"job_status": ["queued", "running", "done", "failed", "partial"],"member_role": ["owner", "admin", "issuer", "member"],"member_status": ["pending", "active", "removed"],"notif_type": ["cert_issued", "cert_revoked", "institution_approved", "institution_rejected", "institution_suspended", "new_verification_request", "login_new_device", "account_deleted", "invited_to_institution", "join_request", "join_approved", "member_role_changed", "issue_failed"],"profile_visibility": ["public", "link_only", "private"],"tx_status": ["pending", "confirmed", "failed"],"user_role": ["learner", "educator", "institution_admin", "platform_admin", "super_admin"]
+            "cert_category": ["activity", "academic", "training", "skill", "award", "other"],"cert_status": ["pending", "verified", "revoked", "failed", "unclaimed"],"education_level": ["secondary", "higher", "other"],"inst_status": ["pending", "approved", "suspended"],"job_status": ["queued", "running", "done", "failed", "partial"],"member_role": ["owner", "admin", "issuer", "member"],"member_status": ["pending", "active", "removed"],"notif_type": ["cert_issued", "cert_revoked", "institution_approved", "institution_rejected", "institution_suspended", "new_verification_request", "login_new_device", "account_deleted", "invited_to_institution", "join_request", "join_approved", "member_role_changed", "issue_failed", "join_rejected"],"profile_visibility": ["public", "link_only", "private"],"tx_status": ["pending", "confirmed", "failed"],"user_role": ["learner", "educator", "institution_admin", "platform_admin", "super_admin"]
           }
         }
 } as const

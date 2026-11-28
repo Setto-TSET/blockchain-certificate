@@ -138,3 +138,22 @@ describe("supabaseNotifyStore", () => {
     await expect(bad.cert("c1")).rejects.toThrow("certificates read failed");
   });
 });
+
+describe("notifier join requests (D-051)", () => {
+  const inst: NotifyInst = { id: "i1", name: "สถาบันก", status: "approved", approved_at: "2026-10-20T00:00:00Z" };
+  it("a new request reaches every owner/admin in-app, no email", async () => {
+    const { n, log, mails } = setup({ inst, admins: ["a1", "a2"] });
+    await n.joinRequested("i1");
+    expect(log.map((l) => (l[1] as { type: string; link: string }))).toEqual([
+      expect.objectContaining({ type: "join_request", link: "/institution/i1/requests" }),
+      expect.objectContaining({ type: "join_request", link: "/institution/i1/requests" }),
+    ]);
+    expect(mails).toEqual([]);
+  });
+  it("the decision goes to the person who asked", async () => {
+    const { n, log } = setup({ inst });
+    await n.joinDecided("i1", "u1", true);
+    await n.joinDecided("i1", "u1", false);
+    expect(log.map((l) => (l[1] as { type: string; user_id: string }).type)).toEqual(["join_approved", "join_rejected"]);
+  });
+});

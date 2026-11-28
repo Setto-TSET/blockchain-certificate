@@ -1,6 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
-import { OutOfScopePage } from '../components/OutOfScopePage'
 import { PlaceholderPage } from '../components/PlaceholderPage'
 import { StatusPage } from '../components/StatusPage'
 import { RequireMemberRole, RequireRole, RequireSession } from '../features/auth/guards'
@@ -19,6 +18,7 @@ import { JoinPage } from '../features/me/JoinPage'
 import { DocumentsPage } from '../features/me/DocumentsPage'
 import { MeDashboardPage } from '../features/me/MeDashboardPage'
 import { ProfilePage } from '../features/me/ProfilePage'
+import { SettingsPage } from '../features/me/SettingsPage'
 import { UploadPage } from '../features/me/UploadPage'
 import { MyInstitutionsPage } from '../features/institution/MyInstitutionsPage'
 import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, type NavItem } from './nav'
@@ -26,13 +26,16 @@ import { ZoneLayout } from './ZoneLayout'
 
 // Institution and staff screens load on demand: a verifier opening /verify from a QR never downloads them.
 const InstitutionInfoPage = lazy(() => import('../features/institution/InstitutionInfoPage').then((m) => ({ default: m.InstitutionInfoPage })))
+const TemplatesPage = lazy(() => import('../features/institution/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
 const IssuePage = lazy(() => import('../features/institution/IssuePage').then((m) => ({ default: m.IssuePage })))
+const BatchIssuePage = lazy(() => import('../features/institution/BatchIssuePage').then((m) => ({ default: m.BatchIssuePage })))
 const IssuedPage = lazy(() => import('../features/institution/IssuedPage').then((m) => ({ default: m.IssuedPage })))
 const RegisterInstitutionPage = lazy(() => import('../features/institution/RegisterInstitutionPage').then((m) => ({ default: m.RegisterInstitutionPage })))
 const InstitutionsPage = lazy(() => import('../features/admin/InstitutionsPage').then((m) => ({ default: m.InstitutionsPage })))
 const RequestsPage = lazy(() => import('../features/admin/RequestsPage').then((m) => ({ default: m.RequestsPage })))
 const RevokePage = lazy(() => import('../features/institution/RevokePage').then((m) => ({ default: m.RevokePage })))
 const AuditPage = lazy(() => import('../features/institution/AuditPage').then((m) => ({ default: m.AuditPage })))
+const JoinRequestsPage = lazy(() => import('../features/institution/JoinRequestsPage').then((m) => ({ default: m.JoinRequestsPage })))
 const MembersPage = lazy(() => import('../features/institution/MembersPage').then((m) => ({ default: m.MembersPage })))
 const InstitutionDashboardPage = lazy(() => import('../features/institution/InstitutionDashboardPage').then((m) => ({ default: m.InstitutionDashboardPage })))
 const AdminDashboardPage = lazy(() => import('../features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })))
@@ -41,6 +44,8 @@ const FilesPage = lazy(() => import('../features/admin/FilesPage').then((m) => (
 const LogsPage = lazy(() => import('../features/admin/LogsPage').then((m) => ({ default: m.LogsPage })))
 const SystemPage = lazy(() => import('../features/admin/SystemPage').then((m) => ({ default: m.SystemPage })))
 const UsersPage = lazy(() => import('../features/admin/UsersPage').then((m) => ({ default: m.UsersPage })))
+const PrivacyPage = lazy(() => import('../features/public/LegalPage').then((m) => ({ default: m.PrivacyPage })))
+const TermsPage = lazy(() => import('../features/public/LegalPage').then((m) => ({ default: m.TermsPage })))
 
 const ME_ROLES: UserRole[] = ['learner', 'educator', 'institution_admin']
 const STAFF: UserRole[] = ['platform_admin', 'super_admin']
@@ -54,14 +59,15 @@ const ME_PAGES: Pages = {
   upload: <UploadPage />,
   profile: <ProfilePage />,
   institutions: <MyInstitutionsPage />,
+  settings: <SettingsPage />,
 }
 const INSTITUTION_PAGES: Pages = {
   dashboard: <InstitutionDashboardPage />,
   audit: <AuditPage />,
   members: <MembersPage />,
-  // D-025: cut from the MVP — say so instead of "coming soon"
-  jobs: <OutOfScopePage title="งานออกเกียรติบัตรหลายใบ" detail="เวอร์ชันนี้ออกเกียรติบัตรได้ทีละใบจากเมนู ออกเกียรติบัตร การออกหลายใบจากไฟล์ CSV เป็นงานในเวอร์ชันถัดไป" />,
-  templates: <OutOfScopePage title="แม่แบบเกียรติบัตร" detail="เวอร์ชันนี้ใช้แม่แบบเกียรติบัตรมาตรฐานของระบบ การออกแบบแม่แบบของสถาบันเองเป็นงานในเวอร์ชันถัดไป" />,
+  requests: <JoinRequestsPage />, // D-051
+  jobs: <BatchIssuePage />, // D-053: CSV → one issue call per row from the browser, no server queue
+  templates: <TemplatesPage />, // D-054: 4 ready-made templates + institution defaults (0024)
   info: <InstitutionInfoPage />,
   issue: <IssuePage />,
   issued: <IssuedPage />,
@@ -73,6 +79,7 @@ const ADMIN_PAGES: Pages = {
   profile: <ProfilePage />,
   upload: <UploadPage />,
   documents: <DocumentsPage />,
+  settings: <SettingsPage />,
   users: <UsersPage />,
   admins: <AdminsPage />,
   logs: <LogsPage />,
@@ -91,8 +98,8 @@ function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => 
 
 export const routes: RouteObject[] = [
   { path: '/', element: <HomePage /> },
-  { path: '/privacy', element: <PlaceholderPage title="นโยบายความเป็นส่วนตัว" backTo="/" /> },
-  { path: '/terms', element: <PlaceholderPage title="เงื่อนไขการใช้งาน" backTo="/" /> },
+  { path: '/privacy', element: <Suspense fallback={<p className="p-8">กำลังโหลด…</p>}><PrivacyPage /></Suspense> },
+  { path: '/terms', element: <Suspense fallback={<p className="p-8">กำลังโหลด…</p>}><TermsPage /></Suspense> },
   { path: '/verify', element: <VerifyPage /> },
   { path: '/verify/:id', element: <VerifyPage /> },
   { path: '/p/:slug', element: <PublicPortfolioPage /> },

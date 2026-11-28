@@ -837,9 +837,11 @@ Input: `{ institution_id, template_id, items: [...] }` (มาจาก CSV ท�
 
 ### `delete-account` (POST, auth เจ้าของ, ต้อง reauth)
 soft delete: `profiles.deleted_at`, ปิด login (ban ผ่าน `auth.admin.updateUserById`), unpin ไฟล์พอร์ต; cron ลบถาวรหลัง 30 วัน (ใบรับรองที่ได้รับจะเหลือแต่ hash บนเชน ไฟล์ IPFS ของใบยังอยู่เพราะเป็นของสถาบัน)
+- ทำจริง: route เดียว `account-settings` (POST, ทุก role, ต้อง reauth) มี 2 action — `two_factor { enabled }` (ปิดไม่ได้ถ้าบัญชีถูกบังคับ → 409 `two_factor_forced`; migration 0025 ถอนสิทธิ์ client เขียน `two_factor_enabled`) และ `delete { confirm_email }` ใช้ `softDeleteUser()` ตัวเดียวกับ `manage-user` (ban + `deleted_at` + `is_active=false` + audit `user.delete_self`); ปฏิเสธ `confirm_email_mismatch` (400), `last_super_admin` (409), `institution_has_members` (409) — ยังไม่มี unpin/cron ลบถาวร
 
 ### `export-data` (POST, auth เจ้าของ)
 รวม profile + portfolio_items + certificates เป็น JSON + zip ไฟล์ → อัป bucket ชั่วคราว (signed URL หมดอายุ 24 ชม.) → ส่งอีเมล
+- ทำจริง: ไม่มี API route — หน้า `/me/settings` อ่านข้อมูลของตัวเองผ่าน RLS (profile, portfolio_items, certificates, institution_members, notifications แบบเลือกคอลัมน์) แล้วดาวน์โหลดเป็นไฟล์ JSON ในเบราว์เซอร์ (`services/account.ts` `exportMyData`) ไม่รวมตัวไฟล์
 
 ### `admin-delete-user` / `suspend-user` (POST, staff, ต้อง reauth)
 ระงับ = ban + `is_active=false`; ลบ = soft delete แบบเดียวกับ delete-account → audit + email แจ้งผู้ใช้
@@ -877,7 +879,7 @@ soft delete: `profiles.deleted_at`, ปิด login (ban ผ่าน `auth.admi
 ### สถาบัน (`/institution/:instId/*`) — เข้าได้เมื่อเป็นสมาชิก active; เมนูแสดงตาม member_role
 - `dashboard` — จำนวนใบที่ออก/เพิกถอน, นักเรียน/สมาชิกล่าสุด; banner ถ้าสถานะ pending (ยังออกใบไม่ได้)
 - `info` (owner/admin) — ชื่อ, อีเมลติดต่อ, ที่อยู่, เว็บไซต์, โลโก้, เอกสารหลักฐาน (institution_docs), สถานะ/เหตุผลที่ถูกปฏิเสธ + ปุ่มยื่นใหม่
-- `templates` (owner/admin) — สร้าง/แก้เทมเพลตใบ: อัปพื้นหลัง, ลากวาง field บน canvas, เลือกฟอนต์, ลายเซ็น/ชื่อผู้ลงนาม, ตั้ง default, พรีวิว PDF
+- `templates` (owner/admin) — แกลเลอรีแม่แบบสำเร็จรูป 4 แบบ (D-050) + ดูตัวอย่าง PDF จริงจากเซิร์ฟเวอร์ (ลายน้ำ, ชื่อ/โลโก้สถาบัน), ตั้งค่าเริ่มต้น: แม่แบบ + ชื่อ/ตำแหน่งผู้ลงนาม (`institutions.default_*`, migration 0024, เขียนผ่าน `institution-settings`) ซึ่งเติมฟอร์ม "ให้ระบบสร้างเกียรติบัตร" ล่วงหน้า; โลโก้มาจากหน้า `info` — *แผนเดิม (อัปพื้นหลัง, ลากวาง field บน canvas, เลือกฟอนต์, ลายเซ็น) ไม่อยู่ในขอบเขตเวอร์ชันนี้*
 - `jobs` — รายการ batch ที่ออก พร้อม progress และรายการที่ล้มเหลว + ปุ่มลองใหม่
 - `members` (owner/admin) — ตารางสมาชิก (ชื่อ, role, ฝ่าย, สถานะ), อนุมัติคำขอเข้าร่วม, เปลี่ยน role (member ↔ issuer ↔ admin), ถอดออก, สร้างลิงก์/รหัสเชิญ (เลือก role + วันหมดอายุ + จำนวนครั้ง), โอน owner (reauth)
 - `issue` (owner/admin/issuer) — **wizard 6 ขั้นตาม 8.2** (วิธี → ข้อมูลใบ → ผู้รับ → พรีวิว → OTP → progress); batch CSV เป็น wizard แยกตาม 8.2
@@ -1096,6 +1098,7 @@ alter table profiles
 กติกา: ปุ่มดาวน์โหลดของนักเรียนต้องมี **"ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)"** ซึ่งส่งไฟล์ byte-identical จาก Storage/IPFS แยกจาก "ส่งออกเป็น PNG/JPG (สำหรับแสดงผล)" และหน้า `/verify` ต้องบอกชัดว่า "อัปโหลดไฟล์ต้นฉบับเท่านั้น ไฟล์ที่แปลง/บีบอัดจะตรวจไม่ผ่าน" — **เปลี่ยนแล้ว (D-035):** ไฟล์ที่แปลง/บีบอัด/ถ่ายรูปตรวจได้ แต่ได้ระดับ "เนื้อหาตรงกับต้นฉบับ" หรือ "ใกล้เคียงต้นฉบับ" ไม่ใช่ ✅ ซึ่งยังสงวนไว้ให้ไฟล์ต้นฉบับ
 
 ### 12.2 ออกใบจำนวนมาก (Batch Issue)
+> **ทำจริง (2026-11-28):** หน้า `/institution/:instId/jobs` (`features/institution/BatchIssuePage.tsx` + `batchCsv.ts`) — **ไม่มีตาราง `issue_jobs` / route `issue-batch`**: เบราว์เซอร์อ่าน CSV เอง (≤ 50 แถว, ≤ 1 MB, UTF-8) แล้วเรียก `issue-certificate` ทีละแถวตามลำดับ แต่ละแถวมี `idempotency_key` ของตัวเองตลอดงาน (ลองอีกครั้งไม่ออกซ้ำ; คีย์เดิมที่ใบ `failed` ส่งต่อ `retry-chain-tx`) ผู้ใช้ต้องเปิดหน้าไว้จนเสร็จ (มีคำเตือนตอนปิดแท็บ); 429 รอ 60 วินาทีแล้วส่งแถวเดิม; รหัสยืนยันหมดอายุกลางทางขอใหม่แล้วทำต่อ; ดาวน์โหลดไฟล์ผลการออกเกียรติบัตร (CSV) ได้ — ข้อความด้านล่างคือแผนเดิม
 - หน้า issue รองรับอัปโหลด CSV (`name,email,activity,description`) → พรีวิวตาราง + validate → กดออกทั้งชุด
 - สร้างตาราง `issue_jobs` (id, institution_id, total, done, failed, status, created_by) และ `issue_job_items` → API route `issue-batch` รับ job แล้วประมวลผลทีละรายการ (หรือ chunk 10) เพื่อไม่ชน timeout ของ Vercel Function → frontend poll/Realtime แสดง progress
 - ผล: ถ้าจะประหยัด gas มากขึ้น เพิ่มฟังก์ชัน `issueBatch(...)` ใน contract รับ array (จำกัด ≤ 50 ต่อ tx) `ASK USER` ว่าต้องการไหม (เป็นจุดทดลองที่ดีสำหรับเล่ม: เปรียบเทียบ gas เดี่ยว vs batch)

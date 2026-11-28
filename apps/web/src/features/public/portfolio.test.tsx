@@ -35,7 +35,7 @@ describe('/p/:slug', () => {
     wrap(<PublicPortfolioPage />, '/p/abc123xyz0')
     expect(await screen.findByRole('heading', { level: 1, name: 'ธนกร ใจดี' })).toBeInTheDocument()
     expect(loadPublicPortfolio).toHaveBeenCalledWith('abc123xyz0')
-    expect(screen.getByText('นักเรียน/นักศึกษา · วิทยาลัยตัวอย่าง · อุดมศึกษา')).toBeInTheDocument()
+    expect(screen.getByText('ผู้ใช้ทั่วไป/นักเรียน · วิทยาลัยตัวอย่าง · อุดมศึกษา')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'เกียรติบัตร' })).getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveAttribute('href', '/verify/c1')
     expect(screen.getByRole('link', { name: 'เปิดผลงาน' })).toHaveAttribute('href', 'https://storage.example/signed/x')
     expect(screen.getByText('Python')).toBeInTheDocument()
