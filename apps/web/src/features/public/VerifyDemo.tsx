@@ -37,7 +37,9 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
       onUpdate: () => {
         const settled = Math.floor(progress.p)
         let out = target.slice(0, settled)
-        for (let i = settled; i < target.length; i++) out += HEX[Math.floor(Math.random() * 16)]
+        // Decorative scramble only; crypto keeps Sonar S2245 quiet and costs nothing here.
+        const noise = crypto.getRandomValues(new Uint8Array(Math.max(0, target.length - settled)))
+        for (let i = settled; i < target.length; i++) out += HEX[noise[i - settled]! % 16]
         el.textContent = out
       },
       onComplete: () => {
@@ -73,15 +75,15 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
         ref={cardRef}
         onPointerMove={tilt}
         onPointerLeave={untilt}
-        className="flex flex-col gap-5 rounded-lg border border-rule bg-surface p-6 shadow-card [transform-style:preserve-3d]"
+        className="flex flex-col gap-5 rounded-lg bg-paper p-6 shadow-card md:p-8 [transform-style:preserve-3d]"
       >
         <div className="flex items-baseline justify-between gap-3 border-b border-rule pb-3">
-          <p className="font-medium">ใบรับรอง-ตัวอย่าง.pdf</p>
-          <p className="text-sm text-ink-soft">ตัวอย่าง</p>
+          <p className="font-medium">เกียรติบัตร-ตัวอย่าง.pdf</p>
+          <p className="text-ink-soft">ตัวอย่าง</p>
         </div>
 
         <div>
-          <p className="text-sm text-ink-soft">ลายนิ้วมือไฟล์</p>
+          <p className="text-ink-soft">ลายนิ้วมือไฟล์</p>
           <code ref={hashRef} className="block break-all font-mono text-sm leading-relaxed text-ink tabular-nums">
             {SAMPLE_HASH[status]}
           </code>
@@ -102,7 +104,7 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
         </div>
 
         <div className="border-t border-rule pt-4">
-          <p id="seal-picker" className="mb-2 text-sm text-ink-soft">ลองดูผลการตรวจสอบแต่ละแบบ</p>
+          <p id="seal-picker" className="mb-2 text-ink-soft">ลองดูผลการตรวจสอบแต่ละแบบ</p>
           <div role="group" aria-labelledby="seal-picker" className="flex flex-wrap gap-2">
             {STATUSES.map((s) => (
               <button
@@ -110,7 +112,7 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
                 type="button"
                 aria-pressed={s === status}
                 onClick={() => choose(s)}
-                className="min-h-11 rounded-md border border-rule px-3 text-base transition-[background-color,border-color,transform] duration-150 hover:border-ink-soft active:scale-[.97] aria-pressed:border-ink aria-pressed:bg-surface-sunk aria-pressed:font-semibold"
+                className="min-h-11 rounded-md border border-ink px-4 text-base transition-[background-color,transform] duration-150 ease-out hover:bg-surface active:translate-y-px aria-pressed:bg-brand aria-pressed:font-semibold"
               >
                 {SEAL_STATUS[s].label}
               </button>

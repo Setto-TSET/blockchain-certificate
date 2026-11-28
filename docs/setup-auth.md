@@ -15,7 +15,7 @@
 ใช้ Gmail แทน Resend ตั้งแต่ 2026-11-13 เพราะยังไม่มีโดเมน และ `onboarding@resend.dev` ส่งได้เฉพาะอีเมลเจ้าของบัญชี Resend จึงส่งรหัสยืนยันให้ผู้ใช้คนอื่นไม่ได้
 - [ ] Enable custom SMTP
 - [ ] Sender email: อีเมล Gmail ที่ใช้ส่ง · Sender name: `CertChain`
-- [ ] Host `smtp.gmail.com` · Port `465` · Username: อีเมล Gmail เดียวกัน · Password: App Password 16 ตัวของบัญชีนั้น (ต้องเปิดการยืนยันแบบ 2 ขั้นตอนก่อน; ไม่ใช่รหัสผ่าน Gmail ปกติ)
+- [ ] Host `smtp.gmail.com` · Port `465` · **Username: อีเมล Gmail เดียวกัน** (ไม่ใช่ชื่อ host — เคยทำให้สมัครไม่ได้, ดู TROUBLESHOOTING) · Password: App Password 16 ตัวของบัญชีนั้น (ต้องเปิดการยืนยันแบบ 2 ขั้นตอนก่อน; ไม่ใช่รหัสผ่าน Gmail ปกติ)
 - [ ] Minimum interval between emails: 60 วินาที (ค่าเดิม)
 - ข้อจำกัด: Gmail ส่งได้ราว 500 ฉบับต่อวัน พอสำหรับเดโมและการทดสอบ เมื่อมีโดเมนแล้วค่อยย้ายกลับไป Resend (host `smtp.resend.com`, port `465`, user `resend`, password = `RESEND_API_KEY`, sender = `EMAIL_FROM`)
 - อีเมลแจ้งเตือนเรื่องใบรับรอง (`apps/api` → Resend HTTP API) ไม่ได้ผ่าน SMTP นี้ ยังใช้ `RESEND_API_KEY` + `EMAIL_FROM` บน Vercel `certchain-api`
@@ -26,6 +26,8 @@
 | Confirm signup | รหัสยืนยัน 6 หลักสำหรับสมัครใช้งาน CertChain | `supabase/templates/confirmation.html` |
 | Magic Link | รหัสยืนยัน 6 หลักสำหรับเข้าสู่ระบบ CertChain | `supabase/templates/magic_link.html` |
 | Reauthentication | รหัสยืนยันตัวตนสำหรับทำรายการสำคัญใน CertChain | `supabase/templates/reauthentication.html` |
+
+- [ ] **Reset Password** (D-038): Subject `รหัสยืนยันสำหรับตั้งรหัสผ่านใหม่ CertChain`, เนื้อหา = `supabase/templates/recovery.html` (ต้องมี `{{ .Token }}` ไม่ใช่ลิงก์ เพราะหน้า ลืมรหัสผ่าน ให้กรอกรหัส 6 หลัก)
 
 ## Authentication → Attack Protection (หรือ Bot and Abuse Protection)
 - [x] เปิด **Enable CAPTCHA protection** → Provider **Turnstile** → ใส่ Secret Key เดียวกับ `TURNSTILE_SECRET_KEY`

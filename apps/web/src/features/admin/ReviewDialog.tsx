@@ -9,19 +9,19 @@ export type ReviewAction = 'approve' | 'reject' | 'suspend'
 
 const COPY: Record<ReviewAction, { title: string; button: string; done: string; needsReason: boolean; note: string }> = {
   approve: {
-    title: 'อนุมัติสถาบัน', button: 'อนุมัติสถาบัน', done: 'อนุมัติสถาบันแล้ว', needsReason: false,
-    note: 'สถาบันจะออกใบรับรองได้ทันที ระบบจะบันทึกสิทธิ์การออกใบรับรองลงบล็อกเชน',
+    title: 'ยืนยันสถานะสถาบัน', button: 'ยืนยัน', done: 'ทำการเปลี่ยนสถานะเรียบร้อย', needsReason: false,
+    note: 'สถาบันจะอัปโหลดเกียรติบัตรได้ทันที ระบบจะบันทึกสิทธิ์ลงบล็อกเชน',
   },
   reject: {
-    title: 'ไม่อนุมัติสถาบัน', button: 'ไม่อนุมัติสถาบัน', done: 'ไม่อนุมัติสถาบันแล้ว', needsReason: true,
-    note: 'สถาบันจะออกใบรับรองไม่ได้ ระบบบันทึกเหตุผลไว้กับคำขอนี้',
+    title: 'ปฏิเสธคำขอยืนยันสถานะ', button: 'ปฏิเสธ', done: 'ทำการเปลี่ยนสถานะเรียบร้อย', needsReason: true,
+    note: 'สถาบันจะอัปโหลดเกียรติบัตรไม่ได้ ระบบบันทึกเหตุผลไว้กับคำขอนี้',
   },
   suspend: {
-    title: 'ระงับสถาบัน', button: 'ระงับสถาบัน', done: 'ระงับสถาบันแล้ว', needsReason: true,
-    note: 'ระบบจะยกเลิกสิทธิ์การออกใบรับรองของสถาบันบนบล็อกเชน ใบรับรองที่ออกไปแล้วจะแสดงเป็น "ถูกเพิกถอน" จนกว่าจะอนุมัติอีกครั้ง',
+    title: 'ต้องการยกเลิกสถานะหรือไม่', button: 'ยืนยัน', done: 'ทำการเปลี่ยนสถานะเรียบร้อย', needsReason: true,
+    note: 'ระบบจะยกเลิกสิทธิ์ของสถาบันบนบล็อกเชน เกียรติบัตรที่ออกไปแล้วจะแสดงเป็น "ถูกเพิกถอน" จนกว่าจะยืนยันสถานะอีกครั้ง',
   },
 }
-const fieldClass = 'min-h-11 rounded-md border border-rule bg-surface px-3 py-2 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 py-2 text-base'
 
 /** approve-institution with reauth (D-021). Reject and suspend both send approve:false (no "rejected" status, D-030). */
 export function ReviewDialog({ inst, action, onClose, onDone, ensure }: {

@@ -58,7 +58,7 @@ export function notifier(s: NotifyStore = supabaseNotifyStore(), mail: SendMail 
       const data = { certId: c.id, activity: c.activity_name, institution: c.institution, hasAccount: !!c.student_id };
       if (!c.student_id) return toAddress(c.student_email, certIssuedEmail(appUrl, data));
       await toUser(
-        { user_id: c.student_id, type: "cert_issued", title: "ได้รับใบรับรองใหม่", body: `${c.institution}: ${c.activity_name}`, link: "/me/documents" },
+        { user_id: c.student_id, type: "cert_issued", title: "ได้รับเกียรติบัตรใหม่", body: `${c.institution}: ${c.activity_name}`, link: "/me/documents" },
         certIssuedEmail(appUrl, data),
       );
     }),
@@ -67,7 +67,7 @@ export function notifier(s: NotifyStore = supabaseNotifyStore(), mail: SendMail 
       if (!c) return;
       const email = certRevokedEmail(appUrl, { certId: c.id, activity: c.activity_name, institution: c.institution, hasAccount: !!c.student_id, reason: c.revoke_reason });
       if (!c.student_id) return toAddress(c.student_email, email);
-      await toUser({ user_id: c.student_id, type: "cert_revoked", title: "ใบรับรองถูกเพิกถอน", body: `${c.institution}: ${c.activity_name}`, link: "/me/documents" }, email);
+      await toUser({ user_id: c.student_id, type: "cert_revoked", title: "เกียรติบัตรถูกเพิกถอน", body: `${c.institution}: ${c.activity_name}`, link: "/me/documents" }, email);
     }),
     institutionDecision: (instId, reason) => safe("institution", async () => {
       const i = await s.institution(instId);

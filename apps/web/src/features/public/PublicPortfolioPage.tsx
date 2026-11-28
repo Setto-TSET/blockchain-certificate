@@ -1,3 +1,4 @@
+import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { FormError } from '../../components/ui/FormError'
@@ -6,6 +7,8 @@ import { EDUCATION_LEVEL_LABEL, USER_ROLE_LABEL } from '../../lib/labels'
 import { loadPublicPortfolio } from '../../services/publicPortfolio'
 import type { UserRole } from '../auth/session'
 import { formatBytes } from '../me/skills'
+import { ProfileCover } from '../../components/ProfileCover'
+import { SectionLabel } from '../../components/ui/SectionLabel'
 import { PublicShell } from './PublicShell'
 
 /** /p/:slug — a shared portfolio. Data is an allow-list from apps/api public-portfolio (no email, no address). */
@@ -26,27 +29,33 @@ export function PublicPortfolioPage() {
   }
 
   const { profile: p, certificates, items } = q.data.data
-  const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim()
+  const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || 'ไม่เปิดเผยชื่อ'
   const roleLabel = USER_ROLE_LABEL[p.role as UserRole] ?? ''
   const about = [roleLabel, p.position, p.university, p.education_level ? EDUCATION_LEVEL_LABEL[p.education_level as keyof typeof EDUCATION_LEVEL_LABEL] : null].filter(Boolean).join(' · ')
 
   return (
     <PublicShell>
-      <header className="flex flex-col gap-2">
-        <p className="text-sm text-ink-soft">แฟ้มสะสมผลงาน</p>
-        <h1 className="font-display text-3xl md:text-4xl">{name}</h1>
-        {about && <p className="text-ink-soft">{about}</p>}
-        {p.bio && <p className="max-w-[60ch] whitespace-pre-line">{p.bio}</p>}
-        {p.skills.length > 0 && (
-          <ul aria-label="ทักษะ" className="flex flex-wrap gap-2">
-            {p.skills.map((s) => <li key={s} className="rounded-md bg-surface-sunk px-3 py-1">{s}</li>)}
-          </ul>
-        )}
+      <header className="grid items-end gap-6 md:grid-cols-[16rem_1fr] md:gap-10">
+        <div className="aspect-[4/5] w-48 overflow-hidden rounded-lg shadow-card md:w-64">
+          <ProfileCover name={name} image={p.avatar_url} label="แฟ้มสะสมผลงาน" />
+        </div>
+        <div className="flex flex-col gap-3">
+          <SectionLabel as="h1" className="text-[2.25rem] md:text-[3rem]">{name}</SectionLabel>
+          {about && <p className="text-lg text-ink-soft">{about}</p>}
+          <VerifiedStatus verified={Boolean(p.verified)} by={p.verified_by_label} />
+          {(p.address || p.phone) && <p>{[p.address, p.phone].filter(Boolean).join(' · ')}</p>}
+          {p.bio && <p className="max-w-[60ch] whitespace-pre-line">{p.bio}</p>}
+          {p.skills.length > 0 && (
+            <ul aria-label="ทักษะ" className="flex flex-wrap gap-2">
+              {p.skills.map((s) => <li key={s} className="rounded-md border border-ink bg-paper px-3 py-1">{s}</li>)}
+            </ul>
+          )}
+        </div>
       </header>
 
       <section aria-labelledby="certs" className="flex flex-col gap-3">
-        <h2 id="certs" className="font-display text-2xl">ใบรับรอง</h2>
-        {certificates.length === 0 && <p className="text-ink-soft">ยังไม่มีใบรับรองที่แสดงในแฟ้มนี้</p>}
+        <h2 id="certs" className="font-display text-2xl">เกียรติบัตร</h2>
+        {certificates.length === 0 && <p className="text-ink-soft">ยังไม่มีเกียรติบัตรที่แสดงในแฟ้มนี้</p>}
         <ul className="flex flex-col gap-2">
           {certificates.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface p-4 shadow-card">
@@ -54,7 +63,7 @@ export function PublicPortfolioPage() {
                 <p className="font-semibold">{c.activity_name}</p>
                 <p className="text-ink-soft">{c.institution_name} · {thaiDate(c.issued_at)}{c.expires_at ? ` · มีผลถึง ${thaiDate(c.expires_at)}` : ''}</p>
               </div>
-              <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center underline">ตรวจสอบใบรับรอง</Link>
+              <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center underline">ตรวจสอบเกียรติบัตร</Link>
             </li>
           ))}
         </ul>

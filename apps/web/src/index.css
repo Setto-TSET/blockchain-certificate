@@ -1,21 +1,23 @@
 @import "tailwindcss";
 
-/* DESIGN_SYSTEM.md §2 — the only place colour values live */
+/* DESIGN_SYSTEM.md §2 — the only place colour values live (Positivus world, D-037) */
 :root {
-  --paper: #EFF2F5;
-  --surface: #FFFFFF;
-  --surface-sunk: #E4E9EE;
-  --ink: #16283F;
-  --ink-soft: #4A5C72;
-  --muted: #8496A9;
-  --rule: #CBD5DF;
-  --seal: #0E7C66;
+  --paper: #FFFFFF;        /* page ground */
+  --surface: #F3F3F3;      /* Positivus Grey: cards, panels */
+  --surface-sunk: #E7E7E7; /* dropzones, zebra rows */
+  --ink: #191A23;          /* Positivus Dark: text, borders, block shadow, primary button */
+  --ink-soft: #3A3B45;
+  --muted: #6B6C76;        /* >= 4.5:1 on white and on Grey */
+  --rule: #191A23;         /* borders are ink in this world */
+  --brand: #B9FF66;        /* Positivus Green: heading labels, highlights, feature fields. Never text on white. */
+  --on-dark: #FFFFFF;
+  --seal: #1B6B3A;         /* verified only; deep green so it never reads as the brand lime */
   --void: #8C1D2E;
   --amber: #A66A15;
-  --focus: #1F6FEB;
-  --r-sm: 4px;
-  --r-md: 8px;
-  --r-lg: 12px;
+  --focus: #191A23;
+  --r-sm: 7px;             /* labels, tags */
+  --r-md: 14px;            /* buttons, inputs */
+  --r-lg: clamp(24px, 3.2vw, 45px); /* cards */
 }
 
 @theme inline {
@@ -30,11 +32,14 @@
   --color-void: var(--void);
   --color-amber: var(--amber);
   --color-focus: var(--focus);
+  --color-brand: var(--brand);
+  --color-on-dark: var(--on-dark);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
-  --font-display: "Anuphan", "IBM Plex Sans Thai", system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans Thai", system-ui, sans-serif;
+  /* Space Grotesk has no Thai glyphs: Thai falls through to Noto Sans Thai per character */
+  --font-display: "Space Grotesk", "Noto Sans Thai", system-ui, sans-serif;
+  --font-sans: "Space Grotesk", "Noto Sans Thai", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   /* DESIGN_SYSTEM §7.1: Tailwind's text-* sizes carry their own line-height (sm 1.43, lg 1.56);
      Thai needs ≥ 1.65 for body sizes. xl and up are headings (1.35 via h1–h3 or set here). */
@@ -48,7 +53,9 @@
 }
 
 @theme {
-  --shadow-card: 0 1px 2px rgba(22, 40, 63, .06), 0 4px 12px rgba(22, 40, 63, .04);
+  /* Positivus card: 1px ink border drawn as a ring + solid block shadow 5px down */
+  --shadow-card: 0 0 0 1px var(--ink), 0 5px 0 1px var(--ink);
+  --shadow-press: 0 0 0 1px var(--ink), 0 2px 0 1px var(--ink);
 }
 
 html {
@@ -62,19 +69,94 @@ html {
   line-break: normal;
 }
 h1, h2, h3 { line-height: 1.35; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-::selection { background: var(--ink); color: var(--surface); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+:root { --demo-h: 0px; }
+@media (min-width: 768px) { :root:has([data-demo-banner]) { --demo-h: 3rem; } }
+p, li { text-wrap: pretty; }
+.on-dark :focus-visible { outline-color: var(--brand); }
+/* Headings that receive focus programmatically (wizard steps, route changes) are not controls. */
+[tabindex="-1"]:focus { outline: none; }
+::selection { background: var(--brand); color: var(--ink); }
+body { font-size: 1rem; }
+@media (min-width: 768px) { body { font-size: 1.125rem; } }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+a { text-underline-offset: 4px; }
+html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper); border-radius: 999px; }
+::-webkit-scrollbar-track { background: var(--paper); }
+.tabular { font-variant-numeric: tabular-nums; }
 ::placeholder { color: var(--ink-soft); opacity: 1; }
 
-/* DESIGN_SYSTEM.md §1 Motion — quiet arrival for pages and route changes */
+/* DESIGN_SYSTEM.md §1 Motion — one curve for arrivals, a sharper one for exits; exits are faster than entrances. */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.4, 0, 1, 1); }
+/* Page arrival: a short rise that comes into focus (blur is bounded to 4px on one element per navigation). */
 @keyframes enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translate3d(0, 10px, 0); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
 }
-.animate-enter { animation: enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-enter { animation: enter 380ms var(--ease-out) both; }
+
+/* Card grids arrive as a list: capped stagger (6 steps, 240 ms total) so long lists never wait. */
+.stagger > * { animation: rise 420ms var(--ease-out) both; }
+.stagger > :nth-child(2) { animation-delay: 40ms; }
+.stagger > :nth-child(3) { animation-delay: 80ms; }
+.stagger > :nth-child(4) { animation-delay: 120ms; }
+.stagger > :nth-child(5) { animation-delay: 160ms; }
+.stagger > :nth-child(6) { animation-delay: 200ms; }
+.stagger > :nth-child(n + 7) { animation-delay: 240ms; }
+
+/* Account card grows out of the avatar it belongs to. */
+@keyframes popover-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
+.animate-popover { transform-origin: top right; animation: popover-in 220ms var(--ease-out) both; }
+/* Toasts slide in from the edge they live on. */
+@keyframes toast-in { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); } to { opacity: 1; transform: none; } }
+.animate-toast { animation: toast-in 320ms var(--ease-out) both; }
+/* A failed submit nudges its message once so the eye finds it. */
+@keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+.animate-shake { animation: shake 320ms var(--ease-out) both; }
+.animate-veil { animation: veil-in 220ms ease-out both; }
+
+/* Sidebar: the lime "you are here" pill glides between menu items (View Transitions; the page itself uses .animate-enter). */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(nav-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
+::view-transition-old(nav-pill) { animation: none; opacity: 0; }
+::view-transition-new(nav-pill) { animation: none; }
+
+/* Sign-in / sign-up popup: compositor-only (transform + opacity) so it holds 60 fps; no backdrop blur. */
+@keyframes pop-in { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.965); } to { opacity: 1; transform: none; } }
+@keyframes pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.98); } }
+@keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes veil-out { from { opacity: 1; } to { opacity: 0; } }
+.auth-pop[open] { animation: pop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; backface-visibility: hidden; }
+.auth-pop[open]::backdrop { animation: veil-in 280ms ease-out both; }
+.auth-pop[data-closing] { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
+.auth-pop[data-closing]::backdrop { animation: veil-out 180ms ease-in both; }
+/* Inside the popup: the form rises in a short stagger, the illustration drifts in from the right. */
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+@keyframes art-in { from { opacity: 0; transform: translate3d(24px, 0, 0) scale(1.03); } to { opacity: 1; transform: none; } }
+.auth-pop[open] .auth-stagger > * { animation: rise 480ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.auth-pop[open] .auth-stagger > :nth-child(2) { animation-delay: 70ms; }
+.auth-pop[open] .auth-stagger > :nth-child(3) { animation-delay: 130ms; }
+.auth-pop[open] .auth-stagger > :nth-child(4) { animation-delay: 190ms; }
+.auth-pop[open] .auth-stagger > :nth-child(5) { animation-delay: 250ms; }
+.auth-pop[open] .auth-art { animation: art-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both; }
+
+/* Wizard: each new step fades and slides in (compositor-only). */
+@keyframes step-in { from { opacity: 0; transform: translate3d(14px, 0, 0); } to { opacity: 1; transform: none; } }
+.animate-step { animation: step-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 @media (prefers-reduced-motion: reduce) {
   @keyframes enter { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop-out { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes art-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes step-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popover-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes toast-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes shake { from, to { transform: none; } }
+  ::view-transition-group(nav-pill) { animation: none; }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
 }

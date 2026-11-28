@@ -29,7 +29,7 @@ export function MyInstitutionsPage() {
         ))}
       </ul>
       {!ownsActive && q.isSuccess && (
-        <Link to="/institution/register" className="inline-flex min-h-11 w-fit items-center rounded-md bg-ink px-4 text-surface">ลงทะเบียนสถาบัน</Link>
+        <Link to="/institution/register" className="inline-flex min-h-11 w-fit items-center rounded-md bg-ink px-4 text-on-dark">ลงทะเบียนสถาบัน</Link>
       )}
     </section>
   )

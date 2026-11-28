@@ -1,6 +1,6 @@
 # API (apps/api) — สรุปสำหรับเล่ม (บทที่ 3–4)
 
-โค้ด: `apps/api/api/*.ts` (routes) · `apps/api/src/lib/*.ts` (logic) · ทุก route ผ่าน `withHandler` (CORS, จับ error)
+โค้ด: `apps/api/src/routes/*.ts` (routes, รวมใน `src/routes/index.ts`) · `apps/api/src/lib/*.ts` (logic) · ทุก route ผ่าน `withHandler` (CORS, จับ error) · Vercel deploy เป็นฟังก์ชันเดียว `apps/api/api/[...route].ts` ที่ส่งต่อตาม path (D-048: Hobby จำกัด 12 ฟังก์ชัน) — URL ทุกเส้นเหมือนเดิม `/api/<ชื่อ route>`
 
 ## กติกากลาง
 - ทุก route รับ `POST` (นอกนั้นตอบ `405 method_not_allowed`) และ `OPTIONS` (preflight)
@@ -24,6 +24,19 @@
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
 | `POST /api/public-portfolio` | ใครก็ได้ (มีลิงก์ `/p/:slug`) | ไม่ | 60/นาที/IP |
 | `POST /api/login` | ใครก็ได้ (Turnstile ตรวจโดย Supabase Auth) | ไม่ | 30/นาที/IP + ผิดเกิน 5 ครั้ง/15 นาที ต่อ IP+อีเมล |
+| `POST /api/create-invitation` | ผู้ดูแลสถาบันนั้น (`is_inst_admin`) | ไม่ | — |
+| `POST /api/accept-invitation` | ผู้ใช้ที่เข้าสู่ระบบแล้ว | ไม่ | — |
+| `POST /api/manage-member` | ผู้ดูแลสถาบันนั้น (`is_inst_admin`) | ไม่ | — |
+| `POST /api/suspend-user` | `platform_admin`, `super_admin` (บัญชีเจ้าหน้าที่ระงับได้เฉพาะ `super_admin`) | ใช่ | — |
+| `POST /api/manage-platform-admin` | `super_admin` | ใช่ | — |
+| `POST /api/system-status` | `super_admin` | ไม่ | — |
+| `POST /api/record-export` | เจ้าหน้าที่ระบบ หรือผู้ดูแลสถาบัน (เฉพาะหมวด `institution_audit` ของสถาบันตัวเอง) | ไม่ | — |
+| `POST /api/upload-image` | ผู้ใช้ที่เข้าสู่ระบบ (รูปโปรไฟล์ของตัวเอง) / ผู้ดูแลสถาบัน (โลโก้) | ไม่ | 20/ชม./ผู้ใช้ |
+| `POST /api/share-link` | เจ้าของผลงาน | ไม่ | 60/ชม./ผู้ใช้ |
+| `POST /api/shared-file` | ใครก็ได้ที่มีลิงก์แชร์ | ไม่ | 60/นาที/IP |
+| `POST /api/admin-files` | `platform_admin`, `super_admin` | ไม่ | — |
+| `POST /api/manage-file` | `platform_admin`, `super_admin` | เฉพาะ `delete` | — |
+| `POST /api/cron/purge-trash` | pg_cron เท่านั้น (วันละครั้ง) | — | — |
 | `POST /api/cron/reconcile-txs` | pg_cron เท่านั้น | — | — |
 | `POST /api/test-otp` | บัญชีทดสอบ `@certchain.test` ที่เข้าสู่ระบบด้วยรหัสผ่านแล้ว — ปิดอยู่ (`404`) ถ้า `TEST_OTP_BYPASS` ไม่ใช่ `true` | — | 20/นาที/IP |
 
@@ -57,7 +70,8 @@
 - Output `201`: `{ id, cert_uid, status, tx_hash, cid }`
 - ส่ง `idempotency_key` เดิมซ้ำจะได้ผลเดิม (ผู้ออกคนเดิม); คนอื่นใช้คีย์เดียวกัน → `409 idempotency_conflict`
 - ถ้าอีเมลตรงกับบัญชีที่**ยืนยันอีเมลแล้ว** ใบจะเป็น `verified` ทันที ไม่งั้น `unclaimed` แล้วระบบผูกใบให้เองเมื่อเจ้าของอีเมลยืนยันอีเมล (ดู "การรับใบ" ท้ายเอกสาร, 0009, D-034)
-- Error: `400 invalid_input`, `403 reauth_required | otp_required | forbidden`, `409 institution_not_ready | idempotency_conflict`, `502 issue_failed`, `503 chain_pending`
+- **อัปโหลดไฟล์ของสถาบันเอง (D-042, เล่มรูปที่ 19):** ส่งแบบ `multipart/form-data` — `file` (PDF/PNG/JPG ≤ 4 MB ผ่าน `scanFile`) + `meta` (JSON ของ input ด้านบน) → ระบบไม่สร้าง PDF แต่ hash ไฟล์นั้นตรง ๆ, `file_url` ใช้นามสกุลจริง, `metadata.source = "upload"`; ไฟล์ไม่ผ่านการสแกน → `422 file_<reason>`
+- Error: `400 invalid_input`, `403 reauth_required | otp_required | forbidden`, `409 institution_not_ready | idempotency_conflict`, `413 file_too_large`, `422 file_*`, `502 issue_failed`, `503 chain_pending`
 
 ## retry-chain-tx
 ลองส่งใบรับรองที่ `failed` ใหม่ (ถามเชนก่อนเสมอ จึงไม่ออกซ้ำถ้า tx เก่าขึ้นเชนทีหลัง)
@@ -172,3 +186,63 @@ $$);
 - ลำดับ: `TEST_OTP_BYPASS !== "true"` → `404 not_found` → ตรวจ token → อีเมลต้องลงท้าย `@certchain.test` → `generateLink(magiclink)` (ไม่ส่งอีเมล) → `verifyOtp(token_hash)` → ตอบ `{ access_token, refresh_token }` ที่ `amr` เป็น `magiclink` (ผ่านทั้ง 2FA และ reauth 300 วินาทีของ D-021)
 - เว็บเรียกแทน `sendLoginOtp` เมื่อ `VITE_TEST_OTP_BYPASS=true` และอีเมลเป็นบัญชีทดสอบ
 - Error: `401 unauthorized`, `403 forbidden` (ไม่ใช่บัญชีทดสอบ), `404 not_found`, `429 rate_limited`
+
+## สมาชิกสถาบันและคำเชิญ (D-037)
+- `create-invitation` Input `{ institution_id, member_role: 'admin'|'issuer'|'member', max_uses 1–100 (ค่าเริ่ม 1), expires_in_hours 1–720 (ค่าเริ่ม 168), email? }` → รหัส 8 ตัว A–Z0–9 → `{ code, link: APP_URL/join/<code>, expires_at, member_role }`; **ให้สิทธิ์ `owner` ไม่ได้**; ยังไม่ส่งอีเมลเชิญ (ผู้ดูแลคัดลอกลิงก์ส่งเอง)
+- `accept-invitation` Input `{ code }` (ไม่สนตัวพิมพ์) → ตรวจหมดอายุ (`410 invitation_expired`) / ใช้ครบ (`410`/`409 invitation_used_up`, นับแบบ compare-and-set) / อีเมลไม่ตรง (`403 invitation_wrong_email`) / ไม่พบ (`404 invitation_invalid`) → upsert สมาชิก `active`; เป็นสมาชิกอยู่แล้วตอบ `already: true` โดยไม่นับครั้ง; ไม่ลดสิทธิ์ `owner`
+- `manage-member` Input `{ institution_id, user_id, action: 'approve'|'set_role'|'remove', member_role? }` → ห้ามแก้ตัวเอง (`409 member_self_change`), ห้ามแตะ `owner` (`409 member_owner_locked`), `approve` เฉพาะคำขอที่รออยู่ (`409 member_not_pending`); `remove` = status `removed` (ใบรับรองที่ออกไปแล้วยังมีผล)
+- ทุก action บันทึก `audit_logs` (`member.invite` / `member.join` / `member.approve` / `member.set_role` / `member.remove`, target = institution)
+
+## ผู้ใช้และเจ้าหน้าที่ระบบ (D-037)
+- `suspend-user` Input `{ user_id, suspend, reason? }` → ban ใน Supabase Auth (refresh token ใช้ต่อไม่ได้) + `profiles.is_active`; ห้ามระงับตัวเอง (`409 user_self_change`) และ `super_admin` (`403`); บัญชีเจ้าหน้าที่ระงับได้เฉพาะ `super_admin`; สถานะเดิมอยู่แล้ว = ไม่ทำอะไร → audit `user.suspend` / `user.unsuspend`
+- `manage-user` (D-042, เล่มรูปที่ 42–48; staff + reauth): `{ action: 'delete', user_id }` → ban + `profiles.deleted_at` + `is_active=false` (ลบแบบซ่อน แถวยังอยู่ให้เกียรติบัตร/audit อ้างอิง) กติกาเดียวกับ suspend; `{ action: 'verify', user_id, approve }` → `verified_at/verified_by` หรือ `verification_rejected_at` (ออกจากคิวคำขอ); บัญชีเจ้าหน้าที่ → `409 not_verifiable` → audit `user.delete` / `user.verify` / `user.verify_reject`
+- **ผู้ยืนยัน (D-045):** ทุกการยืนยันเขียน `verified_at`, `verified_by`, `verified_institution_id`, `verified_by_label` ("เจ้าหน้าที่ระบบ · ชื่อ" หรือชื่อสถาบัน); `manage-platform-admin add` ยืนยันบัญชีเจ้าหน้าที่ทันที (label "บัญชีเจ้าหน้าที่ระบบ"); `manage-member` เพิ่ม `action: 'verify'` (ผู้ดูแลสถาบัน, สมาชิกที่ active, ไม่ทับการยืนยันเดิม → `409 already_verified`) และ `approve` ยืนยันให้ด้วยถ้ายังไม่เคยยืนยัน
+- `manage-platform-admin` Input `{ action: 'add'|'remove', email }` → `add`: มีบัญชีแล้วเปลี่ยน role เป็น `platform_admin` (+ เปิด 2FA) ไม่มีบัญชีส่งอีเมลตั้งรหัสผ่านผ่าน Supabase Auth (`inviteUserByEmail`) แล้วตั้ง role; `remove`: ลดเป็น `learner`; ห้ามแตะ `super_admin` (`409 admin_is_super`) และตัวเอง → audit `platform_admin.add` / `platform_admin.remove`
+
+## system-status / record-export (D-037)
+- `system-status` → `{ contract_address, wallet_address, balance_eth, issues_left, block, chain: { ok, ms }, ipfs: { ok, ms }, checked_at }`; `issues_left` = ยอดคงเหลือ ÷ (ค่าแก๊สปัจจุบัน × 470,362 gas ต่อการออกใบ, D-033); IPFS เช็กแค่ว่า gateway ตอบ (ไม่ใช่ 5xx); ไม่คืน private key
+- `record-export` Input `{ category: 'audit'|'logins'|'chain'|'certificates'|'summary'|'institution_audit', rows ≤ 100,000, range, institution_id? }` → audit `export_report` (§12.14: ไฟล์ export มีข้อมูลส่วนบุคคล) — ไฟล์ CSV สร้างในเบราว์เซอร์ (UTF-8 BOM, กันสูตร Excel)
+
+## คลังไฟล์และถังขยะ (D-039)
+- `admin-files` Input `{ view: 'active'|'trash', source?: 'ipfs'|'storage', kind?: 'pdf'|'image'|'other', q? }` → `{ files: [{ id, source, name, kind, mime, size_bytes, owner, institution, cert_status, created_at, deleted_at, purge_at, deletable }] }`; ไฟล์ IPFS = PDF ใบรับรอง (`certificates.ipfs_cid`), ไฟล์ storage = `portfolio_items` (staff อ่านผ่าน RLS ไม่ได้ จึงอ่านด้วย service role)
+- `manage-file` Input `{ source, id, action: 'delete'|'restore'|'open' }` → `delete` = ย้ายไปถังขยะ (ตั้ง `file_deleted_at` / `deleted_at`) **ลบ PDF ของใบรับรองที่ยังมีผลไม่ได้** (`409 file_in_use` — ได้เฉพาะ `revoked`/`failed`); `restore` = ล้างค่า; `open` = ลิงก์ gateway (IPFS) หรือ signed URL 300 วินาที (storage); audit `file.trash` / `file.restore`
+- ระหว่างอยู่ในถังขยะ: หน้า `/verify` ไม่แสดงลิงก์ IPFS, แฟ้มสาธารณะและแฟ้มของเจ้าของไม่แสดงไฟล์ (policy `own read` ใน 0011)
+- `cron/purge-trash` (`X-Cron-Secret`) → ไฟล์ที่อยู่ในถังขยะเกิน 30 วัน: IPFS = unpin ที่ Pinata แล้วตั้ง `file_purged_at`; storage = ลบ object + ลบแถว; ล้มเหลวรายไฟล์ไม่หยุดไฟล์อื่น และไม่ถูกตีว่าลบแล้ว (ลองใหม่รอบถัดไป) → audit `file.purge`
+- ⚠️ unpin ต้องใช้ Pinata key ที่มีสิทธิ์ **unpin** — key ปัจจุบันมีแค่ `pinFileToIPFS` (ทดสอบแล้วได้ `403 NO_SCOPES_FOUND`)
+
+```sql
+-- ตั้งครั้งเดียวต่อ project (ใช้ secret ใน Vault ชุดเดียวกับ reconcile-txs)
+select cron.schedule('purge-trash', '15 3 * * *', $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'api_url') || '/api/cron/purge-trash',
+    headers := jsonb_build_object('x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+    timeout_milliseconds := 60000
+  );
+$$);
+```
+
+## upload-image (D-040)
+- multipart `{ file, kind: 'avatar' | 'institution_logo', institution_id? }` → ตรวจ magic bytes (PNG/JPEG เท่านั้น, ≤ 2 MB → `413 image_too_large`, อื่น ๆ `422 image_invalid`) → เก็บที่ bucket สาธารณะ `public-images` path `avatars/<user>/<uuid>` หรือ `institutions/<id>/<uuid>` (client เลือก path ไม่ได้) → ตั้ง `profiles.avatar_url` / `institutions.logo_url` → ลบรูปเก่า → audit `image.avatar` / `image.logo`
+- JSON `{ kind, institution_id?, remove: true }` → ลบรูปและล้างค่า
+- โลโก้: ต้อง `is_inst_admin` (`403 forbidden`)
+- รูปโปรไฟล์โผล่บนหน้าแรก/หน้าแฟ้มสาธารณะเฉพาะคนที่ตั้งแฟ้ม "เปิดให้ทุกคน" (`search_public_profiles` ใน 0012 เรียงคนมีรูปขึ้นก่อน และคืน `avatar_url`, `skills`)
+
+## share-link / shared-file (D-041)
+- `share-link` (ต้องเข้าสู่ระบบ, เฉพาะเจ้าของผลงาน): `{ action: 'create', item_id, expires_in_days: 7|30|null }` → token สุ่ม 22 ตัว base62 → `{ id, token, url: APP_URL/s/<token>, expires_at }`; `{ action: 'list', item_id }` → ลิงก์ของตัวเอง (สถานะ, จำนวนครั้งที่เปิด); `{ action: 'revoke', id }`; ผลงานในถังขยะสร้างลิงก์ไม่ได้; audit `share.create` / `share.revoke`
+- `shared-file` (สาธารณะ): `{ token }` → `{ title, mime_type, size_bytes, created_at, owner_name, url (signed 10 นาที), expires_at }` + นับการเปิด; หมดอายุ / ยกเลิก / ไม่มี / ไฟล์อยู่ในถังขยะ ตอบเหมือนกันหมด `404 share_unavailable`; **ใช้ได้แม้แฟ้มตั้งเป็นเฉพาะฉัน** (ผู้ถือ token เห็นไฟล์เดียว)
+- **ลิงก์รวมหลายเอกสาร (D-042, เล่มรูปที่ 31–32):** `{ action: 'create_bundle', item_ids (≤20), cert_ids (≤20), expires_in_days }` → ต้องเป็นของผู้เรียกทั้งหมด (ผลงานไม่อยู่ในถังขยะ, เกียรติบัตร `verified|revoked`) ไม่งั้น `404 not_found`; `shared-file` ตอบ `{ kind: 'bundle', owner_name, expires_at, files[{ id, title, mime_type, size_bytes, created_at, url }], certificates[{ id, activity_name, institution_name, status, ipfs_cid, mime_type }] }` (ลิงก์เดี่ยวตอบ `kind: 'file'`) → audit `share.create_bundle`
+- ตาราง `share_links` (0013, 0017 เพิ่ม `item_ids`/`cert_ids` และ `item_id` เป็น null ได้): เจ้าของอ่านได้ทาง RLS, เขียนผ่าน API เท่านั้น, anon อ่านไม่ได้
+- ใบรับรองไม่มี token: แชร์เป็นลิงก์ `/verify/:id` + คิวอาร์โค้ด + ปุ่ม "ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)" (IPFS gateway) — หน้า `/verify` มีปุ่มดาวน์โหลดเดียวกัน
+
+## wallet-history (D-043)
+- staff (`platform_admin`, `super_admin`): `{ since? }` (ISO datetime) → `{ address, balance_eth, in_eth, out_eth, fees_eth, entries[{ hash, at, direction: 'in'|'out', counterparty, value_eth, fee_eth, ok, purpose }], source_ok }`
+- ดึงจาก Blockscout Sepolia (`WALLET_EXPLORER_API`, ค่าเริ่มต้น `https://eth-sepolia.blockscout.com/api` ไม่ต้องใช้คีย์) ทั้ง `txlist` และ `txlistinternal`; ค่าแก๊สคิดเฉพาะธุรกรรมที่กระเป๋าระบบส่งเอง (`gasUsed × gasPrice`), ธุรกรรมที่ล้มเหลวไม่นับมูลค่าแต่นับค่าแก๊ส
+- `purpose`: จาก `chain_txs.kind` ตาม `tx_hash` ก่อน ถ้าไม่มีใช้ method ของสัญญา (`issueCertificate`→`issue` ฯลฯ), สร้างสัญญา → `deploy`, เงินเข้า → `deposit`
+- explorer ล่ม → `source_ok: false` + รายการว่าง (ยอดคงเหลือจาก RPC ยังแสดง), ไม่ตอบ error
+- rate limit 30 ครั้ง/นาที/คน; ส่งออก CSV หมวด `wallet` ผ่าน `record-export`
+
+## review-file (D-046)
+- staff (`platform_admin`, `super_admin`): `{ action: 'list' }` → `{ items[{ id, title, mime_type, size_bytes, created_at, owner_id, owner_name, owner_avatar, url (signed 10 นาที) }] }` คิวไฟล์ที่ผู้ใช้อัปโหลดเองและยังไม่ได้ตรวจ (เก่าก่อน, สูงสุด 100)
+- `{ action: 'decide', id, approve, note? }` → `review_status` = `verified|rejected` + `reviewed_by_label` ("เจ้าหน้าที่ระบบ · ชื่อ"); ปฏิเสธต้องมี `note` (`400 reject_reason_required`); ตรวจไฟล์ตัวเองไม่ได้ (`409 review_own_file`); ตัดสินซ้ำ → `409 already_reviewed` (compare-and-set บน `pending`) → audit `file.verify` / `file.reject`
+- เจ้าของเห็นผลในหน้า ตรวจสอบเอกสาร: รอตรวจสอบ (?) / ผ่านการตรวจสอบ (✓ + ผู้ตรวจ) / ไม่ผ่าน (✕ + เหตุผล)
+

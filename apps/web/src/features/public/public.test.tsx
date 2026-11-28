@@ -50,7 +50,7 @@ describe('home page (no account)', () => {
     renderAt('/')
     expect(await screen.findByRole('link', { name: /กรุงเทพฯ/ })).toHaveAttribute('href', '/org/i1')
     expect(await screen.findByRole('link', { name: /เกียรติ ดีงาม/ })).toHaveAttribute('href', '/p/abc123xyz0')
-    expect(screen.getByText('ใบรับรอง 2 ใบ')).toBeInTheDocument()
+    expect(screen.getByText('เกียรติบัตรที่ตรวจสอบได้ 2 ใบ')).toBeInTheDocument()
   })
 
   it('search goes to /search with the query', async () => {

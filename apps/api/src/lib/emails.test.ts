@@ -32,7 +32,10 @@ describe("emails", () => {
     expect(institutionEmail(APP, { ...d, decision: "rejected" }).subject).toContain("ไม่ได้รับอนุมัติ");
     expect(institutionEmail(APP, { ...d, decision: "suspended" }).subject).toContain("ถูกระงับ");
   });
-  it("uses ใบรับรอง, never เกียรติบัตร", () => {
-    for (const e of [certIssuedEmail(APP, data), certRevokedEmail(APP, { ...data, reason: null })]) expect(e.text).not.toContain("เกียรติบัตร");
+  it("uses เกียรติบัตร (D-042, as in the thesis book), never ใบรับรอง", () => {
+    for (const e of [certIssuedEmail(APP, data), certRevokedEmail(APP, { ...data, reason: null })]) {
+      expect(e.text).toContain("เกียรติบัตร")
+      expect(e.text).not.toContain("ใบรับรอง")
+    }
   });
 });

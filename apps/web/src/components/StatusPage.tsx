@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BackButton } from './BackButton'
 
 const TEXT = {
   '403': { title: 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้', detail: 'บัญชีของคุณไม่มีสิทธิ์ใช้งานส่วนนี้ หากคิดว่าเป็นข้อผิดพลาด ให้ติดต่อผู้ดูแลสถาบันหรือผู้ดูแลระบบ' },
@@ -9,6 +10,7 @@ export function StatusPage({ code }: { code: keyof typeof TEXT }) {
   const t = TEXT[code]
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-4 p-8">
+      <BackButton />
       <h1 className="font-display text-3xl">{t.title}</h1>
       <p>{t.detail}</p>
       <Link to="/" className="underline">กลับไปหน้าแรก</Link>

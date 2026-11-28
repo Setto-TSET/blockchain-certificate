@@ -1,13 +1,17 @@
 import { msgOf } from '../../lib/messages'
+import { CrossIcon } from './Icons'
 
 export function FormError({ code }: { code: string | null | undefined }) {
   if (!code) return null
   const m = msgOf(code)
   return (
-    <div role="alert" className="rounded-md border-l-4 border-ink bg-surface-sunk p-3">
-      <p className="font-semibold">{m.title}</p>
-      <p>{m.detail}</p>
-      {m.action && <p className="text-ink-soft">{m.action}</p>}
+    <div role="alert" className="animate-shake flex items-start gap-3 rounded-md border border-ink bg-surface-sunk p-3">
+      <span aria-hidden="true" className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-ink bg-paper text-void"><CrossIcon size={14} /></span>
+      <div className="min-w-0">
+        <p className="font-semibold">{m.title}</p>
+        <p>{m.detail}</p>
+        {m.action && <p className="text-ink-soft">{m.action}</p>}
+      </div>
     </div>
   )
 }

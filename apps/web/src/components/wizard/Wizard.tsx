@@ -28,7 +28,8 @@ export type WizardStep<T> = {
 
 type Draft<T> = { index: number; data: Partial<T> }
 
-type Props<T> = { steps: WizardStep<T>[]; initial: T; storageKey?: string; draftOmit?: (keyof T)[] }
+/** `bare`: no card chrome, for a wizard that already sits inside a popup or card (no nested cards). */
+type Props<T> = { steps: WizardStep<T>[]; initial: T; storageKey?: string; draftOmit?: (keyof T)[]; bare?: boolean }
 
 function readDraft<T>(key?: string): Draft<T> | null {
   if (!key) return null
@@ -49,7 +50,7 @@ function removeDraft(key?: string) {
   }
 }
 
-export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit = [] }: Props<T>) {
+export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit = [], bare = false }: Props<T>) {
   const [data, setDataState] = useState<T>(initial)
   const [index, setIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -74,6 +75,8 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
       const copy: Partial<T> = { ...data }
       for (const key of omitKey.split(',').filter(Boolean)) delete copy[key as keyof T]
       try {
+        // Nothing typed yet = no draft worth announcing (or storing).
+        if (index === 0 && JSON.stringify(data) === JSON.stringify(initial)) return
         sessionStorage.setItem(storageKey, JSON.stringify({ index, data: copy }))
         setSaved(true)
       } catch {
@@ -81,7 +84,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
       }
     }, 500)
     return () => clearTimeout(timer)
-  }, [data, index, storageKey, pendingDraft, step.final, omitKey])
+  }, [data, index, storageKey, pendingDraft, step.final, omitKey, initial])
 
   const reachable = (i: number) => i >= 0 && i < index && steps.slice(i + 1, index + 1).every((s) => !s.lockBack && !s.final)
 
@@ -145,46 +148,50 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
 
   const ctx: WizardCtx<T> = { data, setData, next, back, submitting }
   const showControls = !step.ownControls && !step.final
+  // Keyed by step so each step fades in when it replaces the previous one (index.css .animate-step).
   const body = (
-    <>
+    <div key={step.id} className="animate-step flex flex-col gap-4">
       <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl">{step.title}</h2>
       <p className="text-ink-soft">{step.description}</p>
       {step.render(ctx)}
       <FormError code={error} />
       {showControls && (
-        <div className="sticky bottom-0 flex gap-3 bg-surface py-3 md:static">
+        <div className={`sticky bottom-0 flex gap-3 py-3 ${bare ? 'z-10 border-t border-ink/15 bg-paper' : 'bg-surface md:static'}`}>
           {reachable(index - 1) && <Button type="button" variant="secondary" onClick={back}>ย้อนกลับ</Button>}
           <Button type="submit" loading={submitting}>{step.nextLabel ?? 'ถัดไป'}</Button>
         </div>
       )}
-    </>
+    </div>
   )
 
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="ขั้นตอน" className="flex flex-col gap-2">
-        <p className="font-medium md:hidden">ขั้นที่ {index + 1}/{steps.length}: {step.title}</p>
-        <div className="flex gap-1 md:hidden" aria-hidden="true">
-          {steps.map((s, i) => <span key={s.id} className={`h-2 w-2 rounded-full ${i <= index ? 'bg-ink' : 'bg-rule'}`} />)}
-        </div>
-        <ol className="hidden flex-wrap gap-4 md:flex">
-          {steps.map((s, i) => (
-            <li key={s.id}>
-              {reachable(i) ? (
-                <button type="button" className="underline" onClick={() => setIndex(i)}>{i + 1}. {s.title}</button>
-              ) : (
-                <span aria-current={i === index ? 'step' : undefined} className={i === index ? 'font-semibold' : 'text-ink-soft'}>
-                  {i + 1}. {s.title}
-                </span>
-              )}
-            </li>
-          ))}
+      <nav aria-label="ขั้นตอน" className="flex flex-col gap-3">
+        {/* Positivus step chips: done = ink, current = lime, ahead = outline. Reachable chips are buttons. */}
+        <ol className="flex items-center gap-1.5">
+          {steps.map((s, i) => {
+            const look = i === index ? 'bg-brand text-ink' : i < index ? 'bg-ink text-on-dark' : 'bg-paper text-ink-soft'
+            const chip = `inline-flex size-9 shrink-0 items-center sm:size-10 justify-center rounded-full border border-ink font-medium tabular ${look}`
+            return (
+              <li key={s.id} className="flex items-center gap-1.5">
+                {i > 0 && <span aria-hidden="true" className={`h-px w-3 sm:w-5 ${i <= index ? 'bg-ink' : 'bg-muted'}`} />}
+                {reachable(i) ? (
+                  <button type="button" className={`${chip} transition-colors duration-150 hover:bg-brand hover:text-ink`} onClick={() => setIndex(i)} aria-label={`ขั้นที่ ${i + 1}: ${s.title}`}>{i + 1}</button>
+                ) : (
+                  <span className={chip} aria-current={i === index ? 'step' : undefined} aria-label={`ขั้นที่ ${i + 1}: ${s.title}`}>{i + 1}</span>
+                )}
+              </li>
+            )
+          })}
         </ol>
-        {storageKey && saved && !step.final && <p aria-live="polite" className="text-sm text-ink-soft">บันทึกร่างแล้ว</p>}
+        <p className="flex flex-wrap gap-x-3 text-ink-soft">
+          <span>ขั้นที่ {index + 1}/{steps.length}: {step.title}</span>
+          {storageKey && saved && !step.final && <span aria-live="polite">· บันทึกร่างแล้ว</span>}
+        </p>
       </nav>
       {showControls ? (
         <form
-          className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card"
+          className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card'}
           onSubmit={(e: FormEvent) => {
             e.preventDefault()
             void next()
@@ -193,7 +200,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
           {body}
         </form>
       ) : (
-        <div className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card">{body}</div>
+        <div className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card'}>{body}</div>
       )}
     </div>
   )

@@ -1,9 +1,11 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
+import { OutOfScopePage } from '../components/OutOfScopePage'
 import { PlaceholderPage } from '../components/PlaceholderPage'
 import { StatusPage } from '../components/StatusPage'
 import { RequireMemberRole, RequireRole, RequireSession } from '../features/auth/guards'
 import { LoginOtpPage } from '../features/auth/LoginOtpPage'
+import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import type { MemberRole, UserRole } from '../features/auth/session'
 import { RegisterPage } from '../features/auth/register/RegisterPage'
@@ -11,8 +13,11 @@ import { HomePage } from '../features/public/HomePage'
 import { PublicInstitutionPage } from '../features/public/PublicInstitutionPage'
 import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
 import { SearchPage } from '../features/public/SearchPage'
+import { SharedFilePage } from '../features/public/SharedFilePage'
 import { VerifyPage } from '../features/public/VerifyPage'
+import { JoinPage } from '../features/me/JoinPage'
 import { DocumentsPage } from '../features/me/DocumentsPage'
+import { MeDashboardPage } from '../features/me/MeDashboardPage'
 import { ProfilePage } from '../features/me/ProfilePage'
 import { UploadPage } from '../features/me/UploadPage'
 import { MyInstitutionsPage } from '../features/institution/MyInstitutionsPage'
@@ -26,6 +31,16 @@ const IssuedPage = lazy(() => import('../features/institution/IssuedPage').then(
 const RegisterInstitutionPage = lazy(() => import('../features/institution/RegisterInstitutionPage').then((m) => ({ default: m.RegisterInstitutionPage })))
 const InstitutionsPage = lazy(() => import('../features/admin/InstitutionsPage').then((m) => ({ default: m.InstitutionsPage })))
 const RequestsPage = lazy(() => import('../features/admin/RequestsPage').then((m) => ({ default: m.RequestsPage })))
+const RevokePage = lazy(() => import('../features/institution/RevokePage').then((m) => ({ default: m.RevokePage })))
+const AuditPage = lazy(() => import('../features/institution/AuditPage').then((m) => ({ default: m.AuditPage })))
+const MembersPage = lazy(() => import('../features/institution/MembersPage').then((m) => ({ default: m.MembersPage })))
+const InstitutionDashboardPage = lazy(() => import('../features/institution/InstitutionDashboardPage').then((m) => ({ default: m.InstitutionDashboardPage })))
+const AdminDashboardPage = lazy(() => import('../features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })))
+const AdminsPage = lazy(() => import('../features/admin/AdminsPage').then((m) => ({ default: m.AdminsPage })))
+const FilesPage = lazy(() => import('../features/admin/FilesPage').then((m) => ({ default: m.FilesPage })))
+const LogsPage = lazy(() => import('../features/admin/LogsPage').then((m) => ({ default: m.LogsPage })))
+const SystemPage = lazy(() => import('../features/admin/SystemPage').then((m) => ({ default: m.SystemPage })))
+const UsersPage = lazy(() => import('../features/admin/UsersPage').then((m) => ({ default: m.UsersPage })))
 
 const ME_ROLES: UserRole[] = ['learner', 'educator', 'institution_admin']
 const STAFF: UserRole[] = ['platform_admin', 'super_admin']
@@ -34,18 +49,35 @@ const ANY_MEMBER: MemberRole[] = ['owner', 'admin', 'issuer', 'member']
 /** Built pages by nav path; the rest stay placeholders until their phase. */
 type Pages = Partial<Record<string, ReactNode>>
 const ME_PAGES: Pages = {
+  dashboard: <MeDashboardPage />,
   documents: <DocumentsPage />,
   upload: <UploadPage />,
   profile: <ProfilePage />,
   institutions: <MyInstitutionsPage />,
 }
 const INSTITUTION_PAGES: Pages = {
+  dashboard: <InstitutionDashboardPage />,
+  audit: <AuditPage />,
+  members: <MembersPage />,
+  // D-025: cut from the MVP — say so instead of "coming soon"
+  jobs: <OutOfScopePage title="งานออกเกียรติบัตรหลายใบ" detail="เวอร์ชันนี้ออกเกียรติบัตรได้ทีละใบจากเมนู ออกเกียรติบัตร การออกหลายใบจากไฟล์ CSV เป็นงานในเวอร์ชันถัดไป" />,
+  templates: <OutOfScopePage title="แม่แบบเกียรติบัตร" detail="เวอร์ชันนี้ใช้แม่แบบเกียรติบัตรมาตรฐานของระบบ การออกแบบแม่แบบของสถาบันเองเป็นงานในเวอร์ชันถัดไป" />,
   info: <InstitutionInfoPage />,
   issue: <IssuePage />,
   issued: <IssuedPage />,
-  revoke: <Navigate to="../issued" replace />, // D-025: revoke one at a time from the issued list
+  revoke: <RevokePage />, // D-042: book fig 22, several at once (one chain tx each)
 }
 const ADMIN_PAGES: Pages = {
+  dashboard: <AdminDashboardPage />,
+  // Staff keep their own profile and files too (same pages as the learner zone, inside the staff shell).
+  profile: <ProfilePage />,
+  upload: <UploadPage />,
+  documents: <DocumentsPage />,
+  users: <UsersPage />,
+  admins: <AdminsPage />,
+  logs: <LogsPage />,
+  files: <FilesPage />,
+  system: <SystemPage />,
   requests: <RequestsPage />,
   institutions: <InstitutionsPage />,
 }
@@ -64,10 +96,13 @@ export const routes: RouteObject[] = [
   { path: '/verify', element: <VerifyPage /> },
   { path: '/verify/:id', element: <VerifyPage /> },
   { path: '/p/:slug', element: <PublicPortfolioPage /> },
+  { path: '/s/:token', element: <SharedFilePage /> },
   { path: '/search', element: <SearchPage /> },
   { path: '/org/:id', element: <PublicInstitutionPage /> },
   { path: '/register', element: <RegisterPage /> },
+  { path: '/join/:code', element: <JoinPage /> },
   { path: '/login', element: <LoginPage /> },
+  { path: '/login/forgot', element: <ForgotPasswordPage /> },
   { path: '/login/otp', element: <RequireSession><LoginOtpPage /></RequireSession> },
   { path: '/admin/login', element: <LoginPage variant="admin" /> },
   {

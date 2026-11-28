@@ -10,6 +10,10 @@ export function OtpInput({ value, onChange, disabled, autoFocus }: Props) {
   useEffect(() => {
     latest.current = value
   }, [value])
+  // Focus the first box once when asked (programmatic, not the autoFocus attribute — Sonar S9379).
+  useEffect(() => {
+    if (autoFocus) refs.current[0]?.focus()
+  }, [autoFocus])
 
   const focusAt = (i: number) => refs.current[Math.max(0, Math.min(i, 5))]?.focus()
   const commit = (next: string, focusIndex: number) => {
@@ -29,10 +33,9 @@ export function OtpInput({ value, onChange, disabled, autoFocus }: Props) {
           aria-label={`รหัสหลักที่ ${i + 1}`}
           inputMode="numeric"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
-          autoFocus={autoFocus && i === 0}
           disabled={disabled}
           value={value[i] ?? ''}
-          className="h-12 w-11 rounded-md border border-rule bg-surface text-center font-mono text-xl"
+          className="h-12 w-11 rounded-md border border-ink bg-paper text-center font-mono text-xl"
           onFocus={() => {
             if (i > latest.current.length) focusAt(latest.current.length)
           }}

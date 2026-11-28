@@ -45,11 +45,11 @@ describe('intake', () => {
 describe('text', () => {
   it('normalises Thai mark order and spacing', () => {
     expect(normalizeThai('ท่ี')).toBe(normalizeThai('ที่')) // "ที่" with marks swapped
-    expect(normalizeThai(' ใบ  รับรอง\n')).toBe('ใบรับรอง')
+    expect(normalizeThai(' เกียรติ  บัตร\n')).toBe('เกียรติบัตร')
   })
 
   it('finds the printed certificate id', () => {
-    expect(idFromText('รหัสใบรับรอง 3F0C2B1A-1111-4222-8333-444455556666')).toBe('3f0c2b1a-1111-4222-8333-444455556666')
+    expect(idFromText('รหัสเกียรติบัตร 3F0C2B1A-1111-4222-8333-444455556666')).toBe('3f0c2b1a-1111-4222-8333-444455556666')
     expect(idFromText('ไม่มีรหัส')).toBeNull()
   })
 

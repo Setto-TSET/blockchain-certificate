@@ -1,17 +1,27 @@
+import { useEffect, useRef } from 'react'
 import { StatusSeal } from '../../components/StatusSeal'
 import { shortValue, thaiDate } from '../../lib/format'
-import { SEAL_STATUS } from '../../lib/labels'
+import { SEAL_STATUS, type SealStatus } from '../../lib/labels'
+import { prefersReducedMotion } from '../../lib/motion'
 import type { VerifyResult } from '../../services/verify'
 
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 
+/** Large status heading in the status colour (all four pass 3:1 for large text on white). */
+const HEAD_TONE: Record<SealStatus, string> = {
+  verified: 'text-seal',
+  revoked: 'text-void',
+  expired: 'text-amber',
+  unverified: 'text-ink-soft',
+}
+
 function Fact({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) return null
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-0.5">
       <dt className="text-sm text-ink-soft">{label}</dt>
-      <dd>{value}</dd>
+      <dd className="text-lg font-medium">{value}</dd>
     </div>
   )
 }
@@ -19,16 +29,30 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 /** One verify outcome (GLOSSARY §2). The status comes from the chain; facts come from the matching DB copy. */
 export function VerifyResultCard({ result, headingId = 'verify-result' }: { result: VerifyResult; headingId?: string }) {
   const s = SEAL_STATUS[result.status]
+  const c = result.certificate
+  const ref = useRef<HTMLElement>(null)
+  // Bring the answer into view (the form sits above it on /verify).
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' })
+  }, [result])
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-5 rounded-lg border border-rule bg-surface p-6 shadow-card">
-      <div className="flex flex-wrap items-center gap-5" aria-live="polite">
-        <StatusSeal key={result.status} status={result.status} size={112} />
-        <div>
-          <h2 id={headingId} className="font-display text-2xl">{s.label}</h2>
-          <p className="text-ink-soft">{s.detail}</p>
+    <section ref={ref} aria-labelledby={headingId} className="animate-enter scroll-mt-6 overflow-hidden rounded-lg bg-paper shadow-card">
+      <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center md:p-10" aria-live="polite">
+        <StatusSeal key={result.status} status={result.status} size={140} />
+        <div className="flex flex-col gap-1">
+          <h2 id={headingId} className={`text-[2.25rem] md:text-[2.75rem] ${HEAD_TONE[result.status]}`}>{s.label}</h2>
+          <p className="text-lg">{s.detail}</p>
         </div>
       </div>
       <CertificateFacts result={result} />
+      {/* D-038: the file kept on IPFS is the exact original, so it verifies again after download. */}
+      {c?.ipfs_cid && (
+        <div className="flex flex-wrap gap-3 px-6 pb-6 md:px-10">
+          <a href={`${gateway}/${c.ipfs_cid}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">
+            ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)
+          </a>
+        </div>
+      )}
     </section>
   )
 }
@@ -40,45 +64,50 @@ export function CertificateFacts({ result }: { result: VerifyResult }) {
   return (
     <>
       {c && (
-        <dl className="grid gap-4 border-t border-rule pt-4 sm:grid-cols-2">
+        <dl className="grid gap-x-10 gap-y-5 border-t border-ink p-6 sm:grid-cols-2 md:px-10">
           <Fact label="ชื่อกิจกรรม/หลักสูตร" value={c.activity_name} />
           <Fact label="ผู้รับ" value={c.recipient_name} />
           <Fact label="สถาบันผู้ออก" value={c.institution.name} />
-          <Fact label="ผู้ออกใบรับรอง" value={c.issued_by_name} />
+          <Fact label="ผู้ออกเกียรติบัตร" value={c.issued_by_name} />
           <Fact label="วันที่ออก" value={thaiDate(c.issued_at ?? result.chain?.issued_at)} />
           <Fact label="มีผลถึง" value={c.expires_at ? thaiDate(c.expires_at) : null} />
         </dl>
       )}
       {result.chain && !c && (
-        <p className="border-t border-rule pt-4 text-ink-soft">
-          พบบันทึกบนบล็อกเชน วันที่ {thaiDate(result.chain.issued_at)} แต่ไม่พบรายละเอียดใบรับรองที่ตรงกันในระบบ
+        <p className="border-t border-ink p-6 text-ink-soft md:px-10">
+          พบบันทึกบนบล็อกเชน วันที่ {thaiDate(result.chain.issued_at)} แต่ไม่พบรายละเอียดเกียรติบัตรที่ตรงกันในระบบ
         </p>
       )}
 
       {result.chain && (
-        <details className="rounded-md bg-surface-sunk p-4">
-          <summary className="min-h-11 cursor-pointer font-medium">รายละเอียดทางเทคนิค</summary>
-          <dl className="mt-3 grid gap-3 font-mono text-sm">
+        <details className="on-dark group bg-ink text-on-dark">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-6 font-medium md:px-10 [&::-webkit-details-marker]:hidden">
+            รายละเอียดทางเทคนิค
+            <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-brand text-ink transition-transform duration-200 group-open:rotate-45">
+              <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M7 2v10M2 7h10" /></svg>
+            </span>
+          </summary>
+          <dl className="grid gap-4 px-6 pb-8 font-mono text-sm md:px-10">
             {tx && (
               <div>
-                <dt className="font-sans text-ink-soft">รายการบันทึกบนบล็อกเชน (tx hash)</dt>
-                <dd><a href={`${explorer}/tx/${tx}`} target="_blank" rel="noreferrer" className="underline">{shortValue(tx, 10, 8)}</a></dd>
+                <dt className="font-sans text-on-dark/70">รายการบันทึกบนบล็อกเชน (tx hash)</dt>
+                <dd><a href={`${explorer}/tx/${tx}`} target="_blank" rel="noreferrer" className="text-brand underline">{shortValue(tx, 10, 8)}</a></dd>
               </div>
             )}
             {result.certificate?.ipfs_cid && (
               <div>
-                <dt className="font-sans text-ink-soft">ที่จัดเก็บไฟล์แบบกระจาย (IPFS CID)</dt>
-                <dd><a href={`${gateway}/${result.certificate.ipfs_cid}`} target="_blank" rel="noreferrer" className="break-all underline">{result.certificate.ipfs_cid}</a></dd>
+                <dt className="font-sans text-on-dark/70">ที่จัดเก็บไฟล์แบบกระจาย (IPFS CID)</dt>
+                <dd><a href={`${gateway}/${result.certificate.ipfs_cid}`} target="_blank" rel="noreferrer" className="break-all text-brand underline">{result.certificate.ipfs_cid}</a></dd>
               </div>
             )}
             <div>
-              <dt className="font-sans text-ink-soft">กระเป๋าดิจิทัลของสถาบัน (issuer)</dt>
+              <dt className="font-sans text-on-dark/70">กระเป๋าดิจิทัลของสถาบัน (issuer)</dt>
               <dd className="break-all">{result.chain.issuer}</dd>
             </div>
             {result.chain.contract_address && (
               <div>
-                <dt className="font-sans text-ink-soft">โปรแกรมบนบล็อกเชน (contract)</dt>
-                <dd><a href={`${explorer}/address/${result.chain.contract_address}`} target="_blank" rel="noreferrer" className="break-all underline">{result.chain.contract_address}</a></dd>
+                <dt className="font-sans text-on-dark/70">โปรแกรมบนบล็อกเชน (contract)</dt>
+                <dd><a href={`${explorer}/address/${result.chain.contract_address}`} target="_blank" rel="noreferrer" className="break-all text-brand underline">{result.chain.contract_address}</a></dd>
               </div>
             )}
           </dl>

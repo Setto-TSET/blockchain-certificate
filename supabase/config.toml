@@ -255,6 +255,10 @@ content_path = "./supabase/templates/confirmation.html"
 subject = "รหัสยืนยัน 6 หลักสำหรับเข้าสู่ระบบ CertChain"
 content_path = "./supabase/templates/magic_link.html"
 
+[auth.email.template.recovery]
+subject = "รหัสยืนยันสำหรับตั้งรหัสผ่านใหม่ CertChain"
+content_path = "./supabase/templates/recovery.html"
+
 [auth.email.template.reauthentication]
 subject = "รหัสยืนยันตัวตนสำหรับทำรายการสำคัญใน CertChain"
 content_path = "./supabase/templates/reauthentication.html"

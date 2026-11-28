@@ -1,3 +1,5 @@
+import { BackButton } from '../../components/BackButton'
+import { CheckIcon } from '../../components/ui/Icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { TextField } from '../../components/ui/TextField'
@@ -13,7 +15,7 @@ export function RegisterInstitutionPage() {
     {
       id: 'info',
       title: 'ข้อมูลสถาบัน',
-      description: 'ข้อมูลนี้จะแสดงบนใบรับรองและหน้าตรวจสอบใบรับรอง',
+      description: 'ข้อมูลนี้จะแสดงบนเกียรติบัตรและหน้าตรวจสอบเกียรติบัตร',
       validate: checkInstitution,
       render: ({ data, setData }) => (
         <div className="flex flex-col gap-4">
@@ -53,8 +55,8 @@ export function RegisterInstitutionPage() {
       final: true,
       render: () => (
         <div className="flex flex-col gap-4">
-          <p className="font-display text-2xl">✅ ส่งคำขอลงทะเบียนสถาบันแล้ว</p>
-          <p>เจ้าหน้าที่ระบบจะตรวจสอบข้อมูล เมื่ออนุมัติแล้วคุณจะออกใบรับรองได้</p>
+          <p className="inline-flex items-center gap-3 font-display text-2xl"><CheckIcon size={28} className="text-seal" />ส่งคำขอลงทะเบียนสถาบันแล้ว</p>
+          <p>เจ้าหน้าที่ระบบจะตรวจสอบข้อมูล เมื่ออนุมัติแล้วคุณจะออกเกียรติบัตรได้</p>
           <Link to="/me/institutions" className="underline">ไปที่สถาบันของฉัน</Link>
         </div>
       ),
@@ -62,6 +64,7 @@ export function RegisterInstitutionPage() {
   ]
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
+      <BackButton fallback="/me/dashboard" />
       <h1 className="font-display text-3xl">ลงทะเบียนสถาบัน</h1>
       <Wizard steps={steps} initial={EMPTY_INSTITUTION} storageKey="institution-register-draft" />
     </main>

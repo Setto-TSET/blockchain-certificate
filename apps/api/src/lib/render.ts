@@ -44,7 +44,7 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
   const doc = new PDFDocument({
     size: [W, H],
     margin: 0,
-    info: { CreationDate: epoch, ModDate: epoch, Producer: "CertChain", Creator: "CertChain", Title: "ใบรับรอง" },
+    info: { CreationDate: epoch, ModDate: epoch, Producer: "CertChain", Creator: "CertChain", Title: "เกียรติบัตร" },
   });
   const chunks: Uint8Array[] = [];
   // Output bytes depend on the pdfkit and Node zlib versions; issue stores the file and retry re-uses it, so a re-render is only a fallback.
@@ -67,8 +67,8 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
 
   doc.rect(24, 24, W - 48, H - 48).lineWidth(2).stroke(ACCENT);
   center(meta.institution_name, 500, 20, "thb", ACCENT);
-  center("ใบรับรอง", 440, 40, "thb");
-  center("ขอมอบใบรับรองฉบับนี้ให้ไว้เพื่อแสดงว่า", 395, 18, "th", MUTED);
+  center("เกียรติบัตร", 440, 40, "thb");
+  center("ขอมอบเกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า", 395, 18, "th", MUTED);
   center(meta.recipient_name, 340, 32, "thb");
   center("ได้เข้าร่วม", 300, 18, "th", MUTED);
   center(meta.activity_name, 262, 22, "thb");
@@ -78,9 +78,9 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
   // Level H + a 4-module quiet zone so the code still reads from a photo, a scan, or with a signature across it (D-035).
   const qr = await QRCode.toBuffer(url, { type: "png", margin: 4, width: 240, errorCorrectionLevel: "H" });
   doc.image(qr, W - 40 - 120, H - 40 - 120, { width: 120, height: 120 });
-  text("ตรวจสอบใบรับรองนี้ได้ที่", 48, 92, 12, "th", MUTED);
+  text("ตรวจสอบเกียรติบัตรนี้ได้ที่", 48, 92, 12, "th", MUTED);
   text(url, 48, 72, 11, "th", MUTED);
-  text(`รหัสใบรับรอง ${certId}`, 48, 52, 11, "th", MUTED);
+  text(`รหัสเกียรติบัตร ${certId}`, 48, 52, 11, "th", MUTED);
 
   doc.end();
   return done;

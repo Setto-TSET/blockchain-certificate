@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "npx vercel dev --listen 3000",
+    "dev:local": "tsx --env-file-if-exists=../../.env --env-file-if-exists=../../.env.local scripts/local-server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed": "tsx --env-file-if-exists=../../.env scripts/seed.ts",
@@ -16,6 +17,7 @@
     "@types/node": "^24.19.0",
     "@types/pdfkit": "0.17.6",
     "@types/qrcode": "1.5.5",
+    "@vitest/coverage-v8": "5.0.2",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "vitest": "^5.0.2"

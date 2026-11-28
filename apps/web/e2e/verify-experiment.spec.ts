@@ -136,7 +136,7 @@ test('verify robustness', async ({ page }) => {
   const md = [
     '# การทดลอง: ความทนทานของการตรวจสอบไฟล์ที่ถูกแก้ (D-035)',
     '',
-    `สร้างโดย \`apps/web/e2e/verify-experiment.spec.ts\` เมื่อ ${new Date().toISOString().slice(0, 10)} · ใบรับรองตัวอย่าง c1 (โหมดเดโม) · Chromium headless`,
+    `สร้างโดย \`apps/web/e2e/verify-experiment.spec.ts\` เมื่อ ${new Date().toISOString().slice(0, 10)} · เกียรติบัตรตัวอย่าง c1 (โหมดเดโม) · Chromium headless`,
     '',
     '- **คะแนนภาพ** = สัดส่วนช่องตาราง 16×12 ที่มีตัวพิมพ์ในต้นฉบับ และ SSIM ≥ 0.6 หลังวางให้ตรงกับต้นฉบับ',
     '- **ฟิลด์ต่ำสุด** = SSIM ของฟิลด์สำคัญ (สถาบัน, ผู้รับ, กิจกรรม, วันที่, รหัส) ที่ต่ำที่สุด; ต่ำกว่า 0.6 = ไม่ตรงกับต้นฉบับ',

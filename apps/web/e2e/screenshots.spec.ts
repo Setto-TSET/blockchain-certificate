@@ -54,9 +54,9 @@ async function verifyFile(page: Page, file: string, name: string) {
   for (const [size, phone] of [[DESKTOP, false], [PHONE, true]] as const) {
     await page.setViewportSize(size)
     await page.goto('/verify')
-    await page.getByLabel(/ไฟล์ใบรับรอง/).setInputFiles(join(FIX, file))
-    await page.getByRole('main').getByRole('button', { name: 'ตรวจสอบใบรับรอง', exact: true }).click()
-    await page.getByRole('main').getByRole('heading', { level: 2 }).first().waitFor({ timeout: 30_000 })
+    await page.getByLabel(/ไฟล์เกียรติบัตร/).setInputFiles(join(FIX, file))
+    await page.getByRole('main').getByRole('button', { name: 'ตรวจสอบเกียรติบัตร', exact: true }).click()
+    await page.getByRole('main').getByRole('heading', { level: 2 }).filter({ hasNotText: 'ผลการตรวจสอบมี 4 แบบ' }).first().waitFor({ timeout: 30_000 })
     await shot(page, name, phone)
   }
 }
@@ -88,8 +88,8 @@ test('screenshots', async ({ page }) => {
   await visit(page, '/me/institutions', '23-learner-institutions')
   await visit(page, '/institution/register', '24-register-institution')
 
-  // ผู้มีสิทธิ์ออกใบรับรอง
-  await asRole(page, 'ผู้มีสิทธิ์ออกใบรับรอง')
+  // ผู้มีสิทธิ์ออกเกียรติบัตร
+  await asRole(page, 'ผู้มีสิทธิ์ออกเกียรติบัตร')
   await visit(page, `/institution/${INST}/issue`, '30-issuer-issue', true)
   await page.getByLabel('ชื่อกิจกรรม/หลักสูตร').fill('อบรมการพัฒนาเว็บแอปพลิเคชันด้วย React')
   await page.getByRole('button', { name: 'ถัดไป' }).click()

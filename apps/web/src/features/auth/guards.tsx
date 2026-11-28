@@ -8,7 +8,9 @@ export function RequireRole({ roles, children }: { roles: UserRole[]; children: 
   const { session, profile, memberships, otpVerified, loading } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoading />
-  if (!session || !profile || !profile.is_active) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // Staff-only areas send anonymous visitors to the staff sign-in, which also refuses non-staff accounts.
+  const staffOnly = roles.every((r) => r === 'platform_admin' || r === 'super_admin')
+  if (!session || !profile || !profile.is_active) return <Navigate to={staffOnly ? '/admin/login' : '/login'} replace state={{ from: location.pathname }} />
   if (needsOtp(profile, memberships) && !otpVerified) return <Navigate to="/login/otp" replace state={{ from: location.pathname }} />
   if (!roles.includes(profile.role)) return <Navigate to="/403" replace />
   return <>{children}</>

@@ -24,7 +24,7 @@ export function normalizeThai(s: string): string {
   return chars.join('')
 }
 
-/** The certificate id printed under the QR code ("รหัสใบรับรอง <uuid>"); used when the QR itself cannot be read. */
+/** The certificate id printed under the QR code ("รหัสเกียรติบัตร <uuid>"); used when the QR itself cannot be read. */
 export function idFromText(text: string): string | null {
   return text.match(UUID)?.[0]?.toLowerCase() ?? null
 }

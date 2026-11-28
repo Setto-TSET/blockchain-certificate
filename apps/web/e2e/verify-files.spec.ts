@@ -7,11 +7,11 @@ const FIX = join(import.meta.dirname, 'fixtures', 'verify')
 
 async function check(page: Page, ...files: string[]) {
   await page.goto('/verify')
-  await page.getByLabel(/ไฟล์ใบรับรอง/).setInputFiles(files.map((f) => join(FIX, f)))
-  await page.getByRole('main').getByRole('button', { name: 'ตรวจสอบใบรับรอง', exact: true }).click()
+  await page.getByLabel(/ไฟล์เกียรติบัตร/).setInputFiles(files.map((f) => join(FIX, f)))
+  await page.getByRole('main').getByRole('button', { name: 'ตรวจสอบเกียรติบัตร', exact: true }).click()
 }
 
-const result = (page: Page) => page.getByRole('main').getByRole('heading', { level: 2 }).first()
+const result = (page: Page) => page.getByRole('main').getByRole('heading', { level: 2 }).filter({ hasNotText: 'ผลการตรวจสอบมี 4 แบบ' }).first()
 
 test('the original PDF gets ✅', async ({ page }) => {
   await check(page, 'original.pdf')
@@ -39,7 +39,7 @@ for (const [file, level] of [
 
 test('a ZIP is checked file by file', async ({ page }) => {
   await check(page, 'bundle.zip')
-  const headings = page.getByRole('main').getByRole('heading', { level: 2 })
+  const headings = page.getByRole('main').getByRole('heading', { level: 2 }).filter({ hasNotText: 'ผลการตรวจสอบมี 4 แบบ' })
   await expect(headings.nth(0)).toHaveText('ตรวจสอบแล้ว', { timeout: 30_000 })
   await expect(headings.nth(1)).toHaveText(/^ใกล้เคียงต้นฉบับ \d+%$/)
   await expect(headings.nth(2)).toHaveText(/ไม่ตรงกับต้นฉบับ$/)
@@ -51,6 +51,6 @@ test('the signature is outlined as a difference and the files never leave the br
   await check(page, 'signed.jpg')
   await expect(result(page)).toHaveText(/ใกล้เคียงต้นฉบับ/, { timeout: 30_000 })
   await expect(page.getByText(/กรอบเส้นประ = จุดที่ต่างจากต้นฉบับ [1-9]\d* จุด/)).toBeVisible()
-  await expect(page.getByAltText('ใบรับรองต้นฉบับที่บันทึกบนบล็อกเชน')).toBeVisible()
+  await expect(page.getByAltText('เกียรติบัตรต้นฉบับที่บันทึกบนบล็อกเชน')).toBeVisible()
   expect(sent.every((b) => b.length < 10_000)).toBe(true) // demo mode posts nothing; a real run posts only hashes and ids
 })

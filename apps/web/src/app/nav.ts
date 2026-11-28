@@ -1,39 +1,44 @@
 import type { MemberRole, UserRole } from '../features/auth/session'
 
-export type NavItem = { path: string; label: string; memberRoles?: MemberRole[]; platformRoles?: UserRole[] }
+export type NavItem = { path: string; label: string; memberRoles?: MemberRole[]; platformRoles?: UserRole[]; extra?: boolean }
 
 const INST_ADMINS: MemberRole[] = ['owner', 'admin']
 const ISSUERS: MemberRole[] = ['owner', 'admin', 'issuer']
 
+// Main menus follow the thesis book (บทที่ 2, รูปที่ 15, 24, 36) word for word; `extra` items sit under "เมนูเพิ่มเติม" (D-042).
 export const ME_NAV: NavItem[] = [
-  { path: 'dashboard', label: 'ภาพรวม' },
-  { path: 'documents', label: 'แฟ้มสะสมผลงาน' },
-  { path: 'upload', label: 'อัปโหลดผลงาน' },
+  { path: 'dashboard', label: 'หน้าหลัก' },
   { path: 'profile', label: 'ข้อมูลส่วนตัว' },
-  { path: 'institutions', label: 'สถาบันของฉัน' },
-  { path: 'settings', label: 'ตั้งค่า' },
+  { path: 'upload', label: 'อัปโหลดเกียรติบัตร' },
+  { path: 'documents', label: 'ตรวจสอบเอกสาร' },
+  { path: 'institutions', label: 'สถาบันของฉัน', extra: true },
+  { path: 'settings', label: 'ตั้งค่า', extra: true },
 ]
 
 export const INSTITUTION_NAV: NavItem[] = [
-  { path: 'dashboard', label: 'ภาพรวม' },
-  { path: 'issue', label: 'ออกใบรับรอง', memberRoles: ISSUERS },
-  { path: 'issued', label: 'ใบรับรองที่ออกแล้ว', memberRoles: ISSUERS },
-  { path: 'jobs', label: 'งานออกใบรับรองหลายใบ', memberRoles: ISSUERS },
-  { path: 'revoke', label: 'เพิกถอนใบรับรอง', memberRoles: ISSUERS },
-  { path: 'templates', label: 'แม่แบบใบรับรอง', memberRoles: INST_ADMINS },
-  { path: 'members', label: 'สมาชิก', memberRoles: INST_ADMINS },
+  { path: 'dashboard', label: 'หน้าหลัก' },
   { path: 'info', label: 'ข้อมูลสถาบัน', memberRoles: INST_ADMINS },
-  { path: 'audit', label: 'ประวัติการทำรายการ', memberRoles: INST_ADMINS },
+  { path: 'issue', label: 'อัปโหลดเกียรติบัตร', memberRoles: ISSUERS },
+  { path: 'issued', label: 'เอกสารที่อัปโหลด', memberRoles: ISSUERS },
+  { path: 'revoke', label: 'เพิกถอนเกียรติบัตร', memberRoles: ISSUERS },
+  { path: 'members', label: 'สมาชิก', memberRoles: INST_ADMINS, extra: true },
+  { path: 'audit', label: 'ประวัติการทำรายการ', memberRoles: INST_ADMINS, extra: true },
+  { path: 'jobs', label: 'งานออกเกียรติบัตรหลายใบ', memberRoles: ISSUERS, extra: true },
+  { path: 'templates', label: 'แม่แบบเกียรติบัตร', memberRoles: INST_ADMINS, extra: true },
 ]
 
 export const ADMIN_NAV: NavItem[] = [
-  { path: 'dashboard', label: 'ภาพรวม' },
-  { path: 'requests', label: 'คำขออนุมัติสถาบัน' },
-  { path: 'institutions', label: 'สถาบัน' },
-  { path: 'users', label: 'ผู้ใช้' },
-  { path: 'logs', label: 'ประวัติการทำรายการและรายงาน' },
-  { path: 'admins', label: 'เจ้าหน้าที่ระบบ', platformRoles: ['super_admin'] },
-  { path: 'system', label: 'ตั้งค่าระบบ', platformRoles: ['super_admin'] },
+  { path: 'dashboard', label: 'หน้าหลัก' },
+  { path: 'institutions', label: 'รายชื่อสถาบัน' },
+  { path: 'users', label: 'รายชื่อสมาชิก' },
+  { path: 'requests', label: 'คำขอยืนยันสถานะ' },
+  { path: 'profile', label: 'ข้อมูลส่วนตัว', extra: true },
+  { path: 'upload', label: 'อัปโหลดไฟล์', extra: true },
+  { path: 'documents', label: 'ไฟล์ของฉัน', extra: true },
+  { path: 'logs', label: 'ประวัติการทำรายการและรายงาน', extra: true },
+  { path: 'files', label: 'คลังไฟล์', extra: true },
+  { path: 'admins', label: 'เจ้าหน้าที่ระบบ', platformRoles: ['super_admin'], extra: true },
+  { path: 'system', label: 'ตั้งค่าระบบ', platformRoles: ['super_admin'], extra: true },
 ]
 
 export function visibleNav(nav: NavItem[], role: UserRole, memberRole?: MemberRole): NavItem[] {

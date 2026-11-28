@@ -47,17 +47,23 @@ isOneToOne: false
                   ]
                 },"certificates": {
                   Row: {
-                    "activity_name": string,"category": Database["public"]['Enums']["cert_category"] | null,"cert_uid": string,"claimed_at": string | null,"contract_address": string | null,"created_at": string | null,"description": string | null,"doc_hash": string,"expires_at": string | null,"file_url": string | null,"id": string,"idempotency_key": string | null,"institution_id": string,"ipfs_cid": string | null,"issued_at": string | null,"issued_by": string | null,"metadata": Json | null,"mime_type": string | null,"revoke_reason": string | null,"revoked_at": string | null,"status": Database["public"]['Enums']["cert_status"],"student_email": string | null,"student_id": string | null,"template_id": string | null,"tx_hash_issue": string | null,"tx_hash_revoke": string | null,"visibility": boolean
+                    "activity_name": string,"category": Database["public"]['Enums']["cert_category"] | null,"cert_uid": string,"claimed_at": string | null,"contract_address": string | null,"created_at": string | null,"description": string | null,"doc_hash": string,"expires_at": string | null,"file_deleted_at": string | null,"file_deleted_by": string | null,"file_purged_at": string | null,"file_url": string | null,"id": string,"idempotency_key": string | null,"institution_id": string,"ipfs_cid": string | null,"issued_at": string | null,"issued_by": string | null,"metadata": Json | null,"mime_type": string | null,"revoke_reason": string | null,"revoked_at": string | null,"status": Database["public"]['Enums']["cert_status"],"student_email": string | null,"student_id": string | null,"template_id": string | null,"tx_hash_issue": string | null,"tx_hash_revoke": string | null,"visibility": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "activity_name": string,"category"?: Database["public"]['Enums']["cert_category"] | null,"cert_uid": string,"claimed_at"?: string | null,"contract_address"?: string | null,"created_at"?: string | null,"description"?: string | null,"doc_hash": string,"expires_at"?: string | null,"file_url"?: string | null,"id"?: string,"idempotency_key"?: string | null,"institution_id": string,"ipfs_cid"?: string | null,"issued_at"?: string | null,"issued_by"?: string | null,"metadata"?: Json | null,"mime_type"?: string | null,"revoke_reason"?: string | null,"revoked_at"?: string | null,"status"?: Database["public"]['Enums']["cert_status"],"student_email"?: string | null,"student_id"?: string | null,"template_id"?: string | null,"tx_hash_issue"?: string | null,"tx_hash_revoke"?: string | null,"visibility"?: boolean
+                    "activity_name": string,"category"?: Database["public"]['Enums']["cert_category"] | null,"cert_uid": string,"claimed_at"?: string | null,"contract_address"?: string | null,"created_at"?: string | null,"description"?: string | null,"doc_hash": string,"expires_at"?: string | null,"file_deleted_at"?: string | null,"file_deleted_by"?: string | null,"file_purged_at"?: string | null,"file_url"?: string | null,"id"?: string,"idempotency_key"?: string | null,"institution_id": string,"ipfs_cid"?: string | null,"issued_at"?: string | null,"issued_by"?: string | null,"metadata"?: Json | null,"mime_type"?: string | null,"revoke_reason"?: string | null,"revoked_at"?: string | null,"status"?: Database["public"]['Enums']["cert_status"],"student_email"?: string | null,"student_id"?: string | null,"template_id"?: string | null,"tx_hash_issue"?: string | null,"tx_hash_revoke"?: string | null,"visibility"?: boolean
                   }
                   Update: {
-                    "activity_name"?: string,"category"?: Database["public"]['Enums']["cert_category"] | null,"cert_uid"?: string,"claimed_at"?: string | null,"contract_address"?: string | null,"created_at"?: string | null,"description"?: string | null,"doc_hash"?: string,"expires_at"?: string | null,"file_url"?: string | null,"id"?: string,"idempotency_key"?: string | null,"institution_id"?: string,"ipfs_cid"?: string | null,"issued_at"?: string | null,"issued_by"?: string | null,"metadata"?: Json | null,"mime_type"?: string | null,"revoke_reason"?: string | null,"revoked_at"?: string | null,"status"?: Database["public"]['Enums']["cert_status"],"student_email"?: string | null,"student_id"?: string | null,"template_id"?: string | null,"tx_hash_issue"?: string | null,"tx_hash_revoke"?: string | null,"visibility"?: boolean
+                    "activity_name"?: string,"category"?: Database["public"]['Enums']["cert_category"] | null,"cert_uid"?: string,"claimed_at"?: string | null,"contract_address"?: string | null,"created_at"?: string | null,"description"?: string | null,"doc_hash"?: string,"expires_at"?: string | null,"file_deleted_at"?: string | null,"file_deleted_by"?: string | null,"file_purged_at"?: string | null,"file_url"?: string | null,"id"?: string,"idempotency_key"?: string | null,"institution_id"?: string,"ipfs_cid"?: string | null,"issued_at"?: string | null,"issued_by"?: string | null,"metadata"?: Json | null,"mime_type"?: string | null,"revoke_reason"?: string | null,"revoked_at"?: string | null,"status"?: Database["public"]['Enums']["cert_status"],"student_email"?: string | null,"student_id"?: string | null,"template_id"?: string | null,"tx_hash_issue"?: string | null,"tx_hash_revoke"?: string | null,"visibility"?: boolean
                   }
                   Relationships: [
                     {
+      foreignKeyName: "certificates_file_deleted_by_fkey"
+      columns: ["file_deleted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "certificates_institution_id_fkey"
       columns: ["institution_id"]
 isOneToOne: false
@@ -157,14 +163,14 @@ isOneToOne: false
                   ]
                 },"institutions": {
                   Row: {
-                    "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"id": string,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null
+                    "address": string,"approved_at": string | null,"approved_by": string | null,"contact_email": string | null,"created_at": string | null,"description": string | null,"facebook_url": string | null,"id": string,"is_platform": boolean,"logo_url": string | null,"name": string,"owner_id": string,"status": Database["public"]['Enums']["inst_status"],"wallet_address": string | null,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"id"?: string,"logo_url"?: string | null,"name": string,"owner_id": string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
+                    "address": string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name": string,"owner_id": string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
                   }
                   Update: {
-                    "address"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"id"?: string,"logo_url"?: string | null,"name"?: string,"owner_id"?: string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
+                    "address"?: string,"approved_at"?: string | null,"approved_by"?: string | null,"contact_email"?: string | null,"created_at"?: string | null,"description"?: string | null,"facebook_url"?: string | null,"id"?: string,"is_platform"?: boolean,"logo_url"?: string | null,"name"?: string,"owner_id"?: string,"status"?: Database["public"]['Enums']["inst_status"],"wallet_address"?: string | null,"website"?: string | null
                   }
                   Relationships: [
                     {
@@ -307,17 +313,35 @@ isOneToOne: false
                   ]
                 },"portfolio_items": {
                   Row: {
-                    "created_at": string | null,"doc_hash": string | null,"file_url": string,"id": string,"is_public": boolean | null,"mime_type": string | null,"scan_status": string,"size_bytes": number,"student_id": string,"title": string | null
+                    "certificate_id": string | null,"created_at": string | null,"deleted_at": string | null,"deleted_by": string | null,"doc_hash": string | null,"file_url": string,"id": string,"is_public": boolean | null,"mime_type": string | null,"review_note": string | null,"review_status": string,"reviewed_at": string | null,"reviewed_by": string | null,"reviewed_by_label": string | null,"scan_status": string,"size_bytes": number,"student_id": string,"title": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string | null,"doc_hash"?: string | null,"file_url": string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id": string,"title"?: string | null
+                    "certificate_id"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"doc_hash"?: string | null,"file_url": string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"review_note"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewed_by_label"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id": string,"title"?: string | null
                   }
                   Update: {
-                    "created_at"?: string | null,"doc_hash"?: string | null,"file_url"?: string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id"?: string,"title"?: string | null
+                    "certificate_id"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"deleted_by"?: string | null,"doc_hash"?: string | null,"file_url"?: string,"id"?: string,"is_public"?: boolean | null,"mime_type"?: string | null,"review_note"?: string | null,"review_status"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"reviewed_by_label"?: string | null,"scan_status"?: string,"size_bytes"?: number,"student_id"?: string,"title"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "portfolio_items_certificate_id_fkey"
+      columns: ["certificate_id"]
+isOneToOne: false
+      referencedRelation: "certificates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "portfolio_items_deleted_by_fkey"
+      columns: ["deleted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "portfolio_items_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "portfolio_items_student_id_fkey"
       columns: ["student_id"]
 isOneToOne: false
@@ -327,17 +351,29 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "address": string | null,"avatar_url": string | null,"bio": string | null,"consent_at": string | null,"consent_version": string | null,"created_at": string | null,"deleted_at": string | null,"education_level": Database["public"]['Enums']["education_level"] | null,"email": string,"first_name": string | null,"id": string,"is_active": boolean,"last_name": string | null,"last_seen_at": string | null,"notify_email": boolean,"position": string | null,"role": Database["public"]['Enums']["user_role"],"share_slug": string | null,"skills": (string)[] | null,"two_factor_enabled": boolean,"university": string | null,"updated_at": string | null,"visibility": Database["public"]['Enums']["profile_visibility"]
+                    "address": string | null,"avatar_url": string | null,"bio": string | null,"consent_at": string | null,"consent_version": string | null,"created_at": string | null,"deleted_at": string | null,"education_level": Database["public"]['Enums']["education_level"] | null,"email": string,"first_name": string | null,"id": string,"is_active": boolean,"last_name": string | null,"last_seen_at": string | null,"notify_email": boolean,"phone": string | null,"position": string | null,"privacy": NonNullable<Json>,"role": Database["public"]['Enums']["user_role"],"share_slug": string | null,"skills": (string)[] | null,"two_factor_enabled": boolean,"university": string | null,"updated_at": string | null,"verification_rejected_at": string | null,"verified_at": string | null,"verified_by": string | null,"verified_by_label": string | null,"verified_institution_id": string | null,"visibility": Database["public"]['Enums']["profile_visibility"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"consent_at"?: string | null,"consent_version"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"education_level"?: Database["public"]['Enums']["education_level"] | null,"email": string,"first_name"?: string | null,"id": string,"is_active"?: boolean,"last_name"?: string | null,"last_seen_at"?: string | null,"notify_email"?: boolean,"position"?: string | null,"role": Database["public"]['Enums']["user_role"],"share_slug"?: string | null,"skills"?: (string)[] | null,"two_factor_enabled"?: boolean,"university"?: string | null,"updated_at"?: string | null,"visibility"?: Database["public"]['Enums']["profile_visibility"]
+                    "address"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"consent_at"?: string | null,"consent_version"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"education_level"?: Database["public"]['Enums']["education_level"] | null,"email": string,"first_name"?: string | null,"id": string,"is_active"?: boolean,"last_name"?: string | null,"last_seen_at"?: string | null,"notify_email"?: boolean,"phone"?: string | null,"position"?: string | null,"privacy"?: NonNullable<Json>,"role": Database["public"]['Enums']["user_role"],"share_slug"?: string | null,"skills"?: (string)[] | null,"two_factor_enabled"?: boolean,"university"?: string | null,"updated_at"?: string | null,"verification_rejected_at"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_by_label"?: string | null,"verified_institution_id"?: string | null,"visibility"?: Database["public"]['Enums']["profile_visibility"]
                   }
                   Update: {
-                    "address"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"consent_at"?: string | null,"consent_version"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"education_level"?: Database["public"]['Enums']["education_level"] | null,"email"?: string,"first_name"?: string | null,"id"?: string,"is_active"?: boolean,"last_name"?: string | null,"last_seen_at"?: string | null,"notify_email"?: boolean,"position"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"share_slug"?: string | null,"skills"?: (string)[] | null,"two_factor_enabled"?: boolean,"university"?: string | null,"updated_at"?: string | null,"visibility"?: Database["public"]['Enums']["profile_visibility"]
+                    "address"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"consent_at"?: string | null,"consent_version"?: string | null,"created_at"?: string | null,"deleted_at"?: string | null,"education_level"?: Database["public"]['Enums']["education_level"] | null,"email"?: string,"first_name"?: string | null,"id"?: string,"is_active"?: boolean,"last_name"?: string | null,"last_seen_at"?: string | null,"notify_email"?: boolean,"phone"?: string | null,"position"?: string | null,"privacy"?: NonNullable<Json>,"role"?: Database["public"]['Enums']["user_role"],"share_slug"?: string | null,"skills"?: (string)[] | null,"two_factor_enabled"?: boolean,"university"?: string | null,"updated_at"?: string | null,"verification_rejected_at"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_by_label"?: string | null,"verified_institution_id"?: string | null,"visibility"?: Database["public"]['Enums']["profile_visibility"]
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "profiles_verified_by_fkey"
+      columns: ["verified_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profiles_verified_institution_id_fkey"
+      columns: ["verified_institution_id"]
+isOneToOne: false
+      referencedRelation: "institutions"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"rate_limits": {
                   Row: {
@@ -352,6 +388,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"share_links": {
+                  Row: {
+                    "cert_ids": (string)[],"created_at": string,"expires_at": string | null,"id": string,"item_id": string | null,"item_ids": (string)[],"last_viewed_at": string | null,"owner_id": string,"revoked_at": string | null,"token": string,"view_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cert_ids"?: (string)[],"created_at"?: string,"expires_at"?: string | null,"id"?: string,"item_id"?: string | null,"item_ids"?: (string)[],"last_viewed_at"?: string | null,"owner_id": string,"revoked_at"?: string | null,"token": string,"view_count"?: number
+                  }
+                  Update: {
+                    "cert_ids"?: (string)[],"created_at"?: string,"expires_at"?: string | null,"id"?: string,"item_id"?: string | null,"item_ids"?: (string)[],"last_viewed_at"?: string | null,"owner_id"?: string,"revoked_at"?: string | null,"token"?: string,"view_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "share_links_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "portfolio_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "share_links_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"system_config": {
                   Row: {
@@ -442,6 +504,11 @@ isOneToOne: true
 "confirmed_profile_id":
 { Args: { "p_email": string }; Returns: string
                            },
+"institution_people":
+{ Args: { "inst": string }; Returns: {
+              "avatar_url": string,"docs": Json,"name": string,"university": string,"user_id": string,"verified": boolean,"verified_by_label": string
+            }[]
+                           },
 "is_inst_admin":
 { Args: { "inst": string }; Returns: boolean
                            },
@@ -460,8 +527,14 @@ isOneToOne: true
 "reserve_nonce":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"reserve_nonce_at_least":
+{ Args: { "p_min": number }; Returns: number
+                           },
 "search_public_profiles":
 { Args: { "p_query": string }; Returns: Json
+                           },
+"touch_last_seen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            }
           }
           Enums: {

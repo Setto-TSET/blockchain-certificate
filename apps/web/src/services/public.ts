@@ -5,14 +5,14 @@ import type { Database } from '../types/database'
 /** Reads for visitors without an account (D-031). Only the safe columns migration 0008 exposes. */
 type EducationLevel = Database['public']['Enums']['education_level']
 export type PublicInstitution = { id: string; name: string; address: string; contact_email: string | null; website: string | null; logo_url: string | null; approved_at: string | null }
-export type PublicPerson = { slug: string; first_name: string | null; last_name: string | null; education_level: EducationLevel | null; university: string | null; position: string | null; cert_count: number }
+export type PublicPerson = { slug: string; first_name: string | null; last_name: string | null; education_level: EducationLevel | null; university: string | null; position: string | null; cert_count: number; avatar_url?: string | null; skills?: string[] | null; verified?: boolean; verified_by_label?: string | null }
 
 const INST_COLUMNS = 'id, name, address, contact_email, website, logo_url, approved_at'
 
 /** Approved institutions, newest first. Blank query = all (up to 24). */
 export async function listInstitutions(query = ''): Promise<PublicInstitution[]> {
   if (DEMO) return demo.listPublicInstitutions(query)
-  let req = supabase.from('institutions').select(INST_COLUMNS).eq('status', 'approved').order('approved_at', { ascending: false }).limit(24)
+  let req = supabase.from('institutions').select(INST_COLUMNS).eq('status', 'approved').eq('is_platform', false).order('approved_at', { ascending: false }).limit(24)
   const q = query.trim().replace(/[%_\\,()]/g, '')
   if (q) req = req.ilike('name', `%${q}%`)
   const { data, error } = await req
@@ -36,4 +36,4 @@ export async function searchPeople(query = ''): Promise<PublicPerson[]> {
 }
 
 
-export const fullName = (p: { first_name: string | null; last_name: string | null }) => [p.first_name, p.last_name].filter(Boolean).join(' ')
+export const fullName = (p: { first_name: string | null; last_name: string | null }) => [p.first_name, p.last_name].filter(Boolean).join(' ') || 'ไม่เปิดเผยชื่อ'

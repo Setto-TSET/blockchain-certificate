@@ -18,7 +18,7 @@ export function Dialog({ open, title, onClose, children }: { open: boolean; titl
   }, [open])
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby="dialog-title"
-      className="w-[min(32rem,calc(100%-2rem))] rounded-lg bg-surface p-6 text-ink shadow-card backdrop:bg-ink/40">
+      className="auth-pop m-auto max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100%-2rem))] overflow-y-auto rounded-lg bg-surface p-6 text-ink shadow-card backdrop:bg-ink/55 md:p-8">
       {open && (
         <div className="flex flex-col gap-4">
           <h2 id="dialog-title" className="font-display text-2xl">{title}</h2>

@@ -21,7 +21,7 @@ function CompareView({ o }: { o: Outcome }) {
     <div className="flex flex-col gap-4 border-t border-rule pt-4">
       <div className="grid gap-4 md:grid-cols-2">
         <figure className="flex flex-col gap-2">
-          <img src={o.preview.original} alt="ใบรับรองต้นฉบับที่บันทึกบนบล็อกเชน" className="w-full rounded-md border border-rule" />
+          <img src={o.preview.original} alt="เกียรติบัตรต้นฉบับที่บันทึกบนบล็อกเชน" className="w-full rounded-md border border-rule" />
           <figcaption className="text-sm text-ink-soft">ต้นฉบับ</figcaption>
         </figure>
         <figure className="flex flex-col gap-2">

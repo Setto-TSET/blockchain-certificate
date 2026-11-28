@@ -1,16 +1,30 @@
-import { Link } from 'react-router-dom'
-import { CaptchaWidget } from '../../../components/Turnstile'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Wizard } from '../../../components/wizard/Wizard'
+import { AuthCard } from '../AuthCard'
 import { registerSteps } from './registerSteps'
-import { EMPTY_REGISTER } from './validation'
+import { emptyRegister, type RegisterKind } from './validation'
 
+/** Sign-up popup: /register (student, book fig 7) or /register?as=institution (fig 9). The draft survives closing the popup. */
 export function RegisterPage() {
+  const [params] = useSearchParams()
+  const kind: RegisterKind = params.get('as') === 'institution' ? 'institution' : 'student'
+  const institution = kind === 'institution'
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
-      <h1 className="font-display text-3xl">สมัครใช้งาน</h1>
-      <Wizard steps={registerSteps} initial={EMPTY_REGISTER} storageKey="register-draft" draftOmit={['password']} />
-      <CaptchaWidget />
-      <p>มีบัญชีอยู่แล้ว <Link to="/login" className="underline">เข้าสู่ระบบ</Link></p>
-    </main>
+    <AuthCard
+      key={kind}
+      title={institution ? 'ลงทะเบียนสถาบัน' : 'ลงทะเบียน'}
+      lead={institution ? 'เปิดบัญชีให้สถาบันเพื่ออัปโหลดเกียรติบัตร เจ้าหน้าที่ระบบจะยืนยันสถานะก่อนใช้งาน' : 'เก็บเกียรติบัตรและผลงานของคุณไว้ในที่เดียว พร้อมแชร์ให้ผู้อื่นตรวจสอบ'}
+      aside={
+        <p>
+          มีบัญชีอยู่แล้ว <Link to={`/login?as=${kind}`} className="font-medium underline">เข้าสู่ระบบ</Link>
+          {' · '}
+          <Link to={institution ? '/register' : '/register?as=institution'} className="font-medium underline">
+            {institution ? 'ลงทะเบียนนักเรียน' : 'ลงทะเบียนสถาบัน'}
+          </Link>
+        </p>
+      }
+    >
+      <Wizard key={kind} steps={registerSteps} initial={emptyRegister(kind)} storageKey={`register-draft-${kind}`} draftOmit={['password', 'confirm']} bare />
+    </AuthCard>
   )
 }

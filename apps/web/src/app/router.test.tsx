@@ -51,7 +51,7 @@ describe('navigation rules', () => {
 describe('routes', () => {
   it('learner reaches their zone', async () => {
     renderAt('/me/dashboard', 'learner')
-    expect(await screen.findByRole('heading', { level: 1, name: 'ภาพรวม' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'หน้าหลัก' })).toBeInTheDocument()
   })
   it('learner is forbidden from /admin', async () => {
     renderAt('/admin/dashboard', 'learner')
@@ -61,9 +61,14 @@ describe('routes', () => {
     renderAt('/admin/system', 'platform_admin')
     expect(await screen.findByText('คุณไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeInTheDocument()
   })
+  it('staff can edit their own profile and keep files inside the staff zone', async () => {
+    renderAt('/admin/upload', 'platform_admin')
+    expect(await screen.findByRole('heading', { level: 1, name: 'อัปโหลดไฟล์' })).toBeInTheDocument()
+    expect(visibleNav(ADMIN_NAV, 'platform_admin').map((n) => n.path)).toEqual(expect.arrayContaining(['profile', 'upload', 'documents']))
+  })
   it('issuer can open issue page but not members', async () => {
     renderAt('/institution/i1/issue', 'educator', [issuerOf('i1')])
-    expect(await screen.findByRole('heading', { level: 1, name: 'ออกใบรับรอง' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'อัปโหลดเกียรติบัตร' })).toBeInTheDocument()
   })
   it('issuer is forbidden from members page', async () => {
     renderAt('/institution/i1/members', 'educator', [issuerOf('i1')])

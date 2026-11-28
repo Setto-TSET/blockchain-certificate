@@ -4,7 +4,7 @@
 >
 > | คำเดิม | ใช้จริง |
 > |---|---|
-> | Edge Function `xxx` | ⇒ route `POST /api/xxx` ใน `apps/api/api/xxx.ts` |
+> | Edge Function `xxx` | ⇒ route `POST /api/xxx` ใน `apps/api/src/routes/xxx.ts` (deploy ผ่านฟังก์ชันเดียว `api/[...route].ts`, D-048) |
 > | `supabase/functions/_shared/*` | ⇒ `apps/api/src/lib/*` |
 > | `Deno.env.get("X")` | ⇒ `process.env.X` |
 > | `Deno.readFile(...)` | ⇒ `fs.promises.readFile(...)` |

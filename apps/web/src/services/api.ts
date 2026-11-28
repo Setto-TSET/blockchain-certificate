@@ -38,3 +38,28 @@ async function send<T>(route: string, body: BodyInit, headers: Record<string, st
   if (!res.ok || json === null) return { ok: false, code: json?.error ?? 'internal_error' }
   return { ok: true, data: json }
 }
+
+/**
+ * Multipart POST that reports upload progress (0–100) — fetch() cannot, so this one uses XMLHttpRequest.
+ * Progress reaches 100 when the bytes are sent; the server still scans the file before it answers.
+ */
+export async function callApiFormProgress<T>(route: string, form: FormData, onProgress: (pct: number) => void): Promise<Result<T>> {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) return { ok: false, code: 'unauthorized' }
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${import.meta.env.VITE_API_URL ?? ''}/api/${route}`)
+    xhr.setRequestHeader('authorization', `Bearer ${token}`)
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))) }
+    xhr.onload = () => {
+      let json: (T & { error?: string }) | null = null
+      try { json = JSON.parse(xhr.responseText) as T & { error?: string } } catch { /* not JSON */ }
+      if (xhr.status < 200 || xhr.status >= 300 || json === null) resolve({ ok: false, code: json?.error ?? 'internal_error' })
+      else { onProgress(100); resolve({ ok: true, data: json }) }
+    }
+    xhr.onerror = () => resolve({ ok: false, code: 'network_error' })
+    xhr.ontimeout = () => resolve({ ok: false, code: 'network_error' })
+    xhr.send(form)
+  })
+}

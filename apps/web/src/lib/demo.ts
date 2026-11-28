@@ -18,9 +18,9 @@ export const DEMO = import.meta.env.VITE_DEMO_MODE === 'true' && import.meta.env
 
 export type DemoRole = 'learner' | 'issuer' | 'institution_admin' | 'platform_admin'
 export const DEMO_ROLES: { role: DemoRole; label: string; hint: string }[] = [
-  { role: 'learner', label: 'นักเรียน/นักศึกษา', hint: 'แฟ้มสะสมผลงาน ใบรับรองที่ได้รับ อัปโหลดผลงาน' },
-  { role: 'issuer', label: 'ผู้มีสิทธิ์ออกใบรับรอง', hint: 'ครู/อาจารย์ที่ออกและเพิกถอนใบรับรองได้' },
-  { role: 'institution_admin', label: 'ผู้ดูแลสถาบัน', hint: 'ข้อมูลสถาบัน ออกใบรับรอง ใบรับรองที่ออกแล้ว' },
+  { role: 'learner', label: 'นักเรียน/นักศึกษา', hint: 'แฟ้มสะสมผลงาน เกียรติบัตรที่ได้รับ อัปโหลดผลงาน' },
+  { role: 'issuer', label: 'ผู้มีสิทธิ์ออกเกียรติบัตร', hint: 'ครู/อาจารย์ที่ออกและเพิกถอนเกียรติบัตรได้' },
+  { role: 'institution_admin', label: 'ผู้ดูแลสถาบัน', hint: 'ข้อมูลสถาบัน ออกเกียรติบัตร เกียรติบัตรที่ออกแล้ว' },
   { role: 'platform_admin', label: 'เจ้าหน้าที่ระบบ', hint: 'หน้าของเจ้าหน้าที่ระบบ' },
 ]
 
@@ -100,7 +100,7 @@ function cert(id: string, name: string, email: string, activity: string, status:
 
 let portfolio: PortfolioItem[] = [
   { id: 'p1', title: 'รายงานโครงงานระบบจองห้องประชุม', file_url: 'demo/p1.pdf', mime_type: 'application/pdf', size_bytes: 1_843_200, is_public: true, created_at: days(20) },
-  { id: 'p2', title: 'ใบรับรองจากหน่วยงานภายนอก (สแกน)', file_url: 'demo/p2.jpg', mime_type: 'image/jpeg', size_bytes: 612_000, is_public: false, created_at: days(5) },
+  { id: 'p2', title: 'เกียรติบัตรจากหน่วยงานภายนอก (สแกน)', file_url: 'demo/p2.jpg', mime_type: 'image/jpeg', size_bytes: 612_000, is_public: false, created_at: days(5) },
 ]
 
 // Institutions waiting for staff (admin pages)
@@ -165,20 +165,25 @@ export const demo = {
   async getInstitution(id: string): Promise<Institution | null> {
     return id === INST_ID ? { ...institution } : null
   },
-  async updateInstitutionContact(patch: { contact_email: string; website: string }): Promise<Result> {
+  async updateInstitutionContact(patch: { contact_email: string; website: string; description: string; facebook_url: string }): Promise<Result> {
     await wait()
     institution.contact_email = patch.contact_email || null
     institution.website = patch.website || null
+    institution.description = patch.description || null
+    institution.facebook_url = patch.facebook_url || null
     return ok(undefined)
   },
   async registerInstitution(_input: RegisterInput): Promise<Result<{ id: string; status: 'pending' }>> {
     await wait()
     return ok({ id: INST_ID, status: 'pending' })
   },
-  async listIssued(page: number, size: number): Promise<{ rows: IssuedCert[]; total: number }> {
+  async listIssued(page: number, size: number, opts: { q?: string; live?: boolean } = {}): Promise<{ rows: IssuedCert[]; total: number }> {
     const role = demoRole()
     // Issuers see only their own (RLS in the real app); in the demo the issuer "issued" every other one.
-    const rows = role === 'issuer' ? issued.filter((_, i) => i % 2 === 0) : issued
+    const q = (opts.q ?? '').trim()
+    const rows = (role === 'issuer' ? issued.filter((_, i) => i % 2 === 0) : issued)
+      .filter((c) => !q || c.activity_name.includes(q) || c.recipient_name.includes(q))
+      .filter((c) => !opts.live || c.status === 'verified' || c.status === 'unclaimed')
     return { rows: rows.slice(page * size, page * size + size), total: rows.length }
   },
   async issueCertificate(input: IssueInput): Promise<Result<IssueResult>> {
@@ -206,8 +211,9 @@ export const demo = {
     return issued.filter((c) => c.student_email === 'learner@example.ac.th' && c.status !== 'failed')
       .map((c) => ({ id: c.id, activity_name: c.activity_name, status: c.status, issued_at: c.issued_at, institution_name: institution.name }))
   },
-  async uploadPortfolioFile(file: File, title: string): Promise<Result<{ id: string; path: string }>> {
-    await wait(800)
+  async uploadPortfolioFile(file: File, title: string, onProgress?: (pct: number) => void): Promise<Result<{ id: string; path: string }>> {
+    for (const pct of [12, 30, 55, 78, 100]) { await wait(160); onProgress?.(pct) }
+    await wait(300)
     const id = crypto.randomUUID()
     portfolio = [{ id, title, file_url: `demo/${id}`, mime_type: file.type, size_bytes: file.size, is_public: true, created_at: now() }, ...portfolio]
     return ok({ id, path: `demo/${id}` })
@@ -289,4 +295,12 @@ export const demo = {
     emit()
     return ok(undefined)
   },
+}
+
+/** One set of sample facts for every demo screen (dashboards, members, users) so numbers never contradict each other. */
+export const demoFixtures = {
+  institution: () => ({ ...institution }),
+  issued: (): IssuedCert[] => issued.map((c) => ({ ...c })),
+  people: (): { key: DemoRole; profile: Profile; membership: Membership | null; joined_at: string }[] =>
+    (Object.keys(profiles) as DemoRole[]).map((key, i) => ({ key, profile: profiles[key], membership: memberships[key][0] ?? null, joined_at: days(120 - i * 25) })),
 }

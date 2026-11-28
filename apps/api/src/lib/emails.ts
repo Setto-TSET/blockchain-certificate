@@ -29,21 +29,21 @@ const url = (appUrl: string, path: string) => `${appUrl.replace(/\/$/, "")}${pat
 export type CertMailData = { certId: string; activity: string; institution: string; hasAccount: boolean };
 
 export function certIssuedEmail(appUrl: string, d: CertMailData): EmailContent {
-  const lines = [`${d.institution} ออกใบรับรอง "${d.activity}" ให้คุณแล้ว`, "ใบรับรองนี้บันทึกบนบล็อกเชน ทุกคนตรวจสอบได้ว่าออกโดยสถาบันจริง"];
-  const verify = { label: "ตรวจสอบใบรับรอง", url: url(appUrl, `/verify/${d.certId}`) };
-  if (d.hasAccount) return layout(`คุณได้รับใบรับรองจาก ${d.institution}`, [...lines, "ดูใบรับรองได้ในแฟ้มสะสมผลงานของคุณ"], [{ label: "เปิดแฟ้มสะสมผลงาน", url: url(appUrl, "/me/documents") }, verify]);
+  const lines = [`${d.institution} ออกเกียรติบัตร "${d.activity}" ให้คุณแล้ว`, "เกียรติบัตรนี้บันทึกบนบล็อกเชน ทุกคนตรวจสอบได้ว่าออกโดยสถาบันจริง"];
+  const verify = { label: "ตรวจสอบเกียรติบัตร", url: url(appUrl, `/verify/${d.certId}`) };
+  if (d.hasAccount) return layout(`คุณได้รับเกียรติบัตรจาก ${d.institution}`, [...lines, "ดูเกียรติบัตรได้ในแฟ้มสะสมผลงานของคุณ"], [{ label: "เปิดแฟ้มสะสมผลงาน", url: url(appUrl, "/me/documents") }, verify]);
   return layout(
-    `คุณได้รับใบรับรองจาก ${d.institution}`,
-    [...lines, "สร้างบัญชีด้วยอีเมลนี้ แล้วใบรับรองจะเข้าแฟ้มสะสมผลงานของคุณเองหลังยืนยันอีเมล"],
+    `คุณได้รับเกียรติบัตรจาก ${d.institution}`,
+    [...lines, "สร้างบัญชีด้วยอีเมลนี้ แล้วเกียรติบัตรจะเข้าแฟ้มสะสมผลงานของคุณเองหลังยืนยันอีเมล"],
     [verify, { label: "สร้างบัญชี", url: url(appUrl, "/register") }],
   );
 }
 
 export function certRevokedEmail(appUrl: string, d: CertMailData & { reason: string | null }): EmailContent {
-  const lines = [`${d.institution} เพิกถอนใบรับรอง "${d.activity}" แล้ว`];
+  const lines = [`${d.institution} เพิกถอนเกียรติบัตร "${d.activity}" แล้ว`];
   if (d.reason) lines.push(`เหตุผล: ${d.reason}`);
-  lines.push("หากมีข้อสงสัย กรุณาติดต่อสถาบันที่ออกใบรับรอง");
-  return layout(`ใบรับรอง "${d.activity}" ถูกเพิกถอน`, lines, [{ label: "ตรวจสอบใบรับรอง", url: url(appUrl, `/verify/${d.certId}`) }]);
+  lines.push("หากมีข้อสงสัย กรุณาติดต่อสถาบันที่ออกเกียรติบัตร");
+  return layout(`เกียรติบัตร "${d.activity}" ถูกเพิกถอน`, lines, [{ label: "ตรวจสอบเกียรติบัตร", url: url(appUrl, `/verify/${d.certId}`) }]);
 }
 
 export type InstDecision = "approved" | "rejected" | "suspended";
@@ -51,7 +51,7 @@ export type InstDecision = "approved" | "rejected" | "suspended";
 export function institutionEmail(appUrl: string, d: { instId: string; name: string; decision: InstDecision; reason: string | null }): EmailContent {
   const link = { label: "เปิดหน้าสถาบัน", url: url(appUrl, `/institution/${d.instId}/dashboard`) };
   const why = d.reason ? [`เหตุผล: ${d.reason}`] : [];
-  if (d.decision === "approved") return layout(`สถาบัน ${d.name} ได้รับอนุมัติแล้ว`, [`สถาบัน ${d.name} ได้รับอนุมัติแล้ว`, "ออกใบรับรองได้ตั้งแต่ตอนนี้"], [link]);
+  if (d.decision === "approved") return layout(`สถาบัน ${d.name} ได้รับอนุมัติแล้ว`, [`สถาบัน ${d.name} ได้รับอนุมัติแล้ว`, "ออกเกียรติบัตรได้ตั้งแต่ตอนนี้"], [link]);
   if (d.decision === "rejected") return layout(`คำขอลงทะเบียนสถาบัน ${d.name} ไม่ได้รับอนุมัติ`, [`คำขอลงทะเบียนสถาบัน ${d.name} ไม่ได้รับอนุมัติ`, ...why], []);
-  return layout(`สถาบัน ${d.name} ถูกระงับ`, [`สถาบัน ${d.name} ถูกระงับ ออกใบรับรองใหม่ไม่ได้จนกว่าจะได้รับอนุมัติอีกครั้ง`, ...why], [link]);
+  return layout(`สถาบัน ${d.name} ถูกระงับ`, [`สถาบัน ${d.name} ถูกระงับ ออกเกียรติบัตรใหม่ไม่ได้จนกว่าจะได้รับอนุมัติอีกครั้ง`, ...why], [link]);
 }

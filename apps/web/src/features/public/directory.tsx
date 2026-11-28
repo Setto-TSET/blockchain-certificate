@@ -1,6 +1,10 @@
-import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
+import { DocMarkBadge } from '../../components/CertThumb'
+import { useEffect, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { BackButton } from '../../components/BackButton'
 import { animate, stagger } from 'animejs'
+import { ProfileCover, toneAt } from '../../components/ProfileCover'
+import { StatusSeal } from '../../components/StatusSeal'
 import { thaiDate } from '../../lib/format'
 import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
 import { prefersReducedMotion } from '../../lib/motion'
@@ -9,21 +13,65 @@ import { fullName, type PublicInstitution, type PublicPerson } from '../../servi
 /** Wordmark + sign-in links shared by every page a visitor can open without an account. */
 export function PublicHeader() {
   return (
-    <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 border-b border-rule">
-      {/* Every public page renders this header and a <main id="main">, so the skip link lives here once. */}
-      <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
-      <Link to="/" className="inline-flex min-h-11 items-center font-display text-xl">CertChain</Link>
-      <nav aria-label="เมนูสาธารณะ" className="flex flex-wrap items-center gap-1">
-        <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium underline-offset-4 hover:underline">ตรวจสอบใบรับรอง</Link>
-        <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium underline-offset-4 hover:underline">เข้าสู่ระบบ</Link>
-        <Link to="/register" className="inline-flex min-h-11 items-center px-2 font-medium underline-offset-4 hover:underline">สมัครใช้งาน</Link>
+    <>
+    {/* Every public page renders this header and a <main id="main">, so the skip link lives here once. */}
+    <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
+    <header className="flex min-h-20 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+      <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
+        <BrandMark />CertChain
+      </Link>
+      <nav aria-label="เมนูสาธารณะ" className="flex w-full items-center justify-between gap-x-1 sm:w-auto sm:justify-end sm:gap-x-2">
+        <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">ตรวจสอบเกียรติบัตร</Link>
+        <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">เข้าสู่ระบบ</Link>
+        <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:min-h-12 sm:px-5">ลงทะเบียน</Link>
       </nav>
     </header>
+    <BackButton />
+    </>
+  )
+}
+
+/** CertChain mark: a seal ring around a chain link, drawn in the Positivus line weight. */
+export function BrandMark({ className = 'size-8' }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 32" className={className} fill="none">
+      <circle cx="16" cy="16" r="14.5" fill="var(--brand)" stroke="var(--ink)" strokeWidth="1.5" />
+      <path d="M13.2 18.8l5.6-5.6M11.5 15.6l-1.8 1.8a3.2 3.2 0 004.5 4.5l1.8-1.8M20.5 16.4l1.8-1.8a3.2 3.2 0 00-4.5-4.5l-1.8 1.8" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** Dark footer with rounded top corners, as in Positivus. */
+export function PublicFooter() {
+  return (
+    <footer className="on-dark mt-16 rounded-t-lg bg-ink px-6 py-10 text-on-dark md:px-14 md:py-14">
+      <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+        <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold">
+          <BrandMark />CertChain
+        </Link>
+        <nav aria-label="เมนูท้ายหน้า" className="flex flex-wrap gap-x-6 gap-y-2">
+          <Link to="/verify" className="inline-flex min-h-11 items-center underline">ตรวจสอบเกียรติบัตร</Link>
+          <Link to="/search" className="inline-flex min-h-11 items-center underline">ค้นหา</Link>
+          <Link to="/register" className="inline-flex min-h-11 items-center underline">ลงทะเบียน</Link>
+          <Link to="/login" className="inline-flex min-h-11 items-center underline">เข้าสู่ระบบ</Link>
+        </nav>
+      </div>
+      <div className="mt-10 flex flex-col gap-2 border-t border-on-dark/30 pt-6 text-on-dark/80 sm:flex-row sm:justify-between">
+        <p>© 2569 CertChain</p>
+        <p className="flex gap-4">
+          <Link to="/privacy" className="underline">นโยบายความเป็นส่วนตัว</Link>
+          <Link to="/terms" className="underline">เงื่อนไขการใช้งาน</Link>
+        </p>
+      </div>
+    </footer>
   )
 }
 
 export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultValue?: string; autoFocus?: boolean }) {
   const navigate = useNavigate()
+  const field = useRef<HTMLInputElement>(null)
+  // Focus on arrival when the page asks for it (programmatic instead of the autoFocus attribute — Sonar S9379).
+  useEffect(() => { if (autoFocus) field.current?.focus() }, [autoFocus])
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const q = String(new FormData(e.currentTarget).get('q') ?? '').trim()
@@ -34,10 +82,10 @@ export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultVal
       <label htmlFor="q" className="font-medium">ค้นหาแฟ้มสะสมผลงานหรือสถาบัน</label>
       <div className="flex gap-2">
         <input
-          id="q" name="q" type="search" defaultValue={defaultValue} autoFocus={autoFocus} placeholder="ชื่อ-นามสกุล หรือชื่อสถาบัน"
-          className="min-h-11 min-w-0 flex-1 rounded-md border border-rule bg-surface px-3 text-base transition-[border-color] duration-150 focus:border-ink"
+          ref={field} id="q" name="q" type="search" defaultValue={defaultValue} placeholder="ชื่อ-นามสกุล หรือชื่อสถาบัน"
+          className="min-h-12 min-w-0 flex-1 rounded-md border border-ink bg-paper px-4 text-base"
         />
-        <button type="submit" className="inline-flex min-h-11 items-center rounded-md bg-ink px-5 font-medium text-surface transition-[background-color,transform] duration-150 hover:bg-ink-soft active:scale-[.98]">
+        <button type="submit" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
           ค้นหา
         </button>
       </div>
@@ -56,46 +104,66 @@ function useStagger(ready: boolean) {
   return ref
 }
 
-const card = 'flex h-full flex-col gap-1 rounded-lg border border-rule bg-surface p-5 transition-[border-color,box-shadow] duration-150 hover:border-ink-soft hover:shadow-card'
+/** Portrait card (D-040): photo or generated cover on top, facts below; lifts onto its block shadow on hover. */
+const card = 'group flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]'
 
 export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
   const ref = useStagger(!loading && count > 0)
   if (loading) {
     return (
-      <ul aria-busy="true" aria-label="กำลังโหลด" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2].map((i) => <li key={i} className="h-32 animate-pulse rounded-lg bg-surface-sunk motion-reduce:animate-none" />)}
+      <ul aria-busy="true" aria-label="กำลังโหลด" className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <li key={i} className="aspect-[4/5] animate-pulse rounded-lg bg-surface-sunk motion-reduce:animate-none" />)}
       </ul>
     )
   }
   if (error) return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
   if (count === 0) return <div className="text-ink-soft">{empty}</div>
-  return <ul ref={ref} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</ul>
+  return <ul ref={ref} className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">{children}</ul>
 }
 
-export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
+export function InstitutionCard({ inst, index = 0 }: { inst: PublicInstitution; index?: number }) {
   return (
     <li>
       <Link to={`/org/${inst.id}`} className={card}>
-        <span className="font-display text-lg">{inst.name}</span>
-        <span className="text-ink-soft">{inst.address}</span>
-        <span className="mt-auto pt-2 text-sm text-ink-soft">เข้าร่วมเมื่อ {thaiDate(inst.approved_at)}</span>
+        <div className="aspect-[4/5] overflow-hidden border-b border-ink">
+          <ProfileCover name={inst.name} image={inst.logo_url} fit="contain" tone={toneAt(index + 1)} label="สถาบัน" />
+        </div>
+        <div className="flex flex-1 flex-col gap-1 p-4">
+          <span className="font-medium leading-snug">{inst.name}</span>
+          <span className="line-clamp-2 text-ink-soft">{inst.address}</span>
+          <span className="mt-auto pt-2 text-ink-soft">เข้าร่วมเมื่อ {thaiDate(inst.approved_at)}</span>
+        </div>
       </Link>
     </li>
   )
 }
 
-export function PersonCard({ person }: { person: PublicPerson }) {
+export function PersonCard({ person, index = 0 }: { person: PublicPerson; index?: number }) {
   const name = fullName(person)
   const where = person.position ?? [person.education_level && EDUCATION_LEVEL_LABEL[person.education_level], person.university].filter(Boolean).join(' · ')
   return (
     <li>
-      <Link to={`/p/${person.slug}`} className={`${card} flex-row items-start gap-4`}>
-        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-surface-sunk font-display text-xl">{name.replace(/^[เแโใไ]/, '').slice(0, 1)}</span>
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className="font-display text-lg">{name}</span>
-          {where && <span className="text-ink-soft">{where}</span>}
-          <span className="text-sm text-ink-soft">ใบรับรอง {person.cert_count} ใบ</span>
-        </span>
+      <Link to={`/p/${person.slug}`} className={card}>
+        <div className="relative aspect-[4/5] overflow-hidden border-b border-ink">
+          <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
+          {person.verified && (
+            <span className="absolute right-3 top-3" title={person.verified_by_label ? `ผ่านการยืนยันโดย ${person.verified_by_label}` : 'ผ่านการยืนยัน'}><DocMarkBadge mark="ok" /></span>
+          )}
+          {person.cert_count > 0 && (
+            <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
+              <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
+            </span>
+          )}
+        </div>
+        <div className="flex flex-1 flex-col gap-1 p-4">
+          <span className="font-medium leading-snug">{name}</span>
+          {where && <span className="line-clamp-2 text-ink-soft">{where}</span>}
+          {person.skills && person.skills.length > 0 && (
+            <span className="mt-auto flex flex-wrap gap-1 pt-2">
+              {person.skills.slice(0, 2).map((sk) => <span key={sk} className="rounded-sm bg-surface px-2 text-ink-soft">{sk}</span>)}
+            </span>
+          )}
+        </div>
       </Link>
     </li>
   )

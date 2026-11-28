@@ -22,7 +22,7 @@ function startsWith(bytes: Uint8Array, magic: readonly number[]): boolean {
 
 function hasActivePdfContent(bytes: Uint8Array): boolean {
   // latin1 keeps one char per byte; then undo name escapes such as /J#61vaScript → /JavaScript.
-  const text = Buffer.from(bytes).toString("latin1").replace(/#([0-9a-fA-F]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
+  const text = Buffer.from(bytes).toString("latin1").replace(/#([0-9a-fA-F]{2})/g, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16)));
   // A name ends at whitespace or a delimiter, so /JSON or /AAxyz do not count as /JS or /AA.
   return PDF_ACTIVE.some((name) => new RegExp(`${name.replace("/", "\\/")}(?![A-Za-z0-9])`).test(text));
 }

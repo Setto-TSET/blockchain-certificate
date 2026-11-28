@@ -35,28 +35,21 @@ scripts/         seed, benchmark, ทดสอบ
 pnpm install
 cp .env.example .env          # กรอกค่าตามคู่มือใน WORKFLOW.md §0.2
 pnpm -C apps/web dev          # เปิด http://localhost:5173
-pnpm -C apps/api dev          # รัน API ในเครื่อง (vercel dev)
+pnpm -C apps/api dev          # รัน API ในเครื่อง (vercel dev — ต้อง vercel login)
+pnpm -C apps/api dev:local    # รัน API ในเครื่องบน Node ล้วน ไม่ต้อง login (http://localhost:3000)
 pnpm -C contracts test
 ```
 
-ขั้นตอนติดตั้งแบบละเอียด: `WORKFLOW.md` Phase 0–1
+ทดสอบในเครื่องก่อน deploy: ตั้ง `.env` ให้ `APP_URL=http://localhost:5173`, `VITE_API_URL=http://localhost:3000`
+และใช้ Turnstile test key (`VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA`, `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA`)
+⚠️ เครื่อง local ต่อ Supabase + contract Sepolia **ตัวเดียวกับ production** — ข้อมูลที่สร้างตอนทดสอบจะเห็นบนเว็บจริงด้วย
 
-## เอกสารในโปรเจกต์
+แชร์ให้เครื่องอื่นในวงแลนเดียวกัน: ตั้ง `VITE_SUPABASE_URL`/`SUPABASE_URL`/`VITE_API_URL`/`APP_URL` ใน `.env.local` เป็น IP วงแลนของเครื่อง → รัน `scripts\lan-share.ps1 on` แบบ Administrator (ส่งต่อพอร์ต 5173/3000 เข้า WSL + เปิด firewall เฉพาะวงแลน) → รันเว็บด้วย `--host 0.0.0.0` → เปิด `http://<IP>:5173`; รีสตาร์ทเครื่องแล้วต้องรันสคริปต์ใหม่ (IP ของ WSL เปลี่ยน); ปิดด้วย `scripts\lan-share.ps1 off`
 
-| ไฟล์ | เนื้อหา |
-|---|---|
-| `CLAUDE.md` | คู่มือสำหรับ AI assistant (โหลดอัตโนมัติ) |
-| `PROJECT_PLAN.md` | สเปคระบบทั้งหมด + โค้ดอ้างอิง |
-| `WORKFLOW.md` | ลำดับการพัฒนาทีละ Phase + เกณฑ์ผ่าน |
-| `DESIGN_SYSTEM.md` | ทิศทาง UI, design tokens, มาตรฐาน UX |
-| `GLOSSARY.md` | คำศัพท์มาตรฐาน ไทย–อังกฤษ (ใช้ให้ตรงกันทั้งโค้ด UI และเล่ม) |
-| `THESIS_MAP.md` | ส่วนไหนของระบบไปอยู่บทไหนของเล่ม |
-| `PROGRESS.md` · `DECISIONS.md` · `TROUBLESHOOTING.md` | สถานะ · การตัดสินใจ · ปัญหาที่แก้แล้ว |
+## ตรวจคุณภาพโค้ดด้วย SonarQube (ในเครื่อง)
 
-## ความปลอดภัยโดยสรุป
+- เซิร์ฟเวอร์: container `certchain-sonarqube` (image `sonarqube:community`) ที่ http://localhost:9000 — สั่งเปิดอีกครั้งด้วย `docker start certchain-sonarqube`
+- รหัสผู้ดูแลและ token อยู่ใน `.sonar.local` (gitignore แล้ว ห้าม commit)
+- สแกน: `bash scripts/sonar-scan.sh` → รัน test พร้อม coverage ทั้ง `apps/web` และ `apps/api` แล้วส่งผลให้ SonarQube และรอ Quality Gate
+- ตั้งค่าอยู่ที่ `sonar-project.properties` (ไม่นับไฟล์ที่ generate, สคริปต์ dev และ contracts ไม่นับใน coverage)
 
-ยืนยันตัวตนด้วยรหัส 6 หลักทางอีเมล · ยืนยันซ้ำก่อนทำรายการสำคัญ · สแกนมัลแวร์ทุกไฟล์ก่อนเข้าระบบ · Row Level Security ทุกตาราง · กุญแจกระเป๋าเข้ารหัส AES-256-GCM (รองรับอัปเกรดเป็น Cloud KMS/MPC) · ไม่เก็บข้อมูลส่วนบุคคลบนบล็อกเชน (เก็บเฉพาะค่าแฮชที่ไม่ระบุตัวตน)
-
-## ลิขสิทธิ์
-
-© <ชื่อผู้พัฒนา> — สงวนสิทธิ์ทั้งหมด (ยังไม่กำหนด license สาธารณะ)
