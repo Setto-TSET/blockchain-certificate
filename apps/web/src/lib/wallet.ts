@@ -48,3 +48,24 @@ export async function sendSepoliaEth(to: string, amount: string): Promise<{ ok: 
     return { ok: false, code: walletErrorCode(e) }
   }
 }
+
+/** Exact wei from an ether decimal string ("0.000000000008" → 8000000n). Bad input = 0n. */
+export function weiOf(eth: string): bigint {
+  const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(eth.trim())
+  if (!m) return 0n
+  const wei = BigInt(m[2] || '0') * 10n ** 18n + BigInt(((m[3] ?? '') + '0'.repeat(18)).slice(0, 18) || '0')
+  return m[1] ? -wei : wei
+}
+
+/**
+ * Gas fees on Sepolia can be a few wei per gas, far below 0.00000001 ETH — showing them as "0" looks like nothing
+ * was paid. Amounts ≥ 0.0001 ETH show in ETH; smaller ones switch to Gwei, then wei, so every non-zero fee is visible.
+ */
+export function formatGasAmount(eth: string): string {
+  const wei = weiOf(eth)
+  const abs = wei < 0n ? -wei : wei
+  if (abs === 0n) return '0 ETH'
+  if (abs >= 10n ** 14n) return `${Number(eth).toLocaleString('th-TH', { maximumFractionDigits: 6 })} ETH`
+  if (abs >= 10n ** 6n) return `${(Number(wei) / 1e9).toLocaleString('th-TH', { maximumSignificantDigits: 4 })} Gwei`
+  return `${wei.toLocaleString('th-TH')} wei`
+}

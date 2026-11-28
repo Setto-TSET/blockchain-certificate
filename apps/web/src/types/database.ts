@@ -509,6 +509,11 @@ isOneToOne: true
               "avatar_url": string,"docs": Json,"name": string,"university": string,"user_id": string,"verified": boolean,"verified_by_label": string
             }[]
                            },
+"institution_recipients":
+{ Args: { "inst": string }; Returns: {
+              "avatar_url": string,"email": string,"member_role": Database["public"]['Enums']["member_role"],"name": string,"user_id": string,"verified": boolean
+            }[]
+                           },
 "is_inst_admin":
 { Args: { "inst": string }; Returns: boolean
                            },

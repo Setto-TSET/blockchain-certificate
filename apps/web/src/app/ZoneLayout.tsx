@@ -1,3 +1,4 @@
+import { PageLoading } from '../components/TopProgress'
 import { Suspense, useEffect, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton'
@@ -127,7 +128,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
           </nav>
           <div key={pathname} className="animate-enter">
             {/* Staff and institution pages are lazy chunks (router.tsx). */}
-            <Suspense fallback={<p role="status">กำลังโหลด…</p>}>
+            <Suspense fallback={<PageLoading />}>
               <Outlet />
             </Suspense>
           </div>

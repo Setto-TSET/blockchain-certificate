@@ -158,6 +158,11 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
   animation: skel-sweep 1.4s ease-in-out infinite;
 }
 
+/* Top loading bar (TopProgress): creeps to 90% while busy, completes and fades when done. */
+@keyframes top-progress-run { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
+.top-progress[data-phase="run"] { animation: top-progress-run 8s cubic-bezier(0.1, 0.6, 0.2, 1) forwards; }
+.top-progress[data-phase="done"] { transform: scaleX(1); opacity: 0; transition: transform 200ms ease-out, opacity 250ms ease-out 200ms; }
+
 /* Images fade in once decoded; a cached image (already complete) shows at once with no fade. */
 .img-fade { opacity: 0; transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1); }
 .img-fade[data-loaded="true"] { opacity: 1; }
@@ -175,6 +180,7 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
   @keyframes shake { from, to { transform: none; } }
   ::view-transition-group(nav-pill) { animation: none; }
   .skel-block::after { animation: none; display: none; }
+  .top-progress[data-phase="run"] { animation: none; transform: scaleX(1); opacity: 0.6; }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
 }

@@ -108,3 +108,7 @@
 - อาการ: `preview-certificate` ผ่านการตรวจสิทธิ์แล้วตอบ `500 internal_error`; test และสคริปต์ในเครื่องสร้าง PDF ได้
 - สาเหตุ (ไม่เห็น log Vercel — ตัดทุกจุดที่อ่านไฟล์): ตัวสร้าง PDF อ่านไฟล์ตอนรัน 2 ที่ — ฟอนต์ Sarabun จาก `assets/` ผ่าน `process.cwd()` และ AFM ของ Helvetica ที่ pdfkit โหลดเป็นฟอนต์เริ่มต้น ซึ่ง bundle ของฟังก์ชัน catch-all อาจไม่มี
 - แก้: ฝังฟอนต์ในโค้ด (`src/lib/fonts.generated.ts` สร้างจาก `scripts/embed-fonts.mjs`) + `new PDFDocument({ font: "" })` ไม่โหลด Helvetica → ระหว่าง render อ่านไฟล์ 0 ครั้ง (เช็กด้วยการดัก `fs.readFileSync`)
+
+## ยืนยัน/ออกเกียรติบัตรแล้ว แต่ประวัติเหรียญไม่ลด (2026-11-29)
+- ไม่ใช่บั๊กการหักเงิน: ธุรกรรมขึ้น Blockscout ครบ แต่ Sepolia ช่วงนี้ gasPrice ต่ำมาก (เช่น 17 wei/gas → ทั้งรายการ ≈ 0.000000000008 ETH) หน้าเดิมปัดทศนิยม 8 ตำแหน่งเลยเห็นเป็น 0
+- แก้การแสดงผล: `formatGasAmount` (`lib/wallet.ts`) สลับหน่วย ETH → Gwei → wei ให้ค่าที่ไม่ใช่ 0 มองเห็นเสมอ; เช็กเองที่ `https://eth-sepolia.blockscout.com/api?module=account&action=txlist&address=<system wallet>`

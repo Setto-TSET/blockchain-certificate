@@ -4,12 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import { listJoinRequests, manageMember, myMembershipStatus, requestJoin, type JoinRequest } from '../../services/members'
+import { listJoinRequests, listMemberCertificates, listMembers, manageMember, myMembershipStatus, requestJoin, type JoinRequest } from '../../services/members'
+import { MembersPage } from './MembersPage'
 import { listInstitutions } from '../../services/public'
 import { JoinRequestsPage } from './JoinRequestsPage'
 import { MyInstitutionsPage } from './MyInstitutionsPage'
 
-vi.mock('../../services/members', () => ({ listJoinRequests: vi.fn(), manageMember: vi.fn(), myMembershipStatus: vi.fn(), requestJoin: vi.fn() }))
+vi.mock('../../services/members', () => ({ listJoinRequests: vi.fn(), manageMember: vi.fn(), myMembershipStatus: vi.fn(), requestJoin: vi.fn(), listMembers: vi.fn(), listInvitations: vi.fn(async () => []), listMemberCertificates: vi.fn(), createInvitation: vi.fn() }))
 vi.mock('../../services/public', () => ({ listInstitutions: vi.fn() }))
 vi.mock('../../services/institutions', () => ({ listMyInstitutions: vi.fn(async () => []) }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ session: { user: { id: 'u1' } }, profile: { id: 'u1', role: 'learner' } }) }))
@@ -72,5 +73,21 @@ describe('สถาบันของฉัน: ขอเข้าร่วม�
     expect(within(screen.getByText('โรงเรียนสาธิต').closest('li')!).getByText('เป็นสมาชิกแล้ว')).toBeInTheDocument()
     await user.click(within(a).getByRole('button', { name: 'ส่งคำขอเข้าร่วม' }))
     expect(requestJoin).toHaveBeenCalledWith('a', 'request')
+  })
+})
+
+describe('สมาชิก: เกียรติบัตรของแต่ละคน', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('shows a member\'s certificates with the verify code and a share button', async () => {
+    vi.mocked(listMembers).mockResolvedValue([{ user_id: 'p1', name: 'นายมานะ', email: 'mana@x.th', member_role: 'member', status: 'active', joined_at: '2026-11-28T00:00:00Z' }])
+    vi.mocked(listMemberCertificates).mockResolvedValue({ p1: [{ id: '8d3b0c1e-0000-4000-8000-000000000001', activity_name: 'ค่ายวิทย์', status: 'verified', ipfs_cid: 'bafy', issued_at: '2026-11-28T00:00:00Z' }] })
+    const user = userEvent.setup()
+    renderAt('/institution/i1/members', '/institution/:instId/members', <MembersPage />)
+    await user.click(await screen.findByRole('button', { name: 'ดูเกียรติบัตร (1)' }))
+    const dialog = screen.getByRole('dialog', { name: 'เกียรติบัตรของ นายมานะ' })
+    expect(within(dialog).getByText('8d3b0c1e-0000-4000-8000-000000000001')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'แชร์' }))
+    expect(await screen.findByRole('dialog', { name: 'แชร์เกียรติบัตร "ค่ายวิทย์"' })).toBeInTheDocument()
   })
 })

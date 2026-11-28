@@ -154,6 +154,7 @@ Dark mode: ทำทีหลังได้ (Phase 8+) โดยสลับค
 - รอข้อมูลรายการการ์ด → `SkeletonCards` (`components/ui/Skeleton.tsx`) รูปทรงเท่าการ์ดจริง แสดงเมื่อรอเกิน 200ms มีแสงวิ่งเบา ๆ ปิดเมื่อ `prefers-reduced-motion` — ห้ามใช้วงกลมหมุนหรือข้อความ "กำลังโหลด…" ในหน้ารายการ
 - รูปจากเครือข่ายใช้ `Img` (`components/ui/Img.tsx`): กล่องแม่จองที่ด้วย aspect-ratio + สีพื้น `surface-sunk`, ใส่ width/height, `loading="lazy"` (รูปบนสุดใช้ `fetchPriority="high"`), เฟดเข้าเมื่อโหลดเสร็จ รูปจาก cache ขึ้นทันที
 - Cache: `/assets/*` (ชื่อมี hash) `max-age=31536000, immutable` ใน `apps/web/vercel.json`; รูปโปรไฟล์/โลโก้ชื่อเป็น uuid ใหม่ทุกครั้ง → cache 1 ปี; HTML ไม่ cache ยาว
+- แถบโหลดด้านบน `TopProgress` (`components/TopProgress.tsx`) ทำงานเองทุกหน้าเมื่อมี query/mutation หรือ lazy page — Suspense fallback ใช้ `PageLoading` ห้ามใช้ข้อความ "กำลังโหลด…" ลอย ๆ
 - CSP `img-src`/`frame-src` ต้องมีทุกต้นทางของรูปและไฟล์ที่แสดง (Supabase, IPFS gateway, `blob:`)
 
 ## 10. ขั้นตอนออกแบบก่อนลงมือเขียนหน้าใหม่

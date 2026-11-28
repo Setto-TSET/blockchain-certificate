@@ -1,3 +1,4 @@
+import { formatGasAmount } from '../../lib/wallet'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
@@ -164,7 +165,7 @@ export function LogsPage() {
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard tone="brand" label="ยอดคงเหลือ" value={wallet.data.balance_eth !== null ? `${eth(wallet.data.balance_eth, 4)} ETH` : '—'} note="กระเป๋าระบบ (Sepolia)" />
               <StatCard label="เหรียญเข้า" value={`+${eth(wallet.data.in_eth, 4)}`} note="เติมจาก faucet หรือโอนเข้า ในช่วงที่เลือก" />
-              <StatCard label="เหรียญออก" value={`−${eth(wallet.data.out_eth, 4)}`} note={`ค่าแก๊สรวม ${eth(wallet.data.fees_eth)} ETH`} />
+              <StatCard label="เหรียญออก" value={`−${formatGasAmount(wallet.data.out_eth)}`} note={`ค่าแก๊สรวม ${formatGasAmount(wallet.data.fees_eth)} — ค่าแก๊สบน Sepolia ตอนนี้ต่ำมาก ยอดคงเหลือจึงแทบไม่เปลี่ยน`} />
               <StatCard tone="dark" label="จำนวนรายการ" value={wallet.data.entries.length} note={<a href={`${explorer}/address/${wallet.data.address}`} target="_blank" rel="noreferrer" className="underline">ดูกระเป๋าบน Etherscan</a>} />
             </div>
             <div role="group" aria-label="ทิศทาง" className="inline-flex gap-1 self-start rounded-md border border-ink bg-paper p-1">
@@ -174,7 +175,7 @@ export function LogsPage() {
               ))}
             </div>
             {view.wallet.length ? (
-              <Table head={['เวลา', 'รายการ', 'คู่ธุรกรรม', 'จำนวน (ETH)', 'ค่าแก๊ส (ETH)', 'tx hash']} minWidth="56rem" rows={view.wallet.map((r) => [
+              <Table head={['เวลา', 'รายการ', 'คู่ธุรกรรม', 'จำนวน (ETH)', 'ค่าแก๊ส', 'tx hash']} minWidth="56rem" rows={view.wallet.map((r) => [
                 <span className="whitespace-nowrap text-sm tabular">{when(r.at)}</span>,
                 <span className="inline-flex items-center gap-2">
                   <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border border-ink ${r.direction === 'in' ? 'bg-brand' : 'bg-paper'}`}>
@@ -186,7 +187,7 @@ export function LogsPage() {
                 </span>,
                 <span className="font-mono text-sm">{shortValue(r.counterparty, 8, 6)}</span>,
                 <span className={`tabular font-medium ${r.direction === 'in' ? 'text-seal' : ''}`}>{r.direction === 'in' ? '+' : '−'}{eth(r.value_eth)}</span>,
-                <span className="tabular text-ink-soft">{r.direction === 'out' ? eth(r.fee_eth, 8) : '—'}</span>,
+                <span className="tabular text-ink-soft">{r.direction === 'out' ? formatGasAmount(r.fee_eth) : '—'}</span>,
                 <a href={`${explorer}/tx/${r.hash}`} target="_blank" rel="noreferrer" className="font-mono text-sm underline">{shortValue(r.hash, 10, 6)}</a>,
               ])} />
             ) : <p className="text-ink-soft">ไม่มีรายการในช่วงเวลานี้</p>}

@@ -73,6 +73,17 @@ describe('IssuedPage', () => {
 })
 
 describe('RevokePage (book fig 22)', () => {
+  it('ดูไฟล์ previews the certificate file with its code before revoking', async () => {
+    vi.mocked(listIssued).mockResolvedValue({ total: 1, rows: [cert({ ipfs_cid: 'bafyfile', mime_type: 'application/pdf' })] } as never)
+    const user = userEvent.setup()
+    renderAt('/institution/i1/revoke', <RevokePage />)
+    await user.click(await screen.findByRole('button', { name: 'ดูไฟล์ ค่ายวิทย์ ของ สมหญิง ใจดี' }))
+    const dialog = screen.getByRole('dialog', { name: 'ค่ายวิทย์ · สมหญิง ใจดี' })
+    expect(within(dialog).getByTitle('ไฟล์เกียรติบัตร ค่ายวิทย์').getAttribute('src')).toContain('/bafyfile')
+    expect(within(dialog).getByText('c1')).toBeInTheDocument()
+    expect(screen.getByLabelText('เลือก ค่ายวิทย์ ของ สมหญิง ใจดี')).not.toBeChecked() // previewing does not select
+  })
+
   it('needs a selection and a typed "other" reason, then revokes every picked certificate after one reauth', async () => {
     vi.mocked(listIssued).mockResolvedValue({ total: 2, rows: [cert({}), cert({ id: 'c2', recipient_name: 'สมชาย ดีมาก' })] } as never)
     vi.mocked(revokeCertificate).mockResolvedValue({ ok: true, data: { id: 'c1', status: 'revoked', tx_hash: '0x1' } })
@@ -133,6 +144,8 @@ describe('IssuePage', () => {
     expect(await screen.findByText('เชื่อมต่อไม่สำเร็จ')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'บันทึก' }))
     expect(await screen.findByText('ออกเกียรติบัตรแล้ว')).toBeInTheDocument()
+    expect(screen.getByText('c1')).toBeInTheDocument() // รหัสเกียรติบัตร shown for the verify page
+    expect(screen.getByRole('button', { name: 'แชร์' })).toBeInTheDocument()
     const [first, second] = vi.mocked(issueCertificate).mock.calls.map((c) => c[0])
     expect(first?.idempotency_key).toBeTruthy()
     expect(second?.idempotency_key).toBe(first?.idempotency_key)

@@ -37,6 +37,11 @@ export type Store = {
   claimInstWallet(id: string, addr: string): Promise<string>;
   updateInstitution(id: string, patch: { status?: InstRow["status"]; approved_at?: string; approved_by?: string }, from?: InstRow["status"][]): Promise<boolean>;
   closeRequests(instId: string, status: "approved" | "suspended", reviewer: string, reason: string | undefined): Promise<void>;
+  /**
+   * Approving an institution also vouches for its owner (D-045): the owner's profile gets "ยืนยันโดย เจ้าหน้าที่ระบบ · <staff>"
+   * unless it is already verified, and the owner's membership gets a joined date if it never had one.
+   */
+  vouchOwner(instId: string, staffId: string, at: string): Promise<void>;
   /** Owner of a CONFIRMED account with this email, else null. */
   studentIdByEmail(email: string): Promise<string | null>;
   hasPendingTx(refId: string): Promise<boolean>;
@@ -126,6 +131,20 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
       let q = db.from("institutions").update(patch).eq("id", id);
       if (from) q = q.in("status", from);
       return (await many(q.select("id"), "institutions update")).length > 0;
+    },
+    async vouchOwner(instId, staffId, at) {
+      const inst = await one<{ owner_id: string }>(db.from("institutions").select("owner_id").eq("id", instId).maybeSingle(), "institutions read");
+      if (!inst) return;
+      const staff = await one<{ first_name: string | null; last_name: string | null; email: string }>(
+        db.from("profiles").select("first_name, last_name, email").eq("id", staffId).maybeSingle(), "profiles read");
+      const name = [staff?.first_name, staff?.last_name].filter(Boolean).join(" ") || staff?.email || "เจ้าหน้าที่ระบบ";
+      const { error: vErr } = await db.from("profiles")
+        .update({ verified_at: at, verified_by: staffId, verified_institution_id: null, verified_by_label: `เจ้าหน้าที่ระบบ · ${name}`, verification_rejected_at: null })
+        .eq("id", inst.owner_id).is("verified_at", null);
+      if (vErr) fail("profiles update");
+      const { error: jErr } = await db.from("institution_members").update({ joined_at: at })
+        .eq("institution_id", instId).eq("user_id", inst.owner_id).eq("member_role", "owner").is("joined_at", null);
+      if (jErr) fail("institution_members update");
     },
     async closeRequests(instId, status, reviewer, reason) {
       const { error } = await db.from("verification_requests")

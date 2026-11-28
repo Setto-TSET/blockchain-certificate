@@ -1,3 +1,4 @@
+import { CertCode } from '../../components/CertCode'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
@@ -94,6 +95,7 @@ export function IssuedPage() {
               <dt className="font-medium">ชื่อ-นามสกุล</dt><dd>{open.recipient_name}{open.student_email && <span className="block text-ink-soft">{open.student_email}</span>}</dd>
               <dt className="font-medium">สถาบัน</dt><dd>{inst.data?.name ?? '—'}</dd>
               <dt className="font-medium">กิจกรรม</dt><dd>{open.activity_name}</dd>
+              <dt className="font-medium">รหัสเกียรติบัตร</dt><dd><CertCode id={open.id} label={false} /><span className="mt-1 block text-ink-soft">ใช้ตรวจสอบได้ที่หน้าตรวจสอบเกียรติบัตร</span></dd>
               <dt className="font-medium">สถานะ</dt><dd><CertStatusBadge status={open.status} /></dd>
               {open.revoke_reason && <><dt className="font-medium">เหตุผลที่เพิกถอน</dt><dd>{open.revoke_reason}</dd></>}
               <dt className="font-medium">เวลาอัปโหลด</dt><dd>{thaiDate(open.created_at)}</dd>

@@ -22,12 +22,31 @@ function setup(inst: InstRow | null, approvedOnChain: boolean, o: { pendingTx?: 
       hasPendingTx: async () => pendingTx,
       updateInstitution: async (...a) => { calls.push(["update", ...a]); return updateOk; },
       closeRequests: async (...a) => { calls.push(["close", ...a]); },
+      vouchOwner: async (id, by) => { calls.push(["vouchOwner", id, by]); },
       audit: async (e) => { calls.push(["audit", e.action]); },
     }),
     reg, send: vi.fn(async () => ({ txHash: "0xa", gasUsed: 1n })), newAddress: () => ADDR, notify,
   };
   return { d, calls, issuerPlan, sent };
 }
+
+describe("approval vouches for the owner (D-045)", () => {
+  it("approving an institution verifies its owner and gives the owner a joined date", async () => {
+    const { d, calls } = setup(pending, false);
+    await setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d);
+    expect(calls).toContainEqual(["vouchOwner", "i1", "u-staff"]);
+  });
+  it("re-approving an already approved institution backfills the owner too", async () => {
+    const { d, calls } = setup({ ...pending, status: "approved", wallet_address: ADDR }, true);
+    await setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d);
+    expect(calls).toContainEqual(["vouchOwner", "i1", "u-staff"]);
+  });
+  it("suspending does not touch the owner's verification", async () => {
+    const { d, calls } = setup({ ...pending, status: "approved", wallet_address: ADDR }, true);
+    await setInstitutionApproval(staff, { institution_id: "i1", approve: false, reason: "x" }, d);
+    expect(calls.some((c) => c[0] === "vouchOwner")).toBe(false);
+  });
+});
 
 describe("approvalSchema", () => {
   it("is strict (no wallet_address / status from the client)", () => {
@@ -90,7 +109,7 @@ describe("setInstitutionApproval", () => {
     const r = await setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d);
     expect(r).toEqual({ id: "i1", status: "approved", wallet_address: ADDR, tx_hash: null });
     expect(d.send).not.toHaveBeenCalled();
-    expect(calls).toEqual([["close", "i1", "approved", "u-staff", undefined]]);
+    expect(calls).toEqual([["close", "i1", "approved", "u-staff", undefined], ["vouchOwner", "i1", "u-staff"]]);
   });
   it("re-approving already-approved: closes requests and backfills approved_by when null, no tx", async () => {
     const { d, calls } = setup({ ...pending, status: "approved", wallet_address: ADDR, approved_by: null }, true);

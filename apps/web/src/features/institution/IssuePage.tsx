@@ -1,3 +1,5 @@
+import { CertCode } from '../../components/CertCode'
+import { CertShareDialog } from '../me/ShareDialogs'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -89,7 +91,7 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
     return (
       <section className="flex max-w-3xl flex-col gap-6">
         <PageHeader title="อัปโหลดเกียรติบัตร" />
-        <div className="rounded-lg bg-surface p-6 shadow-card"><IssueOutcome instId={instId} result={result} onRetried={setResult} /></div>
+        <div className="rounded-lg bg-surface p-6 shadow-card"><IssueOutcome instId={instId} result={result} activityName={data.activity_name.trim()} onRetried={setResult} /></div>
       </section>
     )
   }
@@ -164,11 +166,12 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
 }
 
 /** §8.1: issue always reports its outcome in full; failed → retry (retry-chain-tx asks the chain first, so no double issue). */
-function IssueOutcome({ instId, result, onRetried }: { instId: string; result: IssueResult; onRetried: (r: IssueResult) => void }) {
+function IssueOutcome({ instId, result, activityName, onRetried }: { instId: string; result: IssueResult; activityName: string; onRetried: (r: IssueResult) => void }) {
   const { ensure, dialog } = useReauth()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const ok = result.status === 'verified' || result.status === 'unclaimed'
+  const [sharing, setSharing] = useState(false)
 
   const retry = async () => {
     setError(null)
@@ -188,12 +191,20 @@ function IssueOutcome({ instId, result, onRetried }: { instId: string; result: I
       </p>
       <p className="inline-flex items-center gap-2">สถานะ: <CertStatusBadge status={result.status} /></p>
       {result.status === 'pending' && <p>ตรวจสถานะได้ที่หน้าเอกสารที่อัปโหลด ไม่ต้องอัปโหลดซ้ำ</p>}
+      {ok && (
+        <div className="flex flex-col gap-2 rounded-md bg-paper p-4">
+          <CertCode id={result.id} />
+          <p className="text-ink-soft">ผู้รับหรือใครก็ได้นำรหัสนี้ไปใส่ที่หน้าตรวจสอบเกียรติบัตร หรือสแกนคิวอาร์โค้ดบนเกียรติบัตร</p>
+        </div>
+      )}
       <FormError code={error} />
       <div className="flex flex-wrap gap-3">
         {result.status === 'failed' && <Button loading={busy} onClick={() => void retry()}>ลองอีกครั้ง</Button>}
+        {ok && <Button onClick={() => setSharing(true)}>แชร์</Button>}
         <Link to={`/institution/${instId}/issued`} className="inline-flex min-h-11 items-center underline">ดูเอกสารที่อัปโหลด</Link>
         <Link to={`/institution/${instId}/issue`} reloadDocument className="inline-flex min-h-11 items-center underline">อัปโหลดเกียรติบัตรใบใหม่</Link>
       </div>
+      <CertShareDialog cert={sharing ? { id: result.id, activity_name: activityName, ipfs_cid: result.cid } : null} onClose={() => setSharing(false)} />
       {dialog}
     </div>
   )
