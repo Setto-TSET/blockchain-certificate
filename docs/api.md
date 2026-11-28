@@ -19,6 +19,7 @@
 | `POST /api/register-institution` | ผู้ใช้ที่เข้าสู่ระบบแล้ว | ไม่ | 3/วัน/ผู้ใช้ |
 | `POST /api/approve-institution` | `platform_admin`, `super_admin` | ใช่ | — |
 | `POST /api/issue-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น | ใช่ | 20/นาที/ผู้ใช้ |
+| `POST /api/preview-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น | ไม่ | 30/นาที/ผู้ใช้ |
 | `POST /api/retry-chain-tx` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 10/นาที/ผู้ใช้ |
 | `POST /api/revoke-certificate` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 20/นาที/ผู้ใช้ |
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
@@ -71,7 +72,16 @@
 - ส่ง `idempotency_key` เดิมซ้ำจะได้ผลเดิม (ผู้ออกคนเดิม); คนอื่นใช้คีย์เดียวกัน → `409 idempotency_conflict`
 - ถ้าอีเมลตรงกับบัญชีที่**ยืนยันอีเมลแล้ว** ใบจะเป็น `verified` ทันที ไม่งั้น `unclaimed` แล้วระบบผูกใบให้เองเมื่อเจ้าของอีเมลยืนยันอีเมล (ดู "การรับใบ" ท้ายเอกสาร, 0009, D-034)
 - **อัปโหลดไฟล์ของสถาบันเอง (D-042, เล่มรูปที่ 19):** ส่งแบบ `multipart/form-data` — `file` (PDF/PNG/JPG ≤ 4 MB ผ่าน `scanFile`) + `meta` (JSON ของ input ด้านบน) → ระบบไม่สร้าง PDF แต่ hash ไฟล์นั้นตรง ๆ, `file_url` ใช้นามสกุลจริง, `metadata.source = "upload"`; ไฟล์ไม่ผ่านการสแกน → `422 file_<reason>`
+- **แม่แบบเกียรติบัตร (D-050, เฉพาะให้ระบบสร้าง):** `template` (`classic|modern|minimal|award`, ไม่ส่ง = `classic`), `signer_name` (1–80), `signer_title` (1–80, ใช้เมื่อมี signer_name) — เก็บใน `metadata` พร้อม `logo_url` ของสถาบัน เพื่อให้สร้างไฟล์ซ้ำได้ตรงเดิม; โหมดอัปโหลดไม่สนใจช่องเหล่านี้
+- วันที่บนเกียรติบัตร (`issue_date`) ใช้เวลาเซิร์ฟเวอร์ (Asia/Bangkok) เสมอ — client ส่งวันที่มาไม่ได้
 - Error: `400 invalid_input`, `403 reauth_required | otp_required | forbidden`, `409 institution_not_ready | idempotency_conflict`, `413 file_too_large`, `422 file_*`, `502 issue_failed`, `503 chain_pending`
+
+## preview-certificate
+PDF ตัวอย่างของแม่แบบเกียรติบัตร (มีลายน้ำ "ตัวอย่าง", รหัสเกียรติบัตรเป็นเลขศูนย์) ใช้ชื่อและโลโก้ของสถาบันจริง — ไม่บันทึกไฟล์ ไม่ขึ้น IPFS/เชน
+- Input: `institution_id` (uuid), `template` (`classic|modern|minimal|award`), `recipient_name` / `activity_name` (≤ 120, ไม่บังคับ — ว่างใช้ข้อความตัวอย่าง), `signer_name` / `signer_title` (≤ 80, ไม่บังคับ)
+- Output `200`: `application/pdf` (`cache-control: no-store`)
+- โลโก้ดึงเฉพาะจาก bucket `public-images` ของโปรเจกต์ (PNG/JPEG ≤ 2 MB, timeout 5 วินาที) ดึงไม่ได้ = ไม่มีโลโก้
+- Error: `400 invalid_input`, `403 forbidden`, `404 not_found`, `429 rate_limited`
 
 ## retry-chain-tx
 ลองส่งใบรับรองที่ `failed` ใหม่ (ถามเชนก่อนเสมอ จึงไม่ออกซ้ำถ้า tx เก่าขึ้นเชนทีหลัง)
