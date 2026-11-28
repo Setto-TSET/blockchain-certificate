@@ -28,6 +28,7 @@
 | `POST /api/create-invitation` | ผู้ดูแลสถาบันนั้น (`is_inst_admin`) | ไม่ | — |
 | `POST /api/accept-invitation` | ผู้ใช้ที่เข้าสู่ระบบแล้ว | ไม่ | — |
 | `POST /api/manage-member` | ผู้ดูแลสถาบันนั้น (`is_inst_admin`) | ไม่ | — |
+| `POST /api/request-join` | ผู้ใช้ที่เข้าสู่ระบบแล้ว (ไม่ใช่เจ้าหน้าที่ระบบ) | ไม่ | 10/นาที/ผู้ใช้ |
 | `POST /api/suspend-user` | `platform_admin`, `super_admin` (บัญชีเจ้าหน้าที่ระงับได้เฉพาะ `super_admin`) | ใช่ | — |
 | `POST /api/manage-platform-admin` | `super_admin` | ใช่ | — |
 | `POST /api/system-status` | `super_admin` | ไม่ | — |
@@ -200,7 +201,8 @@ $$);
 ## สมาชิกสถาบันและคำเชิญ (D-037)
 - `create-invitation` Input `{ institution_id, member_role: 'admin'|'issuer'|'member', max_uses 1–100 (ค่าเริ่ม 1), expires_in_hours 1–720 (ค่าเริ่ม 168), email? }` → รหัส 8 ตัว A–Z0–9 → `{ code, link: APP_URL/join/<code>, expires_at, member_role }`; **ให้สิทธิ์ `owner` ไม่ได้**; ยังไม่ส่งอีเมลเชิญ (ผู้ดูแลคัดลอกลิงก์ส่งเอง)
 - `accept-invitation` Input `{ code }` (ไม่สนตัวพิมพ์) → ตรวจหมดอายุ (`410 invitation_expired`) / ใช้ครบ (`410`/`409 invitation_used_up`, นับแบบ compare-and-set) / อีเมลไม่ตรง (`403 invitation_wrong_email`) / ไม่พบ (`404 invitation_invalid`) → upsert สมาชิก `active`; เป็นสมาชิกอยู่แล้วตอบ `already: true` โดยไม่นับครั้ง; ไม่ลดสิทธิ์ `owner`
-- `manage-member` Input `{ institution_id, user_id, action: 'approve'|'set_role'|'remove', member_role? }` → ห้ามแก้ตัวเอง (`409 member_self_change`), ห้ามแตะ `owner` (`409 member_owner_locked`), `approve` เฉพาะคำขอที่รออยู่ (`409 member_not_pending`); `remove` = status `removed` (ใบรับรองที่ออกไปแล้วยังมีผล)
+- `request-join` (D-051) Input `{ institution_id, action: 'request'|'cancel' }` → `request` สร้างแถว `pending` บทบาท `member` (ส่งซ้ำระหว่างรอ = ไม่เปลี่ยนอะไร; หลังถูกปฏิเสธ/ถูกนำออก เปิดแถวเดิมใหม่เป็น `member` ไม่คืนบทบาทเก่า) แล้วแจ้งเจ้าของ/ผู้ดูแลสถาบัน (`join_request`, ในแอป); `cancel` ถอนคำขอที่รออยู่ → Output `{ institution_id, status }`; Error `409 already_member | member_not_pending | staff_cannot_join`, `404 not_found` (สถาบันยังไม่อนุมัติ/เป็นสถาบันของระบบ)
+- `manage-member` Input `{ institution_id, user_id, action: 'approve'|'reject'|'set_role'|'remove'|'verify', member_role? }` — `reject` ปิดคำขอที่รออยู่ (status `removed`), `approve`/`reject` แจ้งผู้ขอ (`join_approved`/`join_rejected`); `set_role` เฉพาะสมาชิกที่ active (`409 member_not_active`) ได้ 3 ระดับ `member|admin|issuer`; → ห้ามแก้ตัวเอง (`409 member_self_change`), ห้ามแตะ `owner` (`409 member_owner_locked`), `approve` เฉพาะคำขอที่รออยู่ (`409 member_not_pending`); `remove` = status `removed` (ใบรับรองที่ออกไปแล้วยังมีผล)
 - ทุก action บันทึก `audit_logs` (`member.invite` / `member.join` / `member.approve` / `member.set_role` / `member.remove`, target = institution)
 
 ## ผู้ใช้และเจ้าหน้าที่ระบบ (D-037)

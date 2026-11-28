@@ -33,6 +33,7 @@ const InstitutionsPage = lazy(() => import('../features/admin/InstitutionsPage')
 const RequestsPage = lazy(() => import('../features/admin/RequestsPage').then((m) => ({ default: m.RequestsPage })))
 const RevokePage = lazy(() => import('../features/institution/RevokePage').then((m) => ({ default: m.RevokePage })))
 const AuditPage = lazy(() => import('../features/institution/AuditPage').then((m) => ({ default: m.AuditPage })))
+const JoinRequestsPage = lazy(() => import('../features/institution/JoinRequestsPage').then((m) => ({ default: m.JoinRequestsPage })))
 const MembersPage = lazy(() => import('../features/institution/MembersPage').then((m) => ({ default: m.MembersPage })))
 const InstitutionDashboardPage = lazy(() => import('../features/institution/InstitutionDashboardPage').then((m) => ({ default: m.InstitutionDashboardPage })))
 const AdminDashboardPage = lazy(() => import('../features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })))
@@ -59,9 +60,10 @@ const INSTITUTION_PAGES: Pages = {
   dashboard: <InstitutionDashboardPage />,
   audit: <AuditPage />,
   members: <MembersPage />,
+  requests: <JoinRequestsPage />, // D-051
   // D-025: cut from the MVP — say so instead of "coming soon"
   jobs: <OutOfScopePage title="งานออกเกียรติบัตรหลายใบ" detail="เวอร์ชันนี้ออกเกียรติบัตรได้ทีละใบจากเมนู ออกเกียรติบัตร การออกหลายใบจากไฟล์ CSV เป็นงานในเวอร์ชันถัดไป" />,
-  templates: <OutOfScopePage title="แม่แบบเกียรติบัตร" detail="เวอร์ชันนี้ใช้แม่แบบเกียรติบัตรมาตรฐานของระบบ การออกแบบแม่แบบของสถาบันเองเป็นงานในเวอร์ชันถัดไป" />,
+  templates: <OutOfScopePage title="แม่แบบเกียรติบัตร" detail="เลือกแม่แบบเกียรติบัตรได้ 4 แบบที่หน้าอัปโหลดเกียรติบัตร (ให้ระบบสร้างเกียรติบัตร) การออกแบบแม่แบบของสถาบันเองเป็นงานในเวอร์ชันถัดไป" />,
   info: <InstitutionInfoPage />,
   issue: <IssuePage />,
   issued: <IssuedPage />,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Authz } from "./auth";
 import { ApiError } from "./handler";
-import { acceptInvitation, acceptSchema, createInvitation, inviteSchema, manageMember, manageSchema, newCode, type Invitation, type MembersDb, type Membership } from "./members";
+import { acceptInvitation, acceptSchema, createInvitation, inviteSchema, joinSchema, manageMember, manageSchema, newCode, requestJoin, type Invitation, type MembersDb, type Membership } from "./members";
 
 const admin = { id: "u-admin", email: "a@x.test", role: "educator" as const, otp: true, token: "t", authAt: 0 };
 const joiner = { ...admin, id: "u-new", email: "New@X.test" };
@@ -9,10 +9,11 @@ const INST = "00000000-0000-4000-8000-000000000001";
 const USER = "00000000-0000-4000-8000-000000000002";
 const authz = (isAdmin: boolean): Authz => ({ canIssue: async () => isAdmin, isInstAdmin: async () => isAdmin });
 
-function db(o: { inv?: Invitation | null; member?: Membership | null; bump?: boolean; verified?: boolean } = {}) {
+function db(o: { inv?: Invitation | null; member?: Membership | null; bump?: boolean; verified?: boolean; joinable?: boolean } = {}) {
   const calls: unknown[][] = [];
   const d: MembersDb = {
     institutionName: async () => "วิทยาลัยตัวอย่าง",
+    joinableInstitution: async () => o.joinable ?? true,
     insertInvitation: async (r) => { calls.push(["insertInvitation", r]); },
     invitationByCode: async () => o.inv ?? null,
     bumpInvitation: async (...a) => { calls.push(["bump", ...a]); return o.bump ?? true; },
@@ -114,5 +115,55 @@ describe("manageMember", () => {
   it("refuses to change yourself", async () => {
     const self = { ...admin, id: USER };
     await expect(manageMember(self, manageSchema.parse({ institution_id: INST, user_id: USER, action: "remove" }), { db: db({ member: { member_role: "admin", status: "active" } }).d, authz: authz(true) })).rejects.toMatchObject({ code: "member_self_change" });
+  });
+});
+
+describe("requestJoin (D-051)", () => {
+  const notify = () => { const sent: unknown[][] = []; return { sent, n: { joinRequested: async (i: string) => { sent.push(["joinRequested", i]); } } }; };
+
+  it("creates a pending plain-member row and tells the institution", async () => {
+    const { d, calls } = db();
+    const { sent, n } = notify();
+    expect(await requestJoin(joiner, { institution_id: INST, action: "request" }, { db: d, notify: n })).toEqual({ institution_id: INST, status: "pending" });
+    expect(calls).toContainEqual(["upsert", { institution_id: INST, user_id: "u-new", member_role: "member", status: "pending", invited_by: null, joined_at: null }]);
+    expect(sent).toEqual([["joinRequested", INST]]);
+  });
+  it("asking again while pending changes nothing; members cannot ask again", async () => {
+    const pending = db({ member: { member_role: "member", status: "pending" } });
+    await requestJoin(joiner, { institution_id: INST, action: "request" }, { db: pending.d });
+    expect(pending.calls).toEqual([]);
+    await expect(requestJoin(joiner, { institution_id: INST, action: "request" }, { db: db({ member: { member_role: "issuer", status: "active" } }).d })).rejects.toMatchObject({ code: "already_member" });
+  });
+  it("after a rejection the same row reopens as a plain member (old role is not restored)", async () => {
+    const { d, calls } = db({ member: { member_role: "admin", status: "removed" } });
+    await requestJoin(joiner, { institution_id: INST, action: "request" }, { db: d });
+    expect(calls).toContainEqual(["upsert", expect.objectContaining({ member_role: "member", status: "pending" })]);
+  });
+  it("only approved, non-platform institutions; staff accounts cannot join", async () => {
+    await expect(requestJoin(joiner, { institution_id: INST, action: "request" }, { db: db({ joinable: false }).d })).rejects.toMatchObject({ code: "not_found" });
+    await expect(requestJoin({ ...joiner, role: "platform_admin" }, { institution_id: INST, action: "request" }, { db: db().d })).rejects.toMatchObject({ code: "staff_cannot_join" });
+  });
+  it("cancel withdraws a pending ask only", async () => {
+    const { d, calls } = db({ member: { member_role: "member", status: "pending" } });
+    await requestJoin(joiner, { institution_id: INST, action: "cancel" }, { db: d });
+    expect(calls).toContainEqual(["update", INST, "u-new", { status: "removed" }]);
+    await expect(requestJoin(joiner, { institution_id: INST, action: "cancel" }, { db: db().d })).rejects.toMatchObject({ code: "member_not_pending" });
+  });
+  it("schema accepts only request/cancel", () => {
+    expect(joinSchema.safeParse({ institution_id: INST, action: "approve" }).success).toBe(false);
+  });
+});
+
+describe("manageMember reject / set_role (D-051)", () => {
+  it("reject closes a pending request and tells the person", async () => {
+    const { d, calls } = db({ member: { member_role: "member", status: "pending" } });
+    const sent: unknown[][] = [];
+    await manageMember(admin, { institution_id: INST, user_id: USER, action: "reject" }, { db: d, authz: authz(true), notify: { joinDecided: async (...a) => { sent.push(a); } } });
+    expect(calls).toContainEqual(["update", INST, USER, { status: "removed" }]);
+    expect(sent).toEqual([[INST, USER, false]]);
+  });
+  it("roles are set only for people already in the institution", async () => {
+    await expect(manageMember(admin, { institution_id: INST, user_id: USER, action: "set_role", member_role: "issuer" }, { db: db({ member: { member_role: "member", status: "pending" } }).d, authz: authz(true) }))
+      .rejects.toMatchObject({ code: "member_not_active" });
   });
 });

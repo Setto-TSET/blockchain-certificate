@@ -21,6 +21,7 @@ export const INSTITUTION_NAV: NavItem[] = [
   { path: 'issue', label: 'อัปโหลดเกียรติบัตร', memberRoles: ISSUERS },
   { path: 'issued', label: 'เอกสารที่อัปโหลด', memberRoles: ISSUERS },
   { path: 'revoke', label: 'เพิกถอนเกียรติบัตร', memberRoles: ISSUERS },
+  { path: 'requests', label: 'คำขอเข้าร่วมสถาบัน', memberRoles: INST_ADMINS, extra: true },
   { path: 'members', label: 'สมาชิก', memberRoles: INST_ADMINS, extra: true },
   { path: 'audit', label: 'ประวัติการทำรายการ', memberRoles: INST_ADMINS, extra: true },
   { path: 'jobs', label: 'งานออกเกียรติบัตรหลายใบ', memberRoles: ISSUERS, extra: true },

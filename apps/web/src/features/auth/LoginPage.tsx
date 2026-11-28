@@ -15,7 +15,7 @@ type As = 'student' | 'institution'
 
 /** Book fig 11: pick the role first; staff go to their own page (accounts made by the developers, no sign-up). */
 const ROLE_CHOICES = [
-  { id: 'student', title: 'นักเรียน', desc: 'จัดการแฟ้มสะสมผลงานและเกียรติบัตรของคุณ' },
+  { id: 'student', title: 'ผู้ใช้ทั่วไป/นักเรียน', desc: 'จัดการแฟ้มสะสมผลงานและเกียรติบัตรของคุณ ครูและอาจารย์ใช้บัญชีนี้แล้วขอเข้าร่วมสถาบัน' },
   { id: 'institution', title: 'สถาบัน', desc: 'อัปโหลด ตรวจสอบ และเพิกถอนเกียรติบัตรของสถาบัน' },
   { id: 'staff', title: 'เจ้าหน้าที่', desc: 'ดูแลระบบ ยืนยันสถานะสถาบันและสมาชิก' },
 ] as const

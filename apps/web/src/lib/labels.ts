@@ -4,7 +4,7 @@ import type { InstStatus } from '../services/institutions'
 
 // GLOSSARY.md §3
 export const USER_ROLE_LABEL: Record<UserRole, string> = {
-  learner: 'นักเรียน/นักศึกษา',
+  learner: 'ผู้ใช้ทั่วไป/นักเรียน',
   educator: 'ครู/อาจารย์',
   institution_admin: 'ผู้ดูแลสถาบัน',
   platform_admin: 'เจ้าหน้าที่ระบบ',

@@ -16,6 +16,7 @@ const protectedRoutes: Record<string, () => Promise<Route>> = {
   "create-invitation": () => import("./routes/create-invitation"),
   "manage-file": () => import("./routes/manage-file"),
   "manage-member": () => import("./routes/manage-member"),
+  "request-join": () => import("./routes/request-join"),
   "manage-platform-admin": () => import("./routes/manage-platform-admin"),
   "manage-user": () => import("./routes/manage-user"),
   "record-export": () => import("./routes/record-export"),

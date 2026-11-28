@@ -54,11 +54,51 @@ export function createInvitation(input: { institution_id: string; member_role: G
   return callApi('create-invitation', input.email ? input : { ...input, email: undefined })
 }
 
-export function manageMember(input: { institution_id: string; user_id: string; action: 'approve' | 'set_role' | 'remove' | 'verify'; member_role?: GrantableRole }): Promise<Result<{ user_id: string }>> {
+export type MemberAction = 'approve' | 'reject' | 'set_role' | 'remove' | 'verify'
+export function manageMember(input: { institution_id: string; user_id: string; action: MemberAction; member_role?: GrantableRole }): Promise<Result<{ user_id: string }>> {
   return callApi('manage-member', input)
 }
 
 export type Joined = { institution_id: string; institution_name: string; member_role: MemberRole; already: boolean }
 export function acceptInvitation(code: string): Promise<Result<Joined>> {
   return callApi('accept-invitation', { code })
+}
+
+/** A pending ask to join (D-051), with what the institution needs to decide: photo, name, verification. */
+export type JoinRequest = {
+  user_id: string; name: string; email: string; avatar_url: string | null; university: string | null
+  verified_at: string | null; verified_by_label: string | null; requested_at: string | null
+}
+/** RLS: institution admins read only their own institution's rows and those people's profiles (0001, 0023). */
+export async function listJoinRequests(instId: string): Promise<JoinRequest[]> {
+  if (DEMO) return []
+  const { data, error } = await supabase
+    .from('institution_members')
+    .select('user_id, created_at, profiles!institution_members_user_id_fkey(first_name, last_name, email, avatar_url, university, verified_at, verified_by_label)')
+    .eq('institution_id', instId)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return data.map((m) => ({
+    user_id: m.user_id,
+    name: [m.profiles?.first_name, m.profiles?.last_name].filter(Boolean).join(' ') || (m.profiles?.email ?? ''),
+    email: m.profiles?.email ?? '',
+    avatar_url: m.profiles?.avatar_url ?? null,
+    university: m.profiles?.university ?? null,
+    verified_at: m.profiles?.verified_at ?? null,
+    verified_by_label: m.profiles?.verified_by_label ?? null,
+    requested_at: m.created_at,
+  }))
+}
+
+/** The signed-in user's own membership rows, keyed by institution: what the join button should say. */
+export async function myMembershipStatus(userId: string): Promise<Record<string, MemberStatus>> {
+  if (DEMO) return {}
+  const { data, error } = await supabase.from('institution_members').select('institution_id, status').eq('user_id', userId)
+  if (error) throw error
+  return Object.fromEntries(data.map((m) => [m.institution_id, m.status]))
+}
+
+export function requestJoin(institution_id: string, action: 'request' | 'cancel'): Promise<Result<{ institution_id: string; status: MemberStatus }>> {
+  return callApi('request-join', { institution_id, action })
 }

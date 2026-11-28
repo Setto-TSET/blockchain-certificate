@@ -19,6 +19,7 @@ export const ROUTES: Record<string, () => Promise<RouteModule>> = {
   "login": () => import("./login"),
   "manage-file": () => import("./manage-file"),
   "manage-member": () => import("./manage-member"),
+  "request-join": () => import("./request-join"),
   "manage-platform-admin": () => import("./manage-platform-admin"),
   "manage-user": () => import("./manage-user"),
   "public-portfolio": () => import("./public-portfolio"),

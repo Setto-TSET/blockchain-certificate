@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { listJoinRequests, manageMember, myMembershipStatus, requestJoin, type JoinRequest } from '../../services/members'
+import { listInstitutions } from '../../services/public'
+import { JoinRequestsPage } from './JoinRequestsPage'
+import { MyInstitutionsPage } from './MyInstitutionsPage'
+
+vi.mock('../../services/members', () => ({ listJoinRequests: vi.fn(), manageMember: vi.fn(), myMembershipStatus: vi.fn(), requestJoin: vi.fn() }))
+vi.mock('../../services/public', () => ({ listInstitutions: vi.fn() }))
+vi.mock('../../services/institutions', () => ({ listMyInstitutions: vi.fn(async () => []) }))
+vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ session: { user: { id: 'u1' } }, profile: { id: 'u1', role: 'learner' } }) }))
+
+function renderAt(path: string, route: string, el: ReactNode) {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}><Routes><Route path={route} element={el} /></Routes></MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+const req = (p: Partial<JoinRequest>): JoinRequest => ({ user_id: 'p1', name: 'อ.สมชาย ใจดี', email: 'somchai@x.th', avatar_url: null, university: null, verified_at: null, verified_by_label: null, requested_at: '2026-11-28T00:00:00Z', ...p })
+
+describe('คำขอเข้าร่วมสถาบัน (D-051)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('lists requests, filters by search and approves one', async () => {
+    vi.mocked(listJoinRequests).mockResolvedValue([req({}), req({ user_id: 'p2', name: 'นายมานะ', email: 'mana@x.th' })])
+    vi.mocked(manageMember).mockResolvedValue({ ok: true, data: { user_id: 'p1' } })
+    const user = userEvent.setup()
+    renderAt('/institution/i1/requests', '/institution/:instId/requests', <JoinRequestsPage />)
+    expect(await screen.findByText('อ.สมชาย ใจดี')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('ค้นหาคำขอ'), 'มานะ')
+    expect(screen.queryByText('อ.สมชาย ใจดี')).not.toBeInTheDocument()
+    await user.clear(screen.getByLabelText('ค้นหาคำขอ'))
+    const card = screen.getByText('อ.สมชาย ใจดี').closest('li')!
+    await user.click(within(card).getByRole('button', { name: 'ยืนยัน' }))
+    expect(manageMember).toHaveBeenCalledWith({ institution_id: 'i1', user_id: 'p1', action: 'approve' })
+  })
+
+  it('rejecting asks first, then sends reject for every picked request', async () => {
+    vi.mocked(listJoinRequests).mockResolvedValue([req({}), req({ user_id: 'p2', name: 'นายมานะ' })])
+    vi.mocked(manageMember).mockResolvedValue({ ok: true, data: { user_id: 'x' } })
+    const user = userEvent.setup()
+    renderAt('/institution/i1/requests', '/institution/:instId/requests', <JoinRequestsPage />)
+    await user.click(await screen.findByLabelText('เลือก อ.สมชาย ใจดี'))
+    await user.click(screen.getByLabelText('เลือก นายมานะ'))
+    await user.click(screen.getByRole('button', { name: 'ปฏิเสธที่เลือก' }))
+    const dialog = screen.getByRole('dialog', { name: 'ปฏิเสธคำขอเข้าร่วมหรือไม่' })
+    await user.click(within(dialog).getByRole('button', { name: 'ปฏิเสธ' }))
+    expect(vi.mocked(manageMember).mock.calls.map((c) => [c[0].user_id, c[0].action])).toEqual([['p1', 'reject'], ['p2', 'reject']])
+  })
+})
+
+describe('สถาบันของฉัน: ขอเข้าร่วมสถาบัน (D-051)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('shows the right button per institution and sends a request', async () => {
+    vi.mocked(listInstitutions).mockResolvedValue([
+      { id: 'a', name: 'มหาวิทยาลัยตัวอย่าง', address: 'กรุงเทพ', contact_email: null, website: null, logo_url: null, approved_at: null },
+      { id: 'b', name: 'วิทยาลัยเทคนิค', address: '', contact_email: null, website: null, logo_url: null, approved_at: null },
+      { id: 'c', name: 'โรงเรียนสาธิต', address: '', contact_email: null, website: null, logo_url: null, approved_at: null },
+    ])
+    vi.mocked(myMembershipStatus).mockResolvedValue({ b: 'pending', c: 'active' })
+    vi.mocked(requestJoin).mockResolvedValue({ ok: true, data: { institution_id: 'a', status: 'pending' } })
+    const user = userEvent.setup()
+    renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
+    const a = (await screen.findByText('มหาวิทยาลัยตัวอย่าง')).closest('li')!
+    expect(await within(screen.getByText('วิทยาลัยเทคนิค').closest('li')!).findByText('รอสถาบันยืนยัน')).toBeInTheDocument()
+    expect(within(screen.getByText('โรงเรียนสาธิต').closest('li')!).getByText('เป็นสมาชิกแล้ว')).toBeInTheDocument()
+    await user.click(within(a).getByRole('button', { name: 'ส่งคำขอเข้าร่วม' }))
+    expect(requestJoin).toHaveBeenCalledWith('a', 'request')
+  })
+})

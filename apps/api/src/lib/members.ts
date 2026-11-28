@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Authz, Caller } from "./auth";
 import { ApiError } from "./handler";
+import type { Notifier } from "./notify";
 import type { AuditEntry } from "./store";
 
 // PROJECT_PLAN §7 create-invitation / accept-invitation / manage-member. Owner is never granted or changed here.
@@ -21,9 +22,12 @@ export const acceptSchema = z.object({ code: z.string().trim().toUpperCase().reg
 export const manageSchema = z.object({
   institution_id: z.uuid(),
   user_id: z.uuid(),
-  action: z.enum(["approve", "set_role", "remove", "verify"]),
+  action: z.enum(["approve", "reject", "set_role", "remove", "verify"]),
   member_role: z.enum(GRANTABLE).optional(),
 }).strict().refine((v) => v.action !== "set_role" || v.member_role !== undefined, { message: "member_role required" });
+
+/** D-051: a signed-in user asks to join an approved institution (or withdraws a pending ask). */
+export const joinSchema = z.object({ institution_id: z.uuid(), action: z.enum(["request", "cancel"]) }).strict();
 
 export type Invitation = { id: string; institution_id: string; code: string; member_role: MemberRole; email: string | null; max_uses: number | null; used_count: number; expires_at: string | null; created_by: string | null };
 export type Membership = { member_role: MemberRole; status: MemberStatus };
@@ -31,6 +35,8 @@ export type Membership = { member_role: MemberRole; status: MemberStatus };
 /** What the member routes need from the database; the route wires it to the service-role client. */
 export type MembersDb = {
   institutionName(id: string): Promise<string | null>;
+  /** For join requests: only approved, non-platform institutions accept members. */
+  joinableInstitution(id: string): Promise<boolean>;
   insertInvitation(row: Omit<Invitation, "id" | "used_count">): Promise<void>;
   invitationByCode(code: string): Promise<Invitation | null>;
   /** Compare-and-set so two people cannot both take the last use. */
@@ -86,7 +92,7 @@ export async function acceptInvitation(c: Caller, input: z.infer<typeof acceptSc
   return { institution_id: inv.institution_id, institution_name: name, member_role: role, already: false };
 }
 
-export async function manageMember(c: Caller, input: z.infer<typeof manageSchema>, d: { db: MembersDb; authz: Authz; now?: Date }) {
+export async function manageMember(c: Caller, input: z.infer<typeof manageSchema>, d: { db: MembersDb; authz: Authz; now?: Date; notify?: Pick<Notifier, "joinDecided"> }) {
   if (!(await d.authz.isInstAdmin(input.institution_id))) throw new ApiError(403, "forbidden");
   if (input.user_id === c.id) throw new ApiError(409, "member_self_change");
   const m = await d.db.membership(input.institution_id, input.user_id);
@@ -106,10 +112,15 @@ export async function manageMember(c: Caller, input: z.infer<typeof manageSchema
     if (m.status !== "pending") throw new ApiError(409, "member_not_pending");
     await d.db.updateMember(input.institution_id, input.user_id, { status: "active", joined_at: now });
     await vouch();
+  } else if (input.action === "reject") {
+    if (m.status !== "pending") throw new ApiError(409, "member_not_pending");
+    await d.db.updateMember(input.institution_id, input.user_id, { status: "removed" });
   } else if (input.action === "verify") {
     if (m.status !== "active") throw new ApiError(409, "member_not_active");
     if (!(await vouch())) throw new ApiError(409, "already_verified");
   } else if (input.action === "set_role") {
+    // Roles apply to people already in the institution: a pending request is approved first.
+    if (m.status !== "active") throw new ApiError(409, "member_not_active");
     await d.db.updateMember(input.institution_id, input.user_id, { member_role: input.member_role! });
   } else {
     await d.db.updateMember(input.institution_id, input.user_id, { status: "removed" });
@@ -118,7 +129,30 @@ export async function manageMember(c: Caller, input: z.infer<typeof manageSchema
     actor_id: c.id, action: `member.${input.action}`, target_type: "institution", target_id: input.institution_id,
     meta: { user_id: input.user_id, ...(input.member_role ? { member_role: input.member_role } : {}) },
   });
+  if (input.action === "approve" || input.action === "reject") await d.notify?.joinDecided(input.institution_id, input.user_id, input.action === "approve");
   return { user_id: input.user_id, action: input.action, member_role: input.action === "set_role" ? input.member_role : m.member_role };
+}
+
+/**
+ * D-051: request = a pending "member" row the institution approves in คำขอเข้าร่วมสถาบัน (until then the user is a
+ * general user). Asking again after a rejection or removal reopens the same row as a plain member. cancel withdraws a pending ask.
+ */
+export async function requestJoin(c: Caller, input: z.infer<typeof joinSchema>, d: { db: MembersDb; notify?: Pick<Notifier, "joinRequested"> }) {
+  if (c.role === "platform_admin" || c.role === "super_admin") throw new ApiError(409, "staff_cannot_join");
+  const m = await d.db.membership(input.institution_id, c.id);
+  if (input.action === "cancel") {
+    if (!m || m.status !== "pending") throw new ApiError(409, "member_not_pending");
+    await d.db.updateMember(input.institution_id, c.id, { status: "removed" });
+    await d.db.audit({ actor_id: c.id, action: "member.join_cancel", target_type: "institution", target_id: input.institution_id });
+    return { institution_id: input.institution_id, status: "removed" as const };
+  }
+  if (m?.status === "active") throw new ApiError(409, "already_member");
+  if (m?.status === "pending") return { institution_id: input.institution_id, status: "pending" as const };
+  if (!(await d.db.joinableInstitution(input.institution_id))) throw new ApiError(404, "not_found");
+  await d.db.upsertMember({ institution_id: input.institution_id, user_id: c.id, member_role: "member", status: "pending", invited_by: null, joined_at: null });
+  await d.db.audit({ actor_id: c.id, action: "member.join_request", target_type: "institution", target_id: input.institution_id });
+  await d.notify?.joinRequested(input.institution_id);
+  return { institution_id: input.institution_id, status: "pending" as const };
 }
 
 /** Service-role implementation (writes to institution_members are server-only, D-014). */
@@ -127,6 +161,10 @@ export function supabaseMembersDb(db: SupabaseClient): MembersDb {
   return {
     async institutionName(id) {
       return (must(await db.from("institutions").select("name").eq("id", id).maybeSingle()) as { name: string } | null)?.name ?? null;
+    },
+    async joinableInstitution(id) {
+      const r = must(await db.from("institutions").select("status, is_platform").eq("id", id).maybeSingle()) as { status: string; is_platform: boolean } | null;
+      return !!r && r.status === "approved" && !r.is_platform;
     },
     async insertInvitation(row) { must(await db.from("invitations").insert(row)); },
     async invitationByCode(code) {

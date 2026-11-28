@@ -1,7 +1,7 @@
 import { copyText } from '../../lib/clipboard'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { Dialog } from '../../components/ui/Dialog'
@@ -96,14 +96,15 @@ export function MembersPage() {
   const [inviting, setInviting] = useState(false)
   const [removing, setRemoving] = useState<Member | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [q, setQ] = useState('')
   const members = useQuery({ queryKey: ['members', instId], queryFn: () => listMembers(instId) })
   const invitations = useQuery({ queryKey: ['invitations', instId], queryFn: () => listInvitations(instId) })
 
-  const act = async (m: Member, action: 'approve' | 'set_role' | 'remove' | 'verify', member_role?: GrantableRole) => {
+  const act = async (m: Member, action: 'set_role' | 'remove' | 'verify', member_role?: GrantableRole) => {
     setBusy(m.user_id)
     const r = await manageMember({ institution_id: instId, user_id: m.user_id, action, member_role })
     setBusy(null)
-    notifyResult(r, action === 'approve' ? 'อนุมัติสมาชิกแล้ว' : action === 'verify' ? `ยืนยันสถานะ ${m.name} แล้ว` : action === 'remove' ? 'ถอดสมาชิกออกแล้ว' : 'เปลี่ยนบทบาทแล้ว')
+    notifyResult(r, action === 'verify' ? `ยืนยันสถานะ ${m.name} แล้ว` : action === 'remove' ? 'ถอดสมาชิกออกแล้ว' : 'เปลี่ยนบทบาทแล้ว')
     if (r.ok) {
       setRemoving(null)
       await qc.invalidateQueries({ queryKey: ['members', instId] })
@@ -112,32 +113,30 @@ export function MembersPage() {
 
   const list = members.data ?? []
   const pending = list.filter((m) => m.status === 'pending')
-  const active = list.filter((m) => m.status === 'active')
+  const all = list.filter((m) => m.status === 'active')
+  const needle = q.trim().toLowerCase()
+  const active = needle ? all.filter((m) => [m.name, m.email].some((v) => v.toLowerCase().includes(needle))) : all
 
   return (
     <section className="flex flex-col gap-8">
-      <PageHeader title="สมาชิก" lead="เชิญคนเข้าสถาบัน อนุมัติคำขอเข้าร่วม ยืนยันสถานะสมาชิก และกำหนดว่าใครออกเกียรติบัตรได้ การอนุมัติคำขอเข้าร่วมจะยืนยันสถานะให้ด้วย" actions={<Button onClick={() => setInviting(true)}>สร้างรหัสเชิญ</Button>} />
+      <PageHeader title="สมาชิก" lead="ค้นหาคนในสถาบันนี้ แล้วกำหนดบทบาท: สมาชิก ผู้ดูแลสถาบัน หรือผู้มีสิทธิ์ออกเกียรติบัตร เห็นและแก้ได้เฉพาะคนของสถาบันนี้เท่านั้น" actions={<Button onClick={() => setInviting(true)}>สร้างรหัสเชิญ</Button>} />
       {members.isPending && <p>กำลังโหลด…</p>}
       {members.isError && <FormError code="network_error" />}
 
       {pending.length > 0 && (
-        <section aria-labelledby="pending" className="flex flex-col gap-3 rounded-lg bg-brand p-6 shadow-card">
-          <h2 id="pending" className="text-[1.625rem]">คำขอเข้าร่วม ({pending.length})</h2>
-          <ul className="flex flex-col">
-            {pending.map((m) => (
-              <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-3 border-t border-ink py-3">
-                <span><span className="font-medium">{m.name}</span> <span className="text-sm">{m.email}</span></span>
-                <Button loading={busy === m.user_id} onClick={() => void act(m, 'approve')}>อนุมัติสมาชิก</Button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <p className="rounded-lg bg-brand p-4 shadow-card">
+          มีคำขอเข้าร่วม {pending.length} รายการ <Link to="../requests" relative="path" className="font-medium underline">ไปที่คำขอเข้าร่วมสถาบัน</Link>
+        </p>
       )}
+      {all.length > 0 && (
+        <TextField label="ค้นหาสมาชิก" type="search" placeholder="ชื่อ หรืออีเมล" value={q} onChange={(e) => setQ(e.target.value)} />
+      )}
+      {needle && all.length > 0 && active.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">ไม่พบสมาชิกที่ตรงกับ “{q}”</p>}
 
-      {members.data && active.length === 0 && (
+      {members.data && all.length === 0 && (
         <div className="flex flex-col items-start gap-3 rounded-lg bg-surface p-6 shadow-card">
           <p className="text-lg font-medium">ยังไม่มีสมาชิกคนอื่นในสถาบันนี้</p>
-          <p>สร้างรหัสเชิญแล้วส่งให้ครูหรือเจ้าหน้าที่ เพื่อให้เข้าร่วมและออกเกียรติบัตรได้</p>
+          <p>ครูหรือเจ้าหน้าที่ส่งคำขอเข้าร่วมได้จากเมนู สถาบันของฉัน หรือสร้างรหัสเชิญแล้วส่งให้ เมื่อเข้าร่วมแล้วจึงกำหนดให้ออกเกียรติบัตรได้</p>
           <Button onClick={() => setInviting(true)}>สร้างรหัสเชิญ</Button>
         </div>
       )}
