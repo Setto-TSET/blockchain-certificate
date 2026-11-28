@@ -8,9 +8,15 @@ import { AuthProvider } from './features/auth/useAuth'
 import { Toaster } from './components/ui/Toaster'
 import { DemoBanner } from './features/auth/DemoPicker'
 import { DEMO } from './lib/demo'
+import { RouteError } from './app/RouteError'
+import { reloadForNewBuild } from './lib/chunkReload'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } })
-const router = createBrowserRouter(routes)
+// One error page for every route; a stale chunk after a deploy reloads the page once.
+const router = createBrowserRouter([{ errorElement: <RouteError />, children: routes }])
+window.addEventListener('vite:preloadError', (e) => {
+  if (reloadForNewBuild()) e.preventDefault()
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
