@@ -77,6 +77,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-11-28` **beta 0.0.0.2**: อีเมล auth บน cloud ส่งรหัส 6 หลัก + Site URL https (`scripts/push-auth-emails.sh`), ลิงก์ลืมรหัสผ่านทุกหน้าเข้าสู่ระบบ (รวมเจ้าหน้าที่) กลับหน้าเดิม, `deploy.yml` (D-049) — 👤 เจ้าของ Vercel ต้องสร้าง Deploy Hook + ใส่ secret
 - `2026-11-28` ปล่อย **CertChain beta 0.0.0.1** (branch `release/beta-0.0.0.1`, tag `v0.0.0.1`, GitHub pre-release) — กติกาเวอร์ชันใน `VERSIONING.md`; D-047 เอกสารที่ยืนยันแล้วขึ้น IPFS + เชน, nonce ซิงค์กับเชน (0021); แก้คัดลอกลิงก์บน http วงแลน
 
 - `2026-11-28` SonarQube Community ใน Docker (`certchain-sonarqube`, :9000) + `scripts/sonar-scan.sh` + coverage (vitest v8): รอบแรก 8 issue (regex backtracking 3, PRNG 1, autoFocus 2, label 1, parseInt 1) แก้หมด → 0 bug / 0 vulnerability / 0 code smell / 0 hotspot, rating A ทุกด้าน, duplication 0%, coverage 54.2%, Quality Gate ผ่าน (new coverage 84.8%)
@@ -105,7 +106,7 @@
 - `2026-11-27` D-041 ระบบแชร์ไฟล์: ลิงก์แชร์ผลงานรายชิ้น (หมดอายุ/ยกเลิกได้, `/s/:token`) + แชร์ใบรับรอง (ลิงก์ตรวจสอบ + ดาวน์โหลด PDF) + คิวอาร์โค้ด, migration 0013
 - `2026-11-27` D-040 การ์ดแนวตั้งหน้าแรก (แฟ้มแนะนำ + สถาบัน) + อัปโหลดรูปโปรไฟล์/โลโก้ (`upload-image`, migration 0012, bucket `public-images`) + หัวหน้าแฟ้ม/สถาบันมีรูปใหญ่
 - `2026-11-27` D-039 คลังไฟล์ (IPFS + ที่เก็บไฟล์ระบบ) + ถังขยะ 30 วัน + cron `purge-trash`, migration 0011 — 👤 ต้องสร้าง Pinata key ที่มีสิทธิ์ unpin และตั้ง pg_cron `purge-trash`
-- `2026-11-27` impeccable finish review 2 รอบ: แก้ล้นจอมือถือ, ตัวอักษร 16px, ลบอีโมจิ (ใช้ `CertStatusBadge`), เมนูข้าง, ป๊อปอัพสมัคร; D-038 ลืมรหัสผ่าน (OTP) — 👤 ต้องตั้งแม่แบบ Reset Password ใน Supabase cloud
+- `2026-11-27` impeccable finish review 2 รอบ: แก้ล้นจอมือถือ, ตัวอักษร 16px, ลบอีโมจิ (ใช้ `CertStatusBadge`), เมนูข้าง, ป๊อปอัพสมัคร; D-038 ลืมรหัสผ่าน (OTP) — ✅ ตั้งแม่แบบ Reset Password บน cloud แล้ว (2026-11-28, `scripts/push-auth-emails.sh`)
 - `2026-11-27` D-037 เมนูโซนครบ: ภาพรวมสถาบัน/แอดมิน, ประวัติการทำรายการ (+CSV), สมาชิก + รหัสเชิญ + `/join/:code`, ผู้ใช้ (ระงับ/คืนสถานะ), เจ้าหน้าที่ระบบ, ศูนย์ log 5 แท็บ, ตั้งค่าระบบ; API ใหม่ 7 ตัว; migration 0010; test เว็บ 130 / API 257
 - `2026-11-14` D-037 Positivus: token + หน้าแรก + `/verify` + ป๊อปอัพเข้าสู่ระบบ/สมัคร (ภาพจาก Figma AI) + ตัวเลือก "สถาบัน" ตอนสมัคร + ปุ่มย้อนกลับทุกหน้า + ปุ่มรูปตาช่องรหัสผ่าน
 - `2026-11-13` แก้สมัครไม่ได้บน production: SMTP Username ใส่ host แทนอีเมล (TROUBLESHOOTING); Supabase ใน Docker + `dev:local` (API บน Node ไม่ต้อง vercel login)

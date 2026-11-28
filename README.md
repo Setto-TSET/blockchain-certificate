@@ -46,6 +46,12 @@ pnpm -C contracts test
 
 แชร์ให้เครื่องอื่นในวงแลนเดียวกัน: ตั้ง `VITE_SUPABASE_URL`/`SUPABASE_URL`/`VITE_API_URL`/`APP_URL` ใน `.env.local` เป็น IP วงแลนของเครื่อง → รัน `scripts\lan-share.ps1 on` แบบ Administrator (ส่งต่อพอร์ต 5173/3000 เข้า WSL + เปิด firewall เฉพาะวงแลน) → รันเว็บด้วย `--host 0.0.0.0` → เปิด `http://<IP>:5173`; รีสตาร์ทเครื่องแล้วต้องรันสคริปต์ใหม่ (IP ของ WSL เปลี่ยน); ปิดด้วย `scripts\lan-share.ps1 off`
 
+## Deploy เว็บจริง
+
+- merge เข้า `main` → `.github/workflows/deploy.yml` ยิง Vercel Deploy Hook ของ `certchain-web` และ `certchain-api` (ใช้ได้แม้ผู้ merge ไม่ใช่เจ้าของบัญชี Vercel) — เจ้าของต้องตั้ง secret `VERCEL_DEPLOY_HOOK_WEB` / `VERCEL_DEPLOY_HOOK_API` ครั้งเดียว (D-049)
+- migration ใน `supabase/migrations/` ขึ้น Supabase cloud เองผ่าน GitHub integration
+- อีเมล auth (รหัส 6 หลัก) + Site URL: `scripts/push-auth-emails.sh` ต้องมี `SUPABASE_ACCESS_TOKEN` ใน `.env`
+
 ## ตรวจคุณภาพโค้ดด้วย SonarQube (ในเครื่อง)
 
 - เซิร์ฟเวอร์: container `certchain-sonarqube` (image `sonarqube:community`) ที่ http://localhost:9000 — สั่งเปิดอีกครั้งด้วย `docker start certchain-sonarqube`

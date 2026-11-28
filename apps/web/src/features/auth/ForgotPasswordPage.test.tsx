@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ForgotPasswordPage } from './ForgotPasswordPage'
+import { loginReturnPath } from './loginPath'
 import { sendPasswordResetCode, setNewPassword, verifyRecoveryOtp } from './authService'
 
 vi.mock('./authService', () => ({ sendPasswordResetCode: vi.fn(), verifyRecoveryOtp: vi.fn(), setNewPassword: vi.fn() }))
@@ -17,6 +18,16 @@ function renderPage() {
     </MemoryRouter>,
   )
 }
+
+describe('loginReturnPath', () => {
+  it('returns to our own sign-in pages only', () => {
+    expect(loginReturnPath('/admin/login')).toBe('/admin/login')
+    expect(loginReturnPath('/login?as=institution')).toBe('/login?as=institution')
+    expect(loginReturnPath('https://evil.example')).toBe('/login')
+    expect(loginReturnPath('//evil.example/login')).toBe('/login')
+    expect(loginReturnPath(null)).toBe('/login')
+  })
+})
 
 describe('ForgotPasswordPage', () => {
   beforeEach(() => vi.clearAllMocks())
