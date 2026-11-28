@@ -30,3 +30,14 @@ describe('sendSepoliaEth', () => {
     expect(await sendSepoliaEth('0xsys', '0.05')).toEqual({ ok: false, code: 'wallet_rejected' })
   })
 })
+
+describe('formatGasAmount', () => {
+  it('keeps tiny Sepolia fees visible instead of rounding to 0', async () => {
+    const { formatGasAmount, weiOf } = await import('./wallet')
+    expect(weiOf('0.000000000007996154')).toBe(7996154n)
+    expect(formatGasAmount('0.000000000007996154')).toBe('0.007996 Gwei')
+    expect(formatGasAmount('0.000000000000000017')).toBe('17 wei')
+    expect(formatGasAmount('0.05')).toBe('0.05 ETH')
+    expect(formatGasAmount('0.0')).toBe('0 ETH')
+  })
+})
