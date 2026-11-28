@@ -7,7 +7,7 @@ import { ApiError } from "./handler";
 import type { Notifier } from "./notify";
 import type { pinFile } from "./pinata";
 import { certUidOf, docHashOf, studentHashOf, type Registry } from "./registry";
-import { bangkokDate, type renderCertificate } from "./render";
+import { bangkokDate, TEMPLATES, type renderCertificate } from "./render";
 import type { CertRow, CertStatus, InstRow, NewCert, Store } from "./store";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -20,6 +20,10 @@ export const issueSchema = z.object({
   category: z.enum(["activity", "academic", "training", "skill", "award", "other"]).optional(),
   expires_at: z.iso.datetime({ offset: true }).optional(),
   idempotency_key: z.uuid(),
+  // System-generated file only (D-050): ignored when the institution uploads its own file.
+  template: z.enum(TEMPLATES).optional(),
+  signer_name: z.string().trim().min(1).max(80).optional(),
+  signer_title: z.string().trim().min(1).max(80).optional(),
 }).strict();
 
 export type IssueDeps = {
@@ -36,6 +40,16 @@ function sameIssuer(c: Caller, r: CertRow): IssueResult {
   if (r.issued_by !== c.id) throw new ApiError(409, "idempotency_conflict");
   return result(r);
 }
+/** Template choice + signer, stored in metadata so a fallback re-render draws the same file. */
+export function templateFields(input: Pick<IssueInput, "template" | "signer_name" | "signer_title">, inst: Pick<InstRow, "logo_url">) {
+  return {
+    template: input.template ?? "classic",
+    ...(input.signer_name ? { signer_name: input.signer_name } : {}),
+    ...(input.signer_name && input.signer_title ? { signer_title: input.signer_title } : {}),
+    ...(inst.logo_url ? { logo_url: inst.logo_url } : {}),
+  };
+}
+
 const ready = (i: InstRow | null): i is InstRow & { wallet_address: string } => !!i && i.status === "approved" && !!i.wallet_address;
 
 export async function createCertificate(c: Caller, authz: Authz, input: IssueInput, d: IssueDeps, upload?: IssueUpload): Promise<IssueResult> {
@@ -51,7 +65,7 @@ export async function createCertificate(c: Caller, authz: Authz, input: IssueInp
   const metadata = {
     recipient_name: input.recipient_name, activity_name: input.activity_name,
     institution_name: inst.name, issue_date: bangkokDate(now()),
-    ...(upload ? { source: "upload" } : {}),
+    ...(upload ? { source: "upload" } : templateFields(input, inst)),
   };
   const bytes = upload ? upload.bytes : await d.render(metadata, id);
   const row: NewCert = {

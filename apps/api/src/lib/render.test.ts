@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "./crypto";
-import { bangkokDate, renderCertificate, thaiDate } from "./render";
+import { bangkokDate, fetchPublicLogo, renderCertificate, TEMPLATES, thaiDate } from "./render";
 
 const meta = { recipient_name: "สมหญิง ใจดี", activity_name: "ค่ายพัฒนาทักษะดิจิทัล ครั้งที่ 1", institution_name: "โรงเรียนตัวอย่างวิทยา", issue_date: "2026-10-19" };
 const id = "8d3b0c1e-0000-4000-8000-000000000001";
@@ -29,6 +29,42 @@ endobj`);
   });
   it("rejects text that is too long for the layout", async () => {
     await expect(renderCertificate({ ...meta, recipient_name: "ก".repeat(121) }, id, APP)).rejects.toThrow("field too long");
+  });
+});
+
+describe("templates (D-050)", () => {
+  const PNG = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+  const signed = { ...meta, signer_name: "ดร.สมศักดิ์ ใจงาม", signer_title: "ผู้อำนวยการ", logo_url: "https://x/logo.png" };
+
+  it("every template renders deterministically and differently", async () => {
+    const hashes = new Set<string>();
+    for (const template of TEMPLATES) {
+      const a = await renderCertificate({ ...signed, template }, id, APP, { fetchLogo: async () => PNG });
+      const b = await renderCertificate({ ...signed, template }, id, APP, { fetchLogo: async () => PNG });
+      expect(sha256Hex(a)).toBe(sha256Hex(b));
+      hashes.add(sha256Hex(a));
+    }
+    expect(hashes.size).toBe(TEMPLATES.length);
+  });
+  it("no template field = the classic layout (older certificates re-render the same)", async () => {
+    expect(sha256Hex(await renderCertificate(meta, id, APP))).toBe(sha256Hex(await renderCertificate({ ...meta, template: "classic" }, id, APP)));
+  });
+  it("the preview watermark changes the file", async () => {
+    const a = await renderCertificate(meta, id, APP);
+    const b = await renderCertificate(meta, id, APP, { preview: true });
+    expect(sha256Hex(a)).not.toBe(sha256Hex(b));
+  });
+  it("a missing logo still renders", async () => {
+    const pdf = await renderCertificate(signed, id, APP, { fetchLogo: async () => null });
+    expect(pdf.length).toBeGreaterThan(1000);
+  });
+  it("rejects a signer name that is too long", async () => {
+    await expect(renderCertificate({ ...meta, signer_name: "ก".repeat(81) }, id, APP)).rejects.toThrow("field too long");
+  });
+  it("only fetches logos from our public-images bucket", async () => {
+    process.env.SUPABASE_URL = "https://proj.supabase.co";
+    expect(await fetchPublicLogo("https://evil.example/logo.png")).toBeNull();
+    expect(await fetchPublicLogo("https://proj.supabase.co/storage/v1/object/public/other/x.png")).toBeNull();
   });
 });
 

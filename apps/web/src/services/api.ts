@@ -20,6 +20,26 @@ export function callPublicApiForm<T>(route: string, form: FormData): Promise<Res
   return send<T>(route, form, {})
 }
 
+/** Authenticated POST that answers with a file (e.g. a PDF preview). Errors still come back as `{ error: code }` JSON. */
+export async function callApiBlob(route: string, body: unknown): Promise<Result<Blob>> {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) return { ok: false, code: 'unauthorized' }
+  let res: Response
+  try {
+    res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api/${route}`, {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body),
+    })
+  } catch {
+    return { ok: false, code: 'network_error' }
+  }
+  if (!res.ok) {
+    const json = (await res.json().catch(() => null)) as { error?: string } | null
+    return { ok: false, code: json?.error ?? 'internal_error' }
+  }
+  return { ok: true, data: await res.blob() }
+}
+
 async function post<T>(route: string, body: BodyInit, headers: Record<string, string>): Promise<Result<T>> {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token

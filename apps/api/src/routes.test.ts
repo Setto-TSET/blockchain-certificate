@@ -6,6 +6,7 @@ type Route = { POST: (r: Request) => Promise<Response> };
 const protectedRoutes: Record<string, () => Promise<Route>> = {
   "approve-institution": () => import("./routes/approve-institution"),
   "issue-certificate": () => import("./routes/issue-certificate"),
+  "preview-certificate": () => import("./routes/preview-certificate"),
   "register-institution": () => import("./routes/register-institution"),
   "retry-chain-tx": () => import("./routes/retry-chain-tx"),
   "revoke-certificate": () => import("./routes/revoke-certificate"),

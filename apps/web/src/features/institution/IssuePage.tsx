@@ -11,6 +11,7 @@ import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
 import { issueCertificate, retryCertificate, type IssueResult } from '../../services/certificates'
 import { getInstitution } from '../../services/institutions'
 import { useReauth } from '../auth/useReauth'
+import { TemplatePicker, type TemplateChoice } from './TemplatePicker'
 import { checkIssueDetails, checkRecipient, expiresIso, type IssueForm as IssueFormData } from './validation'
 
 const CATEGORY_LABEL: Record<IssueFormData['category'], string> = {
@@ -51,6 +52,7 @@ function IssueForm({ instId, instName }: { instId: string; instName: string }) {
     recipient_name: '', student_email: '', idempotency_key: crypto.randomUUID(),
   }))
   const setData = (p: Partial<IssueFormData>) => setDataState((d) => ({ ...d, ...p }))
+  const [tpl, setTpl] = useState<TemplateChoice>({ template: 'classic', signer_name: '', signer_title: '' })
 
   const pick = (f: File | undefined) => {
     if (!f) return
@@ -70,6 +72,11 @@ function IssueForm({ instId, instName }: { instId: string; instName: string }) {
       institution_id: instId, recipient_name: data.recipient_name.trim(), activity_name: data.activity_name.trim(),
       description: data.description.trim() || undefined, student_email: data.student_email.trim().toLowerCase(),
       category: data.category, expires_at: expiresIso(data.expires_at), idempotency_key: data.idempotency_key,
+      ...(mode === 'generate' ? {
+        template: tpl.template,
+        signer_name: tpl.signer_name.trim() || undefined,
+        signer_title: tpl.signer_name.trim() ? tpl.signer_title.trim() || undefined : undefined,
+      } : {}),
     }, mode === 'upload' ? file ?? undefined : undefined)
     setBusy(false)
     if (!r.ok) return setError(r.code)
@@ -119,7 +126,7 @@ function IssueForm({ instId, instName }: { instId: string; instName: string }) {
               <p className="text-ink-soft">PDF, PNG หรือ JPG ไม่เกิน 4 MB</p>
             </div>
           ) : (
-            <p className="rounded-md bg-paper p-4">ระบบจะสร้างไฟล์ PDF จากชื่อสถาบัน ชื่อกิจกรรม และชื่อผู้รับ พร้อมคิวอาร์โค้ดสำหรับตรวจสอบ</p>
+            <TemplatePicker instId={instId} value={tpl} onChange={setTpl} recipient={data.recipient_name} activity={data.activity_name} />
           )}
         </fieldset>
 

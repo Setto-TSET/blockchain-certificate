@@ -2,7 +2,7 @@ import { DEMO, demo } from '../lib/demo'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { Result } from '../features/auth/session'
-import { callApi, callApiForm } from './api'
+import { callApi, callApiBlob, callApiForm } from './api'
 
 export type CertStatus = Database['public']['Enums']['cert_status']
 export type CertCategory = Database['public']['Enums']['cert_category']
@@ -13,7 +13,12 @@ export type IssuedCert = {
 export type IssueInput = {
   institution_id: string; recipient_name: string; activity_name: string; description?: string
   student_email: string; category?: CertCategory; expires_at?: string; idempotency_key: string
+  /** System-generated file only (D-050). */
+  template?: CertTemplate; signer_name?: string; signer_title?: string
 }
+export const CERT_TEMPLATES = ['classic', 'modern', 'minimal', 'award'] as const
+export type CertTemplate = (typeof CERT_TEMPLATES)[number]
+export type PreviewInput = { institution_id: string; template: CertTemplate; recipient_name?: string; activity_name?: string; signer_name?: string; signer_title?: string }
 export type IssueResult = { id: string; cert_uid: string; status: CertStatus; tx_hash: string | null; cid: string | null }
 
 export const PAGE_SIZE = 20
@@ -52,6 +57,11 @@ export function issueCertificate(input: IssueInput, file?: File): Promise<Result
   form.append('file', file)
   form.append('meta', JSON.stringify(input))
   return callApiForm('issue-certificate', form)
+}
+/** Watermarked PDF sample of a แม่แบบเกียรติบัตร with the institution's name and logo; nothing is saved (D-050). */
+export function previewCertificate(input: PreviewInput): Promise<Result<Blob>> {
+  if (DEMO) return Promise.resolve({ ok: false, code: 'preview_failed' })
+  return callApiBlob('preview-certificate', input)
 }
 export const retryCertificate = (certificate_id: string): Promise<Result<IssueResult>> =>
   DEMO ? demo.retryCertificate(certificate_id) : callApi('retry-chain-tx', { certificate_id })
