@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import type { Membership, MemberRole, Profile, Result, UserRole } from '../features/auth/session'
 import type { CertStatus, IssuedCert, IssueInput, IssueResult } from '../services/certificates'
-import type { Institution, MyInstitution, RegisterInput } from '../services/institutions'
+import type { Institution, MyInstitution, RegisterInput, TemplateDefaults } from '../services/institutions'
 import type { PortfolioItem, ReceivedCert } from '../services/portfolio'
 import type { ProfilePatch } from '../services/profile'
 import type { AdminInstitution, ApprovalResult } from '../services/admin'
@@ -172,6 +172,11 @@ export const demo = {
     institution.description = patch.description || null
     institution.facebook_url = patch.facebook_url || null
     return ok(undefined)
+  },
+  async saveTemplateDefaults(d: TemplateDefaults): Promise<Result<TemplateDefaults>> {
+    await wait()
+    Object.assign(institution, d)
+    return ok(d)
   },
   async registerInstitution(_input: RegisterInput): Promise<Result<{ id: string; status: 'pending' }>> {
     await wait()

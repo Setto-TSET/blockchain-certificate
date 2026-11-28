@@ -19,7 +19,8 @@
 | `POST /api/register-institution` | ผู้ใช้ที่เข้าสู่ระบบแล้ว | ไม่ | 3/วัน/ผู้ใช้ |
 | `POST /api/approve-institution` | `platform_admin`, `super_admin` | ใช่ | — |
 | `POST /api/issue-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น | ใช่ | 20/นาที/ผู้ใช้ |
-| `POST /api/preview-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น | ไม่ | 30/นาที/ผู้ใช้ |
+| `POST /api/preview-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น หรือ owner/admin ของสถาบัน | ไม่ | 30/นาที/ผู้ใช้ |
+| `POST /api/institution-settings` | owner/admin ของสถาบันนั้น | ไม่ | 30/นาที/ผู้ใช้ |
 | `POST /api/retry-chain-tx` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 10/นาที/ผู้ใช้ |
 | `POST /api/revoke-certificate` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 20/นาที/ผู้ใช้ |
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
@@ -82,6 +83,15 @@ PDF ตัวอย่างของแม่แบบเกียรติบ�
 - Input: `institution_id` (uuid), `template` (`classic|modern|minimal|award`), `recipient_name` / `activity_name` (≤ 120, ไม่บังคับ — ว่างใช้ข้อความตัวอย่าง), `signer_name` / `signer_title` (≤ 80, ไม่บังคับ)
 - Output `200`: `application/pdf` (`cache-control: no-store`)
 - โลโก้ดึงเฉพาะจาก bucket `public-images` ของโปรเจกต์ (PNG/JPEG ≤ 2 MB, timeout 5 วินาที) ดึงไม่ได้ = ไม่มีโลโก้
+- สิทธิ์: ผู้มีสิทธิ์ออก (`can_issue`) หรือ owner/admin (`is_inst_admin`) — ให้หน้าแม่แบบเกียรติบัตรดูตัวอย่างได้แม้สถาบันยังรออนุมัติ
+- Error: `400 invalid_input`, `403 forbidden`, `404 not_found`, `429 rate_limited`
+
+## institution-settings
+ค่าเริ่มต้นของแม่แบบเกียรติบัตรของสถาบัน (หน้า แม่แบบเกียรติบัตร, migration 0024) — ใช้เติมฟอร์ม "ให้ระบบสร้างเกียรติบัตร" ล่วงหน้า ผู้ออกยังเปลี่ยนได้ทุกใบ
+- Input (ครบทุกช่อง, `.strict()`): `institution_id` (uuid), `default_template` (`classic|modern|minimal|award` หรือ `null` = ทางการ), `default_signer_name` / `default_signer_title` (≤ 80 หรือ `null`; ตัดช่องว่าง, ว่าง = `null`; ไม่มีชื่อผู้ลงนาม → ตำแหน่งถูกล้างเป็น `null`)
+- Output `200`: `{ default_template, default_signer_name, default_signer_title }` ที่บันทึกจริง
+- เขียนด้วย service role (ไคลเอนต์ไม่มีสิทธิ์ UPDATE 3 คอลัมน์นี้) + `audit_logs` action `institution.template_defaults` (meta = ค่าใหม่)
+- อ่าน: สมาชิก/เจ้าหน้าที่อ่านจากตาราง `institutions` ตาม RLS เดิม; `anon` อ่าน 3 คอลัมน์นี้ไม่ได้
 - Error: `400 invalid_input`, `403 forbidden`, `404 not_found`, `429 rate_limited`
 
 ## retry-chain-tx

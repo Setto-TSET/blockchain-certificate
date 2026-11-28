@@ -1,6 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
-import { OutOfScopePage } from '../components/OutOfScopePage'
 import { PlaceholderPage } from '../components/PlaceholderPage'
 import { StatusPage } from '../components/StatusPage'
 import { RequireMemberRole, RequireRole, RequireSession } from '../features/auth/guards'
@@ -27,6 +26,7 @@ import { ZoneLayout } from './ZoneLayout'
 
 // Institution and staff screens load on demand: a verifier opening /verify from a QR never downloads them.
 const InstitutionInfoPage = lazy(() => import('../features/institution/InstitutionInfoPage').then((m) => ({ default: m.InstitutionInfoPage })))
+const TemplatesPage = lazy(() => import('../features/institution/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
 const IssuePage = lazy(() => import('../features/institution/IssuePage').then((m) => ({ default: m.IssuePage })))
 const BatchIssuePage = lazy(() => import('../features/institution/BatchIssuePage').then((m) => ({ default: m.BatchIssuePage })))
 const IssuedPage = lazy(() => import('../features/institution/IssuedPage').then((m) => ({ default: m.IssuedPage })))
@@ -67,7 +67,7 @@ const INSTITUTION_PAGES: Pages = {
   members: <MembersPage />,
   requests: <JoinRequestsPage />, // D-051
   jobs: <BatchIssuePage />, // D-053: CSV → one issue call per row from the browser, no server queue
-  templates: <OutOfScopePage title="แม่แบบเกียรติบัตร" detail="เลือกแม่แบบเกียรติบัตรได้ 4 แบบที่หน้าอัปโหลดเกียรติบัตร (ให้ระบบสร้างเกียรติบัตร) การออกแบบแม่แบบของสถาบันเองเป็นงานในเวอร์ชันถัดไป" />,
+  templates: <TemplatesPage />, // D-054: 4 ready-made templates + institution defaults (0024)
   info: <InstitutionInfoPage />,
   issue: <IssuePage />,
   issued: <IssuedPage />,

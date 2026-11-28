@@ -1,0 +1,56 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import type { Authz, Caller } from "./auth";
+import { ApiError } from "./handler";
+import type { AuditEntry } from "./store";
+
+// Same ids as render.ts TEMPLATES (asserted in the test); not imported so this route does not load pdfkit + fonts.
+export const TEMPLATE_IDS = ["classic", "modern", "minimal", "award"] as const;
+
+/** "" and whitespace mean "no default"; stored as null. */
+const optText = (max: number) => z.string().trim().max(max).nullable().transform((v) => (v ? v : null));
+
+export const templateDefaultsSchema = z.object({
+  institution_id: z.uuid(),
+  default_template: z.enum(TEMPLATE_IDS).nullable(),
+  default_signer_name: optText(80),
+  default_signer_title: optText(80),
+}).strict();
+export type TemplateDefaultsInput = z.infer<typeof templateDefaultsSchema>;
+export type TemplateDefaults = Omit<TemplateDefaultsInput, "institution_id">;
+
+export type TemplateDefaultsDb = {
+  /** Returns whether the institution row exists (and was updated). */
+  updateDefaults(instId: string, d: TemplateDefaults): Promise<boolean>;
+  audit(e: AuditEntry): Promise<void>;
+};
+
+/**
+ * แม่แบบเกียรติบัตร page: owner/admin set the institution defaults that pre-fill "ให้ระบบสร้างเกียรติบัตร".
+ * A signer title without a signer name is dropped (the renderer never prints a title alone, see templateFields).
+ */
+export async function setTemplateDefaults(c: Caller, authz: Authz, input: TemplateDefaultsInput, db: TemplateDefaultsDb): Promise<TemplateDefaults> {
+  if (!(await authz.isInstAdmin(input.institution_id))) throw new ApiError(403, "forbidden");
+  const defaults: TemplateDefaults = {
+    default_template: input.default_template,
+    default_signer_name: input.default_signer_name,
+    default_signer_title: input.default_signer_name ? input.default_signer_title : null,
+  };
+  if (!(await db.updateDefaults(input.institution_id, defaults))) throw new ApiError(404, "not_found");
+  await db.audit({ actor_id: c.id, action: "institution.template_defaults", target_type: "institution", target_id: input.institution_id, meta: { ...defaults } });
+  return defaults;
+}
+
+export function supabaseTemplateDefaultsDb(db: SupabaseClient): TemplateDefaultsDb {
+  return {
+    async updateDefaults(instId, d) {
+      const { data, error } = await db.from("institutions").update(d).eq("id", instId).select("id");
+      if (error) throw new Error("institutions update failed"); // never echo the PostgREST message
+      return (data ?? []).length > 0;
+    },
+    async audit(e) {
+      const { error } = await db.from("audit_logs").insert(e);
+      if (error) console.error("audit_logs insert failed"); // the settings change itself already succeeded
+    },
+  };
+}

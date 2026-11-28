@@ -2,31 +2,11 @@ import { useEffect, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { TextField } from '../../components/ui/TextField'
-import { CERT_TEMPLATES, previewCertificate, type CertTemplate } from '../../services/certificates'
+import { CERT_TEMPLATES, previewCertificate } from '../../services/certificates'
+import { previewError, TEMPLATE_LABEL, type TemplateChoice } from './templateChoice'
+import { TemplateThumb } from './templateLook'
 
-export type TemplateChoice = { template: CertTemplate; signer_name: string; signer_title: string }
-
-const LABEL: Record<CertTemplate, { title: string; desc: string }> = {
-  classic: { title: 'ทางการ', desc: 'กรอบเส้นคู่ ข้อความกึ่งกลาง' },
-  modern: { title: 'ทันสมัย', desc: 'แถบสีด้านซ้าย ชื่อผู้รับตัวใหญ่' },
-  minimal: { title: 'มินิมอล', desc: 'เรียบ โล่ง ไม่มีกรอบ' },
-  award: { title: 'รางวัล', desc: 'กรอบสีทอง ใช้กับเกียรติบัตรรางวัล' },
-}
-
-/** A small drawing of each layout so the choice is visible before asking the server for a preview. */
-function Thumb({ t }: { t: CertTemplate }) {
-  return (
-    <span aria-hidden="true" className="relative block aspect-[842/595] w-full overflow-hidden rounded-sm bg-paper">
-      {t === 'classic' && <span className="absolute inset-1.5 border-2 border-double border-ink" />}
-      {t === 'modern' && <span className="absolute inset-y-0 left-0 w-1/4 border-r-2 border-ink bg-brand" />}
-      {t === 'award' && <span className="absolute inset-1 border-4 border-seal" />}
-      <span className={`absolute top-[38%] h-1.5 rounded-full bg-ink ${t === 'modern' ? 'left-[34%] w-2/5' : 'left-1/4 w-1/2'}`} />
-      <span className={`absolute top-[54%] h-1 rounded-full bg-ink-soft ${t === 'modern' ? 'left-[34%] w-1/3' : 'left-1/3 w-1/3'}`} />
-      {t === 'minimal' && <span className="absolute left-[44%] top-[30%] h-px w-[12%] bg-ink" />}
-      <span className="absolute bottom-1.5 right-1.5 size-3 bg-ink" />
-    </span>
-  )
-}
+export type { TemplateChoice } from './templateChoice'
 
 /**
  * "ให้ระบบสร้างเกียรติบัตร" (D-050): pick a แม่แบบเกียรติบัตร, optional ผู้ลงนาม, and a watermarked preview from the API
@@ -50,8 +30,7 @@ export function TemplatePicker({ instId, value, onChange, recipient, activity }:
       signer_name: value.signer_name.trim() || undefined, signer_title: value.signer_title.trim() || undefined,
     })
     setBusy(false)
-    // Known codes (sign-in, permission, rate limit) explain themselves; only a server fault becomes preview_failed.
-    if (!r.ok) return setError(r.code === 'internal_error' ? 'preview_failed' : r.code)
+    if (!r.ok) return setError(previewError(r.code))
     setUrl(URL.createObjectURL(r.data))
   }
 
@@ -61,9 +40,9 @@ export function TemplatePicker({ instId, value, onChange, recipient, activity }:
         {CERT_TEMPLATES.map((t) => (
           <button key={t} type="button" role="radio" aria-checked={value.template === t} onClick={() => set({ template: t })}
             className="flex flex-col gap-2 rounded-md border border-rule bg-surface p-2 text-left transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-ink aria-checked:shadow-[0_0_0_2px_var(--color-brand)]">
-            <Thumb t={t} />
-            <span className="font-medium leading-snug">{LABEL[t].title}</span>
-            <span className="leading-relaxed text-ink-soft">{LABEL[t].desc}</span>
+            <TemplateThumb t={t} />
+            <span className="font-medium leading-snug">{TEMPLATE_LABEL[t].title}</span>
+            <span className="leading-relaxed text-ink-soft">{TEMPLATE_LABEL[t].desc}</span>
           </button>
         ))}
       </div>
