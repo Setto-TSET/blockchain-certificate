@@ -7,6 +7,8 @@ import type { InstStatus } from './institutions'
 export type AdminInstitution = {
   id: string; name: string; address: string; contact_email: string | null; website: string | null
   status: InstStatus; created_at: string | null; approved_at: string | null; logo_url?: string | null
+  /** null = never registered as an issuer on chain (e.g. seeded straight to approved); issuing fails until approved again. */
+  wallet_address?: string | null
   /** The open verification request, if any (0001 verification_requests). */
   request: { id: string; created_at: string | null } | null
 }
@@ -17,7 +19,7 @@ export async function listInstitutionsForAdmin(status?: InstStatus): Promise<Adm
   if (DEMO) return demo.adminInstitutions(status)
   let q = supabase
     .from('institutions')
-    .select('id, name, address, contact_email, website, status, created_at, approved_at, logo_url, verification_requests(id, status, created_at)')
+    .select('id, name, address, contact_email, website, status, created_at, approved_at, logo_url, wallet_address, verification_requests(id, status, created_at)')
     .order('created_at', { ascending: false })
     .limit(200)
   if (status) q = q.eq('status', status)

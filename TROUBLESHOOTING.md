@@ -91,3 +91,11 @@
 ## อีเมลลืมรหัสผ่านบนเว็บจริงส่งเป็นลิงก์แทนรหัส 6 หลัก / ลิงก์ขึ้น `requested path is invalid` (2026-11-28)
 - สาเหตุ: template ใน `supabase/templates/` ไม่ขึ้น cloud เอง (มีผลแค่ Docker) และ Site URL บน cloud ไม่มี `https://`
 - แก้: ใส่ `SUPABASE_ACCESS_TOKEN` ใน `.env` แล้วรัน `scripts/push-auth-emails.sh` (ส่งเฉพาะ template/OTP/Site URL — **ห้ามใช้ `supabase config push`** เพราะ config.toml เป็นค่า localhost)
+
+## หน้าเว็บขึ้น "Failed to fetch dynamically imported module" หลัง deploy (2026-11-28)
+- สาเหตุ: แท็บที่เปิดค้างก่อน deploy ขอไฟล์ chunk ชื่อเก่า (hash เปลี่ยนแล้ว) — ไม่ใช่โค้ดพัง
+- แก้: `lib/chunkReload.ts` รีโหลดหน้าเองครั้งเดียว (กันวนลูป 30 วินาที) ทั้งจาก `vite:preloadError` และ `RouteError` (errorElement ครอบทุก route ใน `main.tsx`); หน้า error เป็นภาษาไทยแทนหน้าจอนักพัฒนา
+
+## สถาบันได้รับอนุมัติแล้วแต่ออกเกียรติบัตรไม่ได้ ("สถาบันยังออกเกียรติบัตรไม่ได้" / `institution_not_ready`) (2026-11-28)
+- สาเหตุ: `seed --dev` สร้าง "มหาวิทยาลัยตัวอย่าง" เป็น `approved` ตรง ๆ ในฐานข้อมูล → `wallet_address` เป็น null และไม่เคย `approveIssuer` บนเชน (API ต้องมีทั้งสถานะและ address)
+- แก้: หน้า รายชื่อสถาบัน แสดงคำเตือน + ปุ่ม "ยืนยันสถานะ" เมื่อ approved แต่ไม่มี address → เจ้าหน้าที่กดแล้ว API (`setInstitutionApproval`) สร้าง address + ส่ง approveIssuer ให้เอง

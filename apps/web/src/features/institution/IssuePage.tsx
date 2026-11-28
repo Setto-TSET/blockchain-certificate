@@ -145,7 +145,8 @@ function IssueForm({ instId, instName }: { instId: string; instName: string }) {
           </div>
         </details>
 
-        <TextField label="วันที่อัปโหลด" value={thaiDate(new Date().toISOString())} readOnly />
+        <TextField label="วันที่อัปโหลด" value={thaiDate(new Date().toISOString())} readOnly aria-readonly="true" tabIndex={-1}
+          className="cursor-not-allowed bg-surface-sunk! text-ink-soft" hint="ระบบบันทึกวันที่จากเซิร์ฟเวอร์ตอนกดบันทึก แก้ไขไม่ได้" />
         <FormError code={error} />
         <Button type="submit" loading={busy} className="w-fit self-end">บันทึก</Button>
       </form>

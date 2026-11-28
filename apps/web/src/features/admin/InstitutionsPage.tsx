@@ -16,6 +16,8 @@ import { ReviewDialog, type ReviewAction } from './ReviewDialog'
 import { adminStatusLabel } from './status'
 
 const FILTERS: (InstStatus | 'all')[] = ['all', 'approved', 'pending', 'suspended']
+/** Approved in the database but never registered on chain: approving again sets the address and calls approveIssuer. */
+const needsChainApproval = (i: AdminInstitution) => i.status === 'approved' && i.wallet_address === null
 
 /** /admin/institutions — book figs 37–40: institutions as cards (ID), detail with address and status, ยกเลิกสถานะ with confirmation. */
 export function InstitutionsPage() {
@@ -85,7 +87,13 @@ export function InstitutionsPage() {
               <dt className="font-medium">ลงทะเบียนเมื่อ</dt><dd>{thaiDate(open.created_at)}</dd>
               <dt className="font-medium">สถานะ</dt><dd className="inline-flex items-center gap-2">{open.status === 'approved' && <DocMarkBadge mark="ok" />}{adminStatusLabel(open)}</dd>
             </dl>
+            {needsChainApproval(open) && (
+              <p role="status" className="rounded-md border border-ink bg-paper px-4 py-3 leading-relaxed">
+                สถาบันนี้ยังไม่ได้รับสิทธิ์ออกเกียรติบัตรบนบล็อกเชน จึงออกเกียรติบัตรไม่ได้ กด "ยืนยันสถานะ" เพื่อให้สิทธิ์
+              </p>
+            )}
             <div className="flex flex-wrap gap-3">
+              {needsChainApproval(open) && <Button onClick={() => { setReview({ inst: open, action: 'approve' }); setOpen(null) }}>ยืนยันสถานะ</Button>}
               {open.status === 'approved'
                 ? <Button className="bg-void text-on-dark hover:bg-void" onClick={() => { setReview({ inst: open, action: 'suspend' }); setOpen(null) }}>ยกเลิกสถานะ</Button>
                 : <Button onClick={() => { setReview({ inst: open, action: 'approve' }); setOpen(null) }}>ยืนยันสถานะ</Button>}

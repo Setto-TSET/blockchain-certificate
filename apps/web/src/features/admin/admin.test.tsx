@@ -179,6 +179,18 @@ describe('/admin/institutions (book figs 37–40)', () => {
     expect(setInstitutionApproval).toHaveBeenCalledWith('i1', false, 'ออกเกียรติบัตรไม่ตรงความจริง')
     expect(await screen.findByRole('dialog', { name: 'ทำการเปลี่ยนสถานะเรียบร้อย' })).toBeInTheDocument()
   })
+
+  it('an approved institution with no chain address offers ยืนยันสถานะ again', async () => {
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst({ status: 'approved', approved_at: '2026-10-01T00:00:00Z', request: null, wallet_address: null })])
+    vi.mocked(setInstitutionApproval).mockResolvedValue({ ok: true, data: { id: 'i1', status: 'approved', tx_hash: '0x3' } })
+    const user = userEvent.setup()
+    wrap(<InstitutionsPage />)
+    await user.click(await screen.findByRole('button', { name: 'ดูข้อมูล โรงเรียนตัวอย่างวิทยา' }))
+    expect(screen.getByRole('status')).toHaveTextContent('ยังไม่ได้รับสิทธิ์ออกเกียรติบัตรบนบล็อกเชน')
+    await user.click(screen.getByRole('button', { name: 'ยืนยันสถานะ' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'ยืนยันสถานะสถาบัน' })).getByRole('button', { name: 'ยืนยัน' }))
+    expect(setInstitutionApproval).toHaveBeenCalledWith('i1', true, undefined)
+  })
 })
 
 describe('/admin/users (book figs 41–44)', () => {
