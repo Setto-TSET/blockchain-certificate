@@ -6,7 +6,9 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'a@test.local', '{"role":"learner","consent_version":"v1"}'),
   ('00000000-0000-0000-0000-0000000000c3', 'c@test.local', '{"role":"learner"}');
 update public.profiles set role = 'super_admin' where id = '00000000-0000-0000-0000-0000000000c3';
-insert into public.system_wallet_state (address, next_nonce) values ('0xabc', 7);
+-- Upsert: a dev database may already hold the row (scripts/local-chain.sh); the test rolls back either way.
+insert into public.system_wallet_state (id, address, next_nonce) values (1, '0xabc', 7)
+  on conflict (id) do update set address = excluded.address, next_nonce = excluded.next_nonce;
 
 select isnt((select consent_at from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'), null, 'consent time recorded');
 select is((select consent_version from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'), 'v1', 'consent version recorded');

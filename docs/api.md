@@ -21,6 +21,7 @@
 | `POST /api/issue-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น | ใช่ | 20/นาที/ผู้ใช้ |
 | `POST /api/preview-certificate` | ผู้มีสิทธิ์ออกของสถาบันนั้น หรือ owner/admin ของสถาบัน | ไม่ | 30/นาที/ผู้ใช้ |
 | `POST /api/institution-settings` | owner/admin ของสถาบันนั้น | ไม่ | 30/นาที/ผู้ใช้ |
+| `POST /api/account-settings` | ผู้ใช้ที่เข้าสู่ระบบแล้ว (ตัวเอง) | ใช่ | — |
 | `POST /api/retry-chain-tx` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 10/นาที/ผู้ใช้ |
 | `POST /api/revoke-certificate` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 20/นาที/ผู้ใช้ |
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
@@ -85,6 +86,12 @@ PDF ตัวอย่างของแม่แบบเกียรติบ�
 - โลโก้ดึงเฉพาะจาก bucket `public-images` ของโปรเจกต์ (PNG/JPEG ≤ 2 MB, timeout 5 วินาที) ดึงไม่ได้ = ไม่มีโลโก้
 - สิทธิ์: ผู้มีสิทธิ์ออก (`can_issue`) หรือ owner/admin (`is_inst_admin`) — ให้หน้าแม่แบบเกียรติบัตรดูตัวอย่างได้แม้สถาบันยังรออนุมัติ
 - Error: `400 invalid_input`, `403 forbidden`, `404 not_found`, `429 rate_limited`
+
+## account-settings
+ตั้งค่าบัญชีของตัวเอง (D-055) ต้องยืนยันตัวตนอีกครั้งทุก action
+- `{ action: "two_factor", enabled }` → เปิด/ปิดการยืนยัน 2 ขั้นตอน; บัญชีที่บังคับเปิด (STRICT_ROLES หรือมีบทบาท owner/admin/issuer ในสถาบัน) ปิดไม่ได้ → `409 two_factor_forced`; บันทึก audit (`two_factor_enabled` เขียนผ่าน API เท่านั้นตั้งแต่ migration 0025)
+- `{ action: "delete", confirm_email }` → ลบบัญชีตัวเองแบบเดียวกับเจ้าหน้าที่ลบ (`softDeleteUser`: แบน + `deleted_at` + `is_active=false`, audit `user.delete_self`); Error `400 confirm_email_mismatch`, `409 last_super_admin`, `409 institution_has_members`
+- ส่งออกข้อมูล = ทำในเบราว์เซอร์จากข้อมูลที่ RLS ให้อ่านอยู่แล้ว (JSON) ไม่มี route
 
 ## institution-settings
 ค่าเริ่มต้นของแม่แบบเกียรติบัตรของสถาบัน (หน้า แม่แบบเกียรติบัตร, migration 0024) — ใช้เติมฟอร์ม "ให้ระบบสร้างเกียรติบัตร" ล่วงหน้า ผู้ออกยังเปลี่ยนได้ทุกใบ
