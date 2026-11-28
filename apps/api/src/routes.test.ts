@@ -12,6 +12,7 @@ const protectedRoutes: Record<string, () => Promise<Route>> = {
   "revoke-certificate": () => import("./routes/revoke-certificate"),
   "upload-file": () => import("./routes/upload-file"),
   "accept-invitation": () => import("./routes/accept-invitation"),
+  "account-settings": () => import("./routes/account-settings"),
   "admin-files": () => import("./routes/admin-files"),
   "create-invitation": () => import("./routes/create-invitation"),
   "manage-file": () => import("./routes/manage-file"),

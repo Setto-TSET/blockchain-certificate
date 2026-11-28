@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import type { Profile, Result } from '../features/auth/session'
 
 export type ProfilePatch = Partial<Pick<Profile,
-  'first_name' | 'last_name' | 'address' | 'phone' | 'privacy' | 'bio' | 'skills' | 'university' | 'education_level' | 'position' | 'visibility' | 'share_slug'>>
+  'first_name' | 'last_name' | 'address' | 'phone' | 'privacy' | 'bio' | 'skills' | 'university' | 'education_level' | 'position' | 'visibility' | 'share_slug' | 'notify_email'>>
 
 export async function updateProfile(userId: string, patch: ProfilePatch): Promise<Result> {
   if (DEMO) return demo.updateProfile(patch)

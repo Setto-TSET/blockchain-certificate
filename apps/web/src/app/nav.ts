@@ -36,6 +36,7 @@ export const ADMIN_NAV: NavItem[] = [
   { path: 'profile', label: 'ข้อมูลส่วนตัว', extra: true },
   { path: 'upload', label: 'อัปโหลดไฟล์', extra: true },
   { path: 'documents', label: 'ไฟล์ของฉัน', extra: true },
+  { path: 'settings', label: 'ตั้งค่า', extra: true },
   { path: 'logs', label: 'ประวัติการทำรายการและรายงาน', extra: true },
   { path: 'files', label: 'คลังไฟล์', extra: true },
   { path: 'admins', label: 'เจ้าหน้าที่ระบบ', platformRoles: ['super_admin'], extra: true },
