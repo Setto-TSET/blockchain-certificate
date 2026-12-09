@@ -11,7 +11,7 @@ import { takeCaptchaWhenReady } from '../../lib/captcha'
 import { SEAL_STATUS, type SealStatus } from '../../lib/labels'
 import { parseCode, verifyBatch, verifyCertificate, type VerifyQuery, type VerifyResult } from '../../services/verify'
 import { PublicShell } from './PublicShell'
-import { VerifyResultCard } from './VerifyResultCard'
+import { VerifyResultCard, VerifySkeleton } from './VerifyResultCard'
 import type { Checked } from './verify/pipeline'
 import { CopyResult } from './verify/CopyResult'
 
@@ -113,7 +113,7 @@ export function VerifyPage() {
       </header>
 
       {!id && (
-        <div className="grid items-start gap-10 lg:grid-cols-[1.35fr_1fr]">
+        <div className="grid items-start gap-10 print:hidden lg:grid-cols-[1.35fr_1fr]">
           <form onSubmit={submit} className="flex flex-col gap-5 rounded-lg bg-surface p-6 shadow-card md:p-10">
             <fieldset className="grid grid-cols-2 gap-1 rounded-md border border-ink bg-paper p-1">
               <legend className="sr-only">วิธีตรวจสอบ</legend>
@@ -181,7 +181,7 @@ export function VerifyPage() {
       {id && (
         <>
           <CaptchaWidget />
-          {fromLink.isFetching && <p role="status" className="text-lg text-ink-soft">กำลังตรวจสอบ…</p>}
+          {fromLink.isFetching && <VerifySkeleton />}
           <FormError code={linkError} />
           {linkError && linkQuery && <Button variant="secondary" onClick={() => void fromLink.refetch()} className="self-start">ลองอีกครั้ง</Button>}
         </>

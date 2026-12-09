@@ -34,3 +34,17 @@ RUN_SCREENSHOTS=1 SCREENSHOT_DIR=docs/redesign/before SCREENSHOT_ALL=1 PW_CHANNE
 | SEO: ไม่มี `meta description`, ไม่มี `robots.txt` | R2 |
 | `/verify` ใช้ back/forward cache ไม่ได้ | R2 (ดูสาเหตุก่อน) |
 | หน้าว่างเป็นข้อความลอย ๆ ไม่มีปุ่มไปต่อ (เช่น `46-inst-admin-audit`) | R1 `EmptyState` |
+
+## หลัง R2 (วัดในเครื่อง, build โหมดเดโม + `vite preview`, Lighthouse มือถือ)
+
+ค่าในเครื่องไม่มีหน่วงเครือข่ายจริง เทียบกับ prod ตรง ๆ ไม่ได้ — ใช้ดูทิศทาง ค่าบน prod วัดใหม่ใน R6
+
+| หน้า | ก่อน R2 (Perf / SEO / LCP) | หลัง R2 |
+|---|---|---|
+| `/` | 87 / 82 / 3.2 s | 93 / 100 / 2.6 s |
+| `/search` | 85 / 82 / 3.4 s | 94 / 100 / 2.5 s |
+| `/verify` | 85 / 82 / 3.3 s | 90 / 100 / 3.0 s |
+| `/p/:slug` | 85 / 82 / 3.3 s | 87 / 100 / 3.2 s |
+
+ที่แก้: ฟอนต์ไม่บล็อกการวาดหน้า, หน้าโซนบุคคลและหน้าเข้าสู่ระบบรองแยกเป็น chunk, `meta description` + `robots.txt`, `/search` รอทั้งสองรายการก่อนแสดง (กัน CLS)
+ยังเหลือ: `supabase` (58 KB) และ bundle หลัก (~150 KB) โหลดทุกหน้า — LCP ของ `/verify` และ `/p` ยังเกิน 2.5 s

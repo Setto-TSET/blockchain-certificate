@@ -45,15 +45,33 @@ export function VerifyResultCard({ result, headingId = 'verify-result' }: { resu
         </div>
       </div>
       <CertificateFacts result={result} />
-      {/* D-038: the file kept on IPFS is the exact original, so it verifies again after download. */}
-      {c?.ipfs_cid && (
-        <div className="flex flex-wrap gap-3 px-6 pb-6 md:px-10">
+      <div className="flex flex-wrap gap-3 p-6 print:hidden md:px-10">
+        {/* D-038: the file kept on IPFS is the exact original, so it verifies again after download. */}
+        {c?.ipfs_cid && (
           <a href={`${gateway}/${c.ipfs_cid}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">
             ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)
           </a>
-        </div>
-      )}
+        )}
+        <button type="button" onClick={() => window.print()} className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">
+          พิมพ์ผลการตรวจสอบ
+        </button>
+      </div>
     </section>
+  )
+}
+
+/** Same frame as the result while a /verify/:id link is checked, so the seal lands where the placeholder was. */
+export function VerifySkeleton() {
+  return (
+    <div aria-busy="true" aria-label="กำลังตรวจสอบ" className="skeleton overflow-hidden rounded-lg bg-paper shadow-card">
+      <div aria-hidden="true" className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center md:p-10">
+        <div className="skel-block size-[140px] shrink-0 rounded-full" />
+        <div className="flex flex-1 flex-col gap-3">
+          <div className="skel-block h-11 w-56 max-w-full rounded-sm" />
+          <div className="skel-block h-5 w-80 max-w-full rounded-sm" />
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -87,6 +105,7 @@ export function CertificateFacts({ result }: { result: VerifyResult }) {
               <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M7 2v10M2 7h10" /></svg>
             </span>
           </summary>
+          <p className="px-6 pb-4 text-on-dark/80 md:px-10">ไม่ต้องเชื่อระบบนี้ก็ได้ กดลิงก์ด้านล่างเพื่อดูบันทึกเดียวกันบน Etherscan และไฟล์ต้นฉบับบน IPFS ได้เอง</p>
           <dl className="grid gap-4 px-6 pb-8 font-mono text-sm md:px-10">
             {tx && (
               <div>
