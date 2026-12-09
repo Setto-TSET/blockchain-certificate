@@ -7,11 +7,14 @@ import { join } from 'node:path'
  * data, desktop and phone. Not part of CI; run it on purpose:
  *   RUN_SCREENSHOTS=1 pnpm -C apps/web exec playwright test e2e/screenshots.spec.ts
  * Writes docs/screenshots/*.jpg (index: docs/screenshots/README.md).
+ * Redesign before/after sets (D-061): SCREENSHOT_DIR=docs/redesign/before SCREENSHOT_ALL=1 shoots every page at both sizes.
  */
 test.skip(!process.env.RUN_SCREENSHOTS, 'set RUN_SCREENSHOTS=1 to run')
-test.setTimeout(10 * 60_000)
+test.setTimeout(20 * 60_000)
 
-const OUT = join(import.meta.dirname, '../../../docs/screenshots')
+const ROOT = join(import.meta.dirname, '../../..')
+const OUT = join(ROOT, process.env.SCREENSHOT_DIR ?? 'docs/screenshots')
+const ALL = !!process.env.SCREENSHOT_ALL
 const FIX = join(import.meta.dirname, 'fixtures', 'verify')
 const INST = '00000000-0000-4000-8000-0000000000d1'
 const CERT = '00000000-0000-4000-8000-0000000000c1'
@@ -36,7 +39,7 @@ async function visit(page: Page, path: string, name: string, phoneToo = false) {
   await page.setViewportSize(DESKTOP)
   await page.goto(path)
   await shot(page, name)
-  if (phoneToo) {
+  if (phoneToo || ALL) {
     await page.setViewportSize(PHONE)
     await page.goto(path)
     await shot(page, name, true)
@@ -79,6 +82,9 @@ test('screenshots', async ({ page }) => {
   await visit(page, '/register', '10-register')
   await visit(page, '/login', '11-login')
   await visit(page, '/admin/login', '12-admin-login')
+  await visit(page, '/login/forgot', '13-forgot-password')
+  await visit(page, '/privacy', '14-privacy')
+  await visit(page, '/terms', '15-terms')
 
   // ผู้ใช้ทั่วไป/นักเรียน
   await asRole(page, 'ผู้ใช้ทั่วไป/นักเรียน')
@@ -87,27 +93,39 @@ test('screenshots', async ({ page }) => {
   await visit(page, '/me/profile', '22-learner-profile')
   await visit(page, '/me/institutions', '23-learner-institutions')
   await visit(page, '/institution/register', '24-register-institution')
+  await visit(page, '/me/dashboard', '25-learner-dashboard')
+  await visit(page, '/me/settings', '26-learner-settings')
 
   // ผู้มีสิทธิ์ออกเกียรติบัตร
   await asRole(page, 'ผู้มีสิทธิ์ออกเกียรติบัตร')
   await visit(page, `/institution/${INST}/issue`, '30-issuer-issue', true)
-  await page.getByLabel('ชื่อกิจกรรม/หลักสูตร').fill('อบรมการพัฒนาเว็บแอปพลิเคชันด้วย React')
-  await page.getByRole('button', { name: 'ถัดไป' }).click()
+  // One-page issue form since D-050 (no wizard steps).
+  await page.setViewportSize(DESKTOP)
+  await page.getByLabel('ชื่อกิจกรรม', { exact: true }).fill('อบรมการพัฒนาเว็บแอปพลิเคชันด้วย React')
   await page.getByLabel('ชื่อ-นามสกุลผู้รับ').fill('ณัฐธิดา พรหมมา')
   await page.getByLabel('อีเมลผู้รับ').fill('nattida@example.com')
-  await shot(page, '31-issuer-issue-recipient', true)
-  await page.setViewportSize(DESKTOP)
-  await page.getByRole('button', { name: 'ถัดไป' }).click()
-  await shot(page, '32-issuer-issue-confirm')
+  await shot(page, '31-issuer-issue-filled')
+  await visit(page, `/institution/${INST}/jobs`, '32-issuer-jobs')
   await visit(page, `/institution/${INST}/issued`, '33-issuer-issued', true)
 
   // ผู้ดูแลสถาบัน
   await asRole(page, 'ผู้ดูแลสถาบัน')
   await visit(page, `/institution/${INST}/info`, '40-inst-admin-info')
   await visit(page, `/institution/${INST}/issued`, '41-inst-admin-issued')
+  await visit(page, `/institution/${INST}/dashboard`, '42-inst-admin-dashboard')
+  await visit(page, `/institution/${INST}/revoke`, '43-inst-admin-revoke')
+  await visit(page, `/institution/${INST}/requests`, '44-inst-admin-requests')
+  await visit(page, `/institution/${INST}/members`, '45-inst-admin-members')
+  await visit(page, `/institution/${INST}/audit`, '46-inst-admin-audit')
+  await visit(page, `/institution/${INST}/jobs`, '47-inst-admin-jobs')
+  await visit(page, `/institution/${INST}/templates`, '48-inst-admin-templates')
 
   // เจ้าหน้าที่ระบบ
   await asRole(page, 'เจ้าหน้าที่ระบบ', '/admin/login')
   await visit(page, '/admin/requests', '50-staff-requests', true)
   await visit(page, '/admin/institutions', '51-staff-institutions')
+  await visit(page, '/admin/dashboard', '52-staff-dashboard')
+  await visit(page, '/admin/users', '53-staff-users')
+  await visit(page, '/admin/logs', '54-staff-logs')
+  await visit(page, '/admin/files', '55-staff-files')
 })
