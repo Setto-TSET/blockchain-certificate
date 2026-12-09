@@ -16,6 +16,7 @@ import { useReauth } from '../auth/useReauth'
 import { initialChoice, type TemplateChoice } from './templateChoice'
 import { TemplatePicker } from './TemplatePicker'
 import { checkIssueDetails, checkRecipient, expiresIso, type IssueForm as IssueFormData } from './validation'
+import { SkeletonPage } from '../../components/ui/Skeleton'
 
 const CATEGORY_LABEL: Record<IssueFormData['category'], string> = {
   activity: 'กิจกรรม', academic: 'วิชาการ', training: 'การอบรม', skill: 'ทักษะ', award: 'รางวัล', other: 'อื่น ๆ',
@@ -25,7 +26,7 @@ const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-bas
 export function IssuePage() {
   const { instId = '' } = useParams()
   const inst = useQuery({ queryKey: ['institution', instId], queryFn: () => getInstitution(instId) })
-  if (inst.isPending) return <p>กำลังโหลด…</p>
+  if (inst.isPending) return <SkeletonPage />
   if (inst.isError || !inst.data) return <FormError code={inst.isError ? 'network_error' : 'not_found'} />
   if (inst.data.status !== 'approved') return <FormError code="institution_not_ready" />
   return <IssueForm instId={instId} instName={inst.data.name} defaults={initialChoice(inst.data)} />

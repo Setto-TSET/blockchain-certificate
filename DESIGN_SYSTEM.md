@@ -110,6 +110,8 @@ Dark mode: ทำทีหลังได้ (Phase 8+) โดยสลับค
 | `<EmptyState />` | ไอคอนเส้น + ประโยคบอกว่าทำอะไรได้ + ปุ่มหลัก 1 ปุ่ม |
 | `<TechDetails />` | กล่องพับ "รายละเอียดทางเทคนิค" ปิดไว้เป็นค่าเริ่มต้น |
 
+**สร้างแล้ว (R1, D-061):** `DataTable` (`components/ui/DataTable.tsx` — caption สำหรับ screen reader, เลื่อนข้างในการ์ดบนมือถือ, `compact` สำหรับโซนสถาบัน/เจ้าหน้าที่; ยังไม่มี sort/แบ่งหน้า เพิ่มเมื่อหน้าไหนต้องใช้จริง), `EmptyState` (หัวข้อ + คำแนะนำ + ปุ่มเดียว), `HashText` + `shortHash` (ย่อ + คัดลอก + tooltip ค่าเต็ม), `SkeletonRows` / `SkeletonPage` (`components/ui/Skeleton.tsx`) — ห้ามเขียน `<table>` หรือข้อความ "กำลังโหลด…" เองในหน้าใหม่
+
 ---
 
 ## 6. UX Principles (บังคับใช้ทั้งระบบ)

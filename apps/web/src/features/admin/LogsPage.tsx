@@ -1,4 +1,5 @@
 import { formatGasAmount } from '../../lib/wallet'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
@@ -12,6 +13,8 @@ import { auditActionLabel, CERT_STATUS_LABEL } from '../../lib/labels'
 import { listAllAudit } from '../../services/audit'
 import { getSummary, getWalletHistory, listCertLog, listChainTxs, listLogins, recordExport, type ExportCategory } from '../../services/logs'
 import { AuditTable } from '../institution/AuditPage'
+import { SkeletonRows } from '../../components/ui/Skeleton'
+import { DataTable } from '../../components/ui/DataTable'
 
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
 type Tab = 'audit' | 'logins' | 'chain' | 'wallet' | 'certificates' | 'summary'
@@ -32,12 +35,8 @@ const matches = (q: string, ...fields: (string | number | null | undefined)[]) =
 
 function Table({ head, rows, minWidth = '44rem' }: { head: string[]; rows: ReactNode[][]; minWidth?: string }) {
   return (
-    <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
-      <table className="w-full text-left" style={{ minWidth }}>
-        <thead className="bg-surface"><tr>{head.map((h) => <th key={h} className="p-4">{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-ink">{r.map((c, j) => <td key={j} className="p-4 align-top">{c}</td>)}</tr>)}</tbody>
-      </table>
-    </div>
+    <DataTable compact caption={head.join(' · ')} minWidth={minWidth} rows={rows} rowKey={(_, i) => String(i)}
+      columns={head.map((h, j) => ({ head: h, cell: (r: ReactNode[]) => r[j] }))} />
   )
 }
 
@@ -140,17 +139,17 @@ export function LogsPage() {
       </div>
 
       <div id="log-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
-        {active.isPending && <p>กำลังโหลด…</p>}
+        {active.isPending && <SkeletonRows />}
         {active.isError && <FormError code="network_error" />}
 
-        {tab === 'audit' && audit.data && (view.audit.length ? <AuditTable rows={view.audit} /> : <p className="text-ink-soft">ไม่มีรายการ</p>)}
+        {tab === 'audit' && audit.data && (view.audit.length ? <AuditTable rows={view.audit} /> : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" />)}
         {tab === 'logins' && logins.data && (view.logins.length ? (
           <Table head={['เวลา', 'อีเมล', 'ผล', 'IP', 'อุปกรณ์']} minWidth="52rem" rows={view.logins.map((r) => [
             <span className="whitespace-nowrap text-sm tabular">{when(r.created_at)}</span>, r.email ?? '—',
             r.success ? 'สำเร็จ' : <strong>ไม่สำเร็จ</strong>, <span className="font-mono text-sm">{r.ip ?? '—'}</span>,
             <span className="line-clamp-2 text-sm text-ink-soft">{r.user_agent ?? '—'}</span>,
           ])} />
-        ) : <p className="text-ink-soft">ไม่มีรายการ</p>)}
+        ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" />)}
         {tab === 'chain' && chain.data && (view.chain.length ? (
           <Table head={['เวลา', 'ประเภท', 'tx hash', 'สถานะ', 'gas', 'ลอง']} rows={view.chain.map((r) => [
             <span className="whitespace-nowrap text-sm tabular">{when(r.created_at)}</span>, TX_KIND[r.kind] ?? r.kind,
@@ -158,7 +157,7 @@ export function LogsPage() {
             r.status === 'failed' ? <strong>{TX_STATUS[r.status]}</strong> : TX_STATUS[r.status],
             <span className="tabular">{r.gas_used?.toLocaleString('th-TH') ?? '—'}</span>, r.attempts ?? 0,
           ])} />
-        ) : <p className="text-ink-soft">ไม่มีรายการ</p>)}
+        ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" />)}
         {tab === 'wallet' && wallet.data && (
           <>
             {!wallet.data.source_ok && <p role="alert" className="rounded-lg border-2 border-ink bg-paper p-4">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ) ยอดคงเหลือยังถูกต้อง ลองใหม่ภายหลัง</p>}
@@ -190,14 +189,14 @@ export function LogsPage() {
                 <span className="tabular text-ink-soft">{r.direction === 'out' ? formatGasAmount(r.fee_eth) : '—'}</span>,
                 <a href={`${explorer}/tx/${r.hash}`} target="_blank" rel="noreferrer" className="font-mono text-sm underline">{shortValue(r.hash, 10, 6)}</a>,
               ])} />
-            ) : <p className="text-ink-soft">ไม่มีรายการในช่วงเวลานี้</p>}
+            ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" action={range !== 'all' ? <Button variant="secondary" onClick={() => setRange('all')}>ดูทั้งหมด</Button> : undefined} />}
           </>
         )}
         {tab === 'certificates' && certs.data && (view.certs.length ? (
           <Table head={['เวลา', 'สถาบัน', 'ผู้ออกเกียรติบัตร', 'ชื่อกิจกรรม/หลักสูตร', 'สถานะ']} minWidth="52rem" rows={view.certs.map((r) => [
             <span className="whitespace-nowrap text-sm tabular">{when(r.created_at)}</span>, r.institution, r.issuer, r.activity_name, CERT_STATUS_LABEL[r.status],
           ])} />
-        ) : <p className="text-ink-soft">ไม่มีรายการ</p>)}
+        ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" />)}
         {tab === 'summary' && summary.data && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard tone="brand" label="ผู้ใช้ใหม่" value={summary.data.newUsers} />

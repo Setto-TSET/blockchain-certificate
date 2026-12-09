@@ -7,6 +7,7 @@ import { INST_STATUS_LABEL, USER_ROLE_LABEL } from '../../lib/labels'
 import { getAdminDashboard, type MonthBar } from '../../services/dashboard'
 import { getSystemStatus } from '../../services/logs'
 import { useAuth } from '../auth/useAuth'
+import { SkeletonPage } from '../../components/ui/Skeleton'
 
 const MONTH = (key: string) => new Date(`${key}-01T00:00:00`).toLocaleDateString('th-TH', { month: 'short' })
 
@@ -49,7 +50,7 @@ export function AdminDashboardPage() {
   // Only the super admin can read the wallet (system-status); warn here before issuing starts failing.
   const sys = useQuery({ queryKey: ['system-status'], queryFn: async () => { const r = await getSystemStatus(); if (!r.ok) throw new Error(r.code); return r.data }, enabled: profile?.role === 'super_admin', staleTime: 60_000 })
   const lowGas = sys.data?.issues_left != null && sys.data.issues_left < 20
-  if (q.isPending) return <p>กำลังโหลด…</p>
+  if (q.isPending) return <SkeletonPage />
   if (q.isError) return <FormError code="network_error" />
   const d = q.data
   const totalUsers = Object.values(d.users).reduce((a, b) => a + b, 0)

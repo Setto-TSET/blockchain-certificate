@@ -12,6 +12,7 @@ import { TextField } from '../../components/ui/TextField'
 import { thaiDate } from '../../lib/format'
 import { notifyResult } from '../../lib/notify'
 import { listJoinRequests, manageMember, type JoinRequest } from '../../services/members'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 const matches = (r: JoinRequest, q: string) => {
   const s = q.trim().toLowerCase()
@@ -75,8 +76,8 @@ export function JoinRequestsPage() {
 
       {list.isPending && <SkeletonCards gridClass="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4" aspect="aspect-square" framed />}
       {list.isError && <FormError code="network_error" />}
-      {list.data?.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">ยังไม่มีคำขอเข้าร่วมสถาบัน</p>}
-      {list.data && list.data.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">ไม่พบคำขอที่ตรงกับ “{q}”</p>}
+      {list.data?.length === 0 && <EmptyState title="ยังไม่มีคำขอเข้าร่วมสถาบัน" />}
+      {list.data && list.data.length > 0 && shown.length === 0 && <EmptyState title={<>ไม่พบคำขอที่ตรงกับ “{q}”</>} />}
 
       {shown.length > 0 && (
         <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">

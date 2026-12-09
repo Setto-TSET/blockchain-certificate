@@ -9,6 +9,9 @@ import { downloadCsv } from '../../lib/csv'
 import { auditActionLabel } from '../../lib/labels'
 import { listInstitutionAudit, type AuditRow } from '../../services/audit'
 import { recordExport } from '../../services/logs'
+import { SkeletonRows } from '../../components/ui/Skeleton'
+import { DataTable } from '../../components/ui/DataTable'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
 
@@ -36,9 +39,13 @@ export function AuditPage() {
         actions={q.data && q.data.length > 0 ? <Button variant="secondary" onClick={() => exportCsv(q.data)}>ส่งออก CSV</Button> : undefined}
       />
       <RangeFilter value={range} onChange={setRange} />
-      {q.isPending && <p>กำลังโหลด…</p>}
+      {q.isPending && <SkeletonRows />}
       {q.isError && <FormError code="network_error" />}
-      {q.data?.length === 0 && <p className="text-ink-soft">ไม่มีรายการในช่วงเวลานี้</p>}
+      {q.data?.length === 0 && (
+        <EmptyState title="ไม่มีรายการในช่วงเวลานี้" action={range !== 'all' ? <Button variant="secondary" onClick={() => setRange('all')}>ดูทั้งหมด</Button> : undefined}>
+          รายการจะขึ้นที่นี่เมื่อมีการออกหรือเพิกถอนเกียรติบัตร หรือเปลี่ยนสมาชิกของสถาบัน
+        </EmptyState>
+      )}
       {q.data && q.data.length > 0 && <AuditTable rows={q.data} />}
     </section>
   )
@@ -46,22 +53,11 @@ export function AuditPage() {
 
 export function AuditTable({ rows }: { rows: AuditRow[] }) {
   return (
-    <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
-      <table className="w-full min-w-[40rem] text-left">
-        <thead className="bg-surface">
-          <tr><th className="p-4">เวลา</th><th className="p-4">ผู้ทำรายการ</th><th className="p-4">การทำรายการ</th><th className="p-4">รายการที่เกี่ยวข้อง</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id} className="border-t border-ink">
-              <td className="whitespace-nowrap p-4 text-sm tabular">{when(r.created_at)}</td>
-              <td className="p-4">{r.actor_name}</td>
-              <td className="p-4">{auditActionLabel(r.action)}</td>
-              <td className="p-4 text-ink-soft">{r.target_label}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable compact caption="ประวัติการทำรายการ" minWidth="40rem" rows={rows} rowKey={(r) => String(r.id)} columns={[
+      { head: 'เวลา', className: 'whitespace-nowrap tabular', cell: (r) => when(r.created_at) },
+      { head: 'ผู้ทำรายการ', cell: (r) => r.actor_name },
+      { head: 'การทำรายการ', cell: (r) => auditActionLabel(r.action) },
+      { head: 'รายการที่เกี่ยวข้อง', className: 'text-ink-soft', cell: (r) => r.target_label },
+    ]} />
   )
 }

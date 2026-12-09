@@ -1,4 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { DataTable } from '../../components/ui/DataTable'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { Button } from '../../components/ui/Button'
@@ -11,6 +13,7 @@ import { notifyResult } from '../../lib/notify'
 import { listLibrary, manageLibraryFile, type FileKind, type FileSource, type LibraryFile } from '../../services/files'
 import type { Database } from '../../types/database'
 import { useReauth } from '../auth/useReauth'
+import { SkeletonRows } from '../../components/ui/Skeleton'
 
 type View = 'active' | 'trash'
 type CertStatus = Database['public']['Enums']['cert_status']
@@ -150,13 +153,12 @@ export function FilesPage() {
       </div>
 
       <div id="files-panel" role="tabpanel" aria-labelledby={`files-tab-${view}`} className="flex flex-col gap-6">
-        {files.isPending && <p>กำลังโหลด…</p>}
+        {files.isPending && <SkeletonRows />}
         {files.isError && <FormError code={files.error.message === 'forbidden' ? 'forbidden' : 'network_error'} />}
         {files.data && rows.length === 0 && (
-          <div className="rounded-lg bg-surface p-6 shadow-card">
-            <p className="text-lg font-medium">{searchActive ? 'ไม่พบไฟล์ที่ตรงกับเงื่อนไข' : view === 'trash' ? 'ถังขยะว่างอยู่' : 'ยังไม่มีไฟล์ในระบบ'}</p>
-            {searchActive && <p className="text-ink-soft">ลองเปลี่ยนชนิดไฟล์ แหล่งเก็บ หรือคำค้น</p>}
-          </div>
+          <EmptyState title={searchActive ? 'ไม่พบไฟล์ที่ตรงกับเงื่อนไข' : view === 'trash' ? 'ถังขยะว่างอยู่' : 'ยังไม่มีไฟล์ในระบบ'}>
+            {searchActive && 'ลองเปลี่ยนชนิดไฟล์ แหล่งเก็บ หรือคำค้น'}
+          </EmptyState>
         )}
 
         {recent.length > 0 && (
@@ -186,37 +188,21 @@ export function FilesPage() {
         {rows.length > 0 && (
           <section aria-labelledby="files-table" className="flex flex-col gap-3">
             <h2 id="files-table" className="font-display text-xl">{view === 'trash' ? 'ไฟล์ในถังขยะ' : 'ไฟล์'} <span className="font-sans text-base font-normal text-ink-soft">({rows.length})</span></h2>
-            <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
-              <table className="w-full min-w-[52rem] text-left">
-                <thead className="bg-surface">
-                  <tr>
-                    <th className="p-4 font-medium">ชื่อไฟล์</th><th className="p-4 font-medium">เจ้าของ</th><th className="p-4 font-medium">ขนาด</th>
-                    <th className="p-4 font-medium">{view === 'trash' ? 'ลบถาวรใน' : 'อัปโหลดเมื่อ'}</th><th className="p-4 font-medium">สถานะ</th>
-                    <th className="p-4 text-right font-medium">การทำรายการ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((f) => {
-                    const daysLeft = f.purge_at ? Math.max(0, Math.ceil((new Date(f.purge_at).getTime() - Date.now()) / DAY)) : null
-                    return (
-                      <tr key={`${f.source}:${f.id}`} className="border-t border-ink">
-                        <td className="p-4">
-                          <span className="flex items-center gap-3">
-                            <KindMark kind={f.kind} />
-                            <span className="flex min-w-0 flex-col"><span className="font-medium">{f.name}</span><span className="text-ink-soft">{KIND_LABEL[f.kind]} · {f.source === 'ipfs' ? 'IPFS' : 'ที่เก็บไฟล์ระบบ'}</span></span>
-                          </span>
-                        </td>
-                        <td className="p-4">{f.owner}{f.institution && <span className="block text-ink-soft">{f.institution}</span>}</td>
-                        <td className="whitespace-nowrap p-4 tabular">{size(f.size_bytes)}</td>
-                        <td className="whitespace-nowrap p-4">{view === 'trash' ? <strong>{daysLeft} วัน</strong> : thaiDate(f.created_at)}</td>
-                        <td className="p-4">{f.cert_status ? <CertStatusBadge status={f.cert_status as CertStatus} /> : <span className="text-ink-soft">ผลงาน</span>}</td>
-                        <td className="p-4">{actionsFor(f)}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <DataTable compact caption={view === 'trash' ? 'ไฟล์ในถังขยะ' : 'ไฟล์'} minWidth="52rem" rows={rows} rowKey={(f) => `${f.source}:${f.id}`} columns={[
+              { head: 'ชื่อไฟล์', cell: (f) => (
+                <span className="flex items-center gap-3">
+                  <KindMark kind={f.kind} />
+                  <span className="flex min-w-0 flex-col"><span className="font-medium">{f.name}</span><span className="text-ink-soft">{KIND_LABEL[f.kind]} · {f.source === 'ipfs' ? 'IPFS' : 'ที่เก็บไฟล์ระบบ'}</span></span>
+                </span>
+              ) },
+              { head: 'เจ้าของ', cell: (f) => <>{f.owner}{f.institution && <span className="block text-ink-soft">{f.institution}</span>}</> },
+              { head: 'ขนาด', className: 'whitespace-nowrap tabular', cell: (f) => size(f.size_bytes) },
+              { head: view === 'trash' ? 'ลบถาวรใน' : 'อัปโหลดเมื่อ', className: 'whitespace-nowrap', cell: (f) => view === 'trash'
+                ? <strong>{f.purge_at ? Math.max(0, Math.ceil((new Date(f.purge_at).getTime() - Date.now()) / DAY)) : null} วัน</strong>
+                : thaiDate(f.created_at) },
+              { head: 'สถานะ', cell: (f) => f.cert_status ? <CertStatusBadge status={f.cert_status as CertStatus} /> : <span className="text-ink-soft">ผลงาน</span> },
+              { head: <span className="block text-right">การทำรายการ</span>, cell: actionsFor },
+            ]} />
           </section>
         )}
       </div>

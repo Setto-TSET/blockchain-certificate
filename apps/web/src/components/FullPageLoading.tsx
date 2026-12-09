@@ -1,5 +1,6 @@
 import { DelayedBar } from './TopProgress'
 
 export function FullPageLoading() {
-  return <><DelayedBar busy /><div role="status" className="p-8 text-ink-soft">กำลังโหลด…</div></>
+  // The top bar is the visible signal (DESIGN_SYSTEM §9.1); the text is for screen readers only.
+  return <><DelayedBar busy /><div role="status" className="sr-only">กำลังโหลด…</div></>
 }

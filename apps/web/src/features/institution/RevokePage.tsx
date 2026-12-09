@@ -13,6 +13,7 @@ import { listIssued, revokeCertificate, type IssuedCert } from '../../services/c
 import { useReauth } from '../auth/useReauth'
 import { SearchForm } from './IssuedPage'
 import { CertCode } from '../../components/CertCode'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 
@@ -111,7 +112,7 @@ export function RevokePage() {
           </div>
           {list.isPending && <SkeletonCards framed aspect="aspect-[4/3]" gridClass="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4" />}
           {list.isError && <FormError code="network_error" />}
-          {list.data?.rows.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">{q ? `ไม่พบเกียรติบัตรที่ตรงกับ “${q}”` : 'ไม่มีเกียรติบัตรที่เพิกถอนได้'}</p>}
+          {list.data?.rows.length === 0 && <EmptyState title={q ? `ไม่พบเกียรติบัตรที่ตรงกับ “${q}”` : 'ไม่มีเกียรติบัตรที่เพิกถอนได้'} />}
           {list.data && list.data.rows.length > 0 && (
             <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4">
               {list.data.rows.map((c) => {

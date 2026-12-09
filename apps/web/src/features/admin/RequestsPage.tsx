@@ -12,6 +12,8 @@ import { CertThumb } from '../../components/CertThumb'
 import { anchorFile, listInstitutionsForAdmin, listReviewQueue, listVerifyQueue, manageUser, reviewFile, type ReviewOutcome, setInstitutionApproval, type AdminInstitution, type AdminUser, type ReviewItem } from '../../services/admin'
 import { useReauth } from '../auth/useReauth'
 import { ReviewDialog, type ReviewAction } from './ReviewDialog'
+import { SkeletonRows } from '../../components/ui/Skeleton'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 /** One verification request: a member (book fig 45 top row) or an institution (bottom row). */
 type Req = { kind: 'member'; user: AdminUser } | { kind: 'inst'; inst: AdminInstitution } | { kind: 'doc'; doc: ReviewItem }
@@ -140,7 +142,7 @@ export function RequestsPage() {
           ? <><Button onClick={() => (chosen.length ? setSummary(true) : setError('request_selection_required'))}>เสร็จสิ้น{chosen.length ? ` (${chosen.length})` : ''}</Button><Button variant="secondary" onClick={exitMulti}>ยกเลิก</Button></>
           : <Button variant="secondary" onClick={() => { setMulti(true); setError(null) }}>เลือกหลายรายการ</Button>)} />
       {multi && !summary && <FormError code={error} />}
-      {loading && <p>กำลังโหลด…</p>}
+      {loading && <SkeletonRows />}
       <div role="tablist" aria-label="ประเภทคำขอ" className="flex flex-wrap gap-2">
         {(['all', 'member', 'inst', 'doc'] as Tab[]).map((t) => (
           <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => { setTab(t); setPicked(new Set()) }}
@@ -151,7 +153,7 @@ export function RequestsPage() {
         ))}
       </div>
       {(insts.isError || members.isError || docs.isError) && <FormError code="network_error" />}
-      {!loading && shown.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">{tab === 'all' ? 'ไม่มีคำขอที่รอการยืนยัน' : `ไม่มีคำขอประเภท${KIND_LABEL[tab]}ที่รอการยืนยัน`}</p>}
+      {!loading && shown.length === 0 && <EmptyState title={tab === 'all' ? 'ไม่มีคำขอที่รอการยืนยัน' : `ไม่มีคำขอประเภท${KIND_LABEL[tab]}ที่รอการยืนยัน`} />}
       {shown.length > 0 && (
         <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
           {shown.map((r, n) => {

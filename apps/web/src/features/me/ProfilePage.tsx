@@ -17,13 +17,14 @@ import { newShareSlug, updateProfile } from '../../services/profile'
 import type { Profile } from '../auth/session'
 import { useAuth } from '../auth/useAuth'
 import { parseSkills } from './skills'
+import { SkeletonPage } from '../../components/ui/Skeleton'
 
 const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
 type Visibility = Profile['visibility']
 
 export function ProfilePage() {
   const { profile } = useAuth()
-  if (!profile) return <p>กำลังโหลด…</p>
+  if (!profile) return <SkeletonPage />
   return <ProfileForm profile={profile} />
 }
 
