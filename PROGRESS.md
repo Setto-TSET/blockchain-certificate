@@ -9,17 +9,17 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** หลัง MVP — รวมงาน `feat/positivus-restyle` (หน้าจอ 3 บทบาทตามเล่ม D-042, ตรวจเอกสาร + IPFS/เชน D-046/D-047, SonarQube) เข้ากับ `main` (ตรวจไฟล์ที่ถูกแก้ D-035, อีเมลแจ้งเตือน + claim D-034, เตรียมเดโม D-036) แล้ว deploy (2026-11-28)
-- **กำลังทำ:** merge → `main` (Vercel + Supabase migration `0010`–`0022` ขึ้นเอง); เลข migration ของเราขยับ +1 เพราะ `0009_claim_certificates` ของ main ขึ้น prod แล้ว; API รวมเป็น router เดียวเพราะ Vercel Hobby จำกัด 12 ฟังก์ชัน
-- **PR:** #4–#14, #16–#18, #21, #23–#32 merge เข้า `main` แล้ว; `feat/positivus-restyle` → PR ใหม่ (2026-11-28)
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** ตรวจ prod หลัง deploy (health, เว็บ, migration list) → ทดสอบเอกสารขึ้นเชนจริง (D-047) → ถ่าย screenshot ใหม่สำหรับเล่ม → เช็กลิสต์ `docs/demo-script.md` ข้อ ข–ฉ → ตั้ง pg_cron `reconcile-txs` + `purge-trash`
+- **Phase:** หลัง MVP — **beta 0.0.0.9** อยู่บน prod แล้ว (`main` = `58d1609`, PR #43, 2026-12-10): redesign Positivus ทุกหน้า 3 บทบาท (D-061); เมนูทุกหน้าของ 3 บทบาทเป็นหน้าจริง ไม่มี placeholder เหลือ
+- **ตรวจ prod 2026-12-10:** deploy `58d1609` สำเร็จ เว็บจริงมีโค้ด D-061 แล้ว; Lighthouse 12 (4 หน้าสาธารณะ) Accessibility/Best Practices/SEO 100 ทุกหน้า, Performance เดสก์ท็อป 97–98 มือถือ 78–85 (LCP มือถือ ~3.4–3.7 s จำลอง Slow 4G, ติดที่ SPA + supabase ในก้อนหลัก)
+- **PR:** #4–#14, #16–#18, #21, #23–#32, #34–#41 merge เข้า `main` แล้ว; ไม่มี PR เปิดค้าง
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** ตรวจ migration `0023`–`0027` บน prod (`supabase migration list --linked`) → ทดสอบเอกสารขึ้นเชนจริง (D-047) → ลองฟีเจอร์ beta 0.0.0.7–0.0.0.8 บน prod ทีละขั้น → ถ่าย screenshot ใหม่สำหรับเล่ม → เช็กลิสต์ `docs/demo-script.md` ข้อ ข–ฉ → ตั้ง pg_cron `reconcile-txs` + `purge-trash`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
 
 | เรื่อง | รออะไร | ตั้งแต่ |
 |---|---|---|
-| Deploy PR #34 → `main` | Vercel บล็อก deploy เพราะ commit ผู้เขียน `bowonkit` ไม่ได้อยู่ในทีม Vercel `setto-tset's projects` (Hobby เพิ่มสมาชิกไม่ได้) — 👤 เจ้าของ Vercel (Setto-TSET) ต้องกด merge PR เอง หรือกด Redeploy จาก Vercel dashboard หลัง merge | 2026-11-28 |
+| ชื่อผู้ควบคุมข้อมูลในหน้านโยบาย (D-056) | 👤 กรอกชื่อ/อีเมล/ที่อยู่ใน `LegalPage.tsx` | 2026-11-29 |
 | Phase 1 Task 12 | ✅ link + push 0001–0002 + seed super_admin + ตั้งค่า Auth/SMTP/templates (2026-10-19); ✅ CAPTCHA (2026-10-21); 👤 เหลือยืนยัน Rate Limits 300/5 นาที และทดสอบสมัครด้วยอีเมลจริง | 2026-10-13 |
 | เตรียมเดโม 16 พ.ย. | 👤 ทำตามเช็กลิสต์ `docs/demo-script.md`: ข้อ ข-1 (Gmail App Password, ตั้ง SMTP, `demo:set-email`, ปิด `TEST_OTP_BYPASS`), เติม ETH, ตั้ง `RESEND_API_KEY`/`EMAIL_FROM`, ลบสถาบันทดสอบ e2e (SQL อยู่ในเช็กลิสต์), ซ้อมบน prod, วิดีโอสำรอง | 2026-11-10 |
 | ตรวจรูปถ่ายบน prod (D-035) | 👤 ยังไม่เคยลองกับ IPFS จริง — ถ้าได้ "เทียบกับต้นฉบับไม่ได้" ต้องตั้ง dedicated gateway | 2026-10-28 |
@@ -34,11 +34,11 @@
 | 1 DB + Auth | 🔄 | 2026-10-13 | migration 0001–0008 ตรวจแล้วบน prod, 0009 apply ผ่าน Supabase GitHub integration ตอน merge #26 (ยังไม่ได้ตรวจ); 👤 เหลือยืนยัน Rate Limits 300/5 นาที + ทดสอบสมัครด้วยอีเมลจริง |
 | 2 Contract | 🟡 | 2026-10-21 | `CertificateRegistry` บน Sepolia `0xFbcE…25e2` (D-033), test 32 ข้อ, ตาราง gas `docs/contract.md`; ยังไม่ verify บน Etherscan |
 | 3 Edge หลัก | 🟡 | 2026-10-21 | issue / verify / revoke / retry บน `certchain-api.vercel.app`; `demo:e2e` บน Sepolia ผ่าน |
-| 4 Edge เสริม | 🔄 | 2026-10-28 | reconcile cron (pg_cron), อีเมล + claim flow (D-034); ไม่ทำใน MVP: batch CSV, log center |
-| 5 FE บุคคล | 🟡 | 2026-10-18 | แฟ้มสะสมผลงาน, อัปโหลด, ข้อมูลส่วนตัว, สถาบันของฉัน; ภาพรวม/ตั้งค่า ยังเป็น placeholder |
-| 6 FE สถาบัน | 🟡 | 2026-10-20 | ลงทะเบียน, ข้อมูลสถาบัน, ออกใบรับรอง, ใบที่ออกแล้ว + เพิกถอน; แม่แบบ/สมาชิก/งานหลายใบ เป็น placeholder |
+| 4 Edge เสริม | 🔄 | 2026-11-29 | reconcile cron (pg_cron), อีเมล + claim flow (D-034), ออกหลายใบจาก CSV ทำฝั่งเบราว์เซอร์ (D-053); ไม่ทำใน MVP: log center |
+| 5 FE บุคคล | 🟡 | 2026-11-29 | แฟ้มสะสมผลงาน, อัปโหลด, ข้อมูลส่วนตัว, สถาบันของฉัน + คำขอเข้าร่วม (D-051), ภาพรวม, ตั้งค่าบัญชี (D-055) |
+| 6 FE สถาบัน | 🟡 | 2026-11-29 | ลงทะเบียน, ข้อมูลสถาบัน, ออกใบรับรอง + รหัส/แชร์ (D-058), ใบที่ออกแล้ว + เพิกถอนพร้อมดูไฟล์ (D-060), แม่แบบ (D-050/D-054), สมาชิก + คำขอเข้าร่วม (D-051), งานหลายใบ (D-053/D-059) |
 | 7 FE public+admin | 🟡 | 2026-10-28 | หน้าแรก directory, `/search`, `/org`, `/p`, `/verify` ทุกชนิดไฟล์ (D-035), แอดมินอนุมัติ/ระงับ |
-| 8 Notif+settings | 🔄 | 2026-10-28 | แจ้งเตือนในแอป (แถว DB) + อีเมล; กระดิ่ง/`/notifications`/ตั้งค่า ยังไม่ทำ (ยืดข้อ 8) |
+| 8 Notif+settings | 🔄 | 2026-11-29 | แจ้งเตือนในแอป (แถว DB) + อีเมล, หน้าตั้งค่าบัญชี (D-055); กระดิ่ง/`/notifications` ยังไม่ทำ |
 | 9 Testing | 🟡 | 2026-10-28 | vitest api/web, pgTAP, Playwright core flow + ไฟล์ที่ถูกแก้, `docs/security-tests.md`, การทดลอง `docs/experiments/` |
 | 9.5 Wallet paid (optional) | ⬜ | | |
 | 10 Prod + เอกสาร | 🔄 | 2026-11-06 | ภาพหน้าจอทุกบทบาท `docs/screenshots/` (E5); เหลือ E3 (prod แยก?), ภาพบน prod URL, วิดีโอสำรอง |
@@ -53,11 +53,10 @@
 | Contract address (Sepolia) | `0xFbcE5F3961356B84E637D0A84eCb5199181b25e2` (รุ่นที่ 2, D-033, 2026-10-21; owner = system wallet; ยังไม่ verify บน Etherscan) — รุ่นแรก `0xCDb8…9b80` เลิกใช้ |
 | System wallet address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (Sepolia, 2026-10-21; ใบเดียวกับ deployer; key ใน `.env` + สำรองที่ `.env.wallet-backup`) |
 | Deployer address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (ใบเดียวกับ system wallet — testnet เท่านั้น; ก่อนหน้านี้ key หาย 2 ใบ) |
-| Migrations ที่ push แล้ว | `0001`–`0009` บน prod (`0009_claim_certificates` จาก main, ตรวจด้วย `supabase migration list --linked`) |
-| Migration รอ push | `0010_admin_pages` … `0022_nonce_sync` (เลขเดิม 0009–0021 ของ branch นี้ ขยับ +1 ตอน merge 2026-11-28) — apply แล้วใน Docker; ขึ้น cloud ตอน merge เข้า `main` |
+| Migrations ที่ push แล้ว | `0001`–`0009` ตรวจด้วย `supabase migration list --linked` แล้ว; `0010`–`0027` (ล่าสุด `0027_institution_recipients`) ขึ้นผ่าน Supabase GitHub integration ตอน merge เข้า `main` — ยังไม่ได้ตรวจ migration list |
 | Supabase ใน Docker | `supabase.exe start` ฝั่ง Windows; `.env.local` ชี้ให้เว็บ/API ในเครื่องใช้; seed `--dev` แล้ว; Mailpit `:54324`, Studio `:54323` |
-| API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (`/api/health` ตอบ 200 เมื่อ 2026-11-10); env ที่ตั้งแล้วตาม changelog 2026-10-21: Supabase, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, ค่าเชน, `PINATA_JWT`, Turnstile, `TEST_OTP_BYPASS` (ยังเปิดอยู่); ยังไม่ได้ตั้ง `RESEND_API_KEY` / `EMAIL_FROM` |
-| เว็บ prod | `https://blockchain-certificate-2lxu.vercel.app` (Vercel `certchain-web`; ตรวจ 2026-11-10: เป็นรุ่นที่มี D-035, CSP มี `gateway.pinata.cloud` + `ipfs.io`) |
+| API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (`/api/health` ตอบ 200 เมื่อ 2026-12-09); env ที่ตั้งแล้วตาม changelog 2026-10-21: Supabase, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, ค่าเชน, `PINATA_JWT`, Turnstile, `TEST_OTP_BYPASS` (ยังเปิดอยู่); ยังไม่ได้ตั้ง `RESEND_API_KEY` / `EMAIL_FROM` |
+| เว็บ prod | `https://blockchain-certificate-2lxu.vercel.app` (Vercel `certchain-web`; ตรวจ 2026-12-10: เป็นรุ่น beta 0.0.0.9 `58d1609`) |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
 
 ## 🧾 หนี้ทางเทคนิค / TODO ที่ตั้งใจข้ามไว้ก่อน
@@ -78,6 +77,7 @@
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
 - `2026-12-10` **beta 0.0.0.9** D-061 redesign Positivus ทุกหน้า 3 บทบาท (PR #43, R0–R6 + audit /design, Hallmark, Impeccable), ภาพ before/after ใน `docs/redesign/`; ไม่มี migration — 👤 ส่งลิงก์ให้อาจารย์ที่ปรึกษาก่อน 17 ธ.ค.
+- `2026-12-09` ตรวจ prod: เว็บ + API เป็น beta 0.0.0.8 (`18f7582`), CI ผ่านทั้งหมด; อัปเดตสถานะ Phase 4–8 ให้ตรงกับโค้ด (ไม่มีหน้า placeholder เหลือ)
 - `2026-11-29` **beta 0.0.0.8** D-057 เจ้าของสถาบันได้รับการยืนยันเมื่ออนุมัติ (0026), D-058 รหัสเกียรติบัตร + แชร์ (ผลการออก/เอกสารที่อัปโหลด/สมาชิก), D-059 ออกหลายใบแบบติ๊กเลือกสมาชิก (0027), D-060 ดูไฟล์ก่อนเพิกถอน + แถบโหลดด้านบน, ค่าแก๊สแสดง Gwei/wei
 - `2026-11-29` **beta 0.0.0.7** ปิดหน้าที่ยังไม่เสร็จทั้งหมด (agent 4 ตัว): D-053 ออกเกียรติบัตรหลายใบ CSV, D-054 แม่แบบเกียรติบัตร + ค่าเริ่มต้น (0024), D-055 ตั้งค่าบัญชี + ปิดช่องปิด 2FA เอง (0025), D-056 นโยบายความเป็นส่วนตัว/เงื่อนไข — 👤 กรอกชื่อผู้ควบคุมข้อมูล/อีเมล/ที่อยู่ใน `LegalPage.tsx`
 - `2026-11-29` **beta 0.0.0.7** D-051 ผู้ใช้ทั่วไป/นักเรียน + คำขอเข้าร่วมสถาบัน (`request-join`, เมนูคำขอเข้าร่วมสถาบัน, ค้นหาสมาชิก, migration 0023) — 👤 แก้รูปเล่มบทที่ 2 คำว่า นักเรียน; D-052 เชนจำลองใน local (`scripts/local-chain.sh`)
