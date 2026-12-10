@@ -47,7 +47,8 @@ test('issue → learner sees it → verify ✅ → revoke → verify ❌', async
 
   // 4. issuer revokes it from เพิกถอนเกียรติบัตร
   await pickRole(page, 'ผู้มีสิทธิ์ออกเกียรติบัตร')
-  await page.getByRole('link', { name: 'เพิกถอนเกียรติบัตร' }).click()
+  await page.getByRole('button', { name: 'เปิดเมนู' }).click() // the menu is a drawer (D-062)
+  await page.getByRole('complementary', { name: 'แถบเมนู' }).getByRole('link', { name: 'เพิกถอนเกียรติบัตร' }).click()
   await page.getByLabel(`เลือก ${ACTIVITY} ของ สมหญิง ใจดี`).check()
   await page.getByRole('button', { name: 'เพิกถอน (1)' }).click()
   await page.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตร 1 ใบ' }).getByRole('button', { name: 'ยืนยันการเพิกถอน' }).click()

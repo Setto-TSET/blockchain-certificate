@@ -1,7 +1,12 @@
 import { DocMarkBadge } from '../../components/CertThumb'
-import { useEffect, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BackButton } from '../../components/BackButton'
+import { ProfileMenu } from '../../components/ProfileMenu'
+import { MenuButton, ZoneNav } from '../../app/ZoneNav'
+import { IdleWatcher } from '../auth/idle'
+import { isStaff } from '../auth/session'
+import { AuthContext } from '../auth/useAuth'
 import { animate, stagger } from 'animejs'
 import { ProfileCover, toneAt } from '../../components/ProfileCover'
 import { StatusSeal } from '../../components/StatusSeal'
@@ -11,22 +16,38 @@ import { prefersReducedMotion } from '../../lib/motion'
 import { fullName, type PublicInstitution, type PublicPerson } from '../../services/public'
 import { SkeletonCards } from '../../components/ui/Skeleton'
 
-/** Wordmark + sign-in links shared by every page a visitor can open without an account. */
+/** Wordmark + sign-in links shared by every page a visitor can open without an account. Signed in (D-062): the
+ * same pages show ☰ (the zone menu as a drawer) and the account button instead, and keep the idle sign-out running. */
 export function PublicHeader() {
+  // Context, not useAuth(): public pages also render outside <AuthProvider> (tests, the demo build).
+  const profile = useContext(AuthContext)?.profile
+  const [drawer, setDrawer] = useState(false)
+  const close = useCallback(() => setDrawer(false), [])
   return (
     <>
     {/* Every public page renders this header and a <main id="main">, so the skip link lives here once. */}
     <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
     <header className="flex min-h-20 print:hidden flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
-      <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
-        <BrandMark />CertChain
-      </Link>
-      <nav aria-label="เมนูสาธารณะ" className="flex w-full items-center justify-between gap-x-1 sm:w-auto sm:justify-end sm:gap-x-2">
-        <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">ตรวจสอบเกียรติบัตร</Link>
-        <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">เข้าสู่ระบบ</Link>
-        <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:min-h-12 sm:px-5">ลงทะเบียน</Link>
-      </nav>
+      <div className="flex items-center gap-3">
+        {profile && <MenuButton open={drawer} onClick={() => setDrawer((v) => !v)} />}
+        <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
+          <BrandMark />CertChain
+        </Link>
+      </div>
+      {profile ? (
+        <nav aria-label="เมนูสาธารณะ" className="flex items-center gap-x-1 sm:gap-x-2">
+          <Link to="/verify" className="hidden min-h-11 items-center px-2 font-medium hover:underline sm:inline-flex sm:px-3">ตรวจสอบเกียรติบัตร</Link>
+          <ProfileMenu />
+        </nav>
+      ) : (
+        <nav aria-label="เมนูสาธารณะ" className="flex w-full items-center justify-between gap-x-1 sm:w-auto sm:justify-end sm:gap-x-2">
+          <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">ตรวจสอบเกียรติบัตร</Link>
+          <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">เข้าสู่ระบบ</Link>
+          <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:min-h-12 sm:px-5">ลงทะเบียน</Link>
+        </nav>
+      )}
     </header>
+    {profile && <><IdleWatcher /><ZoneNav zone={isStaff(profile.role) ? 'admin' : 'me'} open={drawer} onClose={close} /></>}
     <BackButton />
     </>
   )
@@ -44,6 +65,7 @@ export function BrandMark({ className = 'size-8' }: { className?: string }) {
 
 /** Dark footer with rounded top corners, as in Positivus. */
 export function PublicFooter() {
+  const signedIn = Boolean(useContext(AuthContext)?.profile)
   return (
     <footer className="on-dark mt-16 print:hidden rounded-t-lg bg-ink px-6 pb-24 pt-10 text-on-dark md:px-14 md:pt-14">
       <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
@@ -53,8 +75,10 @@ export function PublicFooter() {
         <nav aria-label="เมนูท้ายหน้า" className="flex flex-wrap gap-x-6 gap-y-2">
           <Link to="/verify" className="inline-flex min-h-11 items-center underline">ตรวจสอบเกียรติบัตร</Link>
           <Link to="/search" className="inline-flex min-h-11 items-center underline">ค้นหา</Link>
-          <Link to="/register" className="inline-flex min-h-11 items-center underline">ลงทะเบียน</Link>
-          <Link to="/login" className="inline-flex min-h-11 items-center underline">เข้าสู่ระบบ</Link>
+          {!signedIn && <>
+            <Link to="/register" className="inline-flex min-h-11 items-center underline">ลงทะเบียน</Link>
+            <Link to="/login" className="inline-flex min-h-11 items-center underline">เข้าสู่ระบบ</Link>
+          </>}
         </nav>
       </div>
       <div className="mt-10 flex flex-col gap-2 border-t border-on-dark/30 pt-6 text-on-dark/80 sm:flex-row sm:justify-between">

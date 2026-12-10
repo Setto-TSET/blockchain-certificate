@@ -1,0 +1,115 @@
+import { useEffect } from 'react'
+import { Link, NavLink, useLocation, useParams } from 'react-router-dom'
+import { initialOf } from '../components/ProfileCover'
+import { BrandMark } from '../features/public/directory'
+import { IdleCountdown } from '../features/auth/idle'
+import { useAuth } from '../features/auth/useAuth'
+import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL } from '../lib/labels'
+import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, visibleNav, type NavItem } from './nav'
+import { NavIcon } from './navIcons'
+
+export type Zone = 'me' | 'institution' | 'admin'
+const NAV = { me: ME_NAV, institution: INSTITUTION_NAV, admin: ADMIN_NAV }
+
+/** Menu items, title and home link of a zone; shared by the drawer and the breadcrumbs in ZoneLayout. */
+export function useZone(zone: Zone) {
+  const { profile, memberships } = useAuth()
+  const { instId } = useParams()
+  const membership = zone === 'institution' ? memberships.find((m) => m.institution_id === instId) : undefined
+  const items = profile ? visibleNav(NAV[zone], profile.role, membership?.member_role) : []
+  const base = zone === 'institution' ? `/institution/${instId}` : `/${zone}`
+  // D-062: a signed-in person's "หน้าหลัก" is the public home page itself.
+  const hrefOf = (item: NavItem) => (zone === 'me' && item.path === 'dashboard' ? '/' : `${base}/${item.path}`)
+  const title = zone === 'admin' ? 'ระบบเจ้าหน้าที่' : zone === 'institution' ? membership?.institution_name ?? '' : 'แฟ้มสะสมผลงานของฉัน'
+  const roleLabel = membership ? MEMBER_ROLE_LABEL[membership.member_role] : profile ? USER_ROLE_LABEL[profile.role] : ''
+  return { items, hrefOf, home: hrefOf({ path: 'dashboard', label: '' }), title, roleLabel }
+}
+
+/**
+ * The signed-in menu as an off-canvas drawer on every screen size (D-062): hidden until the ☰ button opens it,
+ * closed by the veil, Esc, or moving to another page.
+ */
+export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; onClose: () => void }) {
+  const { profile, memberships } = useAuth()
+  const { pathname } = useLocation()
+  const { items, hrefOf, title, roleLabel } = useZone(zone)
+
+  useEffect(() => { onClose() }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+  if (!profile) return null
+
+  const name = `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() || profile.email
+  const groups = [{ label: 'เมนูหลัก', list: items.filter((i) => !i.extra) }, { label: 'เมนูเพิ่มเติม', list: items.filter((i) => i.extra) }].filter((g) => g.list.length > 0)
+
+  return (
+    <>
+      {open && <button type="button" aria-label="ปิดเมนู" className="animate-veil fixed inset-0 z-30 bg-ink/50" onClick={onClose} />}
+      {/* inert while closed: off-screen links must not take keyboard focus. */}
+      <aside id="zone-nav" aria-label="แถบเมนู" inert={!open}
+        className={`on-dark fixed inset-y-0 left-0 z-40 flex w-[19.5rem] max-w-[85vw] flex-col gap-4 overflow-y-auto overflow-x-hidden rounded-r-[2rem] bg-ink p-4 text-on-dark transition-transform duration-300 ease-[var(--ease-out)] ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        <Link to="/" className="flex min-h-12 items-center gap-2 px-2 font-display text-xl font-bold" aria-label="CertChain หน้าแรก">
+          <BrandMark className="size-8 shrink-0" /><span>CertChain</span>
+        </Link>
+        <p className="rounded-md bg-on-dark/10 px-3 py-2 font-display leading-snug">{title}</p>
+
+        {groups.map((g) => (
+          <nav key={g.label} aria-label={g.label} className="flex w-full flex-col gap-1">
+            {g.label === 'เมนูเพิ่มเติม' && <p className="mt-2 px-3 text-on-dark/60">เมนูเพิ่มเติม</p>}
+            <ul className="flex flex-col gap-1">
+              {g.list.map((item) => (
+                <li key={item.path}>
+                  <NavLink to={hrefOf(item)} end viewTransition
+                    className={({ isActive }) => `relative flex min-h-12 items-center gap-3 rounded-2xl px-3 leading-snug transition-[color,background-color,transform] duration-200 active:scale-[0.98] ${isActive ? 'font-medium text-ink' : 'text-on-dark/75 hover:bg-on-dark/10 hover:text-on-dark'}`}>
+                    {({ isActive }) => (
+                      <>
+                        {/* The pill is its own element so it can glide between items (view-transition-name). */}
+                        {isActive && <span aria-hidden="true" className="absolute inset-0 rounded-2xl bg-brand [view-transition-name:nav-pill]" />}
+                        <span className="relative"><NavIcon zone={zone} path={item.path} /></span>
+                        <span className="relative whitespace-nowrap">{item.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+
+        {zone === 'me' && memberships.length > 0 && (
+          <nav aria-label="สถาบันของฉัน" className="flex flex-col gap-1">
+            <p className="mt-2 px-3 text-on-dark/60">สถาบันของฉัน</p>
+            {memberships.map((m) => (
+              <Link key={m.institution_id} to={`/institution/${m.institution_id}/dashboard`} className="flex min-h-11 items-center rounded-2xl px-3 text-on-dark/75 hover:bg-on-dark/10 hover:text-on-dark">{m.institution_name}</Link>
+            ))}
+          </nav>
+        )}
+        {zone === 'institution' && <Link to="/" className="whitespace-nowrap px-3 text-on-dark/75 underline hover:text-on-dark">กลับไปแฟ้มสะสมผลงานของฉัน</Link>}
+
+        <div className="mt-auto"><IdleCountdown /></div>
+        <div className="flex items-center gap-3 rounded-2xl bg-on-dark/10 p-2">
+          {profile.avatar_url
+            ? <img src={profile.avatar_url} alt="" className="size-10 shrink-0 rounded-full border border-on-dark/40 object-cover" />
+            : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-brand font-display text-ink">{initialOf(name)}</span>}
+          <span className="min-w-0"><span className="block truncate font-medium">{name}</span><span className="block truncate text-on-dark/60">{roleLabel}</span></span>
+        </div>
+      </aside>
+    </>
+  )
+}
+
+/** ☰ button that opens the drawer; same look in the signed-in top bar and the public header. */
+export function MenuButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-controls="zone-nav" aria-expanded={open} aria-label={open ? 'ปิดเมนู' : 'เปิดเมนู'} onClick={onClick}
+      className="grid size-11 shrink-0 place-items-center rounded-full border border-ink transition-colors duration-150 hover:bg-brand">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+  )
+}

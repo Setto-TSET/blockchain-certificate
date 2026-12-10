@@ -61,5 +61,6 @@ export function isStaff(role: UserRole): boolean {
 }
 
 export function homePath(profile: Profile): string {
-  return isStaff(profile.role) ? '/admin/dashboard' : '/me/dashboard'
+  // D-062: a person lands on the public home page itself, with the menu in a drawer.
+  return isStaff(profile.role) ? '/admin/dashboard' : '/'
 }

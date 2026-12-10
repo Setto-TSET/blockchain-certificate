@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { SectionLabel } from '../../components/ui/SectionLabel'
 import { TextField } from '../../components/ui/TextField'
-import { takeCaptchaWhenReady } from '../../lib/captcha'
+import { captchaReady, captchaSiteKey, takeCaptchaWhenReady } from '../../lib/captcha'
 import { SEAL_STATUS, type SealStatus } from '../../lib/labels'
 import { parseCode, verifyBatch, verifyCertificate, type VerifyQuery, type VerifyResult } from '../../services/verify'
 import { PublicShell } from './PublicShell'
@@ -25,6 +25,7 @@ const SKIP_REASON = {
 type Mode = 'file' | 'code'
 export const FILE_LABEL = 'ไฟล์เกียรติบัตร (PDF, รูปภาพ หรือ ZIP ไม่เกิน 10 ไฟล์)'
 const LEGEND: SealStatus[] = ['verified', 'revoked', 'expired', 'unverified']
+const CAPTCHA_WAIT = 'ติ๊กช่อง "ยืนยันว่าคุณเป็นมนุษย์" ด้านบนเพื่อเริ่มตรวจสอบ'
 
 /** /verify (upload the original PDF or type the code) and /verify/:id (opened from the QR code or a shared link). */
 export function VerifyPage() {
@@ -49,11 +50,24 @@ export function VerifyPage() {
   const check = async (q: VerifyQuery): Promise<{ ok: true; data: VerifyResult } | { ok: false; code: string }> =>
     verifyCertificate(q, (await takeCaptchaWhenReady()) ?? '')
 
+  // Ask for the CAPTCHA up front so the wait is never shown as "checking the blockchain"; null = not solved in time.
+  const solveCaptcha = async (): Promise<string | null> => {
+    if (!captchaReady()) setStep(CAPTCHA_WAIT)
+    const t = await takeCaptchaWhenReady()
+    setStep(null)
+    return t ?? (captchaSiteKey ? null : '')
+  }
+
   const run = async (q: VerifyQuery) => {
     setBusy(true)
     setError(null)
     setResult(null)
-    const r = await check(q)
+    const t = await solveCaptcha()
+    if (t === null) {
+      setBusy(false)
+      return setError('captcha_missing')
+    }
+    const r = await verifyCertificate(q, t)
     setBusy(false)
     if (r.ok) setResult(r.data)
     else setError(r.code)
@@ -79,8 +93,10 @@ export function VerifyPage() {
     setResult(null)
     setChecked(null)
     try {
+      const t = await solveCaptcha()
+      if (t === null) return setError('captcha_missing')
       const { checkFiles } = await import('./verify/pipeline')
-      const r = await checkFiles(files, async (b) => verifyBatch(b, (await takeCaptchaWhenReady()) ?? ''), setStep)
+      const r = await checkFiles(files, (b) => verifyBatch(b, t), setStep)
       if (r.ok) setChecked(r.data)
       else setError(r.code)
     } catch {

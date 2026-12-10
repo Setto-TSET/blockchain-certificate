@@ -39,7 +39,7 @@ describe('session rules', () => {
     expect(isStaff('super_admin')).toBe(true)
     expect(isStaff('institution_admin')).toBe(false)
     expect(homePath(profile({ role: 'platform_admin' }))).toBe('/admin/dashboard')
-    expect(homePath(profile({ role: 'educator' }))).toBe('/me/dashboard')
+    expect(homePath(profile({ role: 'educator' }))).toBe('/')
   })
 })
 

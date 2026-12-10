@@ -17,7 +17,6 @@ import { SharedFilePage } from '../features/public/SharedFilePage'
 import { VerifyPage } from '../features/public/VerifyPage'
 const JoinPage = lazy(() => import('../features/me/JoinPage').then((m) => ({ default: m.JoinPage })))
 const DocumentsPage = lazy(() => import('../features/me/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
-const MeDashboardPage = lazy(() => import('../features/me/MeDashboardPage').then((m) => ({ default: m.MeDashboardPage })))
 const ProfilePage = lazy(() => import('../features/me/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const SettingsPage = lazy(() => import('../features/me/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const UploadPage = lazy(() => import('../features/me/UploadPage').then((m) => ({ default: m.UploadPage })))
@@ -55,7 +54,7 @@ const ANY_MEMBER: MemberRole[] = ['owner', 'admin', 'issuer', 'member']
 /** Built pages by nav path; the rest stay placeholders until their phase. */
 type Pages = Partial<Record<string, ReactNode>>
 const ME_PAGES: Pages = {
-  dashboard: <MeDashboardPage />,
+  dashboard: <Navigate to="/" replace />, // D-062: the public home page is a person's หน้าหลัก
   documents: <DocumentsPage />,
   upload: <UploadPage />,
   profile: <ProfilePage />,
