@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useUrlState } from '../../lib/useUrlState'
 import { useState } from 'react'
 import { DocMarkBadge } from '../../components/CertThumb'
 import { VerifiedStatus } from '../../components/VerifiedStatus'
@@ -31,9 +32,9 @@ export function UsersPage() {
   const qc = useQueryClient()
   const { profile } = useAuth()
   const { ensure, dialog } = useReauth()
-  const [search, setSearch] = useState('')
-  const [applied, setApplied] = useState('')
-  const [role, setRole] = useState<Role | ''>('')
+  const [applied, setApplied] = useUrlState<string>('q', '')
+  const [search, setSearch] = useState<string>(applied)
+  const [role, setRole] = useUrlState<Role | ''>('role', '', ['', ...ROLES])
   const [open, setOpen] = useState<AdminUser | null>(null)
   const [act, setAct] = useState<{ kind: Act; user: AdminUser } | null>(null)
   const [reason, setReason] = useState('')
@@ -67,7 +68,7 @@ export function UsersPage() {
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="รายชื่อสมาชิก" />
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setApplied(search) }}>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setApplied(search.trim()) }}>
         <div className="min-w-[16rem] flex-1"><TextField label="ค้นหา" type="search" placeholder="ชื่อ นามสกุล หรืออีเมล" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <div className="flex flex-col gap-1">
           <label htmlFor="role-filter" className="font-medium">บทบาท</label>

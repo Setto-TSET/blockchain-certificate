@@ -1,11 +1,12 @@
 import { formatGasAmount } from '../../lib/wallet'
+import { useUrlState } from '../../lib/useUrlState'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { RangeFilter, rangeSince, type Range } from '../../components/ui/RangeFilter'
+import { RANGE_LABEL, RangeFilter, rangeSince, type Range } from '../../components/ui/RangeFilter'
 import { StatCard } from '../../components/ui/StatCard'
 import { downloadCsv, type CsvColumn } from '../../lib/csv'
 import { shortValue } from '../../lib/format'
@@ -42,8 +43,8 @@ function Table({ head, rows, minWidth = '44rem' }: { head: string[]; rows: React
 
 /** /admin/logs — the log & report center (PROJECT_PLAN §12.14): one tab per source, shared filters, CSV export. */
 export function LogsPage() {
-  const [tab, setTab] = useState<Tab>('audit')
-  const [range, setRange] = useState<Range>('7d')
+  const [tab, setTab] = useUrlState<Tab>('tab', 'audit', TABS.map((t) => t.id))
+  const [range, setRange] = useUrlState<Range>('range', '7d', Object.keys(RANGE_LABEL) as Range[])
   const [text, setText] = useState('')
   const since = rangeSince(range)
   const q = text.trim().toLowerCase()

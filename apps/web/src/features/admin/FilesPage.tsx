@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useUrlState } from '../../lib/useUrlState'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { DataTable } from '../../components/ui/DataTable'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -53,11 +54,11 @@ const size = (b: number | null) => (b === null ? '—' : b < 1024 * 1024 ? `${Ma
 export function FilesPage() {
   const qc = useQueryClient()
   const { ensure, dialog } = useReauth()
-  const [view, setView] = useState<View>('active')
+  const [view, setView] = useUrlState<View>('view', 'active', ['active', 'trash'])
   const [source, setSource] = useState<FileSource | ''>('')
   const [kind, setKind] = useState<FileKind | ''>('')
-  const [text, setText] = useState('')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useUrlState<string>('q', '')
+  const [text, setText] = useState<string>(q)
   const [trashing, setTrashing] = useState<LibraryFile | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)

@@ -1,4 +1,5 @@
 import { Img } from '../../components/ui/Img'
+import { useUrlState } from '../../lib/useUrlState'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ProfileCover } from '../../components/ProfileCover'
@@ -30,7 +31,7 @@ export function RequestsPage() {
   const insts = useQuery({ queryKey: ['admin-institutions', 'pending'], queryFn: () => listInstitutionsForAdmin('pending') })
   const members = useQuery({ queryKey: ['admin-verify-queue'], queryFn: () => listVerifyQueue() })
   const docs = useQuery({ queryKey: ['admin-review-queue'], queryFn: () => listReviewQueue() })
-  const [tab, setTab] = useState<Tab>('all')
+  const [tab, setTab] = useUrlState<Tab>('tab', 'all', ['all', 'member', 'inst', 'doc'])
   const [preview, setPreview] = useState<ReviewItem | null>(null)
   const [docAct, setDocAct] = useState<{ doc: ReviewItem; approve: boolean } | null>(null)
   const [note, setNote] = useState('')
