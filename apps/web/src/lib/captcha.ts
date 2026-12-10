@@ -50,6 +50,11 @@ function flush(t: string | undefined): void {
   all.forEach((w) => w(t))
 }
 
+/** True when a submit would not have to wait: CAPTCHA off, no widget, or a token already in hand. */
+export function captchaReady(): boolean {
+  return !captchaSiteKey || !widget || token !== undefined
+}
+
 /** Resolves undefined when CAPTCHA is off (no site key) or no widget is mounted; Supabase then decides. */
 export function takeCaptcha(): Promise<string | undefined> {
   if (!captchaSiteKey || !widget) return Promise.resolve(undefined)
