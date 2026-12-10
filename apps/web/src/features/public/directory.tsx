@@ -45,7 +45,7 @@ export function BrandMark({ className = 'size-8' }: { className?: string }) {
 /** Dark footer with rounded top corners, as in Positivus. */
 export function PublicFooter() {
   return (
-    <footer className="on-dark mt-16 print:hidden rounded-t-lg bg-ink px-6 py-10 text-on-dark md:px-14 md:py-14">
+    <footer className="on-dark mt-16 print:hidden rounded-t-lg bg-ink px-6 pb-24 pt-10 text-on-dark md:px-14 md:pt-14">
       <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
         <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold">
           <BrandMark />CertChain

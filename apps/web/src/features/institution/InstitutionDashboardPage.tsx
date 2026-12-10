@@ -57,7 +57,7 @@ export function InstitutionDashboardPage() {
         <section aria-labelledby="inst-people" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="inst-people" className="text-[1.625rem]">นักเรียน</h2>
-            <SearchForm label="ค้นหานักเรียน" placeholder="ชื่อ หรือมหาวิทยาลัย" onSearch={setSearch} />
+            <SearchForm label="ค้นหานักเรียน" placeholder="ชื่อนักเรียน" onSearch={setSearch} />
           </div>
           {people.isPending && <SkeletonRows />}
           {people.isError && <FormError code="network_error" />}

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
  */
 export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div role="status" className="flex flex-col items-start gap-3 rounded-lg bg-surface p-6">
+    <div role="status" className="flex flex-col items-start gap-3 rounded-lg border border-ink bg-paper p-6">
       <p className="font-display text-xl">{title}</p>
       {children && <div className="max-w-[60ch] text-ink-soft">{children}</div>}
       {action}

@@ -115,6 +115,8 @@ export function LogsPage() {
     }
   }
 
+  const empty = <EmptyState title="ไม่มีรายการในช่วงเวลานี้" action={range !== 'all' ? <Button variant="secondary" onClick={() => setRange('all')}>ดูทั้งหมด</Button> : undefined} />
+
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="ประวัติการทำรายการและรายงาน" lead="รวมบันทึกทุกหมวดของระบบไว้ที่เดียว กรองตามช่วงเวลาและส่งออกเป็น CSV ได้" actions={<Button variant="secondary" onClick={doExport} disabled={!exportable}>ส่งออก CSV</Button>} />
@@ -143,14 +145,14 @@ export function LogsPage() {
         {active.isPending && <SkeletonRows />}
         {active.isError && <FormError code="network_error" />}
 
-        {tab === 'audit' && audit.data && (view.audit.length ? <AuditTable rows={view.audit} /> : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" />)}
+        {tab === 'audit' && audit.data && (view.audit.length ? <AuditTable rows={view.audit} /> : empty)}
         {tab === 'logins' && logins.data && (view.logins.length ? (
           <Table head={['เวลา', 'อีเมล', 'ผล', 'IP', 'อุปกรณ์']} minWidth="52rem" rows={view.logins.map((r) => [
             <span className="whitespace-nowrap text-sm tabular">{when(r.created_at)}</span>, r.email ?? '—',
             r.success ? 'สำเร็จ' : <strong>ไม่สำเร็จ</strong>, <span className="font-mono text-sm">{r.ip ?? '—'}</span>,
             <span className="line-clamp-2 text-sm text-ink-soft">{r.user_agent ?? '—'}</span>,
           ])} />
-        ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" />)}
+        ) : empty)}
         {tab === 'chain' && chain.data && (view.chain.length ? (
           <Table head={['เวลา', 'ประเภท', 'tx hash', 'สถานะ', 'gas', 'ลอง']} rows={view.chain.map((r) => [
             <span className="whitespace-nowrap text-sm tabular">{when(r.created_at)}</span>, TX_KIND[r.kind] ?? r.kind,
@@ -158,7 +160,7 @@ export function LogsPage() {
             r.status === 'failed' ? <strong>{TX_STATUS[r.status]}</strong> : TX_STATUS[r.status],
             <span className="tabular">{r.gas_used?.toLocaleString('th-TH') ?? '—'}</span>, r.attempts ?? 0,
           ])} />
-        ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" />)}
+        ) : empty)}
         {tab === 'wallet' && wallet.data && (
           <>
             {!wallet.data.source_ok && <p role="alert" className="rounded-lg border-2 border-ink bg-paper p-4">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ) ยอดคงเหลือยังถูกต้อง ลองใหม่ภายหลัง</p>}
@@ -190,14 +192,14 @@ export function LogsPage() {
                 <span className="tabular text-ink-soft">{r.direction === 'out' ? formatGasAmount(r.fee_eth) : '—'}</span>,
                 <a href={`${explorer}/tx/${r.hash}`} target="_blank" rel="noreferrer" className="font-mono text-sm underline">{shortValue(r.hash, 10, 6)}</a>,
               ])} />
-            ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" action={range !== 'all' ? <Button variant="secondary" onClick={() => setRange('all')}>ดูทั้งหมด</Button> : undefined} />}
+            ) : empty}
           </>
         )}
         {tab === 'certificates' && certs.data && (view.certs.length ? (
           <Table head={['เวลา', 'สถาบัน', 'ผู้ออกเกียรติบัตร', 'ชื่อกิจกรรม/หลักสูตร', 'สถานะ']} minWidth="52rem" rows={view.certs.map((r) => [
             <span className="whitespace-nowrap text-sm tabular">{when(r.created_at)}</span>, r.institution, r.issuer, r.activity_name, CERT_STATUS_LABEL[r.status],
           ])} />
-        ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" />)}
+        ) : empty)}
         {tab === 'summary' && summary.data && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard tone="brand" label="ผู้ใช้ใหม่" value={summary.data.newUsers} />
