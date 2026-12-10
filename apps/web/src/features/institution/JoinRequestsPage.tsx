@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ProfileCover } from '../../components/ProfileCover'
 import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { Button } from '../../components/ui/Button'
@@ -27,7 +27,9 @@ export function JoinRequestsPage() {
   const { instId = '' } = useParams()
   const qc = useQueryClient()
   const list = useQuery({ queryKey: ['join-requests', instId], queryFn: () => listJoinRequests(instId) })
-  const [q, setQ] = useState('')
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') ?? ''
+  const setQ = (v: string) => setParams(v ? { q: v } : {}, { replace: true })
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [rejecting, setRejecting] = useState<JoinRequest[] | null>(null)

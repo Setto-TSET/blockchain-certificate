@@ -1,7 +1,7 @@
 import { CertCode } from '../../components/CertCode'
 import { CertShareDialog } from '../me/ShareDialogs'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
@@ -159,6 +159,7 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
         <TextField label="วันที่อัปโหลด" value={thaiDate(new Date().toISOString())} readOnly aria-readonly="true" tabIndex={-1}
           className="cursor-not-allowed bg-surface-sunk! text-ink-soft" hint="ระบบบันทึกวันที่จากเซิร์ฟเวอร์ตอนกดบันทึก แก้ไขไม่ได้" />
         <FormError code={error} />
+        {busy && <IssueWait />}
         <Button type="submit" loading={busy} className="w-fit self-end">บันทึก</Button>
       </form>
       {dialog}
@@ -208,5 +209,20 @@ function IssueOutcome({ instId, result, activityName, onRetried }: { instId: str
       <CertShareDialog cert={sharing ? { id: result.id, activity_name: activityName, ipfs_cid: result.cid } : null} onClose={() => setSharing(false)} />
       {dialog}
     </div>
+  )
+}
+
+/** While an issue request runs: seconds so far against the usual 15–40 s, so a slow chain never looks frozen (D-061 R4). */
+function IssueWait() {
+  const [sec, setSec] = useState(0)
+  useEffect(() => {
+    const t = window.setInterval(() => setSec((v) => v + 1), 1000)
+    return () => window.clearInterval(t)
+  }, [])
+  return (
+    <p role="status" className="flex flex-wrap items-center gap-x-2 rounded-md bg-surface-sunk px-4 py-3">
+      <span className="font-medium">กำลังบันทึกลงบล็อกเชน…<span aria-hidden="true"> ผ่านไป <span className="tabular">{sec}</span> วินาที</span></span>
+      <span className="text-ink-soft">ปกติใช้เวลา 15–40 วินาที กรุณาอย่าปิดหน้านี้</span>
+    </p>
   )
 }

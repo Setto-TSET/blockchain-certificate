@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { CertThumb } from '../../components/CertThumb'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
@@ -28,7 +28,9 @@ export function RevokePage() {
   const { instId = '' } = useParams()
   const qc = useQueryClient()
   const { ensure, dialog } = useReauth()
-  const [q, setQ] = useState('')
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') ?? ''
+  const setQ = (v: string) => setParams(v ? { q: v } : {}, { replace: true })
   const [choice, setChoice] = useState<string>(REVOKE_REASONS[0])
   const [other, setOther] = useState('')
   const [viewing, setViewing] = useState<IssuedCert | null>(null)
@@ -83,7 +85,7 @@ export function RevokePage() {
         <div className="flex flex-col gap-5 rounded-lg bg-surface p-6 shadow-card lg:self-start">
           <div className="flex flex-col gap-1">
             <span className="font-medium">ชื่อกิจกรรม</span>
-            <SearchForm label="ค้นหาจากชื่อกิจกรรม" placeholder="ชื่อกิจกรรม หรือชื่อผู้รับ" onSearch={setQ} />
+            <SearchForm label="ค้นหาจากชื่อกิจกรรม" placeholder="ชื่อกิจกรรม หรือชื่อผู้รับ" initial={q} onSearch={setQ} />
           </div>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 font-medium">เหตุผล</legend>

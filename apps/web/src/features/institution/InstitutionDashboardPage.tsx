@@ -45,6 +45,14 @@ export function InstitutionDashboardPage() {
         </div>
       )}
 
+      {/* Counts first: a failed upload is the thing staff must act on (D-061 R4). */}
+      <section aria-label="สรุปเกียรติบัตร" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard tone="brand" label="เกียรติบัตรที่มีผล" value={d.certs.verified} note={canIssue && !isAdmin ? 'เฉพาะที่คุณอัปโหลด' : undefined} />
+        <StatCard label="ถูกเพิกถอน" value={d.certs.revoked} />
+        <StatCard label="กำลังบันทึกลงบล็อกเชน" value={d.certs.pending} />
+        <StatCard tone="dark" label="บันทึกไม่สำเร็จ" value={d.certs.failed} note={d.certs.failed > 0 ? 'ลองบันทึกอีกครั้งได้ที่หน้าเอกสารที่อัปโหลด' : undefined} />
+      </section>
+
       {canIssue && (
         <section aria-labelledby="inst-people" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -65,12 +73,6 @@ export function InstitutionDashboardPage() {
         </section>
       )}
 
-      <section aria-label="สรุปเกียรติบัตร" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard tone="brand" label="เกียรติบัตรที่มีผล" value={d.certs.verified} note={canIssue && !isAdmin ? 'เฉพาะที่คุณอัปโหลด' : undefined} />
-        <StatCard label="ถูกเพิกถอน" value={d.certs.revoked} />
-        <StatCard label="กำลังบันทึกลงบล็อกเชน" value={d.certs.pending} />
-        <StatCard tone="dark" label="บันทึกไม่สำเร็จ" value={d.certs.failed} note={d.certs.failed > 0 ? 'ลองบันทึกอีกครั้งได้ที่หน้าเอกสารที่อัปโหลด' : undefined} />
-      </section>
       <PersonDialog person={open} onClose={() => setOpen(null)} />
     </section>
   )
