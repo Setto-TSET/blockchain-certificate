@@ -111,13 +111,13 @@ export function HomePage({ still = false }: { still?: boolean }) {
         <ol className="grid gap-8 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-start">
           {STEPS.map((s, i) => (
             <li key={s.title} data-step className={`flex min-h-[260px] flex-col justify-between gap-8 rounded-lg p-8 shadow-card md:p-10 ${STEP_RISE[i]} ${STEP_LOOK[s.tone].card}`}>
-              <div className="flex flex-col items-start gap-4">
-                <span aria-hidden="true" className="font-display text-[3.5rem] leading-none tabular">{String(i + 1).padStart(2, '0')}</span>
+              <span aria-hidden="true" className="font-display text-[3.5rem] leading-none tabular">{String(i + 1).padStart(2, '0')}</span>
+              <div className="flex flex-col items-start gap-3">
                 <h3 aria-label={`ขั้นที่ ${i + 1} ${s.title}`} className="text-[1.625rem] md:text-[1.75rem]">
                   {'keep' in s ? <>{s.title.slice(0, -s.keep.length)}<span className="whitespace-nowrap">{s.keep}</span></> : s.title}
                 </h3>
+                <p className="text-lg">{s.body}</p>
               </div>
-              <p className="text-lg">{s.body}</p>
             </li>
           ))}
         </ol>
