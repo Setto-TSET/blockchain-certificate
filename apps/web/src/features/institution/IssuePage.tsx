@@ -139,7 +139,7 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
           <TextField label="อีเมลผู้รับ" type="email" inputMode="email" hint="เกียรติบัตรจะเข้าแฟ้มสะสมผลงานของเจ้าของอีเมลนี้" value={data.student_email} onChange={(e) => setData({ student_email: e.target.value })} required />
         </div>
 
-        <details className="rounded-md border border-rule p-4">
+        <details className="border-y border-rule py-4">
           <summary className="cursor-pointer font-medium">ตัวเลือกเพิ่มเติม</summary>
           <div className="mt-4 flex flex-col gap-4">
             <label className="flex flex-col gap-1">

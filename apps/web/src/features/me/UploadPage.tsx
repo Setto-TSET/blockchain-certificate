@@ -132,7 +132,7 @@ export function UploadPage() {
                     style={{ width: `${r.state === 'done' ? 100 : r.pct}%` }} />
                 </span>
               )}
-              {r.state === 'failed' && r.code && <span className="w-full text-sm">{msgOf(r.code).title} — {msgOf(r.code).action ?? msgOf(r.code).detail}</span>}
+              {r.state === 'failed' && r.code && <span className="w-full">{msgOf(r.code).title} — {msgOf(r.code).action ?? msgOf(r.code).detail}</span>}
               {!running && r.state !== 'done' && r.state !== 'uploading' && (
                 <button type="button" className="min-h-11 underline" onClick={(e) => { e.stopPropagation(); remove(r.key) }}>นำออก</button>
               )}
