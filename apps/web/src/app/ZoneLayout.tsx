@@ -29,6 +29,13 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
   const [drawer, setDrawer] = useState(false)
   const [q, setQ] = useState('')
   useEffect(() => setDrawer(false), [pathname])
+  // Esc closes the phone menu, like every other overlay (D-061 R6 a11y pass).
+  useEffect(() => {
+    if (!drawer) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawer(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [drawer])
   useEffect(() => { try { localStorage.setItem(KEY, collapsed ? '1' : '0') } catch { /* private mode */ } }, [collapsed])
   if (!profile) return null
 
