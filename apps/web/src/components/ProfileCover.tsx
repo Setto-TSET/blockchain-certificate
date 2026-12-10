@@ -1,5 +1,6 @@
+import { NavIcon } from '../app/navIcons'
 import { Img } from './ui/Img'
-// D-040 home and detail covers: the uploaded photo, or a generated Positivus poster (big initial, lime/ink/grey fields).
+// D-040 home and detail covers: the uploaded photo, or a generated Positivus poster (big initial or building, lime/ink/grey fields).
 export type CoverTone = 'brand' | 'dark' | 'grey'
 const TONE: Record<CoverTone, string> = { brand: 'bg-brand text-ink', dark: 'bg-ink text-on-dark', grey: 'bg-surface text-ink' }
 export const toneAt = (i: number): CoverTone => (['brand', 'dark', 'grey'] as const)[i % 3]!
@@ -18,12 +19,11 @@ export function ProfileCover({ name, image, tone = 'brand', fit = 'cover', label
   }
   return (
     <div aria-hidden="true" className={`relative flex h-full w-full flex-col justify-between overflow-hidden p-5 ${TONE[tone]}`}>
-      {/* Positivus line motif: concentric arcs behind the initial */}
-      <svg className="absolute -right-10 -bottom-10 size-56 opacity-25" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <circle cx="100" cy="100" r="40" /><circle cx="100" cy="100" r="65" /><circle cx="100" cy="100" r="90" />
-      </svg>
       {label && <span className="relative w-fit rounded-sm border border-current px-2 text-sm font-medium">{label}</span>}
-      <span className="relative font-display text-[5.5rem] leading-none">{initialOf(name)}</span>
+      {/* A logo slot (institution) shows a building, a person shows their initial, so the two kinds read apart at a glance. */}
+      {fit === 'contain'
+        ? <NavIcon zone="me" path="institutions" className="size-20" />
+        : <span className="relative font-display text-[5.5rem] leading-none">{initialOf(name)}</span>}
     </div>
   )
 }

@@ -3,14 +3,14 @@
 > **Claude Code: อ่านไฟล์นี้เป็นอันดับแรกทุก session และอัปเดตทุกครั้งที่จบงานย่อย**
 > เก็บให้สั้น — ประวัติเก่าย้ายไปท้ายไฟล์ (Changelog) แบบบรรทัดเดียวต่อรายการ
 
-อัปเดตล่าสุด: `2026-12-09` โดย: `Claude`
+อัปเดตล่าสุด: `2026-12-10` โดย: `Claude`
 
 ---
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** หลัง MVP — **beta 0.0.0.8** อยู่บน prod แล้ว (`main` = `18f7582`, PR #41, 2026-11-29); เมนูทุกหน้าของ 3 บทบาทเป็นหน้าจริง ไม่มี placeholder เหลือ
-- **ตรวจ prod 2026-12-09:** Vercel `certchain-web` + `certchain-api` deploy `18f7582` สำเร็จ; เว็บจริงมีโค้ดของ D-060 (แถบโหลดด้านบน); `/api/health` ตอบ `{"ok":true}`; CI ของ commit นี้ผ่านทั้ง check/db/e2e/hooks/secrets/Supabase Preview
+- **Phase:** หลัง MVP — **beta 0.0.0.9** อยู่บน prod แล้ว (`main` = `58d1609`, PR #43, 2026-12-10): redesign Positivus ทุกหน้า 3 บทบาท (D-061); เมนูทุกหน้าของ 3 บทบาทเป็นหน้าจริง ไม่มี placeholder เหลือ
+- **ตรวจ prod 2026-12-10:** deploy `58d1609` สำเร็จ เว็บจริงมีโค้ด D-061 แล้ว; Lighthouse 12 (4 หน้าสาธารณะ) Accessibility/Best Practices/SEO 100 ทุกหน้า, Performance เดสก์ท็อป 97–98 มือถือ 78–85 (LCP มือถือ ~3.4–3.7 s จำลอง Slow 4G, ติดที่ SPA + supabase ในก้อนหลัก)
 - **PR:** #4–#14, #16–#18, #21, #23–#32, #34–#41 merge เข้า `main` แล้ว; ไม่มี PR เปิดค้าง
 - **งานถัดไป (ทำทันทีเมื่อเปิด session):** ตรวจ migration `0023`–`0027` บน prod (`supabase migration list --linked`) → ทดสอบเอกสารขึ้นเชนจริง (D-047) → ลองฟีเจอร์ beta 0.0.0.7–0.0.0.8 บน prod ทีละขั้น → ถ่าย screenshot ใหม่สำหรับเล่ม → เช็กลิสต์ `docs/demo-script.md` ข้อ ข–ฉ → ตั้ง pg_cron `reconcile-txs` + `purge-trash`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
@@ -56,7 +56,7 @@
 | Migrations ที่ push แล้ว | `0001`–`0009` ตรวจด้วย `supabase migration list --linked` แล้ว; `0010`–`0027` (ล่าสุด `0027_institution_recipients`) ขึ้นผ่าน Supabase GitHub integration ตอน merge เข้า `main` — ยังไม่ได้ตรวจ migration list |
 | Supabase ใน Docker | `supabase.exe start` ฝั่ง Windows; `.env.local` ชี้ให้เว็บ/API ในเครื่องใช้; seed `--dev` แล้ว; Mailpit `:54324`, Studio `:54323` |
 | API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (`/api/health` ตอบ 200 เมื่อ 2026-12-09); env ที่ตั้งแล้วตาม changelog 2026-10-21: Supabase, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, ค่าเชน, `PINATA_JWT`, Turnstile, `TEST_OTP_BYPASS` (ยังเปิดอยู่); ยังไม่ได้ตั้ง `RESEND_API_KEY` / `EMAIL_FROM` |
-| เว็บ prod | `https://blockchain-certificate-2lxu.vercel.app` (Vercel `certchain-web`; ตรวจ 2026-12-09: เป็นรุ่น beta 0.0.0.8 `18f7582`) |
+| เว็บ prod | `https://blockchain-certificate-2lxu.vercel.app` (Vercel `certchain-web`; ตรวจ 2026-12-10: เป็นรุ่น beta 0.0.0.9 `58d1609`) |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
 
 ## 🧾 หนี้ทางเทคนิค / TODO ที่ตั้งใจข้ามไว้ก่อน
@@ -76,6 +76,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-12-10` **beta 0.0.0.9** D-061 redesign Positivus ทุกหน้า 3 บทบาท (PR #43, R0–R6 + audit /design, Hallmark, Impeccable), ภาพ before/after ใน `docs/redesign/`; ไม่มี migration — 👤 ส่งลิงก์ให้อาจารย์ที่ปรึกษาก่อน 17 ธ.ค.
 - `2026-12-09` ตรวจ prod: เว็บ + API เป็น beta 0.0.0.8 (`18f7582`), CI ผ่านทั้งหมด; อัปเดตสถานะ Phase 4–8 ให้ตรงกับโค้ด (ไม่มีหน้า placeholder เหลือ)
 - `2026-11-29` **beta 0.0.0.8** D-057 เจ้าของสถาบันได้รับการยืนยันเมื่ออนุมัติ (0026), D-058 รหัสเกียรติบัตร + แชร์ (ผลการออก/เอกสารที่อัปโหลด/สมาชิก), D-059 ออกหลายใบแบบติ๊กเลือกสมาชิก (0027), D-060 ดูไฟล์ก่อนเพิกถอน + แถบโหลดด้านบน, ค่าแก๊สแสดง Gwei/wei
 - `2026-11-29` **beta 0.0.0.7** ปิดหน้าที่ยังไม่เสร็จทั้งหมด (agent 4 ตัว): D-053 ออกเกียรติบัตรหลายใบ CSV, D-054 แม่แบบเกียรติบัตร + ค่าเริ่มต้น (0024), D-055 ตั้งค่าบัญชี + ปิดช่องปิด 2FA เอง (0025), D-056 นโยบายความเป็นส่วนตัว/เงื่อนไข — 👤 กรอกชื่อผู้ควบคุมข้อมูล/อีเมล/ที่อยู่ใน `LegalPage.tsx`

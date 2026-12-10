@@ -16,7 +16,7 @@ export function Button({ variant = 'primary', loading = false, disabled, classNa
       {...rest}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md px-6 text-base font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:opacity-60 ${LOOK[variant]} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md px-6 text-base font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none ${LOOK[variant]} ${className}`}
     >
       {loading ? 'กำลังดำเนินการ…' : children}
     </button>

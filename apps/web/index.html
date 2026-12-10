@@ -4,10 +4,13 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CertChain</title>
+    <title>CertChain — แฟ้มสะสมผลงานและตรวจสอบเกียรติบัตรบนบล็อกเชน</title>
+    <meta name="description" content="CertChain เก็บแฟ้มสะสมผลงาน ให้สถาบันออกเกียรติบัตรที่บันทึกบนบล็อกเชน และให้ทุกคนตรวจสอบเกียรติบัตรได้เองโดยไม่ต้องเข้าสู่ระบบ" />
+    <meta name="theme-color" content="#191A23" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Thai:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+    <!-- media="print" keeps the font CSS off the critical path; main.tsx switches it to "all" (CSP forbids inline onload). -->
+    <link id="webfonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Thai:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" media="print" />
   </head>
   <body>
     <div id="root"></div>

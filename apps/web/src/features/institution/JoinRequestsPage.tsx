@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ProfileCover } from '../../components/ProfileCover'
 import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { Button } from '../../components/ui/Button'
@@ -12,6 +12,7 @@ import { TextField } from '../../components/ui/TextField'
 import { thaiDate } from '../../lib/format'
 import { notifyResult } from '../../lib/notify'
 import { listJoinRequests, manageMember, type JoinRequest } from '../../services/members'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 const matches = (r: JoinRequest, q: string) => {
   const s = q.trim().toLowerCase()
@@ -26,7 +27,9 @@ export function JoinRequestsPage() {
   const { instId = '' } = useParams()
   const qc = useQueryClient()
   const list = useQuery({ queryKey: ['join-requests', instId], queryFn: () => listJoinRequests(instId) })
-  const [q, setQ] = useState('')
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') ?? ''
+  const setQ = (v: string) => setParams(v ? { q: v } : {}, { replace: true })
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [rejecting, setRejecting] = useState<JoinRequest[] | null>(null)
@@ -75,8 +78,8 @@ export function JoinRequestsPage() {
 
       {list.isPending && <SkeletonCards gridClass="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4" aspect="aspect-square" framed />}
       {list.isError && <FormError code="network_error" />}
-      {list.data?.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">ยังไม่มีคำขอเข้าร่วมสถาบัน</p>}
-      {list.data && list.data.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">ไม่พบคำขอที่ตรงกับ “{q}”</p>}
+      {list.data?.length === 0 && <EmptyState title="ยังไม่มีคำขอเข้าร่วมสถาบัน" />}
+      {list.data && list.data.length > 0 && shown.length === 0 && <EmptyState title={<>ไม่พบคำขอที่ตรงกับ “{q}”</>} />}
 
       {shown.length > 0 && (
         <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">

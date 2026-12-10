@@ -11,6 +11,7 @@ import { INST_STATUS_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
 import { getInstitution, updateInstitutionContact, type Institution } from '../../services/institutions'
 import { validEmail, validFacebook, validWebsite } from './validation'
+import { SkeletonPage } from '../../components/ui/Skeleton'
 
 const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 py-2 text-base'
 
@@ -18,7 +19,7 @@ const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 py-2 tex
 export function InstitutionInfoPage() {
   const { instId = '' } = useParams()
   const q = useQuery({ queryKey: ['institution', instId], queryFn: () => getInstitution(instId) })
-  if (q.isPending) return <p>กำลังโหลด…</p>
+  if (q.isPending) return <SkeletonPage />
   if (q.isError || !q.data) return <FormError code={q.isError ? 'network_error' : 'not_found'} />
   return <InfoForm inst={q.data} />
 }

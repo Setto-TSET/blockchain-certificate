@@ -1,4 +1,5 @@
 import { VerifiedStatus } from '../../components/VerifiedStatus'
+import { SkeletonPage } from '../../components/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { FormError } from '../../components/ui/FormError'
@@ -16,7 +17,7 @@ export function PublicPortfolioPage() {
   const { slug = '' } = useParams()
   const q = useQuery({ queryKey: ['public-portfolio', slug], queryFn: () => loadPublicPortfolio(slug), retry: false })
 
-  if (q.isPending) return <PublicShell><p role="status">กำลังโหลด…</p></PublicShell>
+  if (q.isPending) return <PublicShell><SkeletonPage /></PublicShell>
   if (q.isError) return <PublicShell><FormError code="network_error" /></PublicShell>
   if (!q.data.ok) {
     return (

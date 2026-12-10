@@ -32,6 +32,7 @@
 | 8 | ภาพการแจ้งเตือน, ภาพข้อความ error ที่เป็นภาษาคน (ยกเป็นตัวอย่างการออกแบบ UX) | 3, 4 |
 | 9 | **ตารางผลทดสอบทุกชุด + กราฟ** (`docs/test-results.md`), ตาราง test case ของ contract, ผลทดสอบปลอมแปลง 5 แบบ, Lighthouse — ✅ `docs/test-results.md` (614 test ผ่านหมด, coverage contract, gas, การทดลองไฟล์ + กราฟ `docs/diagrams/07–09`, 2026-11-07); ยังไม่มี Lighthouse และเวลาตอบผ่าน API 100 ครั้ง (`bench:verify`) | 4 |
 | 10 | ภาพระบบบน production URL, สคริปต์เดโม, วิดีโอสำรอง | 4, 5 |
+| Redesign (D-061) | **ภาพก่อน/หลังปรับหน้าตา** ทุกหน้า 3 บทบาท จอคอมและมือถือ — `docs/redesign/before/` (R0) กับ `docs/redesign/after/` (R6); Lighthouse ก่อน/หลัง ใน `docs/redesign/before/README.md` (prod ก่อน + local หลัง R2; **ยังต้องวัด prod หลัง merge**) — ใช้แทนชุด `docs/screenshots/` เดิมในบทที่ 4 ได้ | 4 |
 
 ---
 

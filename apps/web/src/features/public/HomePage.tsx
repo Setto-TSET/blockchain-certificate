@@ -16,10 +16,12 @@ const STEPS = [
   { title: 'ใครก็ตรวจสอบได้', body: 'อัปโหลดไฟล์เกียรติบัตร รูปถ่าย หรือเปิดลิงก์ตรวจสอบ แล้วเห็นผลทันทีโดยไม่ต้องมีบัญชี', tone: 'dark' },
 ] as const
 const STEP_LOOK = {
-  grey: { card: 'bg-surface text-ink', label: 'brand' },
-  brand: { card: 'bg-brand text-ink', label: 'grey' },
-  dark: { card: 'on-dark bg-ink text-on-dark', label: 'brand' },
+  grey: { card: 'bg-surface text-ink' },
+  brand: { card: 'bg-brand text-ink' },
+  dark: { card: 'on-dark bg-ink text-on-dark' },
 } as const
+/** Each step sits a little lower on wide screens, so the three read as a sequence rather than three equal tiles. */
+const STEP_RISE = ['', 'md:mt-12', 'md:mt-24'] as const
 const PREVIEW = 8
 
 function SectionHead({ id, title, lead, more }: { id: string; title: string; lead: string; more?: boolean }) {
@@ -106,16 +108,16 @@ export function HomePage({ still = false }: { still?: boolean }) {
 
       <section aria-labelledby="how" className="py-12 md:py-16" data-steps>
         <SectionHead id="how" title="ทำงานอย่างไร" lead="จากสถาบันถึงผู้ตรวจสอบ เกียรติบัตรหนึ่งใบผ่านสามขั้นนี้ และทุกขั้นพิสูจน์ได้ด้วยบล็อกเชน" />
-        <ol className="grid gap-8 md:grid-cols-3">
+        <ol className="grid gap-8 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-start">
           {STEPS.map((s, i) => (
-            <li key={s.title} data-step className={`flex min-h-[260px] flex-col justify-between gap-8 rounded-lg p-8 shadow-card md:p-10 ${STEP_LOOK[s.tone].card}`}>
-              <div className="flex flex-col items-start gap-4">
-                <span aria-hidden="true" className="font-display text-[3.5rem] leading-none tabular">{String(i + 1).padStart(2, '0')}</span>
+            <li key={s.title} data-step className={`flex min-h-[260px] flex-col justify-between gap-8 rounded-lg p-8 shadow-card md:p-10 ${STEP_RISE[i]} ${STEP_LOOK[s.tone].card}`}>
+              <span aria-hidden="true" className="font-display text-[3.5rem] leading-none tabular">{String(i + 1).padStart(2, '0')}</span>
+              <div className="flex flex-col items-start gap-3">
                 <h3 aria-label={`ขั้นที่ ${i + 1} ${s.title}`} className="text-[1.625rem] md:text-[1.75rem]">
-                  <SectionLabel as="span" tone={STEP_LOOK[s.tone].label}>{'keep' in s ? <>{s.title.slice(0, -s.keep.length)}<span className="whitespace-nowrap">{s.keep}</span></> : s.title}</SectionLabel>
+                  {'keep' in s ? <>{s.title.slice(0, -s.keep.length)}<span className="whitespace-nowrap">{s.keep}</span></> : s.title}
                 </h3>
+                <p className="text-lg">{s.body}</p>
               </div>
-              <p className="text-lg">{s.body}</p>
             </li>
           ))}
         </ol>

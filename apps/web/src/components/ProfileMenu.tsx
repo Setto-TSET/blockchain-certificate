@@ -67,7 +67,7 @@ export function ProfileMenu() {
     <div ref={root} className="relative">
       <button ref={button} type="button" aria-expanded={open} aria-controls={panelId} aria-label={`บัญชีของฉัน: ${name}`}
         onClick={() => setOpen((v) => !v)}
-        className="rounded-full transition-transform duration-150 hover:scale-105 aria-expanded:ring-2 aria-expanded:ring-ink aria-expanded:ring-offset-2">
+        className="rounded-full ring-offset-2 transition-shadow duration-150 hover:ring-2 hover:ring-ink/40 aria-expanded:ring-2 aria-expanded:ring-ink aria-expanded:ring-offset-2">
         <Avatar name={name} image={profile.avatar_url} size="sm" />
       </button>
 

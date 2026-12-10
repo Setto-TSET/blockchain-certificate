@@ -115,7 +115,7 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 /* A failed submit nudges its message once so the eye finds it. */
 @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
 .animate-shake { animation: shake 320ms var(--ease-out) both; }
-.animate-veil { animation: veil-in 220ms ease-out both; }
+.animate-veil { animation: veil-in 220ms var(--ease-out) both; }
 
 /* Sidebar: the lime "you are here" pill glides between menu items (View Transitions; the page itself uses .animate-enter). */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
@@ -129,7 +129,7 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes veil-out { from { opacity: 1; } to { opacity: 0; } }
 .auth-pop[open] { animation: pop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; backface-visibility: hidden; }
-.auth-pop[open]::backdrop { animation: veil-in 280ms ease-out both; }
+.auth-pop[open]::backdrop { animation: veil-in 280ms var(--ease-out) both; }
 .auth-pop[data-closing] { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
 .auth-pop[data-closing]::backdrop { animation: veil-out 180ms ease-in both; }
 /* Inside the popup: the form rises in a short stagger, the illustration drifts in from the right. */
@@ -183,4 +183,17 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
   .top-progress[data-phase="run"] { animation: none; transform: scaleX(1); opacity: 0.6; }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
+}
+
+/* Print (DESIGN_SYSTEM §8): a verify result printed as evidence — no navigation, plain paper, technical details open
+   (main.tsx opens every <details> before printing), links show where they point. */
+@media print {
+  @page { margin: 16mm; }
+  html, body { background: var(--paper); color: var(--ink); }
+  .shadow-card { box-shadow: none; border: 1px solid var(--ink); }
+  .on-dark { background: var(--paper) !important; color: var(--ink) !important; }
+  .on-dark *, .on-dark a { color: var(--ink) !important; }
+  .animate-enter, .skeleton { animation: none !important; opacity: 1 !important; }
+  details > summary span { display: none; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 12px; word-break: break-all; }
 }

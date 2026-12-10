@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /me/
+Disallow: /institution/
+Disallow: /admin/
+Disallow: /login
+Disallow: /s/
+Disallow: /join/

@@ -1,7 +1,7 @@
 import { CertCode } from '../../components/CertCode'
 import { CertShareDialog } from '../me/ShareDialogs'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
@@ -16,6 +16,7 @@ import { useReauth } from '../auth/useReauth'
 import { initialChoice, type TemplateChoice } from './templateChoice'
 import { TemplatePicker } from './TemplatePicker'
 import { checkIssueDetails, checkRecipient, expiresIso, type IssueForm as IssueFormData } from './validation'
+import { SkeletonPage } from '../../components/ui/Skeleton'
 
 const CATEGORY_LABEL: Record<IssueFormData['category'], string> = {
   activity: 'กิจกรรม', academic: 'วิชาการ', training: 'การอบรม', skill: 'ทักษะ', award: 'รางวัล', other: 'อื่น ๆ',
@@ -25,7 +26,7 @@ const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-bas
 export function IssuePage() {
   const { instId = '' } = useParams()
   const inst = useQuery({ queryKey: ['institution', instId], queryFn: () => getInstitution(instId) })
-  if (inst.isPending) return <p>กำลังโหลด…</p>
+  if (inst.isPending) return <SkeletonPage />
   if (inst.isError || !inst.data) return <FormError code={inst.isError ? 'network_error' : 'not_found'} />
   if (inst.data.status !== 'approved') return <FormError code="institution_not_ready" />
   return <IssueForm instId={instId} instName={inst.data.name} defaults={initialChoice(inst.data)} />
@@ -138,7 +139,7 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
           <TextField label="อีเมลผู้รับ" type="email" inputMode="email" hint="เกียรติบัตรจะเข้าแฟ้มสะสมผลงานของเจ้าของอีเมลนี้" value={data.student_email} onChange={(e) => setData({ student_email: e.target.value })} required />
         </div>
 
-        <details className="rounded-md border border-rule p-4">
+        <details className="border-y border-rule py-4">
           <summary className="cursor-pointer font-medium">ตัวเลือกเพิ่มเติม</summary>
           <div className="mt-4 flex flex-col gap-4">
             <label className="flex flex-col gap-1">
@@ -158,6 +159,7 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
         <TextField label="วันที่อัปโหลด" value={thaiDate(new Date().toISOString())} readOnly aria-readonly="true" tabIndex={-1}
           className="cursor-not-allowed bg-surface-sunk! text-ink-soft" hint="ระบบบันทึกวันที่จากเซิร์ฟเวอร์ตอนกดบันทึก แก้ไขไม่ได้" />
         <FormError code={error} />
+        {busy && <IssueWait />}
         <Button type="submit" loading={busy} className="w-fit self-end">บันทึก</Button>
       </form>
       {dialog}
@@ -207,5 +209,20 @@ function IssueOutcome({ instId, result, activityName, onRetried }: { instId: str
       <CertShareDialog cert={sharing ? { id: result.id, activity_name: activityName, ipfs_cid: result.cid } : null} onClose={() => setSharing(false)} />
       {dialog}
     </div>
+  )
+}
+
+/** While an issue request runs: seconds so far against the usual 15–40 s, so a slow chain never looks frozen (D-061 R4). */
+function IssueWait() {
+  const [sec, setSec] = useState(0)
+  useEffect(() => {
+    const t = window.setInterval(() => setSec((v) => v + 1), 1000)
+    return () => window.clearInterval(t)
+  }, [])
+  return (
+    <p role="status" className="flex flex-wrap items-center gap-x-2 rounded-md bg-surface-sunk px-4 py-3">
+      <span className="font-medium">กำลังบันทึกลงบล็อกเชน…<span aria-hidden="true"> ผ่านไป <span className="tabular">{sec}</span> วินาที</span></span>
+      <span className="text-ink-soft">ปกติใช้เวลา 15–40 วินาที กรุณาอย่าปิดหน้านี้</span>
+    </p>
   )
 }
