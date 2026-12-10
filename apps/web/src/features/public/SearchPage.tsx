@@ -19,19 +19,25 @@ export function SearchPage() {
         <SearchBox key={q} defaultValue={q} />
       </div>
 
-      <section aria-labelledby="people" className="flex flex-col gap-4">
-        <h2 id="people" className="font-display text-2xl">แฟ้มสะสมผลงาน{people.data ? ` (${people.data.length})` : ''}</h2>
-        <CardGrid loading={people.isPending} error={people.isError} count={people.data?.length ?? 0} empty={<p>{nothing}</p>}>
-          {people.data?.map((p, n) => <PersonCard key={p.slug} person={p} index={n} />)}
-        </CardGrid>
-      </section>
+      {/* One placeholder until both lists arrive: two skeleton grids that each collapse to their real size pushed the
+          lower section around (CLS 0.25 on prod, R0). */}
+      {people.isPending || institutions.isPending ? <CardGrid loading error={false} count={0} empty={null}>{null}</CardGrid> : (
+        <>
+          <section aria-labelledby="people" className="flex flex-col gap-4">
+            <h2 id="people" className="font-display text-2xl">แฟ้มสะสมผลงาน{people.data ? ` (${people.data.length})` : ''}</h2>
+            <CardGrid loading={false} error={people.isError} count={people.data?.length ?? 0} empty={<p>{nothing}</p>}>
+              {people.data?.map((p, n) => <PersonCard key={p.slug} person={p} index={n} />)}
+            </CardGrid>
+          </section>
 
-      <section aria-labelledby="orgs" className="flex flex-col gap-4">
-        <h2 id="orgs" className="font-display text-2xl">สถาบันที่เข้าร่วม{institutions.data ? ` (${institutions.data.length})` : ''}</h2>
-        <CardGrid loading={institutions.isPending} error={institutions.isError} count={institutions.data?.length ?? 0} empty={<p>{nothing}</p>}>
-          {institutions.data?.map((i, n) => <InstitutionCard key={i.id} inst={i} index={n} />)}
-        </CardGrid>
-      </section>
+          <section aria-labelledby="orgs" className="flex flex-col gap-4">
+            <h2 id="orgs" className="font-display text-2xl">สถาบันที่เข้าร่วม{institutions.data ? ` (${institutions.data.length})` : ''}</h2>
+            <CardGrid loading={false} error={institutions.isError} count={institutions.data?.length ?? 0} empty={<p>{nothing}</p>}>
+              {institutions.data?.map((i, n) => <InstitutionCard key={i.id} inst={i} index={n} />)}
+            </CardGrid>
+          </section>
+        </>
+      )}
     </main>
   )
 }

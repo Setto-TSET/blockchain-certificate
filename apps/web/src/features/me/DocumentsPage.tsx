@@ -19,6 +19,9 @@ import { useAuth } from '../auth/useAuth'
 import { CertShareDialog, ItemShareDialog } from './ShareDialogs'
 import { formatBytes } from './skills'
 import { SkeletonCards } from '../../components/ui/Skeleton'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { DataTable } from '../../components/ui/DataTable'
+import { HashText } from '../../components/ui/HashText'
 
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
@@ -112,13 +115,12 @@ export function DocumentsPage() {
           </span>
         }
         actions={<Button onClick={() => setPicking(true)} disabled={docs.length === 0}>แชร์</Button>} />
-      {(certs.isPending || items.isPending) && <SkeletonCards framed aspect="aspect-[4/3]" gridClass="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4" />}
+      {(certs.isPending || items.isPending) && <SkeletonCards framed aspect="aspect-[4/3]" gridClass="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4" />}
       {(certs.isError || items.isError) && <FormError code="network_error" />}
       {certs.data && items.data && docs.length === 0 && (
-        <div className="flex flex-col gap-2 rounded-lg bg-surface p-6 shadow-card">
-          <p className="text-lg font-medium">ยังไม่มีเอกสาร</p>
-          <p>เกียรติบัตรที่สถาบันอัปโหลดให้อีเมลของคุณจะแสดงที่นี่ หรือ <Link to="../upload" relative="path" className="underline">อัปโหลดไฟล์จากภายนอก</Link></p>
-        </div>
+        <EmptyState title="ยังไม่มีเอกสาร" action={<Link to="../upload" relative="path" className="inline-flex min-h-11 items-center rounded-md bg-ink px-5 font-medium text-on-dark">อัปโหลดไฟล์จากภายนอก</Link>}>
+          เกียรติบัตรที่สถาบันอัปโหลดให้อีเมลของคุณจะแสดงที่นี่
+        </EmptyState>
       )}
       {docs.length > 0 && (
         <>
@@ -137,7 +139,7 @@ export function DocumentsPage() {
         </>
       )}
       {shown.length > 0 && layout === 'cards' && (
-        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4">
+        <ul className="stagger grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4">
           {shown.map((d) => (
             <li key={docKey(d)}>
               <button type="button" onClick={() => setOpen(d)} className="flex w-full flex-col gap-2 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
@@ -153,26 +155,15 @@ export function DocumentsPage() {
       )}
 
       {shown.length > 0 && layout === 'table' && (
-        <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
-          <table className="w-full min-w-[44rem] text-left">
-            <thead className="bg-surface">
-              <tr><th className="p-4 font-medium">เอกสาร</th><th className="p-4 font-medium">สถาบัน</th><th className="p-4 font-medium">วันที่</th><th className="p-4 font-medium">สถานะเอกสาร</th><th className="p-4 text-right font-medium">การทำรายการ</th></tr>
-            </thead>
-            <tbody>
-              {shown.map((d) => (
-                <tr key={docKey(d)} className="border-t border-ink">
-                  <td className="p-4 font-medium">{docTitle(d)}</td>
-                  <td className="p-4">{d.kind === 'cert' ? d.cert.institution_name : 'อัปโหลดเอง'}</td>
-                  <td className="whitespace-nowrap p-4">{thaiDate(d.kind === 'cert' ? d.cert.issued_at : d.item.created_at)}</td>
-                  <td className="p-4"><span className="inline-flex items-center gap-2"><DocMarkBadge mark={docMark(d)} />{statusText(d)}</span></td>
-                  <td className="p-4 text-right"><Button variant="secondary" className="min-h-11 px-4" onClick={() => setOpen(d)}>ดูรายละเอียด</Button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable caption="เอกสารของฉัน" rows={shown} rowKey={docKey} columns={[
+          { head: 'เอกสาร', className: 'font-medium', cell: docTitle },
+          { head: 'สถาบัน', cell: (d) => d.kind === 'cert' ? d.cert.institution_name : 'อัปโหลดเอง' },
+          { head: 'วันที่', className: 'whitespace-nowrap', cell: (d) => thaiDate(d.kind === 'cert' ? d.cert.issued_at : d.item.created_at) },
+          { head: 'สถานะเอกสาร', cell: (d) => <span className="inline-flex items-center gap-2"><DocMarkBadge mark={docMark(d)} />{statusText(d)}</span> },
+          { head: 'การทำรายการ', className: 'text-right', cell: (d) => <Button variant="secondary" className="min-h-11 px-4" onClick={() => setOpen(d)}>ดูรายละเอียด</Button> },
+        ]} />
       )}
-      {docs.length > 0 && shown.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">ไม่มีเอกสารในหมวดนี้</p>}
+      {docs.length > 0 && shown.length === 0 && <EmptyState title="ไม่มีเอกสารในหมวดนี้" />}
 
       <Dialog open={open !== null} title={open ? docTitle(open) : ''} onClose={() => setOpen(null)}>
         {open && (
@@ -187,10 +178,7 @@ export function DocumentsPage() {
               {open.kind === 'cert' && open.cert.cert_uid && (
                 <>
                   <dt className="font-medium">Token ID</dt>
-                  <dd className="flex items-center gap-2">
-                    <code className="min-w-0 truncate">{open.cert.cert_uid.slice(0, 10)}…{open.cert.cert_uid.slice(-6)}</code>
-                    <button type="button" className="min-h-11 underline" onClick={() => copy(open.cert.cert_uid ?? '', 'คัดลอก Token ID แล้ว')}>คัดลอก</button>
-                  </dd>
+                  <dd className="min-w-0"><HashText value={open.cert.cert_uid} label=" Token ID " /></dd>
                 </>
               )}
               <dt className="font-medium">สถานะเอกสาร</dt>
@@ -207,19 +195,13 @@ export function DocumentsPage() {
               {open.kind === 'item' && open.item.certificate && (
                 <>
                   <dt className="font-medium">รหัสตรวจสอบ (SHA-256)</dt>
-                  <dd className="flex min-w-0 items-center gap-2">
-                    <code className="min-w-0 truncate">{open.item.certificate.doc_hash}</code>
-                    <button type="button" className="min-h-11 shrink-0 underline" onClick={() => copy(open.item.certificate!.doc_hash, 'คัดลอกรหัสตรวจสอบแล้ว')}>คัดลอก</button>
-                  </dd>
+                  <dd className="min-w-0"><HashText value={open.item.certificate.doc_hash} label="รหัสตรวจสอบ" /></dd>
                   <dt className="font-medium">ที่เก็บบน IPFS</dt>
                   <dd className="min-w-0">{open.item.certificate.ipfs_cid
                     ? <a href={`${gateway}/${open.item.certificate.ipfs_cid}`} target="_blank" rel="noreferrer" className="block truncate font-mono text-sm underline">{open.item.certificate.ipfs_cid}</a>
                     : <span className="text-ink-soft">กำลังเก็บไฟล์…</span>}</dd>
                   <dt className="font-medium">Token ID</dt>
-                  <dd className="flex min-w-0 items-center gap-2">
-                    <code className="min-w-0 truncate">{open.item.certificate.cert_uid.slice(0, 10)}…{open.item.certificate.cert_uid.slice(-6)}</code>
-                    <button type="button" className="min-h-11 shrink-0 underline" onClick={() => copy(open.item.certificate!.cert_uid, 'คัดลอก Token ID แล้ว')}>คัดลอก</button>
-                  </dd>
+                  <dd className="min-w-0"><HashText value={open.item.certificate.cert_uid} label=" Token ID " /></dd>
                   <dt className="font-medium">บันทึกบนบล็อกเชน</dt>
                   <dd className="flex flex-wrap items-center gap-2">
                     <CertStatusBadge status={open.item.certificate.status} />

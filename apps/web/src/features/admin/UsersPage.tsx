@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useUrlState } from '../../lib/useUrlState'
 import { useState } from 'react'
 import { DocMarkBadge } from '../../components/CertThumb'
 import { VerifiedStatus } from '../../components/VerifiedStatus'
@@ -15,6 +16,8 @@ import { listUsers, manageUser, setUserSuspended, shortId, type AdminUser } from
 import { ONLINE_WINDOW_MS } from '../../services/dashboard'
 import { useAuth } from '../auth/useAuth'
 import { useReauth } from '../auth/useReauth'
+import { SkeletonRows } from '../../components/ui/Skeleton'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 type Role = AdminUser['role']
 type Act = 'delete' | 'suspend' | 'verify'
@@ -29,9 +32,9 @@ export function UsersPage() {
   const qc = useQueryClient()
   const { profile } = useAuth()
   const { ensure, dialog } = useReauth()
-  const [search, setSearch] = useState('')
-  const [applied, setApplied] = useState('')
-  const [role, setRole] = useState<Role | ''>('')
+  const [applied, setApplied] = useUrlState<string>('q', '')
+  const [search, setSearch] = useState<string>(applied)
+  const [role, setRole] = useUrlState<Role | ''>('role', '', ['', ...ROLES])
   const [open, setOpen] = useState<AdminUser | null>(null)
   const [act, setAct] = useState<{ kind: Act; user: AdminUser } | null>(null)
   const [reason, setReason] = useState('')
@@ -65,7 +68,7 @@ export function UsersPage() {
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="รายชื่อสมาชิก" />
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setApplied(search) }}>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setApplied(search.trim()) }}>
         <div className="min-w-[16rem] flex-1"><TextField label="ค้นหา" type="search" placeholder="ชื่อ นามสกุล หรืออีเมล" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <div className="flex flex-col gap-1">
           <label htmlFor="role-filter" className="font-medium">บทบาท</label>
@@ -77,9 +80,9 @@ export function UsersPage() {
         <Button type="submit">ค้นหา</Button>
       </form>
 
-      {q.isPending && <p>กำลังโหลด…</p>}
+      {q.isPending && <SkeletonRows />}
       {q.isError && <FormError code="network_error" />}
-      {q.data?.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">{applied.trim() || role ? 'ไม่พบสมาชิกที่ตรงกับเงื่อนไข ลองเปลี่ยนคำค้นหรือบทบาท' : 'ยังไม่มีสมาชิกในระบบ'}</p>}
+      {q.data?.length === 0 && <EmptyState title={applied.trim() || role ? 'ไม่พบสมาชิกที่ตรงกับเงื่อนไข ลองเปลี่ยนคำค้นหรือบทบาท' : 'ยังไม่มีสมาชิกในระบบ'} />}
       {q.data && q.data.length > 0 && (
         <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-4">
           {q.data.map((u, n) => (

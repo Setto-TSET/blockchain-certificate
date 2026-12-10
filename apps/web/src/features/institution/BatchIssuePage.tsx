@@ -14,7 +14,7 @@ import { issueCertificate, previewCertificate, retryCertificate, type CertCatego
 import { listRecipients, type Recipient } from '../../services/members'
 import { ProfileCover } from '../../components/ProfileCover'
 import { DocMarkBadge } from '../../components/CertThumb'
-import { SkeletonCards } from '../../components/ui/Skeleton'
+import { SkeletonCards, SkeletonPage } from '../../components/ui/Skeleton'
 import { MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { initialChoice } from './templateChoice'
 import { getInstitution } from '../../services/institutions'
@@ -24,6 +24,7 @@ import {
   type BatchRow, type RowErrors, type RowOutcome, type RowStatus,
 } from './batchCsv'
 import { TemplatePicker, type TemplateChoice } from './TemplatePicker'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 /** API: 20 issue calls/min/user (docs/api.md). A 429 waits out the window, then the same row is sent again. */
 export const RATE_WAIT_SEC = 60
@@ -42,7 +43,7 @@ const fieldClass = 'min-h-12 w-full rounded-md border border-ink bg-paper px-4 t
 export function BatchIssuePage() {
   const { instId = '' } = useParams()
   const inst = useQuery({ queryKey: ['institution', instId], queryFn: () => getInstitution(instId) })
-  if (inst.isPending) return <p>กำลังโหลด…</p>
+  if (inst.isPending) return <SkeletonPage />
   if (inst.isError || !inst.data) return <FormError code={inst.isError ? 'network_error' : 'not_found'} />
   if (inst.data.status !== 'approved') return <FormError code="institution_not_ready" />
   return <BatchWizard instId={instId} defaults={initialChoice(inst.data)} />
@@ -187,8 +188,8 @@ function RecipientStep({ instId, data, setData }: { instId: string; data: Data; 
       <p aria-live="polite" className="font-medium">เลือกแล้ว <span className="tabular">{total.toLocaleString('th-TH')}/{BATCH_MAX_ROWS}</span> คน</p>
       {people.isPending && <SkeletonCards gridClass="grid gap-2" aspect="hidden" lines={2} count={4} framed />}
       {people.isError && <FormError code="network_error" />}
-      {people.data?.length === 0 && <p className="rounded-md bg-paper p-4">สถาบันนี้ยังไม่มีสมาชิก ให้คนส่งคำขอเข้าร่วมสถาบัน หรือนำเข้ารายชื่อจากไฟล์ CSV ด้านล่าง</p>}
-      {people.data && people.data.length > 0 && shown.length === 0 && <p className="rounded-md bg-paper p-4">ไม่พบผู้รับที่ตรงกับ “{q}”</p>}
+      {people.data?.length === 0 && <EmptyState title="สถาบันนี้ยังไม่มีสมาชิก">ให้คนส่งคำขอเข้าร่วมสถาบัน หรือนำเข้ารายชื่อจากไฟล์ CSV ด้านล่าง</EmptyState>}
+      {people.data && people.data.length > 0 && shown.length === 0 && <EmptyState title={<>ไม่พบผู้รับที่ตรงกับ “{q}”</>} />}
       {shown.length > 0 && (
         <ul className="flex max-h-[28rem] flex-col overflow-y-auto rounded-md border border-ink bg-paper">
           {shown.map((p) => (

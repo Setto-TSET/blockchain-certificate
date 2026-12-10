@@ -10,6 +10,7 @@ import { notifyResult } from '../../lib/notify'
 import { listStaff, managePlatformAdmin, type AdminUser } from '../../services/admin'
 import { useAuth } from '../auth/useAuth'
 import { useReauth } from '../auth/useReauth'
+import { SkeletonRows } from '../../components/ui/Skeleton'
 
 /** /admin/admins (super_admin, PROJECT_PLAN §8): add or remove platform staff; both need a fresh identity check. */
 export function AdminsPage() {
@@ -47,7 +48,7 @@ export function AdminsPage() {
         <Button type="submit" loading={busy === `add:${email.trim()}`} className="self-start">เพิ่มเจ้าหน้าที่ระบบ</Button>
       </form>
 
-      {q.isPending && <p>กำลังโหลด…</p>}
+      {q.isPending && <SkeletonRows />}
       {q.isError && <FormError code="network_error" />}
       {q.data && (
         <ul className="flex flex-col">

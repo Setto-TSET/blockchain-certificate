@@ -6,7 +6,7 @@ import { ProfileCover, toneAt } from '../../components/ProfileCover'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { SkeletonCards } from '../../components/ui/Skeleton'
+import { SkeletonCards, SkeletonRows } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
 import { INST_STATUS_LABEL, MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
@@ -14,6 +14,7 @@ import { listMyInstitutions } from '../../services/institutions'
 import { myMembershipStatus, requestJoin } from '../../services/members'
 import { listInstitutions } from '../../services/public'
 import { useAuth } from '../auth/useAuth'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 /**
  * /me/institutions: the institutions I belong to, and (D-051) a search over approved institutions to ask to join.
@@ -43,7 +44,7 @@ export function MyInstitutionsPage() {
     <section className="flex flex-col gap-8">
       <PageHeader title="สถาบันของฉัน" />
       <div className="flex flex-col gap-3">
-        {mine.isPending && <p className="text-ink-soft">กำลังโหลด…</p>}
+        {mine.isPending && <SkeletonRows />}
         {mine.isError && <FormError code="network_error" />}
         {mine.data?.length === 0 && <p>คุณยังไม่ได้อยู่ในสถาบันใด ค้นหาสถาบันด้านล่างแล้วส่งคำขอเข้าร่วม</p>}
         <ul className="flex flex-col gap-3">
@@ -71,7 +72,7 @@ export function MyInstitutionsPage() {
           <TextField label="ค้นหาสถาบัน" type="search" placeholder="ชื่อสถาบัน" value={q} onChange={(e) => setQ(e.target.value)} />
           {found.isPending && <SkeletonCards gridClass="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" framed />}
           {found.isError && <FormError code="network_error" />}
-          {found.data?.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">{q.trim() ? `ไม่พบสถาบันที่ตรงกับ “${q.trim()}”` : 'ยังไม่มีสถาบันที่เข้าร่วมระบบ'}</p>}
+          {found.data?.length === 0 && <EmptyState title={q.trim() ? `ไม่พบสถาบันที่ตรงกับ “${q.trim()}”` : 'ยังไม่มีสถาบันที่เข้าร่วมระบบ'} />}
           {found.data && found.data.length > 0 && (
             <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
               {found.data.map((i, n) => {

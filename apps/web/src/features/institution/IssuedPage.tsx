@@ -1,7 +1,7 @@
 import { CertCode } from '../../components/CertCode'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { CertThumb } from '../../components/CertThumb'
 import { Button } from '../../components/ui/Button'
@@ -16,12 +16,13 @@ import { getInstitution } from '../../services/institutions'
 import { useReauth } from '../auth/useReauth'
 import { CertShareDialog } from '../me/ShareDialogs'
 import { SkeletonCards } from '../../components/ui/Skeleton'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 
 /** Search box used by the book's institution pages (figs 15, 20, 22). */
-export function SearchForm({ label, placeholder, onSearch }: { label: string; placeholder: string; onSearch: (q: string) => void }) {
-  const [text, setText] = useState('')
+export function SearchForm({ label, placeholder, onSearch, initial = '' }: { label: string; placeholder: string; onSearch: (q: string) => void; initial?: string }) {
+  const [text, setText] = useState(initial)
   const submit = (e: FormEvent) => { e.preventDefault(); onSearch(text.trim()) }
   return (
     <form role="search" onSubmit={submit} className="flex w-full max-w-xl gap-2">
@@ -37,8 +38,17 @@ export function SearchForm({ label, placeholder, onSearch }: { label: string; pl
 export function IssuedPage() {
   const { instId = '' } = useParams()
   const qc = useQueryClient()
-  const [page, setPage] = useState(0)
-  const [q, setQ] = useState('')
+  // Search and page live in the URL so a filtered list survives reload, back and sharing (D-061 R4).
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') ?? ''
+  const page = Math.max(0, Number(params.get('page')) || 0)
+  const setView = (next: { q?: string; page?: number }) => setParams((p) => {
+    const v = new URLSearchParams(p)
+    const nq = next.q ?? q, np = next.page ?? page
+    if (nq) v.set('q', nq); else v.delete('q')
+    if (np) v.set('page', String(np)); else v.delete('page')
+    return v
+  }, { replace: true })
   const [open, setOpen] = useState<IssuedCert | null>(null)
   const [sharing, setSharing] = useState<IssuedCert | null>(null)
   const [result, setResult] = useState<DialogResult | null>(null)
@@ -61,10 +71,10 @@ export function IssuedPage() {
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="เอกสารที่อัปโหลด" />
-      <SearchForm label="ค้นหาเอกสาร" placeholder="ชื่อกิจกรรม หรือชื่อผู้รับ" onSearch={(v) => { setQ(v); setPage(0) }} />
+      <SearchForm label="ค้นหาเอกสาร" placeholder="ชื่อกิจกรรม หรือชื่อผู้รับ" initial={q} onSearch={(v) => setView({ q: v, page: 0 })} />
       {list.isPending && <SkeletonCards framed aspect="aspect-[4/3]" gridClass="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4" />}
       {list.isError && <FormError code="network_error" />}
-      {list.data?.rows.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">{q ? `ไม่พบเอกสารที่ตรงกับ “${q}”` : 'ยังไม่มีเกียรติบัตรที่อัปโหลด'}</p>}
+      {list.data?.rows.length === 0 && <EmptyState title={q ? `ไม่พบเอกสารที่ตรงกับ “${q}”` : 'ยังไม่มีเกียรติบัตรที่อัปโหลด'} />}
       {list.data && list.data.rows.length > 0 && (
         <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
           {list.data.rows.map((c) => (
@@ -81,9 +91,9 @@ export function IssuedPage() {
       )}
       {pages > 1 && (
         <nav aria-label="เลื่อนหน้า" className="flex items-center gap-3">
-          <Button variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>ก่อนหน้า</Button>
+          <Button variant="secondary" disabled={page === 0} onClick={() => setView({ page: page - 1 })}>ก่อนหน้า</Button>
           <span>หน้า {page + 1} / {pages}</span>
-          <Button variant="secondary" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>ถัดไป</Button>
+          <Button variant="secondary" disabled={page + 1 >= pages} onClick={() => setView({ page: page + 1 })}>ถัดไป</Button>
         </nav>
       )}
 

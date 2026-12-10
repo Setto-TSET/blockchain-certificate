@@ -61,7 +61,7 @@ export function SystemPage() {
             <div><dt className="font-sans text-ink-soft">โปรแกรมบนบล็อกเชน (contract)</dt><dd><a href={`${explorer}/address/${s.contract_address}`} target="_blank" rel="noreferrer" className="break-all underline">{s.contract_address}</a></dd></div>
             <div><dt className="font-sans text-ink-soft">กระเป๋าระบบ (system wallet)</dt><dd><a href={`${explorer}/address/${s.wallet_address}`} target="_blank" rel="noreferrer" className="break-all underline">{s.wallet_address}</a></dd></div>
           </dl>
-          <p className="max-w-3xl text-sm text-ink-soft">การตั้งค่าอีเมล (SMTP) และจำนวนครั้งที่จำกัดต่อชั่วโมง ตั้งที่หน้า Authentication ของ Supabase Dashboard โดยตรง</p>
+          <p className="max-w-3xl text-ink-soft">การตั้งค่าอีเมล (SMTP) และจำนวนครั้งที่จำกัดต่อชั่วโมง ตั้งที่หน้า Authentication ของ Supabase Dashboard โดยตรง</p>
         </>
       )}
     </section>

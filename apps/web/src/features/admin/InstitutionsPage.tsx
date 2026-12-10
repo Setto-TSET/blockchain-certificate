@@ -14,6 +14,8 @@ import type { InstStatus } from '../../services/institutions'
 import { useReauth } from '../auth/useReauth'
 import { ReviewDialog, type ReviewAction } from './ReviewDialog'
 import { adminStatusLabel } from './status'
+import { SkeletonRows } from '../../components/ui/Skeleton'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 const FILTERS: (InstStatus | 'all')[] = ['all', 'approved', 'pending', 'suspended']
 /** Approved in the database but never registered on chain: approving again sets the address and calls approveIssuer. */
@@ -47,9 +49,9 @@ export function InstitutionsPage() {
           </button>
         ))}
       </div>
-      {q.isPending && <p>กำลังโหลด…</p>}
+      {q.isPending && <SkeletonRows />}
       {q.isError && <FormError code="network_error" />}
-      {q.data?.length === 0 && <p className="rounded-lg bg-surface p-6 shadow-card">ไม่มีสถาบันในสถานะนี้</p>}
+      {q.data?.length === 0 && <EmptyState title="ไม่มีสถาบันในสถานะนี้" />}
       {q.data && q.data.length > 0 && (
         <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
           {q.data.map((i) => (

@@ -10,6 +10,18 @@
         "VITE_SUPABASE_URL": "http://127.0.0.1:54321",
         "VITE_SUPABASE_ANON_KEY": "local-preview-placeholder"
       }
+    },
+    {
+      "name": "web-demo",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "web", "dev", "--port", "5176", "--strictPort"],
+      "port": 5176,
+      "env": {
+        "VITE_DEMO_MODE": "true",
+        "VITE_SUPABASE_URL": "http://127.0.0.1:54321",
+        "VITE_SUPABASE_ANON_KEY": "demo",
+        "VITE_TURNSTILE_SITE_KEY": ""
+      }
     }
   ]
 }

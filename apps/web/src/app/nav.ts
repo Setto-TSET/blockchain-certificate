@@ -37,7 +37,7 @@ export const ADMIN_NAV: NavItem[] = [
   { path: 'upload', label: 'อัปโหลดไฟล์', extra: true },
   { path: 'documents', label: 'ไฟล์ของฉัน', extra: true },
   { path: 'settings', label: 'ตั้งค่า', extra: true },
-  { path: 'logs', label: 'ประวัติการทำรายการและรายงาน', extra: true },
+  { path: 'logs', label: 'ประวัติการทำรายการ', extra: true }, // menu keeps one line; the page title says "และรายงาน"
   { path: 'files', label: 'คลังไฟล์', extra: true },
   { path: 'admins', label: 'เจ้าหน้าที่ระบบ', platformRoles: ['super_admin'], extra: true },
   { path: 'system', label: 'ตั้งค่าระบบ', platformRoles: ['super_admin'], extra: true },

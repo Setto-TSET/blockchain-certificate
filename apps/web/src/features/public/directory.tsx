@@ -17,7 +17,7 @@ export function PublicHeader() {
     <>
     {/* Every public page renders this header and a <main id="main">, so the skip link lives here once. */}
     <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
-    <header className="flex min-h-20 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+    <header className="flex min-h-20 print:hidden flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
       <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
         <BrandMark />CertChain
       </Link>
@@ -45,7 +45,7 @@ export function BrandMark({ className = 'size-8' }: { className?: string }) {
 /** Dark footer with rounded top corners, as in Positivus. */
 export function PublicFooter() {
   return (
-    <footer className="on-dark mt-16 rounded-t-lg bg-ink px-6 py-10 text-on-dark md:px-14 md:py-14">
+    <footer className="on-dark mt-16 print:hidden rounded-t-lg bg-ink px-6 pb-24 pt-10 text-on-dark md:px-14 md:pt-14">
       <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
         <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold">
           <BrandMark />CertChain

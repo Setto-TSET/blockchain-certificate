@@ -4,24 +4,24 @@ import { Navigate, type RouteObject } from 'react-router-dom'
 import { PlaceholderPage } from '../components/PlaceholderPage'
 import { StatusPage } from '../components/StatusPage'
 import { RequireMemberRole, RequireRole, RequireSession } from '../features/auth/guards'
-import { LoginOtpPage } from '../features/auth/LoginOtpPage'
-import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage'
+const LoginOtpPage = lazy(() => import('../features/auth/LoginOtpPage').then((m) => ({ default: m.LoginOtpPage })))
+const ForgotPasswordPage = lazy(() => import('../features/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })))
 import { LoginPage } from '../features/auth/LoginPage'
 import type { MemberRole, UserRole } from '../features/auth/session'
-import { RegisterPage } from '../features/auth/register/RegisterPage'
+const RegisterPage = lazy(() => import('../features/auth/register/RegisterPage').then((m) => ({ default: m.RegisterPage })))
 import { HomePage } from '../features/public/HomePage'
 import { PublicInstitutionPage } from '../features/public/PublicInstitutionPage'
 import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
 import { SearchPage } from '../features/public/SearchPage'
 import { SharedFilePage } from '../features/public/SharedFilePage'
 import { VerifyPage } from '../features/public/VerifyPage'
-import { JoinPage } from '../features/me/JoinPage'
-import { DocumentsPage } from '../features/me/DocumentsPage'
-import { MeDashboardPage } from '../features/me/MeDashboardPage'
-import { ProfilePage } from '../features/me/ProfilePage'
-import { SettingsPage } from '../features/me/SettingsPage'
-import { UploadPage } from '../features/me/UploadPage'
-import { MyInstitutionsPage } from '../features/institution/MyInstitutionsPage'
+const JoinPage = lazy(() => import('../features/me/JoinPage').then((m) => ({ default: m.JoinPage })))
+const DocumentsPage = lazy(() => import('../features/me/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
+const MeDashboardPage = lazy(() => import('../features/me/MeDashboardPage').then((m) => ({ default: m.MeDashboardPage })))
+const ProfilePage = lazy(() => import('../features/me/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const SettingsPage = lazy(() => import('../features/me/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const UploadPage = lazy(() => import('../features/me/UploadPage').then((m) => ({ default: m.UploadPage })))
+const MyInstitutionsPage = lazy(() => import('../features/institution/MyInstitutionsPage').then((m) => ({ default: m.MyInstitutionsPage })))
 import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, type NavItem } from './nav'
 import { ZoneLayout } from './ZoneLayout'
 
@@ -107,11 +107,11 @@ export const routes: RouteObject[] = [
   { path: '/s/:token', element: <SharedFilePage /> },
   { path: '/search', element: <SearchPage /> },
   { path: '/org/:id', element: <PublicInstitutionPage /> },
-  { path: '/register', element: <RegisterPage /> },
-  { path: '/join/:code', element: <JoinPage /> },
+  { path: '/register', element: <Suspense fallback={<PageLoading />}><RegisterPage /></Suspense> },
+  { path: '/join/:code', element: <Suspense fallback={<PageLoading />}><JoinPage /></Suspense> },
   { path: '/login', element: <LoginPage /> },
-  { path: '/login/forgot', element: <ForgotPasswordPage /> },
-  { path: '/login/otp', element: <RequireSession><LoginOtpPage /></RequireSession> },
+  { path: '/login/forgot', element: <Suspense fallback={<PageLoading />}><ForgotPasswordPage /></Suspense> },
+  { path: '/login/otp', element: <RequireSession><Suspense fallback={<PageLoading />}><LoginOtpPage /></Suspense></RequireSession> },
   { path: '/admin/login', element: <LoginPage variant="admin" /> },
   {
     path: '/me',

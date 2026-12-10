@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
+import { StickyActions } from '../../components/ui/StickyActions'
 import { notifyResult, notifySuccess } from '../../lib/notify'
 import { msgOf } from '../../lib/messages'
 import { ACCEPT, uploadPortfolioFile } from '../../services/portfolio'
@@ -16,6 +17,7 @@ const titleOf = (name: string) => name.replace(/\.[^.]+$/, '').slice(0, 200) || 
 export function UploadPage() {
   const qc = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
   const [rows, setRows] = useState<Row[]>([])
   const [running, setRunning] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -92,6 +94,10 @@ export function UploadPage() {
       >
         <p>ลากไฟล์มาวางที่นี่ หรือ</p>
         <Button type="button" variant="secondary" onClick={() => input.current?.click()} disabled={running}>เลือกไฟล์</Button>
+        {/* Phones: open the camera straight away to photograph a paper certificate (D-061 R3). */}
+        <Button type="button" variant="secondary" className="md:hidden" onClick={() => camera.current?.click()} disabled={running}>ถ่ายรูป</Button>
+        <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" aria-label="ถ่ายรูปผลงาน" tabIndex={-1}
+          onChange={(e) => { add(e.target.files); e.target.value = '' }} />
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" aria-label="เลือกไฟล์ผลงาน"
           onChange={(e) => { add(e.target.files); e.target.value = '' }} />
       </div>
@@ -126,7 +132,7 @@ export function UploadPage() {
                     style={{ width: `${r.state === 'done' ? 100 : r.pct}%` }} />
                 </span>
               )}
-              {r.state === 'failed' && r.code && <span className="w-full text-sm">{msgOf(r.code).title} — {msgOf(r.code).action ?? msgOf(r.code).detail}</span>}
+              {r.state === 'failed' && r.code && <span className="w-full">{msgOf(r.code).title} — {msgOf(r.code).action ?? msgOf(r.code).detail}</span>}
               {!running && r.state !== 'done' && r.state !== 'uploading' && (
                 <button type="button" className="min-h-11 underline" onClick={(e) => { e.stopPropagation(); remove(r.key) }}>นำออก</button>
               )}
@@ -145,10 +151,10 @@ export function UploadPage() {
           </div>
         </div>
       )}
-      <div className="flex flex-wrap gap-3">
+      <StickyActions>
         <Button onClick={() => void start()} loading={running} disabled={!pending}>อัปโหลด</Button>
         <Link to="../documents" relative="path" className="inline-flex min-h-11 items-center underline">ไปที่ไฟล์ของฉัน</Link>
-      </div>
+      </StickyActions>
     </div>
 
     {/* Preview of the selected file (user request): images and PDFs render from the local file before anything is sent. */}
