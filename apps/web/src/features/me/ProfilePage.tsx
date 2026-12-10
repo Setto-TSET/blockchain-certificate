@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { ImageUploadField } from '../../components/ui/ImageUploadField'
+import { StickyActions } from '../../components/ui/StickyActions'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { TextField } from '../../components/ui/TextField'
 import { VISIBILITY_LABEL } from '../../lib/labels'
@@ -64,8 +65,8 @@ function ProfileForm({ profile }: { profile: Profile }) {
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="ข้อมูลส่วนตัว" />
-      <form onSubmit={(e) => void save(e)} className="flex flex-col gap-6 rounded-lg bg-surface p-6 shadow-card">
-        <div className="grid gap-8 lg:grid-cols-2">
+      <form onSubmit={(e) => void save(e)} className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <div className="flex flex-col gap-4">
             {/* D-040: photo shown on the home cards and the public portfolio */}
             <ImageUploadField target={{ kind: 'avatar' }} current={profile.avatar_url} name={`${profile.first_name ?? ''} ${profile.last_name ?? ''}`}
@@ -122,10 +123,10 @@ function ProfileForm({ profile }: { profile: Profile }) {
           </div>
         </div>
         <FormError code={error} />
-        <div className="flex flex-wrap justify-end gap-3">
+        <StickyActions className="md:justify-end">
           <Button type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>แชร์โปรไฟล์</Button>
           <Button type="submit" loading={busy}>บันทึก</Button>
-        </div>
+        </StickyActions>
       </form>
 
       <PrivacyDialog open={privacyOpen} profile={profile} onClose={() => setPrivacyOpen(false)} onSaved={async () => { setPrivacyOpen(false); await refresh() }} />

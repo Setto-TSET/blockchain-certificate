@@ -115,7 +115,7 @@ export function DocumentsPage() {
           </span>
         }
         actions={<Button onClick={() => setPicking(true)} disabled={docs.length === 0}>แชร์</Button>} />
-      {(certs.isPending || items.isPending) && <SkeletonCards framed aspect="aspect-[4/3]" gridClass="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4" />}
+      {(certs.isPending || items.isPending) && <SkeletonCards framed aspect="aspect-[4/3]" gridClass="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4" />}
       {(certs.isError || items.isError) && <FormError code="network_error" />}
       {certs.data && items.data && docs.length === 0 && (
         <EmptyState title="ยังไม่มีเอกสาร" action={<Link to="../upload" relative="path" className="inline-flex min-h-11 items-center rounded-md bg-ink px-5 font-medium text-on-dark">อัปโหลดไฟล์จากภายนอก</Link>}>
@@ -139,7 +139,7 @@ export function DocumentsPage() {
         </>
       )}
       {shown.length > 0 && layout === 'cards' && (
-        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4">
+        <ul className="stagger grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4">
           {shown.map((d) => (
             <li key={docKey(d)}>
               <button type="button" onClick={() => setOpen(d)} className="flex w-full flex-col gap-2 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
