@@ -1,5 +1,6 @@
 import { TimeoutNotice } from '../auth/idle'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { AuthContext } from '../auth/useAuth'
+import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { animate, createScope, onScroll, stagger } from 'animejs'
@@ -68,7 +69,11 @@ export function HomePage({ still = false }: { still?: boolean }) {
   }, [still])
 
   const inst = institutions.data ?? []
-  const ppl = people.data ?? []
+  // Signed in: do not recommend the visitor's own portfolio back to them.
+  const me = useContext(AuthContext)?.profile
+  const signedIn = Boolean(me)
+  const ownSlug = me?.share_slug
+  const ppl = (people.data ?? []).filter((p) => p.slug !== ownSlug)
 
   return (
     <main ref={root} id="main" className="mx-auto flex max-w-[1240px] flex-col px-4 md:px-10">
@@ -101,7 +106,9 @@ export function HomePage({ still = false }: { still?: boolean }) {
       <section aria-labelledby="people" className="py-12 md:py-16">
         <SectionHead id="people" title="แฟ้มสะสมผลงานแนะนำ" lead="แฟ้มที่เจ้าของเปิดให้ทุกคนดู กดที่การ์ดเพื่อดูผลงานและเกียรติบัตรที่ตรวจสอบได้" more={ppl.length > PREVIEW} />
         <CardGrid loading={people.isPending} error={people.isError} count={ppl.length}
-          empty={<p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน <Link to="/register" className="underline">ลงทะเบียน</Link> แล้วสร้างแฟ้มของคุณเป็นคนแรก</p>}>
+          empty={signedIn
+            ? <p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน ตั้งแฟ้มของคุณเป็น "เปิดให้ทุกคน" ได้ที่ <Link to="/me/profile" className="underline">ข้อมูลส่วนตัว</Link></p>
+            : <p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน <Link to="/register" className="underline">ลงทะเบียน</Link> แล้วสร้างแฟ้มของคุณเป็นคนแรก</p>}>
           {ppl.slice(0, PREVIEW).map((p, n) => <PersonCard key={p.slug} person={p} index={n} />)}
         </CardGrid>
       </section>

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
@@ -50,8 +51,19 @@ describe('navigation rules', () => {
 
 describe('routes', () => {
   it('learner reaches their zone', async () => {
+    renderAt('/me/profile', 'learner')
+    expect(await screen.findByRole('heading', { level: 1, name: 'ข้อมูลส่วนตัว' })).toBeInTheDocument()
+  })
+  it('a signed-in person\'s หน้าหลัก is the public home with the menu in a drawer (D-062)', async () => {
     renderAt('/me/dashboard', 'learner')
-    expect(await screen.findByRole('heading', { level: 1, name: 'หน้าหลัก' })).toBeInTheDocument()
+    const menu = await screen.findByRole('button', { name: 'เปิดเมนู' })
+    expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
+    const drawer = document.getElementById('zone-nav')!
+    expect(drawer).toHaveAttribute('inert')
+    await userEvent.setup().click(menu)
+    expect(drawer).not.toHaveAttribute('inert')
+    expect(within(drawer).getByRole('link', { name: 'ข้อมูลส่วนตัว' })).toHaveAttribute('href', '/me/profile')
+    expect(within(drawer).getByRole('link', { name: 'หน้าหลัก' })).toHaveAttribute('href', '/')
   })
   it('learner is forbidden from /admin', async () => {
     renderAt('/admin/dashboard', 'learner')
