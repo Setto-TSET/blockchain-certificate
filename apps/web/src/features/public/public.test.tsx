@@ -46,11 +46,14 @@ beforeEach(() => {
 })
 
 describe('home page (no account)', () => {
-  it('lists member institutions and public portfolios with links', async () => {
+  it('shows portfolios in a carousel and institutions as round links', async () => {
     renderAt('/')
-    expect(await screen.findByRole('link', { name: /กรุงเทพฯ/ })).toHaveAttribute('href', '/org/i1')
+    expect(await screen.findByRole('region', { name: 'แฟ้มสะสมผลงานแนะนำ' })).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /เกียรติ ดีงาม/ })).toHaveAttribute('href', '/p/abc123xyz0')
     expect(screen.getByText('เกียรติบัตรที่ตรวจสอบได้ 2 ใบ')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'วิทยาลัยทดสอบ' })).toHaveAttribute('href', '/org/i1')
+    expect(screen.getByRole('list', { name: 'สถาบันที่เข้าร่วม' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ดูทั้งหมด' })).toHaveAttribute('href', '/search?tab=institutions')
   })
 
   it('search goes to /search with the query', async () => {

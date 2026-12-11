@@ -134,10 +134,14 @@ function useStagger(ready: boolean) {
 /** Portrait card (D-040): photo or generated cover on top, facts below; lifts onto its block shadow on hover. */
 const card = 'group flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]'
 
+export function LoadError() {
+  return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
+}
+
 export function CardGrid({ loading, error, empty, count, children, wide = false }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode; wide?: boolean }) {
   const ref = useStagger(!loading && count > 0)
   if (loading) return <SkeletonCards gridClass="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4" />
-  if (error) return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
+  if (error) return <LoadError />
   if (count === 0) return <div className="text-ink-soft">{empty}</div>
   return <ul ref={ref} className={wide ? 'grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3' : 'grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4'}>{children}</ul>
 }
@@ -162,33 +166,36 @@ export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
   )
 }
 
-export function PersonCard({ person, index = 0 }: { person: PublicPerson; index?: number }) {
+export function PersonCardLink({ person, index = 0 }: { person: PublicPerson; index?: number }) {
   const name = fullName(person)
   const where = person.position ?? [person.education_level && EDUCATION_LEVEL_LABEL[person.education_level], person.university].filter(Boolean).join(' · ')
   return (
-    <li>
-      <Link to={`/p/${person.slug}`} className={card}>
-        <div className="relative aspect-[4/5] overflow-hidden border-b border-ink">
-          <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
-          {person.verified && (
-            <span className="absolute right-3 top-3" title={person.verified_by_label ? `ผ่านการยืนยันโดย ${person.verified_by_label}` : 'ผ่านการยืนยัน'}><DocMarkBadge mark="ok" /></span>
-          )}
-          {person.cert_count > 0 && (
-            <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
-              <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
-            </span>
-          )}
-        </div>
-        <div className="flex flex-1 flex-col gap-1 p-4">
-          <span className="font-medium leading-snug">{name}</span>
-          {where && <span className="line-clamp-2 text-ink-soft">{where}</span>}
-          {person.skills && person.skills.length > 0 && (
-            <span className="mt-auto flex flex-wrap gap-1 pt-2">
-              {person.skills.slice(0, 2).map((sk) => <span key={sk} className="rounded-sm bg-surface px-2 text-ink-soft">{sk}</span>)}
-            </span>
-          )}
-        </div>
-      </Link>
-    </li>
+    <Link to={`/p/${person.slug}`} className={card}>
+      <div className="relative aspect-[4/5] overflow-hidden border-b border-ink">
+        <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
+        {person.verified && (
+          <span className="absolute right-3 top-3" title={person.verified_by_label ? `ผ่านการยืนยันโดย ${person.verified_by_label}` : 'ผ่านการยืนยัน'}><DocMarkBadge mark="ok" /></span>
+        )}
+        {person.cert_count > 0 && (
+          <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
+            <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-1 p-4">
+        <span className="font-medium leading-snug">{name}</span>
+        {where && <span className="line-clamp-2 text-ink-soft">{where}</span>}
+        {person.skills && person.skills.length > 0 && (
+          <span className="mt-auto flex flex-wrap gap-1 pt-2">
+            {person.skills.slice(0, 2).map((sk) => <span key={sk} className="rounded-sm bg-surface px-2 text-ink-soft">{sk}</span>)}
+          </span>
+        )}
+      </div>
+    </Link>
   )
+}
+
+/** Grid version: the same card as a list item (search page). The carousel wraps `PersonCardLink` in its own slide. */
+export function PersonCard({ person, index = 0 }: { person: PublicPerson; index?: number }) {
+  return <li><PersonCardLink person={person} index={index} /></li>
 }
