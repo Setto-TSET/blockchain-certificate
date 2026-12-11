@@ -35,7 +35,11 @@ describe('/p/:slug', () => {
     wrap(<PublicPortfolioPage />, '/p/abc123xyz0')
     expect(await screen.findByRole('heading', { level: 1, name: 'ธนกร ใจดี' })).toBeInTheDocument()
     expect(loadPublicPortfolio).toHaveBeenCalledWith('abc123xyz0')
-    expect(screen.getByText('ผู้ใช้ทั่วไป/นักเรียน · วิทยาลัยตัวอย่าง · อุดมศึกษา')).toBeInTheDocument()
+    const about = within(screen.getByRole('list', { name: 'ข้อมูลโดยย่อ' }))
+    expect(about.getByText('ผู้ใช้ทั่วไป/นักเรียน')).toBeInTheDocument()
+    expect(about.getByText('วิทยาลัยตัวอย่าง')).toBeInTheDocument()
+    expect(about.getByText('อุดมศึกษา')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'รายการเกียรติบัตร' })).not.toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'เกียรติบัตร' })).getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveAttribute('href', '/verify/c1')
     expect(screen.getByRole('link', { name: 'เปิดผลงาน' })).toHaveAttribute('href', 'https://storage.example/signed/x')
     expect(screen.getByText('Python')).toBeInTheDocument()
@@ -52,5 +56,30 @@ describe('/p/:slug', () => {
     wrap(<PublicPortfolioPage />, '/p/abc123xyz0')
     expect(await screen.findByText('ยังไม่มีเกียรติบัตรที่แสดงในแฟ้มนี้')).toBeInTheDocument()
     expect(screen.getByText('ยังไม่มีผลงานที่แสดงในแฟ้มนี้')).toBeInTheDocument()
+  })
+
+  it('three or more certificates scroll in a carousel', async () => {
+    const certs = ['c1', 'c2', 'c3'].map((id) => ({ ...sample.certificates[0]!, id, activity_name: `กิจกรรม ${id}` }))
+    vi.mocked(loadPublicPortfolio).mockResolvedValue({ ok: true, data: { ...sample, certificates: certs } })
+    wrap(<PublicPortfolioPage />, '/p/abc123xyz0')
+    const carousel = await screen.findByRole('region', { name: 'รายการเกียรติบัตร' })
+    expect(within(carousel).getAllByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveLength(3)
+  })
+
+  it('shows at most six skills and counts the rest', async () => {
+    const skills = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+    vi.mocked(loadPublicPortfolio).mockResolvedValue({ ok: true, data: { ...sample, profile: { ...sample.profile, skills } } })
+    wrap(<PublicPortfolioPage />, '/p/abc123xyz0')
+    const list = within(await screen.findByRole('list', { name: 'ทักษะ' }))
+    expect(list.getAllByRole('listitem')).toHaveLength(7)
+    expect(list.getByText('+2')).toBeInTheDocument()
+    expect(list.queryByText('G')).not.toBeInTheDocument()
+  })
+
+  it('without a photo the round avatar shows the first letter', async () => {
+    vi.mocked(loadPublicPortfolio).mockResolvedValue({ ok: true, data: sample })
+    wrap(<PublicPortfolioPage />, '/p/abc123xyz0')
+    await screen.findByRole('heading', { level: 1, name: 'ธนกร ใจดี' })
+    expect(screen.getByText('ธ')).toBeInTheDocument()
   })
 })
