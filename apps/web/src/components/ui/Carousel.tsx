@@ -73,7 +73,7 @@ export function Carousel<T>({ label, items, itemKey, renderItem, slideClass = SL
           <div className="flex flex-wrap items-center">
             {Array.from({ length: pages }, (_, i) => (
               <button key={i} type="button" onClick={() => goTo(i)} aria-label={`ไปหน้า ${i + 1}`} aria-current={i === page ? 'true' : undefined}
-                className="grid min-h-11 min-w-7 place-items-center">
+                className="grid min-h-11 min-w-11 place-items-center">
                 {/* Current dot is longer, not only darker: the state does not rely on colour. */}
                 <span aria-hidden="true" className={`block h-2.5 rounded-full border border-ink transition-[width,background-color] duration-200 ease-out ${i === page ? 'w-8 bg-ink' : 'w-2.5 bg-paper'}`} />
               </button>
