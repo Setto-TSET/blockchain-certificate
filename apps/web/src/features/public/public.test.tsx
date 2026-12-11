@@ -77,9 +77,10 @@ describe('institution page', () => {
     expect(screen.queryByText('javascript:alert(1)')).not.toBeInTheDocument()
   })
 
-  it('unknown or unapproved institution shows 404', async () => {
+  it('unknown or unapproved institution says so and links to the list', async () => {
     vi.mocked(getPublicInstitution).mockResolvedValue(null)
     renderAt('/org/nope')
-    expect(await screen.findByText('ไม่พบหน้าที่ต้องการ')).toBeInTheDocument()
+    expect(await screen.findByText('ไม่พบสถาบันนี้')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ดูรายชื่อสถาบันที่เข้าร่วม' })).toHaveAttribute('href', '/search')
   })
 })

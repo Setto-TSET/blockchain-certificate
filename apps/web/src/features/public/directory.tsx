@@ -15,6 +15,8 @@ import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
 import { prefersReducedMotion } from '../../lib/motion'
 import { fullName, type PublicInstitution, type PublicPerson } from '../../services/public'
 import { SkeletonCards } from '../../components/ui/Skeleton'
+import { Img } from '../../components/ui/Img'
+import { NavIcon } from '../../app/navIcons'
 
 /** Wordmark + sign-in links shared by every page a visitor can open without an account. Signed in (D-062): the
  * same pages show ☰ (the zone menu as a drawer) and the account button instead, and keep the idle sign-out running. */
@@ -84,8 +86,8 @@ export function PublicFooter() {
       <div className="mt-10 flex flex-col gap-2 border-t border-on-dark/30 pt-6 text-on-dark/80 sm:flex-row sm:justify-between">
         <p>© 2569 CertChain</p>
         <p className="flex gap-4">
-          <Link to="/privacy" className="underline">นโยบายความเป็นส่วนตัว</Link>
-          <Link to="/terms" className="underline">เงื่อนไขการใช้งาน</Link>
+          <Link to="/privacy" className="inline-flex min-h-11 items-center underline">นโยบายความเป็นส่วนตัว</Link>
+          <Link to="/terms" className="inline-flex min-h-11 items-center underline">เงื่อนไขการใช้งาน</Link>
         </p>
       </div>
     </footer>
@@ -132,26 +134,29 @@ function useStagger(ready: boolean) {
 /** Portrait card (D-040): photo or generated cover on top, facts below; lifts onto its block shadow on hover. */
 const card = 'group flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]'
 
-export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
+export function CardGrid({ loading, error, empty, count, children, wide = false }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode; wide?: boolean }) {
   const ref = useStagger(!loading && count > 0)
   if (loading) return <SkeletonCards gridClass="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4" />
   if (error) return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
   if (count === 0) return <div className="text-ink-soft">{empty}</div>
-  return <ul ref={ref} className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">{children}</ul>
+  return <ul ref={ref} className={wide ? 'grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3' : 'grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4'}>{children}</ul>
 }
 
-export function InstitutionCard({ inst, index = 0 }: { inst: PublicInstitution; index?: number }) {
+/** Wide row card: a small logo beside the facts. The tall poster with a rotating colour read as a status (review #12). */
+export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
   return (
     <li>
-      <Link to={`/org/${inst.id}`} className={card}>
-        <div className="aspect-[4/5] overflow-hidden border-b border-ink">
-          <ProfileCover name={inst.name} image={inst.logo_url} fit="contain" tone={toneAt(index + 1)} label="สถาบัน" />
-        </div>
-        <div className="flex flex-1 flex-col gap-1 p-4">
+      <Link to={`/org/${inst.id}`} className="group flex h-full items-start gap-4 rounded-lg bg-paper p-4 shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]">
+        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-md border border-ink bg-surface md:size-20">
+          {inst.logo_url
+            ? <Img src={inst.logo_url} alt="" width={80} height={80} className="size-full object-contain p-2" />
+            : <NavIcon zone="me" path="institutions" className="size-8" />}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-medium leading-snug">{inst.name}</span>
           <span className="line-clamp-2 text-ink-soft">{inst.address}</span>
-          <span className="mt-auto pt-2 text-ink-soft">เข้าร่วมเมื่อ {thaiDate(inst.approved_at)}</span>
-        </div>
+          <span className="pt-1 text-ink-soft">เข้าร่วมเมื่อ {thaiDate(inst.approved_at)}</span>
+        </span>
       </Link>
     </li>
   )

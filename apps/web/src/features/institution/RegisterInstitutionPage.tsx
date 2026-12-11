@@ -64,7 +64,7 @@ export function RegisterInstitutionPage() {
   ]
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 p-4 md:p-8">
-      <BackButton fallback="/me/dashboard" />
+      <BackButton fallback="/" />
       <h1 className="font-display text-3xl">ลงทะเบียนสถาบัน</h1>
       <Wizard steps={steps} initial={EMPTY_INSTITUTION} storageKey="institution-register-draft" />
     </main>

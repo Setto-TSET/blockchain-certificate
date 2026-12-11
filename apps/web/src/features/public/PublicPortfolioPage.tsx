@@ -1,3 +1,4 @@
+import { usePageTitle } from '../../lib/usePageTitle'
 import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { SkeletonPage } from '../../components/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
@@ -16,6 +17,8 @@ import { PublicShell } from './PublicShell'
 export function PublicPortfolioPage() {
   const { slug = '' } = useParams()
   const q = useQuery({ queryKey: ['public-portfolio', slug], queryFn: () => loadPublicPortfolio(slug), retry: false })
+  const owner = q.data?.ok ? `${q.data.data.profile.first_name ?? ''} ${q.data.data.profile.last_name ?? ''}`.trim() : ''
+  usePageTitle(owner ? `${owner} · แฟ้มสะสมผลงาน` : 'แฟ้มสะสมผลงาน')
 
   if (q.isPending) return <PublicShell><SkeletonPage /></PublicShell>
   if (q.isError) return <PublicShell><FormError code="network_error" /></PublicShell>

@@ -6,11 +6,12 @@ import { hasFinePointer, prefersReducedMotion } from '../../lib/motion'
 
 const STATUSES = Object.keys(SEAL_STATUS) as SealStatus[]
 // Sample fingerprints for the demo only — clearly labelled "ตัวอย่าง" on screen.
+// Shortened like a wallet address: 64 hex characters mean nothing to a visitor (review #18).
 const SAMPLE_HASH: Record<SealStatus, string> = {
-  verified: '9f2c4a1e7b3d58c06e1fa92b4d7c3e815a0b6f29d4e8c17b3a5f02e9c6d18b47',
-  revoked: '3b7e01d9c4a62f85e0b13c7d94a2f6e8015c3b9d7a4e26f08c1d5b3e9a7f2c64',
-  expired: 'c81a5e3f92b07d4c6e2a19f8b05d3c7e41a6f09b2d8e5c3a7f14b06e9d2c58a3',
-  unverified: '05e9d2b7a3c16f48e0d92b5c7a3e1f64d8b02c9e7a5f13d6b4c08e2a9f7d3b15',
+  verified: '9f2c4a…d18b47',
+  revoked: '3b7e01…7f2c64',
+  expired: 'c81a5e…2c58a3',
+  unverified: '05e9d2…7d3b15',
 }
 const HEX = '0123456789abcdef'
 

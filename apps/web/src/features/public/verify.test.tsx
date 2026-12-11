@@ -80,6 +80,16 @@ describe('/verify', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('รหัสตรวจสอบเกียรติบัตรไม่ถูกต้อง')
   })
 
+  it('an empty code asks for the code instead of calling it invalid', async () => {
+    const user = userEvent.setup()
+    renderAt('/verify')
+    await user.click(screen.getByRole('button', { name: 'กรอกรหัสตรวจสอบเกียรติบัตร' }))
+    await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
+    expect(verifyCertificate).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('ยังไม่ได้กรอกรหัส')
+    expect(document.title).toBe('ตรวจสอบเกียรติบัตร · CertChain')
+  })
+
   const FILE_LABEL = 'ไฟล์เกียรติบัตร (PDF, รูปภาพ หรือ ZIP ไม่เกิน 10 ไฟล์)'
 
   it('hashes the PDF in the browser, sends only the hash, and shows "ไม่พบข้อมูล" for an unknown file', async () => {
@@ -163,5 +173,8 @@ describe('/verify/:id', () => {
     renderAt('/verify/not-an-id')
     expect(await screen.findByRole('alert')).toHaveTextContent('รหัสตรวจสอบเกียรติบัตรไม่ถูกต้อง')
     expect(verifyCertificate).not.toHaveBeenCalled()
+    // Not a dead end: the code form opens with the bad id filled in to fix.
+    expect(screen.getByLabelText('รหัสตรวจสอบเกียรติบัตร')).toHaveValue('not-an-id')
+    expect(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' })).toBeInTheDocument()
   })
 })

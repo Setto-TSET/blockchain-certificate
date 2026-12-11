@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/usePageTitle'
 import { Link } from 'react-router-dom'
 import { BackButton } from './BackButton'
 
@@ -8,6 +9,7 @@ const TEXT = {
 
 export function StatusPage({ code }: { code: keyof typeof TEXT }) {
   const t = TEXT[code]
+  usePageTitle(t.title)
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-4 p-8">
       <BackButton />

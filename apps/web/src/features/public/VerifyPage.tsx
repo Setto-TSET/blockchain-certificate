@@ -1,3 +1,4 @@
+import { usePageTitle } from '../../lib/usePageTitle'
 import { useState, type DragEvent, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
@@ -30,13 +31,17 @@ const CAPTCHA_WAIT = 'ติ๊กช่อง "ยืนยันว่าค�
 /** /verify (upload the original PDF or type the code) and /verify/:id (opened from the QR code or a shared link). */
 export function VerifyPage() {
   const { id } = useParams()
-  const [mode, setMode] = useState<Mode>('file')
+  usePageTitle('ตรวจสอบเกียรติบัตร')
+  // A link whose id is not a certificate id opens the code form with that id filled in to fix (review #5).
+  const linkQuery = id ? parseCode(id) : null
+  const badLink = id !== undefined && linkQuery === null
+  const [mode, setMode] = useState<Mode>(badLink ? 'code' : 'file')
   const [files, setFiles] = useState<File[]>([])
   const [step, setStep] = useState<string | null>(null)
   const [checked, setChecked] = useState<Checked | null>(null)
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(badLink ? id : '')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(badLink ? 'verify_code_invalid' : null)
   const [result, setResult] = useState<VerifyResult | null>(null)
   const [dragging, setDragging] = useState(false)
 
@@ -74,7 +79,6 @@ export function VerifyPage() {
   }
 
   // From a QR code: check once as soon as the page opens (no refetch on focus; "ลองอีกครั้ง" refetches).
-  const linkQuery = id ? parseCode(id) : null
   const fromLink = useQuery({
     queryKey: ['verify-link', id],
     queryFn: () => check(linkQuery!),
@@ -83,8 +87,8 @@ export function VerifyPage() {
     staleTime: Infinity,
     gcTime: 0,
   })
-  const linkError = id ? (linkQuery === null ? 'verify_code_invalid' : fromLink.isError ? 'network_error' : fromLink.data && !fromLink.data.ok ? fromLink.data.code : null) : null
-  const shown = id ? (fromLink.data?.ok ? fromLink.data.data : null) : result
+  const linkError = linkQuery ? (fromLink.isError ? 'network_error' : fromLink.data && !fromLink.data.ok ? fromLink.data.code : null) : null
+  const shown = fromLink.data?.ok ? fromLink.data.data : result
 
   // Files are read, hashed and compared in the browser; only hashes and QR ids go to the API (D-035).
   const runFiles = async () => {
@@ -113,6 +117,7 @@ export function VerifyPage() {
       if (!files.length) return setError('verify_file_required')
       void runFiles()
     } else {
+      if (!code.trim()) return setError('verify_code_required')
       const q = parseCode(code)
       if (!q) return setError('verify_code_invalid')
       void run(q)
@@ -128,7 +133,7 @@ export function VerifyPage() {
         </p>
       </header>
 
-      {!id && (
+      {!linkQuery && (
         <div className="grid items-start gap-10 print:hidden lg:grid-cols-[1.35fr_1fr]">
           <form onSubmit={submit} className="flex flex-col gap-5">
             <fieldset className="grid grid-cols-2 gap-1 rounded-md border border-ink bg-paper p-1">
@@ -194,12 +199,12 @@ export function VerifyPage() {
         </div>
       )}
 
-      {id && (
+      {linkQuery && (
         <>
           <CaptchaWidget />
           {fromLink.isFetching && <VerifySkeleton />}
           <FormError code={linkError} />
-          {linkError && linkQuery && <Button variant="secondary" onClick={() => void fromLink.refetch()} className="self-start">ลองอีกครั้ง</Button>}
+          {linkError && <Button variant="secondary" onClick={() => void fromLink.refetch()} className="self-start">ลองอีกครั้ง</Button>}
         </>
       )}
 

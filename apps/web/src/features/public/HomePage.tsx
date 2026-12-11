@@ -103,15 +103,16 @@ export function HomePage({ still = false }: { still?: boolean }) {
         <VerifyDemo ready={demoReady} />
       </section>
 
+      {/* No public portfolio yet: a visitor sees nothing instead of an empty shelf (review #4); the owner keeps the hint. */}
+      {(signedIn || people.isPending || people.isError || ppl.length > 0) && (
       <section aria-labelledby="people" className="py-12 md:py-16">
         <SectionHead id="people" title="แฟ้มสะสมผลงานแนะนำ" lead="แฟ้มที่เจ้าของเปิดให้ทุกคนดู กดที่การ์ดเพื่อดูผลงานและเกียรติบัตรที่ตรวจสอบได้" more={ppl.length > PREVIEW} />
         <CardGrid loading={people.isPending} error={people.isError} count={ppl.length}
-          empty={signedIn
-            ? <p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน ตั้งแฟ้มของคุณเป็น "เปิดให้ทุกคน" ได้ที่ <Link to="/me/profile" className="underline">ข้อมูลส่วนตัว</Link></p>
-            : <p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน <Link to="/register" className="underline">ลงทะเบียน</Link> แล้วสร้างแฟ้มของคุณเป็นคนแรก</p>}>
+          empty={<p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน ตั้งแฟ้มของคุณเป็น "เปิดให้ทุกคน" ได้ที่ <Link to="/me/profile" className="inline-flex min-h-11 items-center underline">ข้อมูลส่วนตัว</Link></p>}>
           {ppl.slice(0, PREVIEW).map((p, n) => <PersonCard key={p.slug} person={p} index={n} />)}
         </CardGrid>
       </section>
+      )}
 
       <section aria-labelledby="how" className="py-12 md:py-16" data-steps>
         <SectionHead id="how" title="ทำงานอย่างไร" lead="จากสถาบันถึงผู้ตรวจสอบ เกียรติบัตรหนึ่งใบผ่านสามขั้นนี้ และทุกขั้นพิสูจน์ได้ด้วยบล็อกเชน" />
@@ -132,8 +133,8 @@ export function HomePage({ still = false }: { still?: boolean }) {
 
       <section aria-labelledby="orgs" className="py-12 md:py-16">
         <SectionHead id="orgs" title="สถาบันที่เข้าร่วม" lead="สถาบันที่ผ่านการอนุมัติจากเจ้าหน้าที่ระบบแล้วเท่านั้นจึงออกเกียรติบัตรได้ กดที่การ์ดเพื่อดูรายละเอียด" more={inst.length > PREVIEW} />
-        <CardGrid loading={institutions.isPending} error={institutions.isError} count={inst.length} empty={<p>ยังไม่มีสถาบันที่เข้าร่วม</p>}>
-          {inst.slice(0, PREVIEW).map((i, n) => <InstitutionCard key={i.id} inst={i} index={n} />)}
+        <CardGrid wide loading={institutions.isPending} error={institutions.isError} count={inst.length} empty={<p>ยังไม่มีสถาบันที่เข้าร่วม</p>}>
+          {inst.slice(0, PREVIEW).map((i) => <InstitutionCard key={i.id} inst={i} />)}
         </CardGrid>
       </section>
 

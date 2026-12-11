@@ -1,3 +1,4 @@
+import { usePageTitle } from '../../lib/usePageTitle'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { SectionLabel } from '../../components/ui/SectionLabel'
@@ -36,6 +37,7 @@ function LegalDocument({ title, intro, sections, other }: {
   sections: Section[]
   other: { to: string; label: string }
 }) {
+  usePageTitle(title)
   return (
     <PublicShell>
       <header className="flex max-w-[62ch] flex-col gap-4">
