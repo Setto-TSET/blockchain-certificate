@@ -18,14 +18,14 @@ type Cert = PublicPortfolio['certificates'][number]
 type Item = PublicPortfolio['items'][number]
 
 /** Shoppe "Profile" (D-064): capsule chips. Max 6 skills keeps the header to two rows on a phone. */
-const CHIP = 'rounded-full border border-ink px-4 py-1' // background set per row: two bg-* classes would conflict
+const CHIP = 'max-w-full break-words rounded-full border border-ink px-4 py-1' // background set per row: two bg-* classes would conflict
 const MAX_SKILLS = 6
 const CARD = 'flex h-full flex-col gap-2 rounded-lg bg-surface p-5 shadow-card'
 
 function CertCard({ c }: { c: Cert }) {
   return (
     <article className={CARD}>
-      <h3 className="font-display text-xl">{c.activity_name}</h3>
+      <h3 className="font-display text-xl break-words leading-[1.65]!">{c.activity_name}</h3>
       <p className="text-ink-soft">{c.institution_name}</p>
       <p className="text-ink-soft">{thaiDate(c.issued_at)}{c.expires_at ? ` · มีผลถึง ${thaiDate(c.expires_at)}` : ''}</p>
       <Link to={`/verify/${c.id}`} className="mt-auto inline-flex min-h-11 items-center font-medium underline">ตรวจสอบเกียรติบัตร</Link>
@@ -36,7 +36,7 @@ function CertCard({ c }: { c: Cert }) {
 function ItemCard({ i }: { i: Item }) {
   return (
     <article className={CARD}>
-      <h3 className="font-display text-xl break-words">{i.title || 'ผลงานไม่มีชื่อ'}</h3>
+      <h3 className="font-display text-xl break-words leading-[1.65]!">{i.title || 'ผลงานไม่มีชื่อ'}</h3>
       <p className="text-ink-soft">{thaiDate(i.created_at)} · {formatBytes(i.size_bytes)}</p>
       <a href={i.url} target="_blank" rel="noreferrer" className="mt-auto inline-flex min-h-11 items-center font-medium underline">เปิดผลงาน</a>
     </article>
@@ -74,7 +74,7 @@ export function PublicPortfolioPage() {
       <header className="flex flex-col gap-5 md:flex-row md:items-center md:gap-8">
         <div className="size-28 shrink-0 overflow-hidden rounded-full border border-ink bg-brand md:size-36">
           {p.avatar_url
-            ? <Img src={p.avatar_url} alt="" width={144} height={144} className="size-full object-cover" />
+            ? <Img src={p.avatar_url} alt="" width={144} height={144} loading="eager" className="size-full object-cover" />
             : <span aria-hidden="true" className="grid size-full place-items-center font-display text-5xl md:text-6xl">{initialOf(name)}</span>}
         </div>
         <div className="flex min-w-0 flex-col gap-3">
@@ -82,12 +82,12 @@ export function PublicPortfolioPage() {
           <VerifiedStatus verified={Boolean(p.verified)} by={p.verified_by_label} />
           {about.length > 0 && (
             <ul aria-label="ข้อมูลโดยย่อ" className="flex flex-wrap gap-2">
-              {about.map((a) => <li key={a} className={`${CHIP} bg-brand`}>{a}</li>)}
+              {about.map((a, i) => <li key={i} className={`${CHIP} bg-brand`}>{a}</li>)}
             </ul>
           )}
           {skills.length > 0 && (
             <ul aria-label="ทักษะ" className="flex flex-wrap gap-2">
-              {skills.map((s) => <li key={s} className={`${CHIP} bg-paper`}>{s}</li>)}
+              {skills.map((s, i) => <li key={i} className={`${CHIP} bg-paper`}>{s}</li>)}
               {moreSkills > 0 && <li className={`${CHIP} bg-surface`}>+{moreSkills}</li>}
             </ul>
           )}
