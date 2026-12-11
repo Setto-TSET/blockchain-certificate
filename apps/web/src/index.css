@@ -123,6 +123,9 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 /* A failed submit nudges its message once so the eye finds it. */
 @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
 .animate-shake { animation: shake 320ms var(--ease-out) both; }
+/* Button ripple (D-066): the press point spreads a faint circle of the text colour (compositor-only). */
+@keyframes ripple { from { transform: translate(-50%, -50%) scale(0); opacity: 0.25; } to { transform: translate(-50%, -50%) scale(2.2); opacity: 0; } }
+.ripple { position: absolute; z-index: -1; border-radius: 9999px; background: currentColor; pointer-events: none; animation: ripple 650ms var(--ease-out) forwards; }
 .animate-veil { animation: veil-in 220ms var(--ease-out) both; }
 
 /* Sidebar: the lime "you are here" pill glides between menu items (View Transitions; the page itself uses .animate-enter). */
@@ -196,6 +199,7 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
   .tilt { transform: none; }
+  .ripple { display: none; }
   .tilt::after { display: none; }
 }
 

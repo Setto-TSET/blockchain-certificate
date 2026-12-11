@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, PointerEvent } from 'react'
+import { prefersReducedMotion } from '../../lib/motion'
 
 type Variant = 'primary' | 'secondary' | 'brand'
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean }
@@ -10,14 +11,31 @@ const LOOK: Record<Variant, string> = {
   brand: 'bg-brand text-ink shadow-[0_0_0_1px_var(--ink),0_4px_0_1px_var(--ink)] enabled:hover:-translate-y-px enabled:active:translate-y-1 enabled:active:shadow-[0_0_0_1px_var(--ink)]',
 }
 
-export function Button({ variant = 'primary', loading = false, disabled, className = '', children, ...rest }: Props) {
+/** Ripple (D-066): a soft circle of the text colour spreads from the press point and removes itself. */
+function ripple(e: PointerEvent<HTMLButtonElement>) {
+  if (prefersReducedMotion()) return
+  const b = e.currentTarget
+  const r = b.getBoundingClientRect()
+  const size = Math.max(r.width, r.height)
+  const s = document.createElement('span')
+  s.className = 'ripple'
+  s.setAttribute('aria-hidden', 'true')
+  s.style.width = s.style.height = `${size}px`
+  s.style.left = `${e.clientX - r.left}px`
+  s.style.top = `${e.clientY - r.top}px`
+  s.addEventListener('animationend', () => s.remove(), { once: true })
+  b.appendChild(s)
+}
+
+export function Button({ variant = 'primary', loading = false, disabled, className = '', children, onPointerDown, ...rest }: Props) {
   return (
     <button
       {...rest}
       data-button=""
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md px-6 text-base font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none ${LOOK[variant]} ${className}`}
+      onPointerDown={(e) => { ripple(e); onPointerDown?.(e) }}
+      className={`relative isolate overflow-hidden inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md px-6 text-base font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none ${LOOK[variant]} ${className}`}
     >
       {loading ? 'กำลังดำเนินการ…' : children}
     </button>
