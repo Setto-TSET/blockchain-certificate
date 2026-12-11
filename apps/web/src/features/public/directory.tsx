@@ -15,6 +15,7 @@ import { useReveal } from '../../lib/useReveal'
 import { fullName, type PublicInstitution, type PublicPerson } from '../../services/public'
 import { SkeletonCards } from '../../components/ui/Skeleton'
 import { Img } from '../../components/ui/Img'
+import { CountUp } from '../../components/ui/CountUp'
 import { NavIcon } from '../../app/navIcons'
 
 /** Wordmark + sign-in links shared by every page a visitor can open without an account. Signed in (D-062): the
@@ -169,7 +170,7 @@ export function PersonCardLink({ person, index = 0 }: { person: PublicPerson; in
         )}
         {person.cert_count > 0 && (
           <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
-            <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
+            <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true"><CountUp to={person.cert_count} /> ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
           </span>
         )}
       </div>
