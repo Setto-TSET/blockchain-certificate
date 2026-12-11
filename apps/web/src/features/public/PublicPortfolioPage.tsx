@@ -12,6 +12,7 @@ import { formatBytes } from '../me/skills'
 import { initialOf } from '../../components/ProfileCover'
 import { Img } from '../../components/ui/Img'
 import { Carousel } from '../../components/ui/Carousel'
+import { tilt } from '../../lib/tilt'
 import { useReveal } from '../../lib/useReveal'
 import { PublicShell } from './PublicShell'
 
@@ -25,7 +26,7 @@ const CARD = 'flex h-full flex-col gap-2 rounded-lg bg-surface p-5 shadow-card'
 
 function CertCard({ c }: { c: Cert }) {
   return (
-    <article className={CARD}>
+    <article className={`${CARD} tilt`} {...tilt}>
       <h3 className="font-display text-xl break-words leading-[1.65]!">{c.activity_name}</h3>
       <p className="text-ink-soft">{c.institution_name}</p>
       <p className="text-ink-soft">{thaiDate(c.issued_at)}{c.expires_at ? ` · มีผลถึง ${thaiDate(c.expires_at)}` : ''}</p>
@@ -36,7 +37,7 @@ function CertCard({ c }: { c: Cert }) {
 
 function ItemCard({ i }: { i: Item }) {
   return (
-    <article className={CARD}>
+    <article className={`${CARD} tilt`} {...tilt}>
       <h3 className="font-display text-xl break-words leading-[1.65]!">{i.title || 'ผลงานไม่มีชื่อ'}</h3>
       <p className="text-ink-soft">{thaiDate(i.created_at)} · {formatBytes(i.size_bytes)}</p>
       <a href={i.url} target="_blank" rel="noreferrer" className="mt-auto inline-flex min-h-11 items-center font-medium underline">เปิดผลงาน</a>

@@ -10,6 +10,7 @@ import { AuthContext } from '../auth/useAuth'
 import { ProfileCover, toneAt } from '../../components/ProfileCover'
 import { StatusSeal } from '../../components/StatusSeal'
 import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
+import { tilt } from '../../lib/tilt'
 import { useReveal } from '../../lib/useReveal'
 import { fullName, type PublicInstitution, type PublicPerson } from '../../services/public'
 import { SkeletonCards } from '../../components/ui/Skeleton'
@@ -141,7 +142,7 @@ export function CardGrid({ loading, error, empty, count, children }: { loading: 
 export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
   return (
     <li>
-      <Link to={`/org/${inst.id}`} className={card}>
+      <Link to={`/org/${inst.id}`} className={`${card} tilt`} {...tilt}>
         <span className="grid aspect-square place-items-center overflow-hidden border-b border-ink bg-surface">
           {inst.logo_url
             ? <Img src={inst.logo_url} alt="" width={240} height={240} className="size-full object-contain p-6" />
@@ -160,7 +161,7 @@ export function PersonCardLink({ person, index = 0 }: { person: PublicPerson; in
   const name = fullName(person)
   const where = person.position ?? [person.education_level && EDUCATION_LEVEL_LABEL[person.education_level], person.university].filter(Boolean).join(' · ')
   return (
-    <Link to={`/p/${person.slug}`} className={card}>
+    <Link to={`/p/${person.slug}`} className={`${card} tilt`} {...tilt}>
       <div className="relative aspect-[4/5] overflow-hidden border-b border-ink">
         <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
         {person.verified && (

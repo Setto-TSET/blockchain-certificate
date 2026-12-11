@@ -105,6 +105,14 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 .stagger > :nth-child(5) { animation-delay: 160ms; }
 .stagger > :nth-child(6) { animation-delay: 200ms; }
 .stagger > :nth-child(n + 7) { animation-delay: 240ms; }
+/* Pointer tilt (D-066): composes with the hover lift, since Tailwind's translate-* uses the separate `translate` property.
+   The spotlight is a brand-tinted glow that follows the pointer; pointer-events none so links stay clickable. */
+.tilt { position: relative; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 300ms var(--ease-out), translate 150ms ease-out, box-shadow 150ms ease-out; }
+.tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--brand) 35%, transparent), transparent 65%);
+  transition: opacity 200ms ease-out; }
+.tilt:hover::after { opacity: 1; }
 
 /* Account card grows out of the avatar it belongs to. */
 @keyframes popover-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
@@ -187,6 +195,8 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
   .top-progress[data-phase="run"] { animation: none; transform: scaleX(1); opacity: 0.6; }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
+  .tilt { transform: none; }
+  .tilt::after { display: none; }
 }
 
 /* Print (DESIGN_SYSTEM §8): a verify result printed as evidence — no navigation, plain paper, technical details open
