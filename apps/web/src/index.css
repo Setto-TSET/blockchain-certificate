@@ -110,9 +110,9 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 .tilt { position: relative; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 300ms var(--ease-out), translate 150ms ease-out, box-shadow 150ms ease-out; }
 .tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--brand) 35%, transparent), transparent 65%);
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--brand) 20%, transparent), transparent 65%);
   transition: opacity 200ms ease-out; }
-.tilt:hover::after { opacity: 1; }
+@media (hover: hover) { .tilt:hover::after { opacity: 1; } }
 
 /* Account card grows out of the avatar it belongs to. */
 @keyframes popover-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); } to { opacity: 1; transform: none; } }

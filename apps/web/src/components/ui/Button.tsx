@@ -13,8 +13,8 @@ const LOOK: Record<Variant, string> = {
 
 /** Ripple (D-066): a soft circle of the text colour spreads from the press point and removes itself. */
 function ripple(e: PointerEvent<HTMLButtonElement>) {
-  if (prefersReducedMotion()) return
   const b = e.currentTarget
+  if (b.disabled || e.button !== 0 || prefersReducedMotion()) return
   const r = b.getBoundingClientRect()
   const size = Math.max(r.width, r.height)
   const s = document.createElement('span')

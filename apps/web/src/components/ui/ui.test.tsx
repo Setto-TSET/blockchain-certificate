@@ -19,7 +19,7 @@ describe('ui primitives', () => {
     const own = vi.fn()
     render(<Button onPointerDown={own}>บันทึก</Button>)
     const b = screen.getByRole('button', { name: 'บันทึก' })
-    fireEvent.pointerDown(b, { clientX: 10, clientY: 10 })
+    fireEvent.pointerDown(b, { button: 0, clientX: 10, clientY: 10 })
     const r = b.querySelector('.ripple')
     expect(r).not.toBeNull()
     expect(r).toHaveAttribute('aria-hidden', 'true')
@@ -29,6 +29,14 @@ describe('ui primitives', () => {
     Reflect.deleteProperty(window, 'matchMedia')
   })
 
+  it('Button has no ripple while loading', () => {
+    window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    render(<Button loading>บันทึก</Button>)
+    const b = screen.getByRole('button')
+    fireEvent.pointerDown(b, { button: 0, clientX: 10, clientY: 10 })
+    expect(b.querySelector('.ripple')).toBeNull()
+    Reflect.deleteProperty(window, 'matchMedia')
+  })
   it('Button has no ripple under reduced motion', () => {
     render(<Button>บันทึก</Button>)
     const b = screen.getByRole('button', { name: 'บันทึก' })
