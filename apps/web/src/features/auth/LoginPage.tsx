@@ -38,7 +38,7 @@ function RolePicker() {
           <li key={c.id}>
             {/* Explicit name + description: some accessibility tools computed an empty name from the nested spans (review #16). */}
             <button type="button" onClick={() => go(c.id)} aria-label={c.title} aria-describedby={`role-${c.id}`}
-              className="flex w-full items-center gap-3 rounded-md border border-ink px-4 py-3 text-left transition-colors duration-150 hover:bg-brand">
+              className="flex w-full items-center gap-3 rounded-[1.75rem] border border-ink bg-paper px-6 py-3 text-left transition-colors duration-150 hover:bg-brand">
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium leading-snug">{c.title}</span>
                 <span id={`role-${c.id}`} className="leading-relaxed text-ink-soft">{c.desc}</span>
