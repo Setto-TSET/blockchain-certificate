@@ -160,7 +160,7 @@ export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
             : <NavIcon zone="me" path="institutions" className="size-12" />}
         </span>
         <span className="flex flex-1 flex-col gap-1 p-4">
-          <span className="font-medium leading-snug">{inst.name}</span>
+          <span className="break-words font-medium">{inst.name}</span>
           {inst.address && <span className="line-clamp-1 text-ink-soft">{inst.address}</span>}
         </span>
       </Link>
@@ -185,7 +185,7 @@ export function PersonCardLink({ person, index = 0 }: { person: PublicPerson; in
         )}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
-        <span className="font-medium leading-snug">{name}</span>
+        <span className="break-words font-medium">{name}</span>
         {where && <span className="line-clamp-2 text-ink-soft">{where}</span>}
         {person.skills && person.skills.length > 0 && (
           <span className="mt-auto flex flex-wrap gap-1 pt-2">

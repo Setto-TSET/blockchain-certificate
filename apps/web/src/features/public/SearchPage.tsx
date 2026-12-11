@@ -19,9 +19,9 @@ export function SearchPage() {
   // ?tab= wins; otherwise the tab that has results, people first (spec §3.2).
   const asked = params.get('tab')
   const tab: Tab = isTab(asked) ? asked
-    : !loading && (people.data?.length ?? 0) === 0 && (institutions.data?.length ?? 0) > 0 ? 'institutions' : 'people'
+    : !loading && !people.isError && (people.data?.length ?? 0) === 0 && (institutions.data?.length ?? 0) > 0 ? 'institutions' : 'people'
   // Push, not replace: Back returns to the previous tab.
-  const choose = (next: Tab) => setParams((prev) => { const p = new URLSearchParams(prev); p.set('tab', next); return p })
+  const choose = (next: Tab) => next !== tab && setParams((prev) => { const p = new URLSearchParams(prev); p.set('tab', next); return p })
 
   // Each list gets its own hint (review #10); with no query yet, an invitation instead of "(0)" (review #11).
   const noPeople = q ? `ไม่พบแฟ้มสะสมผลงาน “${q}” ลองค้นด้วยชื่อหรือนามสกุลอย่างเดียว` : 'พิมพ์ชื่อหรือนามสกุลในช่องค้นหาด้านบนเพื่อหาแฟ้มสะสมผลงาน'
@@ -42,7 +42,7 @@ export function SearchPage() {
         { key: 'institutions', label: 'สถาบัน', count: count(institutions.data?.length) },
       ]} />
 
-      <section role="tabpanel" id={`search-panel-${tab}`} aria-labelledby={`search-tab-${tab}`} className="flex flex-col gap-4">
+      <section role="tabpanel" id={`search-panel-${tab}`} aria-labelledby={`search-tab-${tab}`} tabIndex={0} className="flex flex-col gap-4">
         {/* One placeholder until both lists arrive, so the counts and default tab do not jump (CLS, R0). */}
         {loading ? (
           <>
