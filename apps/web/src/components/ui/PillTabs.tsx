@@ -35,7 +35,7 @@ export function PillTabs<K extends string>({ label, idPrefix, tabs, value, onCha
             onClick={() => onChange(t.key)} onKeyDown={(e) => onKey(e, i)}
             className={`${PILL} ${on ? 'text-ink' : 'bg-paper text-ink hover:bg-surface'}`}>
             {/* The lime fill is its own element so a View Transition can glide it to the next tab (D-066). */}
-            {on && <span data-pill aria-hidden="true" className="tab-pill absolute -inset-px -z-10 rounded-full bg-brand" style={{ viewTransitionName: `${idPrefix}-pill` }} />}
+            {on && <span data-pill aria-hidden="true" className="tab-pill absolute inset-0 -z-10 rounded-full bg-brand" style={{ viewTransitionName: `${idPrefix}-pill` }} />}
             {t.label}{t.count === null || t.count === undefined ? '' : ` (${t.count})`}
           </button>
         )
