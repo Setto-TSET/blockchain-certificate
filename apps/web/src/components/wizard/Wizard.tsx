@@ -167,18 +167,36 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="ขั้นตอน" className="flex flex-col gap-3">
-        {/* Positivus step chips: done = ink, current = lime, ahead = outline. Reachable chips are buttons. */}
-        <ol className="flex items-center gap-1.5">
+        {/* Positivus step chips: done = ink, current = lime, ahead = outline. Reachable chips are buttons.
+            In the sign-up popup (bare) they are Carousel-style dots instead (Shoppe, D-064): current dot is longer. */}
+        <ol className={`flex items-center ${bare ? '' : 'gap-1.5'}`}>
           {steps.map((s, i) => {
+            const label = `ขั้นที่ ${i + 1}: ${s.title}`
+            if (bare) {
+              const dot = `block h-2.5 rounded-full border border-ink transition-[width,background-color] duration-200 ease-out ${i === index ? 'w-8 bg-ink' : i < index ? 'w-2.5 bg-ink' : 'w-2.5 bg-paper'}`
+              return (
+                <li key={s.id}>
+                  {reachable(i) ? (
+                    <button type="button" className="grid min-h-11 min-w-11 place-items-center" onClick={() => setIndex(i)} aria-label={label}>
+                      <span aria-hidden="true" className={dot} />
+                    </button>
+                  ) : (
+                    <span className="grid min-h-11 min-w-11 place-items-center" aria-current={i === index ? 'step' : undefined} aria-label={label}>
+                      <span aria-hidden="true" className={dot} />
+                    </span>
+                  )}
+                </li>
+              )
+            }
             const look = i === index ? 'bg-brand text-ink' : i < index ? 'bg-ink text-on-dark' : 'bg-paper text-ink-soft'
             const chip = `inline-flex size-9 shrink-0 items-center sm:size-10 justify-center rounded-full border border-ink font-medium tabular ${look}`
             return (
               <li key={s.id} className="flex items-center gap-1.5">
                 {i > 0 && <span aria-hidden="true" className={`h-px w-3 sm:w-5 ${i <= index ? 'bg-ink' : 'bg-muted'}`} />}
                 {reachable(i) ? (
-                  <button type="button" className={`${chip} transition-colors duration-150 hover:bg-brand hover:text-ink`} onClick={() => setIndex(i)} aria-label={`ขั้นที่ ${i + 1}: ${s.title}`}>{i + 1}</button>
+                  <button type="button" className={`${chip} transition-colors duration-150 hover:bg-brand hover:text-ink`} onClick={() => setIndex(i)} aria-label={label}>{i + 1}</button>
                 ) : (
-                  <span className={chip} aria-current={i === index ? 'step' : undefined} aria-label={`ขั้นที่ ${i + 1}: ${s.title}`}>{i + 1}</span>
+                  <span className={chip} aria-current={i === index ? 'step' : undefined} aria-label={label}>{i + 1}</span>
                 )}
               </li>
             )
