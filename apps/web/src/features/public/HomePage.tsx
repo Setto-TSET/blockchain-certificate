@@ -7,7 +7,11 @@ import { animate, createScope, onScroll, stagger } from 'animejs'
 import { SectionLabel } from '../../components/ui/SectionLabel'
 import { prefersReducedMotion } from '../../lib/motion'
 import { listInstitutions, searchPeople } from '../../services/public'
-import { CardGrid, InstitutionCard, PersonCard, PublicFooter, PublicHeader, SearchBox } from './directory'
+import { LoadError, PersonCardLink, PublicFooter, PublicHeader, SearchBox } from './directory'
+import { Carousel } from '../../components/ui/Carousel'
+import { AvatarRail, AvatarRailSkeleton } from '../../components/ui/AvatarRail'
+import { SkeletonCards } from '../../components/ui/Skeleton'
+import { NavIcon } from '../../app/navIcons'
 import { VerifyDemo } from './VerifyDemo'
 
 /** The three-step story. Tones cycle grey → lime → dark like Positivus service cards. */
@@ -23,14 +27,17 @@ const STEP_LOOK = {
 } as const
 /** Each step sits a little lower on wide screens, so the three read as a sequence rather than three equal tiles. */
 const STEP_RISE = ['', 'md:mt-12', 'md:mt-24'] as const
-const PREVIEW = 8
+/** A carousel costs no height, so it can hold more than the old grid's 8 (spec §3.1). */
+const PREVIEW = 12
+/** Loading cards laid out like the carousel's first slides. */
+const CAROUSEL_SKELETON = 'flex gap-4 overflow-hidden md:gap-6 [&>li]:w-[85%] [&>li]:shrink-0 sm:[&>li]:w-[45%] md:[&>li]:w-[38%] lg:[&>li]:w-[27%]'
 
-function SectionHead({ id, title, lead, more }: { id: string; title: string; lead: string; more?: boolean }) {
+function SectionHead({ id, title, lead, more }: { id: string; title: string; lead: string; more?: string }) {
   return (
     <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-center md:gap-10">
       <SectionLabel id={id} className="shrink-0 text-[2.25rem] md:text-[2.5rem]">{title}</SectionLabel>
       <p className="max-w-[48ch]">{lead}</p>
-      {more && <Link to="/search" className="inline-flex min-h-11 shrink-0 items-center font-medium underline md:ml-auto">ดูทั้งหมด</Link>}
+      {more && <Link to={more} className="inline-flex min-h-11 shrink-0 items-center font-medium underline md:ml-auto">ดูทั้งหมด</Link>}
     </div>
   )
 }
@@ -106,11 +113,12 @@ export function HomePage({ still = false }: { still?: boolean }) {
       {/* No public portfolio yet: a visitor sees nothing instead of an empty shelf (review #4); the owner keeps the hint. */}
       {(signedIn || people.isPending || people.isError || ppl.length > 0) && (
       <section aria-labelledby="people" className="py-12 md:py-16">
-        <SectionHead id="people" title="แฟ้มสะสมผลงานแนะนำ" lead="แฟ้มที่เจ้าของเปิดให้ทุกคนดู กดที่การ์ดเพื่อดูผลงานและเกียรติบัตรที่ตรวจสอบได้" more={ppl.length > PREVIEW} />
-        <CardGrid loading={people.isPending} error={people.isError} count={ppl.length}
-          empty={<p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน ตั้งแฟ้มของคุณเป็น "เปิดให้ทุกคน" ได้ที่ <Link to="/me/profile" className="inline-flex min-h-11 items-center underline">ข้อมูลส่วนตัว</Link></p>}>
-          {ppl.slice(0, PREVIEW).map((p, n) => <PersonCard key={p.slug} person={p} index={n} />)}
-        </CardGrid>
+        <SectionHead id="people" title="แฟ้มสะสมผลงานแนะนำ" lead="แฟ้มที่เจ้าของเปิดให้ทุกคนดู กดที่การ์ดเพื่อดูผลงานและเกียรติบัตรที่ตรวจสอบได้" more={ppl.length > PREVIEW ? '/search?tab=people' : undefined} />
+        {people.isPending ? <SkeletonCards count={4} gridClass={CAROUSEL_SKELETON} />
+          : people.isError ? <LoadError />
+          : ppl.length === 0
+            ? <p className="text-ink-soft">ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน ตั้งแฟ้มของคุณเป็น "เปิดให้ทุกคน" ได้ที่ <Link to="/me/profile" className="inline-flex min-h-11 items-center underline">ข้อมูลส่วนตัว</Link></p>
+            : <Carousel label="แฟ้มสะสมผลงานแนะนำ" items={ppl.slice(0, PREVIEW)} itemKey={(p) => p.slug} renderItem={(p, n) => <PersonCardLink person={p} index={n} />} />}
       </section>
       )}
 
@@ -132,10 +140,14 @@ export function HomePage({ still = false }: { still?: boolean }) {
       </section>
 
       <section aria-labelledby="orgs" className="py-12 md:py-16">
-        <SectionHead id="orgs" title="สถาบันที่เข้าร่วม" lead="สถาบันที่ผ่านการอนุมัติจากเจ้าหน้าที่ระบบแล้วเท่านั้นจึงออกเกียรติบัตรได้ กดที่การ์ดเพื่อดูรายละเอียด" more={inst.length > PREVIEW} />
-        <CardGrid wide loading={institutions.isPending} error={institutions.isError} count={inst.length} empty={<p>ยังไม่มีสถาบันที่เข้าร่วม</p>}>
-          {inst.slice(0, PREVIEW).map((i) => <InstitutionCard key={i.id} inst={i} />)}
-        </CardGrid>
+        <SectionHead id="orgs" title="สถาบันที่เข้าร่วม" lead="สถาบันที่ผ่านการอนุมัติจากเจ้าหน้าที่ระบบแล้วเท่านั้นจึงออกเกียรติบัตรได้ กดที่โลโก้เพื่อดูรายละเอียด" more={inst.length > 0 ? '/search?tab=institutions' : undefined} />
+        {institutions.isPending ? <AvatarRailSkeleton />
+          : institutions.isError ? <LoadError />
+          : inst.length === 0 ? <p className="text-ink-soft">ยังไม่มีสถาบันที่เข้าร่วม</p>
+          : <AvatarRail label="สถาบันที่เข้าร่วม" items={inst.map((i) => ({
+              key: i.id, to: `/org/${i.id}`, name: i.name, image: i.logo_url,
+              fallback: <NavIcon zone="me" path="institutions" className="size-8" />,
+            }))} />}
       </section>
 
 
