@@ -4,16 +4,24 @@ import userEvent from '@testing-library/user-event'
 import { Carousel, pageInfo } from './Carousel'
 
 describe('pageInfo', () => {
-  it('counts pages from track and viewport width', () => {
-    expect(pageInfo(0, 1000, 400)).toEqual({ page: 0, pages: 3 })
-    expect(pageInfo(400, 1000, 400)).toEqual({ page: 1, pages: 3 })
+  it('counts pages from track, viewport and step', () => {
+    expect(pageInfo(0, 1000, 400, 400)).toEqual({ page: 0, pages: 3 })
+    expect(pageInfo(400, 1000, 400, 400)).toEqual({ page: 1, pages: 3 })
+  })
+  it('a step shorter than the viewport gives whole-slide pages', () => {
+    expect(pageInfo(0, 1000, 400, 200)).toEqual({ page: 0, pages: 4 })
+  })
+  it('rounds a part-way scroll to the nearest page', () => {
+    expect(pageInfo(150, 1000, 400, 400)).toEqual({ page: 0, pages: 3 })
+    expect(pageInfo(250, 1000, 400, 400)).toEqual({ page: 1, pages: 3 })
   })
   it('reports the last page when scrolled to the end, even if that is less than a full page', () => {
-    expect(pageInfo(600, 1000, 400)).toEqual({ page: 2, pages: 3 })
+    expect(pageInfo(600, 1000, 400, 400)).toEqual({ page: 2, pages: 3 })
   })
   it('is a single page when everything fits or there is no layout', () => {
-    expect(pageInfo(0, 400, 400)).toEqual({ page: 0, pages: 1 })
-    expect(pageInfo(0, 0, 0)).toEqual({ page: 0, pages: 1 })
+    expect(pageInfo(0, 400, 400, 400)).toEqual({ page: 0, pages: 1 })
+    expect(pageInfo(0, 0, 0, 0)).toEqual({ page: 0, pages: 1 })
+    expect(pageInfo(0, 1000, 400, 0)).toEqual({ page: 0, pages: 1 })
   })
 })
 
@@ -26,6 +34,10 @@ describe('Carousel', () => {
     // jsdom has no layout: fake a 1000px track in a 400px viewport (3 pages).
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(1000)
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400)
+    // Slides 100px apart: 4 whole slides fit the 400px viewport, so a page is 400px.
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
+      return Array.prototype.indexOf.call(this.parentElement?.children ?? [], this) * 100
+    })
     HTMLElement.prototype.scrollTo = scrollTo
   })
   afterEach(() => {
@@ -66,8 +78,15 @@ describe('Carousel', () => {
     screen.getByRole('link', { name: 'ก' }).focus()
     await userEvent.keyboard('{ArrowRight}')
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ left: 400 }))
+    expect(screen.getByRole('link', { name: 'จ' })).toHaveFocus()
     await userEvent.keyboard('{ArrowLeft}')
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }))
+    expect(screen.getByRole('link', { name: 'ก' })).toHaveFocus()
+  })
+
+  it('shows a page counter for phones, hidden from assistive tech', () => {
+    view()
+    expect(screen.getByText('1 / 3')).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('hides the controls when everything fits on one page', () => {

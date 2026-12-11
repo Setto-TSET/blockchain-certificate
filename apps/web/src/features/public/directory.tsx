@@ -170,28 +170,28 @@ export function PersonCardLink({ person, index = 0 }: { person: PublicPerson; in
   const name = fullName(person)
   const where = person.position ?? [person.education_level && EDUCATION_LEVEL_LABEL[person.education_level], person.university].filter(Boolean).join(' · ')
   return (
-      <Link to={`/p/${person.slug}`} className={card}>
-        <div className="relative aspect-[4/5] overflow-hidden border-b border-ink">
-          <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
-          {person.verified && (
-            <span className="absolute right-3 top-3" title={person.verified_by_label ? `ผ่านการยืนยันโดย ${person.verified_by_label}` : 'ผ่านการยืนยัน'}><DocMarkBadge mark="ok" /></span>
-          )}
-          {person.cert_count > 0 && (
-            <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
-              <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
-            </span>
-          )}
-        </div>
-        <div className="flex flex-1 flex-col gap-1 p-4">
-          <span className="font-medium leading-snug">{name}</span>
-          {where && <span className="line-clamp-2 text-ink-soft">{where}</span>}
-          {person.skills && person.skills.length > 0 && (
-            <span className="mt-auto flex flex-wrap gap-1 pt-2">
-              {person.skills.slice(0, 2).map((sk) => <span key={sk} className="rounded-sm bg-surface px-2 text-ink-soft">{sk}</span>)}
-            </span>
-          )}
-        </div>
-      </Link>
+    <Link to={`/p/${person.slug}`} className={card}>
+      <div className="relative aspect-[4/5] overflow-hidden border-b border-ink">
+        <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
+        {person.verified && (
+          <span className="absolute right-3 top-3" title={person.verified_by_label ? `ผ่านการยืนยันโดย ${person.verified_by_label}` : 'ผ่านการยืนยัน'}><DocMarkBadge mark="ok" /></span>
+        )}
+        {person.cert_count > 0 && (
+          <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
+            <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-1 p-4">
+        <span className="font-medium leading-snug">{name}</span>
+        {where && <span className="line-clamp-2 text-ink-soft">{where}</span>}
+        {person.skills && person.skills.length > 0 && (
+          <span className="mt-auto flex flex-wrap gap-1 pt-2">
+            {person.skills.slice(0, 2).map((sk) => <span key={sk} className="rounded-sm bg-surface px-2 text-ink-soft">{sk}</span>)}
+          </span>
+        )}
+      </div>
+    </Link>
   )
 }
 

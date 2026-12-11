@@ -30,7 +30,7 @@ const STEP_RISE = ['', 'md:mt-12', 'md:mt-24'] as const
 /** A carousel costs no height, so it can hold more than the old grid's 8 (spec §3.1). */
 const PREVIEW = 12
 /** Loading cards laid out like the carousel's first slides. */
-const CAROUSEL_SKELETON = 'flex gap-4 overflow-hidden md:gap-6 [&>li]:w-[85%] [&>li]:shrink-0 sm:[&>li]:w-[45%] md:[&>li]:w-[38%] lg:[&>li]:w-[27%]'
+const CAROUSEL_SKELETON = 'flex gap-4 overflow-hidden pt-2 pb-4 md:gap-6 [&>li]:w-[85%] [&>li]:shrink-0 sm:[&>li]:w-[45%] md:[&>li]:w-[38%] lg:[&>li]:w-[27%]'
 
 function SectionHead({ id, title, lead, more }: { id: string; title: string; lead: string; more?: string }) {
   return (
@@ -114,7 +114,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
       {(signedIn || people.isPending || people.isError || ppl.length > 0) && (
       <section aria-labelledby="people" className="py-12 md:py-16">
         <SectionHead id="people" title="แฟ้มสะสมผลงานแนะนำ" lead="แฟ้มที่เจ้าของเปิดให้ทุกคนดู กดที่การ์ดเพื่อดูผลงานและเกียรติบัตรที่ตรวจสอบได้" more={ppl.length > PREVIEW ? '/search?tab=people' : undefined} />
-        {people.isPending ? <SkeletonCards count={4} gridClass={CAROUSEL_SKELETON} />
+        {people.isPending ? <div className="flex flex-col gap-4"><SkeletonCards count={4} gridClass={CAROUSEL_SKELETON} /><div aria-hidden="true" className="h-11" /></div>
           : people.isError ? <LoadError />
           : ppl.length === 0
             ? <p className="text-ink-soft">ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน ตั้งแฟ้มของคุณเป็น "เปิดให้ทุกคน" ได้ที่ <Link to="/me/profile" className="inline-flex min-h-11 items-center underline">ข้อมูลส่วนตัว</Link></p>
