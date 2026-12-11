@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { SkeletonPage } from '../../components/ui/Skeleton'
 import { Link, useParams } from 'react-router-dom'
-import { StatusPage } from '../../components/StatusPage'
+import { FormError } from '../../components/ui/FormError'
+import { usePageTitle } from '../../lib/usePageTitle'
+import { PublicShell } from './PublicShell'
 import { INST_STATUS_LABEL } from '../../lib/labels'
 import { getPublicInstitution } from '../../services/public'
 import { thaiDate } from '../../lib/format'
@@ -13,7 +15,17 @@ import { PublicFooter, PublicHeader } from './directory'
 export function PublicInstitutionPage() {
   const { id = '' } = useParams()
   const q = useQuery({ queryKey: ['public', 'institution', id], queryFn: () => getPublicInstitution(id) })
-  if (q.data === null) return <StatusPage code="404" />
+  usePageTitle(q.data?.name ?? 'สถาบันที่เข้าร่วม')
+  // Same shape as /p/<unknown slug>: say what was not found and where to look instead (review #14).
+  if (q.data === null) {
+    return (
+      <PublicShell>
+        <h1 className="font-display text-3xl">ไม่พบสถาบัน</h1>
+        <FormError code="institution_not_found" />
+        <Link to="/search" className="inline-flex min-h-11 items-center self-start underline">ดูรายชื่อสถาบันที่เข้าร่วม</Link>
+      </PublicShell>
+    )
+  }
   const inst = q.data
 
   return (
@@ -40,9 +52,12 @@ export function PublicInstitutionPage() {
             <dt className="text-ink-soft">เข้าร่วมเมื่อ</dt>
             <dd>{thaiDate(inst.approved_at)}</dd>
           </dl>
-          <p className="text-ink-soft">
-            เกียรติบัตรที่สถาบันนี้ออกบันทึกไว้บนบล็อกเชน หากได้รับไฟล์เกียรติบัตรจากสถาบันนี้ <Link to="/verify" className="underline">ตรวจสอบเกียรติบัตร</Link> ได้ด้วยตัวเอง
-          </p>
+          {/* The one thing a visitor comes here to do gets a real button, not a link inside a sentence (review #13). */}
+          <div className="flex flex-col gap-4 rounded-lg border border-ink bg-brand/30 p-6 md:flex-row md:items-center md:justify-between md:p-8">
+            <p className="max-w-[52ch] text-lg">เกียรติบัตรที่สถาบันนี้ออกบันทึกไว้บนบล็อกเชน หากได้รับไฟล์เกียรติบัตรจากสถาบันนี้ ตรวจสอบได้ด้วยตัวเองโดยไม่ต้องมีบัญชี</p>
+            <Link to="/verify" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-md bg-ink px-6 font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">ตรวจสอบเกียรติบัตร</Link>
+          </div>
+          <Link to="/search" className="inline-flex min-h-11 items-center self-start underline">ดูสถาบันอื่นที่เข้าร่วม</Link>
         </section>
       )}
       <PublicFooter />

@@ -1,3 +1,4 @@
+import { usePageTitle } from '../../lib/usePageTitle'
 import { Img } from '../../components/ui/Img'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
@@ -13,6 +14,7 @@ const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 102
 /** /s/:token (D-041): one shared portfolio file, no account needed. The file URL is short-lived and re-issued per visit. */
 export function SharedFilePage() {
   const { token = '' } = useParams()
+  usePageTitle('เอกสารที่แชร์')
   const q = useQuery({ queryKey: ['shared', token], queryFn: () => openSharedFile(token), retry: false, staleTime: 5 * 60_000 })
 
   if (q.isPending) return <PublicShell><p role="status" className="text-lg">กำลังเปิดไฟล์ที่แชร์…</p></PublicShell>

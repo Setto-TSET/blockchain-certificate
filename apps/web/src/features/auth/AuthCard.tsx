@@ -1,3 +1,4 @@
+import { usePageTitle } from '../../lib/usePageTitle'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import illustration from '../../assets/auth-illustration.jpg'
@@ -15,6 +16,7 @@ const Backdrop = import.meta.env.MODE === 'test'
  * the page underneath is inert. Native <dialog>: focus trap and Esc come from the browser.
  */
 export function AuthCard({ title, lead, aside, children }: { title: string; lead?: string; aside?: ReactNode; children: ReactNode }) {
+  usePageTitle(title)
   const ref = useRef<HTMLDialogElement>(null)
   const navigate = useNavigate()
 
@@ -43,8 +45,9 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
         onCancel={(e) => { e.preventDefault(); close() }}
         className="auth-pop m-auto w-[min(64rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-auto rounded-lg md:overflow-hidden bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
       >
-        <div className="grid md:grid-cols-[1fr_1.05fr]">
-          <div className="auth-stagger relative flex flex-col justify-[safe_center] gap-5 p-6 pb-8 sm:p-10 md:max-h-[calc(100dvh-1.5rem)] md:overflow-y-auto md:px-12 md:py-9">
+        {/* Form ~62%, picture ~38%: the five-field sign-up form needed the room more than the picture (review #15). */}
+        <div className="grid md:grid-cols-[1.6fr_1fr]">
+          <div className="auth-stagger relative flex flex-col justify-[safe_center] gap-5 p-6 pb-8 sm:p-10 md:max-h-[calc(100dvh-1.5rem)] md:overflow-y-auto md:scroll-pb-24 md:px-12 md:py-9">
             <button
               type="button"
               onClick={close}

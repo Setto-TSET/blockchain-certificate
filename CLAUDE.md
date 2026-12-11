@@ -42,7 +42,7 @@ React+TS (ยืนยัน) | Node.js API บน Vercel | Supabase (Postgres/A
 - ทุก API route (`apps/api`, ผ่าน `withHandler`): ตรวจ JWT+role, zod, try/catch, ตอบ `{ error: code }` (**ไม่ส่ง error ดิบ**), CORS
 - เขียน `certificates`/`wallets`/`notifications`/`profiles.role` ผ่าน service role เท่านั้น
 - ทุก mutation แจ้งผลผ่าน `notifyResult()` + `messages.ts` — ห้ามเงียบ ห้ามศัพท์เทคนิคถึงผู้ใช้
-- UI ไทย ใช้คำตาม `GLOSSARY.md` เท่านั้น (เช่น "ใบรับรอง" ไม่ใช่ "เกียรติบัตร"), โค้ด/commit อังกฤษ (Conventional Commits)
+- UI ไทย ใช้คำตาม `GLOSSARY.md` เท่านั้น (เช่น "เกียรติบัตร" ไม่ใช่ "ใบรับรอง" — D-042), โค้ด/commit อังกฤษ (Conventional Commits)
 - UI ทุกหน้าตาม `DESIGN_SYSTEM.md`: ใช้ token (ห้าม hex ตรง), ใช้ component กลางที่มีอยู่, line-height ไทย ≥1.65, ตัวอักษร ≥16px, โฟกัสคีย์บอร์ดต้องเห็น
 - ห้าม commit `.env` / private key
 
