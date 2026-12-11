@@ -1,5 +1,5 @@
 import { DocMarkBadge } from '../../components/CertThumb'
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BackButton } from '../../components/BackButton'
 import { ProfileMenu } from '../../components/ProfileMenu'
@@ -7,11 +7,10 @@ import { MenuButton, ZoneNav } from '../../app/ZoneNav'
 import { IdleWatcher } from '../auth/idle'
 import { isStaff } from '../auth/session'
 import { AuthContext } from '../auth/useAuth'
-import { animate, stagger } from 'animejs'
 import { ProfileCover, toneAt } from '../../components/ProfileCover'
 import { StatusSeal } from '../../components/StatusSeal'
 import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
-import { prefersReducedMotion } from '../../lib/motion'
+import { useReveal } from '../../lib/useReveal'
 import { fullName, type PublicInstitution, type PublicPerson } from '../../services/public'
 import { SkeletonCards } from '../../components/ui/Skeleton'
 import { Img } from '../../components/ui/Img'
@@ -119,17 +118,6 @@ export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultVal
   )
 }
 
-/** Cards fade up in a short stagger the first time a list has data (public pages only, D-029). */
-function useStagger(ready: boolean) {
-  const ref = useRef<HTMLUListElement>(null)
-  useLayoutEffect(() => {
-    if (!ready || !ref.current || prefersReducedMotion()) return
-    const a = animate(ref.current.children, { opacity: [0, 1], y: [12, 0], duration: 500, delay: stagger(60), ease: 'out(3)' })
-    return () => { a.revert() }
-  }, [ready])
-  return ref
-}
-
 /** Portrait card (D-040): photo or generated cover on top, facts below; lifts onto its block shadow on hover. */
 const card = 'group flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]'
 
@@ -141,7 +129,7 @@ export function LoadError() {
 const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4'
 
 export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
-  const ref = useStagger(!loading && count > 0)
+  const ref = useReveal<HTMLUListElement>(!loading && count > 0)
   if (loading) return <SkeletonCards gridClass={GRID} />
   if (error) return <LoadError />
   if (count === 0) return <div className="text-ink-soft">{empty}</div>

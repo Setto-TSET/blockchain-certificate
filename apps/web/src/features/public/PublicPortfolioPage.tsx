@@ -12,6 +12,7 @@ import { formatBytes } from '../me/skills'
 import { initialOf } from '../../components/ProfileCover'
 import { Img } from '../../components/ui/Img'
 import { Carousel } from '../../components/ui/Carousel'
+import { useReveal } from '../../lib/useReveal'
 import { PublicShell } from './PublicShell'
 
 type Cert = PublicPortfolio['certificates'][number]
@@ -48,6 +49,9 @@ export function PublicPortfolioPage() {
   const { slug = '' } = useParams()
   const q = useQuery({ queryKey: ['public-portfolio', slug], queryFn: () => loadPublicPortfolio(slug), retry: false })
   const owner = q.data?.ok ? `${q.data.data.profile.first_name ?? ''} ${q.data.data.profile.last_name ?? ''}`.trim() : ''
+  const ready = Boolean(q.data?.ok)
+  const certGrid = useReveal<HTMLUListElement>(ready)
+  const workGrid = useReveal<HTMLUListElement>(ready)
   usePageTitle(owner ? `${owner} · แฟ้มสะสมผลงาน` : 'แฟ้มสะสมผลงาน')
 
   if (q.isPending) return <PublicShell><SkeletonPage /></PublicShell>
@@ -103,7 +107,7 @@ export function PublicPortfolioPage() {
         {certificates.length > 2
           ? <Carousel label="รายการเกียรติบัตร" items={certificates} itemKey={(c) => c.id} renderItem={(c) => <CertCard c={c} />} />
           : certificates.length > 0 && (
-            <ul className="grid gap-4 sm:grid-cols-2">
+            <ul ref={certGrid} className="grid gap-4 sm:grid-cols-2">
               {certificates.map((c) => <li key={c.id}><CertCard c={c} /></li>)}
             </ul>
           )}
@@ -113,7 +117,7 @@ export function PublicPortfolioPage() {
         <h2 id="works" className="font-display text-2xl">ผลงาน</h2>
         {items.length === 0 && <p className="text-ink-soft">ยังไม่มีผลงานที่แสดงในแฟ้มนี้</p>}
         {items.length > 0 && (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul ref={workGrid} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((i) => <li key={i.id}><ItemCard i={i} /></li>)}
           </ul>
         )}

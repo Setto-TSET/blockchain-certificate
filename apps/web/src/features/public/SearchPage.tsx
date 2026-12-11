@@ -29,7 +29,7 @@ export function SearchPage() {
   const count = (n: number | undefined) => (q && n !== undefined ? n : null)
 
   return (
-    <main id="main" className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pb-24 md:px-8">
+    <main id="main" className="animate-enter mx-auto flex max-w-6xl flex-col gap-8 px-4 pb-24 md:px-8">
       <PublicHeader />
       <div className="flex flex-col gap-3">
         <h1 className="font-display text-3xl md:text-4xl">{q ? `ผลการค้นหา “${q}”` : 'แฟ้มสะสมผลงานและสถาบันที่เข้าร่วม'}</h1>
