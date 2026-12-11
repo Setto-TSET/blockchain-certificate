@@ -40,7 +40,7 @@ function RolePicker() {
             <button type="button" onClick={() => go(c.id)} aria-label={c.title} aria-describedby={`role-${c.id}`}
               className="flex w-full items-center gap-3 rounded-[1.75rem] border border-ink bg-paper px-6 py-3 text-left transition-colors duration-150 hover:bg-brand">
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-medium leading-snug">{c.title}</span>
+                <span className="font-medium">{c.title}</span>
                 <span id={`role-${c.id}`} className="leading-relaxed text-ink-soft">{c.desc}</span>
               </span>
               <span aria-hidden="true" className="font-display text-xl">→</span>

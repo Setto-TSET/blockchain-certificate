@@ -140,10 +140,12 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 .auth-pop[open] .auth-stagger > :nth-child(4) { animation-delay: 190ms; }
 .auth-pop[open] .auth-stagger > :nth-child(5) { animation-delay: 250ms; }
 
-/* Shoppe layout (D-064): inside the sign-in / sign-up popup, text fields and buttons are pills.
-   Unlayered, so it wins over the Tailwind utilities on the shared TextField / Button. OTP digit boxes stay square. */
-.auth-pop input:is([type="email"], [type="password"], [type="text"]):not([inputmode="numeric"]) { border-radius: 9999px; background: var(--surface); }
-.auth-pop [data-button] { border-radius: 9999px; min-height: 3.5rem; }
+/* Shoppe layout (D-064): inside the sign-in / sign-up popup only (.auth-card, not the shared Dialog which also has .auth-pop),
+   text fields and buttons are pills. Unlayered, so it wins over the Tailwind utilities on the shared TextField / Button.
+   OTP digit boxes (inputmode numeric) stay square; checkbox / radio are excluded. */
+.auth-card input:not([type="checkbox"]):not([type="radio"]):not([inputmode="numeric"]) { border-radius: 9999px; background: var(--surface); }
+.auth-card input + button { border-radius: 9999px; }
+.auth-card [data-button] { border-radius: 9999px; min-height: 3.5rem; }
 
 /* Wizard: each new step fades and slides in (compositor-only). */
 @keyframes step-in { from { opacity: 0; transform: translate3d(14px, 0, 0); } to { opacity: 1; transform: none; } }

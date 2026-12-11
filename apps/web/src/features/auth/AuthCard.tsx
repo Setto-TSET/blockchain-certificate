@@ -16,7 +16,7 @@ const BLOB = 'M44.7,-58.3C56.6,-47.6,64,-31.8,67.5,-15C71,1.8,70.5,19.6,62.4,33.
  * Sign-in as a popup over the home page (replaces the full login page).
  * The route stays /login, /login/otp or /admin/login so guards, redirects and email links keep working;
  * the page underneath is inert. Native <dialog>: focus trap and Esc come from the browser.
- * Shoppe layout (D-064): one narrow column, lime blobs behind it; fields and buttons are pills (index.css .auth-pop).
+ * Shoppe layout (D-064): one narrow column, lime blobs behind it; fields and buttons are pills (index.css .auth-card).
  */
 export function AuthCard({ title, lead, aside, children }: { title: string; lead?: string; aside?: ReactNode; children: ReactNode }) {
   usePageTitle(title)
@@ -46,7 +46,7 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
         aria-labelledby="auth-title"
         data-closing={closing || undefined}
         onCancel={(e) => { e.preventDefault(); close() }}
-        className="auth-pop m-auto w-[min(28rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-x-hidden overflow-y-auto rounded-lg bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
+        className="auth-pop auth-card m-auto w-[min(28rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-x-hidden overflow-y-auto rounded-lg bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
       >
         <div className="relative isolate overflow-hidden">
           <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -top-20 -right-24 -z-10 w-64 fill-brand">
@@ -56,14 +56,6 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
             <path d={BLOB} transform="translate(100 100) rotate(140)" />
           </svg>
           <div className="auth-stagger flex flex-col gap-5 p-6 pb-8 sm:p-10">
-            <button
-              type="button"
-              onClick={close}
-              aria-label="ปิด"
-              className="absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-full border border-ink bg-paper transition-colors duration-150 hover:bg-brand"
-            >
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l10 10M14 4L4 14" /></svg>
-            </button>
             <p className="inline-flex items-center gap-2 font-display text-2xl font-bold">
               <BrandMark />CertChain
             </p>
@@ -78,6 +70,14 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
               <button type="button" onClick={close} className="min-h-11 self-center px-4 font-medium underline">ยกเลิก</button>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="ปิด"
+            className="absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-full border border-ink bg-paper transition-colors duration-150 hover:bg-brand"
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l10 10M14 4L4 14" /></svg>
+          </button>
         </div>
       </dialog>
     </>

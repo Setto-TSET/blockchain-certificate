@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AuthCard } from './AuthCard'
+import { Dialog } from '../../components/ui/Dialog'
 
 function renderCard() {
   return render(
@@ -30,5 +31,19 @@ describe('AuthCard (Shoppe layout)', () => {
     renderCard()
     await user.click(screen.getByRole('button', { name: 'ยกเลิก' }))
     expect(await screen.findByText('หน้าแรก')).toBeInTheDocument()
+  })
+
+  it('scopes the pill styles to AuthCard, not the shared Dialog', () => {
+    const { container } = renderCard()
+    expect(container.querySelector('dialog')).toHaveClass('auth-card')
+    const other = render(<Dialog open title="t" onClose={() => {}}><p>x</p></Dialog>)
+    expect(other.container.querySelector('dialog')).not.toHaveClass('auth-card')
+  })
+
+  it('puts the close button after the content in tab order', () => {
+    renderCard()
+    const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    expect(names.indexOf('ยกเลิก')).toBeLessThan(names.indexOf('ปิด'))
+    expect(names[0]).not.toBe('ปิด')
   })
 })
