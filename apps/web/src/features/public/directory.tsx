@@ -10,7 +10,6 @@ import { AuthContext } from '../auth/useAuth'
 import { animate, stagger } from 'animejs'
 import { ProfileCover, toneAt } from '../../components/ProfileCover'
 import { StatusSeal } from '../../components/StatusSeal'
-import { thaiDate } from '../../lib/format'
 import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
 import { prefersReducedMotion } from '../../lib/motion'
 import { fullName, type PublicInstitution, type PublicPerson } from '../../services/public'
@@ -138,28 +137,31 @@ export function LoadError() {
   return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
 }
 
-export function CardGrid({ loading, error, empty, count, children, wide = false }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode; wide?: boolean }) {
+/** Shoppe "Shop" grid (D-064): 2 columns on a phone, 3 on a tablet, 4 on a desktop, for people and institutions alike. */
+const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4'
+
+export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
   const ref = useStagger(!loading && count > 0)
-  if (loading) return <SkeletonCards gridClass="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4" />
+  if (loading) return <SkeletonCards gridClass={GRID} />
   if (error) return <LoadError />
   if (count === 0) return <div className="text-ink-soft">{empty}</div>
-  return <ul ref={ref} className={wide ? 'grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3' : 'grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4'}>{children}</ul>
+  return <ul ref={ref} className={GRID}>{children}</ul>
 }
 
-/** Wide row card: a small logo beside the facts. The tall poster with a rotating colour read as a status (review #12). */
+/** Square-logo tile (D-064, Shoppe "Shop"): the logo on a neutral surface, name and one line of address below.
+ * Neutral surface only: a rotating colour read as a status (review #12). */
 export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
   return (
     <li>
-      <Link to={`/org/${inst.id}`} className="group flex h-full items-start gap-4 rounded-lg bg-paper p-4 shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]">
-        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-md border border-ink bg-surface md:size-20">
+      <Link to={`/org/${inst.id}`} className={card}>
+        <span className="grid aspect-square place-items-center overflow-hidden border-b border-ink bg-surface">
           {inst.logo_url
-            ? <Img src={inst.logo_url} alt="" width={80} height={80} className="size-full object-contain p-2" />
-            : <NavIcon zone="me" path="institutions" className="size-8" />}
+            ? <Img src={inst.logo_url} alt="" width={240} height={240} className="size-full object-contain p-6" />
+            : <NavIcon zone="me" path="institutions" className="size-12" />}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="font-medium leading-snug">{inst.name}</span>
-          <span className="line-clamp-2 text-ink-soft">{inst.address}</span>
-          <span className="pt-1 text-ink-soft">เข้าร่วมเมื่อ {thaiDate(inst.approved_at)}</span>
+        <span className="flex flex-1 flex-col gap-1 p-4">
+          <span className="break-words font-medium">{inst.name}</span>
+          {inst.address && <span className="line-clamp-1 text-ink-soft">{inst.address}</span>}
         </span>
       </Link>
     </li>
@@ -183,7 +185,7 @@ export function PersonCardLink({ person, index = 0 }: { person: PublicPerson; in
         )}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
-        <span className="font-medium leading-snug">{name}</span>
+        <span className="break-words font-medium">{name}</span>
         {where && <span className="line-clamp-2 text-ink-soft">{where}</span>}
         {person.skills && person.skills.length > 0 && (
           <span className="mt-auto flex flex-wrap gap-1 pt-2">
