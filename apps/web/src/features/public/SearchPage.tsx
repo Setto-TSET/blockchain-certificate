@@ -21,7 +21,7 @@ export function SearchPage() {
   const tab: Tab = isTab(asked) ? asked
     : !loading && !people.isError && (people.data?.length ?? 0) === 0 && (institutions.data?.length ?? 0) > 0 ? 'institutions' : 'people'
   // Push, not replace: Back returns to the previous tab.
-  const choose = (next: Tab) => next !== tab && setParams((prev) => { const p = new URLSearchParams(prev); p.set('tab', next); return p })
+  const choose = (next: Tab) => next !== tab && setParams((prev) => { const p = new URLSearchParams(prev); p.set('tab', next); return p }, { viewTransition: true })
 
   // Each list gets its own hint (review #10); with no query yet, an invitation instead of "(0)" (review #11).
   const noPeople = q ? `ไม่พบแฟ้มสะสมผลงาน “${q}” ลองค้นด้วยชื่อหรือนามสกุลอย่างเดียว` : 'พิมพ์ชื่อหรือนามสกุลในช่องค้นหาด้านบนเพื่อหาแฟ้มสะสมผลงาน'
