@@ -9,9 +9,9 @@
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** หลัง MVP — **beta 0.0.0.9** อยู่บน prod แล้ว (`main` = `58d1609`, PR #43, 2026-12-10): redesign Positivus ทุกหน้า 3 บทบาท (D-061); เมนูทุกหน้าของ 3 บทบาทเป็นหน้าจริง ไม่มี placeholder เหลือ
+- **Phase:** หลัง MVP — **beta 0.0.0.10** อยู่บน prod แล้ว (`main` = `77ecd1b`, PR #45, 2026-12-11): บุคคลล็อกอินแล้วใช้หน้าแรก + แถบเมนูเป็น drawer (D-062), หน้าตรวจสอบบอกให้ติ๊ก CAPTCHA; ก่อนหน้า 0.0.0.9 = redesign Positivus (D-061)
 - **ตรวจ prod 2026-12-10:** deploy `58d1609` สำเร็จ เว็บจริงมีโค้ด D-061 แล้ว; Lighthouse 12 (4 หน้าสาธารณะ) Accessibility/Best Practices/SEO 100 ทุกหน้า, Performance เดสก์ท็อป 97–98 มือถือ 78–85 (LCP มือถือ ~3.4–3.7 s จำลอง Slow 4G, ติดที่ SPA + supabase ในก้อนหลัก)
-- **PR:** #4–#14, #16–#18, #21, #23–#32, #34–#41 merge เข้า `main` แล้ว; ไม่มี PR เปิดค้าง
+- **PR:** #4–#14, #16–#18, #21, #23–#32, #34–#45 merge เข้า `main` แล้ว; ไม่มี PR เปิดค้าง
 - **งานถัดไป (ทำทันทีเมื่อเปิด session):** ตรวจ migration `0023`–`0027` บน prod (`supabase migration list --linked`) → ทดสอบเอกสารขึ้นเชนจริง (D-047) → ลองฟีเจอร์ beta 0.0.0.7–0.0.0.8 บน prod ทีละขั้น → ถ่าย screenshot ใหม่สำหรับเล่ม → เช็กลิสต์ `docs/demo-script.md` ข้อ ข–ฉ → ตั้ง pg_cron `reconcile-txs` + `purge-trash`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
@@ -76,7 +76,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
-- `2026-12-11` **beta 0.0.0.10** (tag `v0.0.0.10`, branch `release/beta-0.0.0.10`): D-062 + แก้หน้าตรวจสอบรอ CAPTCHA + error ฟอร์มเลื่อนมาให้เห็น; ไม่มี migration — PR เปิดแล้ว รอผู้ใช้สั่ง merge เข้า `main`
+- `2026-12-11` **beta 0.0.0.10** (tag `v0.0.0.10`, branch `release/beta-0.0.0.10`): D-062 + แก้หน้าตรวจสอบรอ CAPTCHA + error ฟอร์มเลื่อนมาให้เห็น; ไม่มี migration — merge แล้ว (PR #45, `main` = `77ecd1b`), CI บน `main` ผ่านทุก job รวม e2e, prod มีโค้ดใหม่แล้ว
 - `2026-12-11` D-062: บุคคลเข้าสู่ระบบแล้วใช้หน้าแรก `/` (☰ + ปุ่มบัญชี), แถบเมนูทุกบทบาทเป็น drawer ซ่อนเป็นค่าเริ่มต้น (`app/ZoneNav.tsx`), ลบ `MeDashboardPage`/`DirectoryShowcase`; 👤 ภาพรูปที่ 24 ในเล่มต้องถ่ายใหม่ — ยังไม่ merge
 - `2026-12-11` ทดลองใช้ prod แบบผู้เยี่ยมชม บันทึก 19 ข้อใน `docs/ux-review-2026-12-11.md`; แก้ข้อ 1 (หน้าตรวจสอบบอกให้ติ๊ก CAPTCHA แทน "กำลังตรวจสอบกับบล็อกเชน…" + code `captcha_missing`) และข้อ 2 (`FormError` เลื่อนตัวเองมาให้เห็นในกล่องที่เลื่อนได้) — ยังไม่ merge
 - `2026-12-10` **beta 0.0.0.9** D-061 redesign Positivus ทุกหน้า 3 บทบาท (PR #43, R0–R6 + audit /design, Hallmark, Impeccable), ภาพ before/after ใน `docs/redesign/`; ไม่มี migration — 👤 ส่งลิงก์ให้อาจารย์ที่ปรึกษาก่อน 17 ธ.ค.
