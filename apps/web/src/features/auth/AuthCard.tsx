@@ -46,15 +46,17 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
         aria-labelledby="auth-title"
         data-closing={closing || undefined}
         onCancel={(e) => { e.preventDefault(); close() }}
-        className="auth-pop auth-card m-auto w-[min(28rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-x-hidden overflow-y-auto rounded-lg bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
+        className="auth-pop auth-card isolate m-auto w-[min(28rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-clip rounded-lg bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
       >
-        <div className="relative isolate overflow-hidden">
-          <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -top-20 -right-24 -z-10 w-64 fill-brand">
-            <path d={BLOB} transform="translate(100 100)" />
-          </svg>
-          <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -bottom-20 -left-20 -z-10 w-48 fill-surface">
-            <path d={BLOB} transform="translate(100 100) rotate(140)" />
-          </svg>
+        {/* The dialog is the rounded frame and clips everything; only the inner column scrolls, so the scrollbar
+            stays inside the rounded corners and the blobs run to the frame's edge behind it. */}
+        <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -top-20 -right-24 -z-10 w-64 fill-brand">
+          <path d={BLOB} transform="translate(100 100)" />
+        </svg>
+        <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -bottom-20 -left-20 -z-10 w-48 fill-surface">
+          <path d={BLOB} transform="translate(100 100) rotate(140)" />
+        </svg>
+        <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--ink)_transparent]">
           <div className="auth-stagger flex flex-col gap-5 p-6 pb-8 sm:p-10">
             <p className="inline-flex items-center gap-2 font-display text-2xl font-bold">
               <BrandMark />CertChain
@@ -70,15 +72,16 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
               <button type="button" onClick={close} className="min-h-11 self-center px-4 font-medium underline">ยกเลิก</button>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={close}
-            aria-label="ปิด"
-            className="absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-full border border-ink bg-paper transition-colors duration-150 hover:bg-brand"
-          >
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l10 10M14 4L4 14" /></svg>
-          </button>
         </div>
+        {/* Outside the scroller: stays at the top corner while the form scrolls; last in tab order. */}
+        <button
+          type="button"
+          onClick={close}
+          aria-label="ปิด"
+          className="absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-full border border-ink bg-paper transition-colors duration-150 hover:bg-brand"
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l10 10M14 4L4 14" /></svg>
+        </button>
       </dialog>
     </>
   )
