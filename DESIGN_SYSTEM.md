@@ -114,6 +114,8 @@ Dark mode: ทำทีหลังได้ (Phase 8+) โดยสลับค
 
 **เพิ่มใน R3–R5 (D-061):** `StickyActions` (`components/ui/StickyActions.tsx` — ปุ่มหลักของหน้าติดล่างจอบนมือถือ เว้นที่ให้ปุ่ม "ย้อนกลับ"; จอ md ขึ้นไปอยู่ตามปกติ) และ `useUrlState` (`lib/useUrlState.ts` — เก็บตัวกรอง/แท็บไว้ใน URL ค่าที่ไม่รู้จักกลับเป็นค่าเริ่มต้น) — หน้าใหม่ที่มีตัวกรองต้องใช้ตัวนี้ ห้ามเก็บตัวกรองใน `useState` อย่างเดียว
 
+**เพิ่มใน Shoppe layout (D-064):** `Carousel` (`components/ui/Carousel.tsx` — scroll-snap, จุด+ลูกศร ≥ 44px, ←/→, ประกาศหน้า, ไม่เล่นเอง; ≤ 1 หน้าไม่มีปุ่ม), `AvatarRail` (แถวโลโก้วงกลม + ชื่อ), `PillTabs` (แท็บแคปซูล WAI-ARIA, ผู้เรียกเก็บค่าใน URL) — ในป๊อปอัป `AuthCard` ช่องกรอกและ `Button` เป็นแคปซูลอัตโนมัติผ่าน class `.auth-card` (`index.css`) ห้ามใส่ `auth-card` ให้ `Dialog` อื่น
+
 ---
 
 ## 6. UX Principles (บังคับใช้ทั้งระบบ)
