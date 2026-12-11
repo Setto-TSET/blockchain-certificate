@@ -48,7 +48,7 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
         onCancel={(e) => { e.preventDefault(); close() }}
         className="auth-pop m-auto w-[min(28rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-x-hidden overflow-y-auto rounded-lg bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
       >
-        <div className="relative isolate">
+        <div className="relative isolate overflow-hidden">
           <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -top-20 -right-24 -z-10 w-64 fill-brand">
             <path d={BLOB} transform="translate(100 100)" />
           </svg>
