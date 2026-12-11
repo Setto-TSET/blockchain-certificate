@@ -87,3 +87,47 @@ describe('institution page', () => {
     expect(screen.getByRole('link', { name: 'ดูรายชื่อสถาบันที่เข้าร่วม' })).toHaveAttribute('href', '/search')
   })
 })
+
+describe('search page', () => {
+  it('opens on the people tab with counts for a query', async () => {
+    renderAt('/search?q=ดีงาม')
+    const people = await screen.findByRole('tab', { name: 'บุคคล (1)' })
+    expect(people).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'สถาบัน (1)' })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('tabpanel', { name: 'บุคคล (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /เกียรติ ดีงาม/ })).toHaveAttribute('href', '/p/abc123xyz0')
+  })
+
+  it('switching tab keeps the query in the URL and shows institution tiles', async () => {
+    renderAt('/search?q=ดีงาม')
+    await userEvent.click(await screen.findByRole('tab', { name: 'สถาบัน (1)' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('tab=institutions')
+    expect(screen.getByTestId('where')).toHaveTextContent('q=%E0%B8%94%E0%B8%B5%E0%B8%87%E0%B8%B2%E0%B8%A1')
+    expect(screen.getByRole('link', { name: /วิทยาลัยทดสอบ/ })).toHaveAttribute('href', '/org/i1')
+    expect(screen.queryByRole('link', { name: /เกียรติ ดีงาม/ })).toBeNull()
+  })
+
+  it('?tab=institutions deep-links to that tab', async () => {
+    renderAt('/search?tab=institutions')
+    expect(await screen.findByRole('tab', { name: 'สถาบัน' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('falls back to institutions when only institutions match', async () => {
+    vi.mocked(searchPeople).mockResolvedValue([])
+    renderAt('/search?q=วิทยาลัย')
+    expect(await screen.findByRole('tab', { name: 'สถาบัน (1)' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('without a query: no counts, and the people tab invites a search', async () => {
+    vi.mocked(searchPeople).mockResolvedValue([])
+    renderAt('/search?tab=people')
+    expect(await screen.findByRole('tab', { name: 'บุคคล' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByText('พิมพ์ชื่อหรือนามสกุลในช่องค้นหาด้านบนเพื่อหาแฟ้มสะสมผลงาน')).toBeInTheDocument()
+  })
+
+  it('a query with no people shows the people hint on that tab', async () => {
+    vi.mocked(searchPeople).mockResolvedValue([])
+    renderAt('/search?q=zzz&tab=people')
+    expect(await screen.findByText('ไม่พบแฟ้มสะสมผลงาน “zzz” ลองค้นด้วยชื่อหรือนามสกุลอย่างเดียว')).toBeInTheDocument()
+  })
+})
