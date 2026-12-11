@@ -89,7 +89,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
 
       <section className="grid items-center gap-12 py-10 md:py-16 lg:grid-cols-[1.05fr_1fr]">
         <div className="flex flex-col gap-7">
-          <h1 className="text-[2.375rem] leading-[1.3] sm:text-[2.6875rem] md:text-[3.75rem]">
+          <h1 className="text-[2.375rem] leading-[1.35] sm:text-[2.6875rem] md:text-[3.75rem]">
             {/* Deliberate line breaks: Thai has no spaces, so the browser would split ผล|งาน mid-phrase. */}
             <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]"><span data-line className="block whitespace-nowrap">แฟ้มสะสมผลงาน</span></span>
             <span className="block overflow-hidden pt-[0.12em] pb-[0.08em]"><span data-line className="block whitespace-nowrap">และเกียรติบัตร</span></span>

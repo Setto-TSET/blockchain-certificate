@@ -42,17 +42,20 @@
   --font-sans: "Space Grotesk", "Noto Sans Thai", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   /* DESIGN_SYSTEM §7.1: Tailwind's text-* sizes carry their own line-height (sm 1.43, lg 1.56);
-     Thai needs ≥ 1.65 for body sizes. xl and up are headings (1.35 via h1–h3 or set here). */
+     Thai needs ≥ 1.65 for body sizes. xl and up are heading sizes: they follow --leading-heading. */
   --text-xs--line-height: 1.65;
   --text-sm--line-height: 1.65;
   --text-base--line-height: 1.65;
   --text-lg--line-height: 1.65;
-  --text-xl--line-height: 1.35;
-  --text-2xl--line-height: 1.35;
-  --text-3xl--line-height: 1.35;
+  --text-xl--line-height: var(--leading-heading);
+  --text-2xl--line-height: var(--leading-heading);
+  --text-3xl--line-height: var(--leading-heading);
 }
 
 @theme {
+  /* DESIGN_SYSTEM §3: heading line-height (D-065). Noto Sans Thai ink reaches 1.02em above the baseline (tone mark on an
+     upper vowel) and up to 0.44em below it (ฎู/ฏู), so 1.5 is the smallest pitch where two heading lines never touch. */
+  --leading-heading: 1.5;
   /* Positivus card: 1px ink border drawn as a ring + solid block shadow 5px down */
   --shadow-card: 0 0 0 1px var(--ink), 0 5px 0 1px var(--ink);
   --shadow-press: 0 0 0 1px var(--ink), 0 2px 0 1px var(--ink);
@@ -68,7 +71,6 @@ html {
   overflow-wrap: break-word;
   line-break: normal;
 }
-h1, h2, h3 { line-height: 1.35; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 :root { --demo-h: 0px; }
 @media (min-width: 768px) { :root:has([data-demo-banner]) { --demo-h: 3rem; } }
@@ -79,7 +81,11 @@ p, li { text-wrap: pretty; }
 ::selection { background: var(--brand); color: var(--ink); }
 body { font-size: 1rem; }
 @media (min-width: 768px) { body { font-size: 1.125rem; } }
-h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+/* In the base layer so a leading-* / font-* utility on a heading wins (unlayered rules beat every utility). */
+@layer base {
+  h1, h2, h3 { line-height: var(--leading-heading); }
+  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+}
 a { text-underline-offset: 4px; }
 html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 ::-webkit-scrollbar { width: 12px; height: 12px; }
