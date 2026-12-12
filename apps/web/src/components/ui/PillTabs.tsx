@@ -2,7 +2,7 @@ import { useRef, type KeyboardEvent } from 'react'
 
 export type PillTab<K extends string> = { key: K; label: string; count?: number | null }
 
-const PILL = 'inline-flex min-h-11 items-center rounded-full border border-ink px-5 font-medium transition-colors duration-150 ease-out'
+const PILL = 'relative isolate inline-flex min-h-11 items-center rounded-full border border-ink px-5 font-medium transition-colors duration-150 ease-out'
 
 /** Shoppe-style capsule switch (D-064). WAI-ARIA tabs with automatic activation: arrows, Home and End move focus and
  * select; only the selected tab is in the Tab order. Controlled: the caller keeps the value (e.g. in the URL). */
@@ -33,7 +33,9 @@ export function PillTabs<K extends string>({ label, idPrefix, tabs, value, onCha
           <button key={t.key} ref={(el) => { refs.current[i] = el }} type="button" role="tab"
             id={`${idPrefix}-tab-${t.key}`} aria-controls={`${idPrefix}-panel-${t.key}`} aria-selected={on} tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.key)} onKeyDown={(e) => onKey(e, i)}
-            className={`${PILL} ${on ? 'bg-brand text-ink' : 'bg-paper text-ink hover:bg-surface'}`}>
+            className={`${PILL} ${on ? 'text-ink' : 'bg-paper text-ink hover:bg-surface'}`}>
+            {/* The lime fill is its own element so a View Transition can glide it to the next tab (D-066). */}
+            {on && <span data-pill aria-hidden="true" className="tab-pill absolute inset-0 -z-10 rounded-full bg-brand" style={{ viewTransitionName: `${idPrefix}-pill` }} />}
             {t.label}{t.count === null || t.count === undefined ? '' : ` (${t.count})`}
           </button>
         )

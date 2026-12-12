@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { animate, createScope, onScroll, stagger } from 'animejs'
 import { SectionLabel } from '../../components/ui/SectionLabel'
 import { prefersReducedMotion } from '../../lib/motion'
+import { useReveal } from '../../lib/useReveal'
 import { listInstitutions, searchPeople } from '../../services/public'
 import { LoadError, PersonCardLink, PublicFooter, PublicHeader, SearchBox } from './directory'
 import { Carousel } from '../../components/ui/Carousel'
@@ -33,8 +34,9 @@ const PREVIEW = 12
 const CAROUSEL_SKELETON = 'flex gap-4 overflow-hidden pt-2 pb-4 md:gap-6 [&>li]:w-[85%] [&>li]:shrink-0 sm:[&>li]:w-[45%] md:[&>li]:w-[38%] lg:[&>li]:w-[27%]'
 
 function SectionHead({ id, title, lead, more }: { id: string; title: string; lead: string; more?: string }) {
+  const ref = useReveal<HTMLDivElement>()
   return (
-    <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-center md:gap-10">
+    <div ref={ref} className="mb-10 flex flex-col gap-4 md:flex-row md:items-center md:gap-10">
       <SectionLabel id={id} className="shrink-0 text-[2.25rem] md:text-[2.5rem]">{title}</SectionLabel>
       <p className="max-w-[48ch]">{lead}</p>
       {more && <Link to={more} className="inline-flex min-h-11 shrink-0 items-center font-medium underline md:ml-auto">ดูทั้งหมด</Link>}

@@ -52,4 +52,11 @@ describe('PillTabs', () => {
     await userEvent.keyboard('{Home}')
     expect(screen.getByRole('tab', { name: 'บุคคล (3)' })).toHaveAttribute('aria-selected', 'true')
   })
+  it('draws the selected fill as one named pill span', () => {
+    render(<PillTabs label="หมวด" idPrefix="t" value="a" onChange={() => {}} tabs={[{ key: 'a', label: 'ก' }, { key: 'b', label: 'ข' }]} />)
+    const pills = document.querySelectorAll('[data-pill]')
+    expect(pills).toHaveLength(1)
+    expect((pills[0] as HTMLElement).style.viewTransitionName).toBe('t-pill')
+    expect(screen.getByRole('tab', { name: 'ก' })).toContainElement(pills[0] as HTMLElement)
+  })
 })

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { Button } from './Button'
 import { FormError } from './FormError'
 import { TextField } from './TextField'
@@ -13,6 +13,35 @@ describe('ui primitives', () => {
     const button = screen.getByRole('button')
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute('aria-busy', 'true')
+  })
+  it('Button ripples from the press point and cleans up', () => {
+    window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    const own = vi.fn()
+    render(<Button onPointerDown={own}>บันทึก</Button>)
+    const b = screen.getByRole('button', { name: 'บันทึก' })
+    fireEvent.pointerDown(b, { button: 0, clientX: 10, clientY: 10 })
+    const r = b.querySelector('.ripple')
+    expect(r).not.toBeNull()
+    expect(r).toHaveAttribute('aria-hidden', 'true')
+    expect(own).toHaveBeenCalledTimes(1)
+    fireEvent.animationEnd(r!)
+    expect(b.querySelector('.ripple')).toBeNull()
+    Reflect.deleteProperty(window, 'matchMedia')
+  })
+
+  it('Button has no ripple while loading', () => {
+    window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    render(<Button loading>บันทึก</Button>)
+    const b = screen.getByRole('button')
+    fireEvent.pointerDown(b, { button: 0, clientX: 10, clientY: 10 })
+    expect(b.querySelector('.ripple')).toBeNull()
+    Reflect.deleteProperty(window, 'matchMedia')
+  })
+  it('Button has no ripple under reduced motion', () => {
+    render(<Button>บันทึก</Button>)
+    const b = screen.getByRole('button', { name: 'บันทึก' })
+    fireEvent.pointerDown(b, { clientX: 10, clientY: 10 })
+    expect(b.querySelector('.ripple')).toBeNull()
   })
   it('FormError renders nothing without a code', () => {
     const { container } = render(<FormError code={null} />)

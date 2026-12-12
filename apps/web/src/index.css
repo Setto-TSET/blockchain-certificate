@@ -105,6 +105,14 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 .stagger > :nth-child(5) { animation-delay: 160ms; }
 .stagger > :nth-child(6) { animation-delay: 200ms; }
 .stagger > :nth-child(n + 7) { animation-delay: 240ms; }
+/* Pointer tilt (D-066): composes with the hover lift, since Tailwind's translate-* uses the separate `translate` property.
+   The spotlight is a brand-tinted glow that follows the pointer; pointer-events none so links stay clickable. */
+.tilt { position: relative; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 300ms var(--ease-out), translate 150ms ease-out, box-shadow 150ms ease-out; }
+.tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--brand) 20%, transparent), transparent 65%);
+  transition: opacity 200ms ease-out; }
+@media (hover: hover) { .tilt:hover::after { opacity: 1; } }
 
 /* Account card grows out of the avatar it belongs to. */
 @keyframes popover-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
@@ -115,6 +123,9 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 /* A failed submit nudges its message once so the eye finds it. */
 @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
 .animate-shake { animation: shake 320ms var(--ease-out) both; }
+/* Button ripple (D-066): the press point spreads a faint circle of the text colour (compositor-only). */
+@keyframes ripple { from { transform: translate(-50%, -50%) scale(0); opacity: 0.25; } to { transform: translate(-50%, -50%) scale(2.2); opacity: 0; } }
+.ripple { position: absolute; z-index: -1; border-radius: 9999px; background: currentColor; pointer-events: none; animation: ripple 650ms var(--ease-out) forwards; }
 .animate-veil { animation: veil-in 220ms var(--ease-out) both; }
 
 /* Sidebar: the lime "you are here" pill glides between menu items (View Transitions; the page itself uses .animate-enter). */
@@ -122,6 +133,9 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 ::view-transition-group(nav-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
 ::view-transition-old(nav-pill) { animation: none; opacity: 0; }
 ::view-transition-new(nav-pill) { animation: none; }
+/* PillTabs (D-066): the lime fill glides between tabs with the same curve as the sidebar pill. */
+.tab-pill { view-transition-class: tab-pill; }
+::view-transition-group(*.tab-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
 
 /* Sign-in / sign-up popup: compositor-only (transform + opacity) so it holds 60 fps; no backdrop blur. */
 @keyframes pop-in { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.965); } to { opacity: 1; transform: none; } }
@@ -183,10 +197,14 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
   @keyframes toast-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes shake { from, to { transform: none; } }
   ::view-transition-group(nav-pill) { animation: none; }
+  ::view-transition-group(*.tab-pill) { animation: none; }
   .skel-block::after { animation: none; display: none; }
   .top-progress[data-phase="run"] { animation: none; transform: scaleX(1); opacity: 0.6; }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
+  .tilt { transform: none; }
+  .ripple { display: none; }
+  .tilt::after { display: none; }
 }
 
 /* Print (DESIGN_SYSTEM §8): a verify result printed as evidence — no navigation, plain paper, technical details open

@@ -1,20 +1,21 @@
 import { DocMarkBadge } from '../../components/CertThumb'
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BackButton } from '../../components/BackButton'
 import { ProfileMenu } from '../../components/ProfileMenu'
 import { MenuButton, ZoneNav } from '../../app/ZoneNav'
 import { IdleWatcher } from '../auth/idle'
 import { isStaff } from '../auth/session'
 import { AuthContext } from '../auth/useAuth'
-import { animate, stagger } from 'animejs'
 import { ProfileCover, toneAt } from '../../components/ProfileCover'
 import { StatusSeal } from '../../components/StatusSeal'
 import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
-import { prefersReducedMotion } from '../../lib/motion'
+import { tilt } from '../../lib/tilt'
+import { useReveal } from '../../lib/useReveal'
 import { fullName, type PublicInstitution, type PublicPerson } from '../../services/public'
 import { SkeletonCards } from '../../components/ui/Skeleton'
 import { Img } from '../../components/ui/Img'
+import { CountUp } from '../../components/ui/CountUp'
 import { NavIcon } from '../../app/navIcons'
 
 /** Wordmark + sign-in links shared by every page a visitor can open without an account. Signed in (D-062): the
@@ -95,13 +96,20 @@ export function PublicFooter() {
 
 export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultValue?: string; autoFocus?: boolean }) {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const field = useRef<HTMLInputElement>(null)
   // Focus on arrival when the page asks for it (programmatic instead of the autoFocus attribute — Sonar S9379).
   useEffect(() => { if (autoFocus) field.current?.focus() }, [autoFocus])
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const q = String(new FormData(e.currentTarget).get('q') ?? '').trim()
-    navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search')
+    // Keep the chosen tab (on the home page there is none).
+    const next = new URLSearchParams()
+    if (q) next.set('q', q)
+    const tab = params.get('tab')
+    if (tab) next.set('tab', tab)
+    const query = next.toString()
+    navigate(query ? `/search?${query}` : '/search')
   }
   return (
     <form role="search" onSubmit={submit} className="flex w-full max-w-xl flex-col gap-2">
@@ -119,17 +127,6 @@ export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultVal
   )
 }
 
-/** Cards fade up in a short stagger the first time a list has data (public pages only, D-029). */
-function useStagger(ready: boolean) {
-  const ref = useRef<HTMLUListElement>(null)
-  useLayoutEffect(() => {
-    if (!ready || !ref.current || prefersReducedMotion()) return
-    const a = animate(ref.current.children, { opacity: [0, 1], y: [12, 0], duration: 500, delay: stagger(60), ease: 'out(3)' })
-    return () => { a.revert() }
-  }, [ready])
-  return ref
-}
-
 /** Portrait card (D-040): photo or generated cover on top, facts below; lifts onto its block shadow on hover. */
 const card = 'group flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]'
 
@@ -141,7 +138,7 @@ export function LoadError() {
 const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4'
 
 export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
-  const ref = useStagger(!loading && count > 0)
+  const ref = useReveal<HTMLUListElement>(!loading && count > 0)
   if (loading) return <SkeletonCards gridClass={GRID} />
   if (error) return <LoadError />
   if (count === 0) return <div className="text-ink-soft">{empty}</div>
@@ -153,7 +150,7 @@ export function CardGrid({ loading, error, empty, count, children }: { loading: 
 export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
   return (
     <li>
-      <Link to={`/org/${inst.id}`} className={card}>
+      <Link to={`/org/${inst.id}`} className={`${card} tilt`} {...tilt}>
         <span className="grid aspect-square place-items-center overflow-hidden border-b border-ink bg-surface">
           {inst.logo_url
             ? <Img src={inst.logo_url} alt="" width={240} height={240} className="size-full object-contain p-6" />
@@ -172,7 +169,7 @@ export function PersonCardLink({ person, index = 0 }: { person: PublicPerson; in
   const name = fullName(person)
   const where = person.position ?? [person.education_level && EDUCATION_LEVEL_LABEL[person.education_level], person.university].filter(Boolean).join(' · ')
   return (
-    <Link to={`/p/${person.slug}`} className={card}>
+    <Link to={`/p/${person.slug}`} className={`${card} tilt`} {...tilt}>
       <div className="relative aspect-[4/5] overflow-hidden border-b border-ink">
         <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
         {person.verified && (
@@ -180,7 +177,7 @@ export function PersonCardLink({ person, index = 0 }: { person: PublicPerson; in
         )}
         {person.cert_count > 0 && (
           <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
-            <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true">{person.cert_count} ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
+            <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true"><CountUp to={person.cert_count} /> ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
           </span>
         )}
       </div>
