@@ -1,6 +1,6 @@
 import { DocMarkBadge } from '../../components/CertThumb'
 import { useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BackButton } from '../../components/BackButton'
 import { ProfileMenu } from '../../components/ProfileMenu'
 import { MenuButton, ZoneNav } from '../../app/ZoneNav'
@@ -96,13 +96,20 @@ export function PublicFooter() {
 
 export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultValue?: string; autoFocus?: boolean }) {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const field = useRef<HTMLInputElement>(null)
   // Focus on arrival when the page asks for it (programmatic instead of the autoFocus attribute — Sonar S9379).
   useEffect(() => { if (autoFocus) field.current?.focus() }, [autoFocus])
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const q = String(new FormData(e.currentTarget).get('q') ?? '').trim()
-    navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search')
+    // Keep the chosen tab (on the home page there is none).
+    const next = new URLSearchParams()
+    if (q) next.set('q', q)
+    const tab = params.get('tab')
+    if (tab) next.set('tab', tab)
+    const query = next.toString()
+    navigate(query ? `/search?${query}` : '/search')
   }
   return (
     <form role="search" onSubmit={submit} className="flex w-full max-w-xl flex-col gap-2">

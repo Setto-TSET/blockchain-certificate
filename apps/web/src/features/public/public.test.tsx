@@ -69,6 +69,14 @@ describe('home page (no account)', () => {
     expect(listInstitutions).toHaveBeenLastCalledWith('ดีงาม')
   })
 
+  it('a new search keeps the chosen tab', async () => {
+    renderAt('/search?q=ก&tab=institutions')
+    const box = screen.getByLabelText('ค้นหาแฟ้มสะสมผลงานหรือสถาบัน')
+    await userEvent.clear(box)
+    await userEvent.type(box, 'ดีงาม{Enter}')
+    expect(await screen.findByTestId('where')).toHaveTextContent('/search?q=%E0%B8%94%E0%B8%B5%E0%B8%87%E0%B8%B2%E0%B8%A1&tab=institutions')
+  })
+
   it('shows an empty state when nothing is public yet', async () => {
     vi.mocked(listInstitutions).mockResolvedValue([])
     vi.mocked(searchPeople).mockResolvedValue([])
