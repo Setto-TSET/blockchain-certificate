@@ -68,4 +68,11 @@ describe('Wizard', () => {
     expect(screen.getByText('DONE')).toBeInTheDocument()
     expect(sessionStorage.getItem('t')).toBeNull()
   })
+
+  it('bare mode (sign-up popup) shows steps as dots, not numbers', () => {
+    render(<Wizard steps={steps} initial={initial} bare />)
+    expect(screen.getByText('ขั้นที่ 1/3: ขั้นแรก')).toBeInTheDocument()
+    expect(screen.queryByText('1')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('ขั้นที่ 1: ขั้นแรก')).toHaveAttribute('aria-current', 'step')
+  })
 })

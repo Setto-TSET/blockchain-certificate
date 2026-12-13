@@ -1,7 +1,6 @@
 import { usePageTitle } from '../../lib/usePageTitle'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import illustration from '../../assets/auth-illustration.jpg'
 import { CaptchaWidget } from '../../components/Turnstile'
 import { BrandMark } from '../public/directory'
 
@@ -10,10 +9,14 @@ const Backdrop = import.meta.env.MODE === 'test'
   ? null
   : lazy(() => import('../public/HomePage').then((m) => ({ default: m.HomePage })))
 
+/** Organic blob (Shoppe "Create Account", D-064). Decoration only. */
+const BLOB = 'M44.7,-58.3C56.6,-47.6,64,-31.8,67.5,-15C71,1.8,70.5,19.6,62.4,33.2C54.2,46.8,38.4,56.2,21.4,62.6C4.4,69,-13.8,72.4,-30.2,66.8C-46.6,61.3,-61.2,46.8,-68.4,29.4C-75.6,12,-75.4,-8.3,-67.6,-24.6C-59.8,-40.9,-44.4,-53.1,-28.6,-62.8C-12.8,-72.5,3.4,-79.6,18.6,-76.4C33.8,-73.2,32.8,-69,44.7,-58.3Z'
+
 /**
  * Sign-in as a popup over the home page (replaces the full login page).
  * The route stays /login, /login/otp or /admin/login so guards, redirects and email links keep working;
  * the page underneath is inert. Native <dialog>: focus trap and Esc come from the browser.
+ * Shoppe layout (D-064): one narrow column, lime blobs behind it; fields and buttons are pills (index.css .auth-card).
  */
 export function AuthCard({ title, lead, aside, children }: { title: string; lead?: string; aside?: ReactNode; children: ReactNode }) {
   usePageTitle(title)
@@ -43,53 +46,42 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
         aria-labelledby="auth-title"
         data-closing={closing || undefined}
         onCancel={(e) => { e.preventDefault(); close() }}
-        className="auth-pop m-auto w-[min(64rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-auto rounded-lg md:overflow-hidden bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
+        className="auth-pop auth-card isolate m-auto w-[min(28rem,calc(100%-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-clip rounded-lg bg-paper p-0 text-ink shadow-card backdrop:bg-ink/55"
       >
-        {/* Form ~62%, picture ~38%: the five-field sign-up form needed the room more than the picture (review #15). */}
-        <div className="grid md:grid-cols-[1.6fr_1fr]">
-          <div className="auth-stagger relative flex flex-col justify-[safe_center] gap-5 p-6 pb-8 sm:p-10 md:max-h-[calc(100dvh-1.5rem)] md:overflow-y-auto md:scroll-pb-24 md:px-12 md:py-9">
-            <button
-              type="button"
-              onClick={close}
-              aria-label="ปิด"
-              className="absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-md border border-ink transition-colors duration-150 hover:bg-brand md:hidden"
-            >
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l10 10M14 4L4 14" /></svg>
-            </button>
+        {/* The dialog is the rounded frame and clips everything; only the inner column scrolls, so the scrollbar
+            stays inside the rounded corners and the blobs run to the frame's edge behind it. */}
+        <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -top-20 -right-24 -z-10 w-64 fill-brand">
+          <path d={BLOB} transform="translate(100 100)" />
+        </svg>
+        <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -bottom-20 -left-20 -z-10 w-48 fill-surface">
+          <path d={BLOB} transform="translate(100 100) rotate(140)" />
+        </svg>
+        <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--ink)_transparent]">
+          <div className="auth-stagger flex flex-col gap-5 p-6 pb-8 sm:p-10">
             <p className="inline-flex items-center gap-2 font-display text-2xl font-bold">
               <BrandMark />CertChain
             </p>
             <div className="flex flex-col gap-2">
-              <h1 id="auth-title" className="text-[2rem] md:text-[2.5rem]">{title}</h1>
+              <h1 id="auth-title" className="text-[2.5rem] md:text-[3rem]">{title}</h1>
               {lead && <p className="text-ink-soft">{lead}</p>}
               {aside}
             </div>
             <div className="flex flex-col gap-4">
               {children}
               <CaptchaWidget />
+              <button type="button" onClick={close} className="min-h-11 self-center px-4 font-medium underline">ยกเลิก</button>
             </div>
           </div>
-
-          <div className="auth-art relative hidden p-3 md:sticky md:top-0 md:block md:h-[min(780px,calc(100dvh-1.5rem))] md:self-start">
-            <img
-              src={illustration}
-              alt=""
-              width={1024}
-              height={1280}
-              decoding="async"
-              fetchPriority="high"
-              className="h-full w-full rounded-[calc(var(--r-lg)-12px)] border border-ink object-cover object-[40%_45%]"
-            />
-            <button
-              type="button"
-              onClick={close}
-              aria-label="ปิด"
-              className="absolute top-6 right-6 inline-flex size-11 items-center justify-center rounded-md border border-ink bg-paper transition-colors duration-150 hover:bg-brand"
-            >
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l10 10M14 4L4 14" /></svg>
-            </button>
-          </div>
         </div>
+        {/* Outside the scroller: stays at the top corner while the form scrolls; last in tab order. */}
+        <button
+          type="button"
+          onClick={close}
+          aria-label="ปิด"
+          className="absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-full border border-ink bg-paper transition-colors duration-150 hover:bg-brand"
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l10 10M14 4L4 14" /></svg>
+        </button>
       </dialog>
     </>
   )

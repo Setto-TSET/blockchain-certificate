@@ -24,7 +24,7 @@ export function DemoPicker({ staffOnly = false }: { staffOnly?: boolean }) {
                 setDemoRole(r.role)
                 navigate(START[r.role], { replace: true })
               }}
-              className="flex min-h-11 w-full flex-col items-start rounded-md border border-ink bg-paper p-4 text-left"
+              className="flex min-h-11 w-full flex-col items-start rounded-[1.75rem] border border-ink bg-paper px-6 py-3 text-left transition-colors duration-150 hover:bg-brand"
             >
               <span className="font-semibold">{r.label}</span>
               <span className="text-ink-soft">{r.hint}</span>

@@ -16,7 +16,7 @@ export function SectionLabel({
   as: Tag = 'h2', tone = Tag === 'h1' ? 'brand' : 'plain', className = '', id, children,
 }: { as?: ElementType; tone?: keyof typeof TONE; className?: string; id?: string; children: ReactNode }) {
   return (
-    <Tag id={id} className={`w-fit max-w-full rounded-sm px-2 leading-[1.35] box-decoration-clone ${TONE[tone]} ${className}`}>
+    <Tag id={id} className={`w-fit max-w-full rounded-sm px-2 box-decoration-clone ${TONE[tone]} ${className}`}>
       {children}
     </Tag>
   )
