@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Button } from './Button'
 import { FormError } from './FormError'
 import { TextField } from './TextField'
 import { DataTable } from './DataTable'
 import { EmptyState } from './EmptyState'
 import { HashText, shortHash } from './HashText'
+import { SkeletonDashboard, SkeletonForm, SkeletonProfile } from './Skeleton'
+
+vi.mock('../../lib/clipboard', () => ({ copyText: vi.fn(async () => true) }))
 
 describe('ui primitives', () => {
   it('Button shows busy state and is disabled while loading', () => {
@@ -13,6 +16,13 @@ describe('ui primitives', () => {
     const button = screen.getByRole('button')
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute('aria-busy', 'true')
+  })
+  it('Button keeps its label and shows a spinner while loading (no width jump)', () => {
+    render(<Button loading>บันทึก</Button>)
+    const button = screen.getByRole('button')
+    expect(button).toHaveTextContent('บันทึก')
+    expect(button.querySelector('.spinner')).toHaveAttribute('aria-hidden', 'true')
+    expect(button).toHaveTextContent('กำลังดำเนินการ')
   })
   it('Button ripples from the press point and cleans up', () => {
     window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
@@ -80,5 +90,24 @@ describe('ui primitives', () => {
     render(<HashText value={v} label="รหัสตรวจสอบ" />)
     expect(screen.getByTitle(v)).toHaveTextContent('0x12345678…abcdef')
     expect(screen.getByRole('button', { name: 'คัดลอกรหัสตรวจสอบ' })).toBeInTheDocument()
+  })
+  it('HashText shows a check on the button after copying, then returns to its label', async () => {
+    vi.useFakeTimers()
+    render(<HashText value="0xabc" label="รหัสตรวจสอบ" />)
+    const b = screen.getByRole('button', { name: 'คัดลอกรหัสตรวจสอบ' })
+    await act(async () => { fireEvent.click(b) })
+    expect(b).toHaveTextContent('คัดลอกแล้ว')
+    act(() => { vi.advanceTimersByTime(1500) })
+    expect(b).toHaveTextContent(/^คัดลอก$/)
+    vi.useRealTimers()
+  })
+  it('shaped skeletons are labelled busy and hide their blocks', () => {
+    for (const el of [<SkeletonProfile key="p" />, <SkeletonProfile key="l" logo />, <SkeletonDashboard key="d" />, <SkeletonDashboard key="c" charts />, <SkeletonForm key="f" />]) {
+      const { unmount } = render(el)
+      const s = screen.getByLabelText('กำลังโหลด')
+      expect(s).toHaveAttribute('aria-busy', 'true')
+      expect(s).toHaveClass('skeleton')
+      unmount()
+    }
   })
 })

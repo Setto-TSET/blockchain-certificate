@@ -1,6 +1,6 @@
 import { usePageTitle } from '../../lib/usePageTitle'
 import { VerifiedStatus } from '../../components/VerifiedStatus'
-import { SkeletonPage } from '../../components/ui/Skeleton'
+import { SkeletonProfile } from '../../components/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { FormError } from '../../components/ui/FormError'
@@ -55,7 +55,7 @@ export function PublicPortfolioPage() {
   const workGrid = useReveal<HTMLUListElement>(ready)
   usePageTitle(owner ? `${owner} · แฟ้มสะสมผลงาน` : 'แฟ้มสะสมผลงาน')
 
-  if (q.isPending) return <PublicShell><SkeletonPage /></PublicShell>
+  if (q.isPending) return <PublicShell><SkeletonProfile /></PublicShell>
   if (q.isError) return <PublicShell><FormError code="network_error" /></PublicShell>
   if (!q.data.ok) {
     return (

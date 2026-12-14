@@ -1,7 +1,6 @@
-import { copyText } from '../lib/clipboard'
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
-import { notifyResult } from '../lib/notify'
+import { CopyLabel, useCopied } from '../lib/useCopied'
 import { Button } from './ui/Button'
 
 /** Link + QR + copy + device share sheet (LINE, Facebook… via the Web Share API when the browser has it). */
@@ -17,9 +16,7 @@ export function ShareBox({ url, title }: { url: string; title: string }) {
     return () => { alive = false }
   }, [url])
 
-  const copy = async () => {
-    notifyResult((await copyText(url)) ? { ok: true, data: undefined } : { ok: false, code: 'copy_failed' }, 'คัดลอกลิงก์แล้ว')
-  }
+  const { copied, copy } = useCopied(url, 'คัดลอกลิงก์แล้ว')
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   const share = async () => {
     try { await navigator.share({ title, url }) } catch { /* the user closed the share sheet */ }
@@ -36,7 +33,7 @@ export function ShareBox({ url, title }: { url: string; title: string }) {
           <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="min-h-12 w-full rounded-md border border-ink bg-surface px-4 font-mono text-sm" />
         </label>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={() => void copy()}>คัดลอกลิงก์</Button>
+          <Button type="button" onClick={() => void copy()}><CopyLabel copied={copied}>คัดลอกลิงก์</CopyLabel></Button>
           {canShare && <Button type="button" variant="secondary" onClick={() => void share()}>แชร์ไปแอปอื่น</Button>}
           {qr && <a href={qr} download={`qr-${title}.png`} className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">ดาวน์โหลดคิวอาร์โค้ด</a>}
         </div>

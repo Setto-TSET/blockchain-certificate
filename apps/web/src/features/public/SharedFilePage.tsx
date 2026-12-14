@@ -8,6 +8,7 @@ import { thaiDate } from '../../lib/format'
 import { CertThumb } from '../../components/CertThumb'
 import { openSharedFile, type SharedBundle } from '../../services/shares'
 import { PublicShell } from './PublicShell'
+import { SkeletonPage } from '../../components/ui/Skeleton'
 
 const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
 
@@ -17,7 +18,7 @@ export function SharedFilePage() {
   usePageTitle('เอกสารที่แชร์')
   const q = useQuery({ queryKey: ['shared', token], queryFn: () => openSharedFile(token), retry: false, staleTime: 5 * 60_000 })
 
-  if (q.isPending) return <PublicShell><p role="status" className="text-lg">กำลังเปิดไฟล์ที่แชร์…</p></PublicShell>
+  if (q.isPending) return <PublicShell><SkeletonPage label="กำลังเปิดไฟล์ที่แชร์" /></PublicShell>
   if (q.isError) return <PublicShell><FormError code="network_error" /></PublicShell>
   if (!q.data.ok) {
     return (

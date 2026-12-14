@@ -18,14 +18,14 @@ import { newShareSlug, updateProfile } from '../../services/profile'
 import type { Profile } from '../auth/session'
 import { useAuth } from '../auth/useAuth'
 import { parseSkills } from './skills'
-import { SkeletonPage } from '../../components/ui/Skeleton'
+import { SkeletonForm } from '../../components/ui/Skeleton'
 
 const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
 type Visibility = Profile['visibility']
 
 export function ProfilePage() {
   const { profile } = useAuth()
-  if (!profile) return <SkeletonPage />
+  if (!profile) return <SkeletonForm />
   return <ProfileForm profile={profile} />
 }
 
@@ -103,9 +103,9 @@ function ProfileForm({ profile }: { profile: Profile }) {
             <TextField label="ทักษะ (ไม่บังคับ)" hint="คั่นแต่ละทักษะด้วยเครื่องหมายจุลภาค เช่น การเขียนโปรแกรม, ภาษาอังกฤษ (สูงสุด 20 ทักษะ)" value={f.skills} onChange={(e) => set({ skills: e.target.value })} />
 
             <button type="button" onClick={() => setPrivacyOpen(true)}
-              className="flex min-h-12 items-center justify-between gap-3 rounded-md border border-ink bg-paper px-4 text-left font-medium transition-colors duration-150 hover:bg-brand">
+              className="group flex min-h-12 items-center justify-between gap-3 rounded-md border border-ink bg-paper px-4 text-left font-medium transition-colors duration-150 hover:bg-brand">
               <span>ระดับการเปิดเผยโปรไฟล์: {VISIBILITY_LABEL[profile.visibility]}</span>
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true" className="transition-transform duration-200 ease-out group-hover:translate-x-1">→</span>
             </button>
 
             <section aria-labelledby="my-files" className="flex flex-col gap-2">

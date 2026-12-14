@@ -9,7 +9,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
 import { getInstitutionDashboard } from '../../services/dashboard'
 import { useAuth } from '../auth/useAuth'
-import { SkeletonPage, SkeletonRows } from '../../components/ui/Skeleton'
+import { SkeletonDashboard, SkeletonRows } from '../../components/ui/Skeleton'
 import { EmptyState } from '../../components/ui/EmptyState'
 
 /** /institution/:instId/dashboard — book fig 15: the institution's students as cards (detail popup, fig 16), plus certificate counts. */
@@ -24,7 +24,7 @@ export function InstitutionDashboardPage() {
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<Person | null>(null)
 
-  if (q.isPending) return <SkeletonPage />
+  if (q.isPending) return <SkeletonDashboard />
   if (q.isError) return <FormError code="network_error" />
   const d = q.data
 

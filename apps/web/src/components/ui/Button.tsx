@@ -37,7 +37,9 @@ export function Button({ variant = 'primary', loading = false, disabled, classNa
       onPointerDown={(e) => { ripple(e); onPointerDown?.(e) }}
       className={`relative isolate overflow-hidden inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md px-6 text-base font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none ${LOOK[variant]} ${className}`}
     >
-      {loading ? 'กำลังดำเนินการ…' : children}
+      {/* D-067: the label stays (no width jump); a small ring spins before it and screen readers hear the busy state. */}
+      {loading && <><span aria-hidden="true" className="spinner" /><span className="sr-only">กำลังดำเนินการ</span></>}
+      {children}
     </button>
   )
 }
