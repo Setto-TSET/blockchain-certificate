@@ -35,8 +35,9 @@ export function SkeletonProfile({ logo = false }: { logo?: boolean }) {
         : (
           <div aria-hidden="true" className="flex flex-col gap-4">
             <div className="skel-block h-7 w-32 rounded-sm" />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[0, 1, 2].map((i) => <div key={i} className="skel-block aspect-[4/3] w-full rounded-lg" />)}
+            {/* Certificate cards are text only (title, issuer, date, link), so the blocks are short, two to a row. */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[0, 1].map((i) => <div key={i} className="skel-block h-44 w-full rounded-lg" />)}
             </div>
           </div>
         )}
