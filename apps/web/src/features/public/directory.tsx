@@ -76,7 +76,7 @@ export function PublicFooter() {
         </Link>
         <nav aria-label="เมนูท้ายหน้า" className="flex flex-wrap gap-x-6 gap-y-2">
           <Link to="/verify" className="inline-flex min-h-11 items-center underline">ตรวจสอบเกียรติบัตร</Link>
-          <Link to="/search" className="inline-flex min-h-11 items-center underline">ค้นหา</Link>
+          <Link to="/search" className="inline-flex min-h-11 min-w-11 items-center justify-center underline">ค้นหา</Link>
           {!signedIn && <>
             <Link to="/register" className="inline-flex min-h-11 items-center underline">ลงทะเบียน</Link>
             <Link to="/login" className="inline-flex min-h-11 items-center underline">เข้าสู่ระบบ</Link>

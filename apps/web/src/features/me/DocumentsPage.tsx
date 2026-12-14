@@ -133,7 +133,7 @@ export function DocumentsPage() {
           <div role="group" aria-label="รูปแบบการแสดง" className="inline-flex gap-1 self-end rounded-md border border-ink bg-paper p-1">
             {([['cards', 'การ์ด'], ['table', 'ตาราง']] as const).map(([v, l]) => (
               <button key={v} type="button" aria-pressed={layout === v} onClick={() => setLayout(v)}
-                className="min-h-10 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">{l}</button>
+                className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">{l}</button>
             ))}
           </div>
         </>

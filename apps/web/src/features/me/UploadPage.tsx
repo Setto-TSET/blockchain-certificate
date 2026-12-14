@@ -105,7 +105,7 @@ export function UploadPage() {
       {rows.length > 0 && (
         <ul className="flex flex-col gap-2" aria-live="polite">
           {rows.map((r) => (
-            <li key={r.key} onClick={() => setSelected(r.key)}
+            <li key={r.key}
               className={`flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface p-3 shadow-card transition-[box-shadow] duration-150 ${current?.key === r.key ? 'ring-2 ring-ink' : ''}`}>
               <button type="button" onClick={() => setSelected(r.key)} aria-pressed={current?.key === r.key}
                 className="flex min-w-0 flex-1 items-center gap-3 text-left">

@@ -56,7 +56,7 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
         <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -bottom-20 -left-20 -z-10 w-48 fill-surface">
           <path d={BLOB} transform="translate(100 100) rotate(140)" />
         </svg>
-        <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--ink)_transparent]">
+        <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--ink)_transparent]">
           <div className="auth-stagger flex flex-col gap-5 p-6 pb-8 sm:p-10">
             <p className="inline-flex items-center gap-2 font-display text-2xl font-bold">
               <BrandMark />CertChain

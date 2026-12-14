@@ -47,8 +47,8 @@ export function PublicInstitutionPage() {
           <dl className="grid gap-4 rounded-lg bg-surface p-6 shadow-card sm:grid-cols-[10rem_1fr] md:p-8">
             <dt className="text-ink-soft">ที่อยู่</dt>
             <dd>{inst.address}</dd>
-            {inst.contact_email && <><dt className="text-ink-soft">อีเมลติดต่อ</dt><dd><a href={`mailto:${inst.contact_email}`} className="underline">{inst.contact_email}</a></dd></>}
-            {inst.website && /^https?:\/\//i.test(inst.website) && <><dt className="text-ink-soft">เว็บไซต์</dt><dd><a href={inst.website} target="_blank" rel="noopener noreferrer" className="break-all underline">{inst.website}</a></dd></>}
+            {inst.contact_email && <><dt className="text-ink-soft">อีเมลติดต่อ</dt><dd><a href={`mailto:${inst.contact_email}`} className="inline-flex min-h-11 items-center break-all underline">{inst.contact_email}</a></dd></>}
+            {inst.website && /^https?:\/\//i.test(inst.website) && <><dt className="text-ink-soft">เว็บไซต์</dt><dd><a href={inst.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center break-all underline">{inst.website}</a></dd></>}
             <dt className="text-ink-soft">เข้าร่วมเมื่อ</dt>
             <dd>{thaiDate(inst.approved_at)}</dd>
           </dl>
