@@ -17,7 +17,7 @@ export function DataTable<T>({ caption, columns, rows, rowKey, minWidth = '44rem
 }) {
   const pad = compact ? 'px-4 py-3' : 'p-4'
   return (
-    <div className="overflow-x-auto rounded-lg bg-paper shadow-card">
+    <div className="relative overflow-x-auto rounded-lg bg-paper shadow-card">
       <table className="w-full text-left" style={{ minWidth }}>
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-surface">

@@ -24,7 +24,7 @@ function Switch({ checked, disabled, busy, label, describedBy, onToggle }: {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-describedby={describedBy}
       aria-busy={busy || undefined} disabled={disabled || busy} onClick={onToggle}
-      className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border border-ink transition-colors duration-150 disabled:opacity-60 ${checked ? 'bg-ink' : 'bg-paper'}`}>
+      className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border border-ink after:absolute after:-inset-2 after:content-[""] transition-colors duration-150 disabled:opacity-60 ${checked ? 'bg-ink' : 'bg-paper'}`}>
       <span aria-hidden="true" className={`inline-block size-6 rounded-full border border-ink transition-transform duration-150 motion-reduce:transition-none ${checked ? 'translate-x-7 bg-brand' : 'translate-x-0.5 bg-surface-sunk'}`} />
     </button>
   )

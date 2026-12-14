@@ -51,7 +51,7 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
       {open && <button type="button" aria-label="ปิดเมนู" className="animate-veil fixed inset-0 z-30 bg-ink/50" onClick={onClose} />}
       {/* inert while closed: off-screen links must not take keyboard focus. */}
       <aside id="zone-nav" aria-label="แถบเมนู" inert={!open}
-        className={`on-dark fixed inset-y-0 left-0 z-40 flex w-[19.5rem] max-w-[85vw] flex-col gap-4 overflow-y-auto overflow-x-hidden rounded-r-[2rem] bg-ink p-4 text-on-dark transition-transform duration-300 ease-[var(--ease-out)] ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        className={`on-dark fixed inset-y-0 left-0 z-40 flex w-[19.5rem] max-w-[85vw] flex-col gap-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-r-[2rem] bg-ink p-4 text-on-dark transition-transform duration-300 ease-[var(--ease-out)] ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <Link to="/" className="flex min-h-12 items-center gap-2 px-2 font-display text-xl font-bold" aria-label="CertChain หน้าแรก">
           <BrandMark className="size-8 shrink-0" /><span>CertChain</span>
         </Link>

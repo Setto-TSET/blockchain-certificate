@@ -27,7 +27,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
     <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 self-start rounded-md border border-ink bg-paper p-1">
       {options.map((o) => (
         <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}
-          className="min-h-10 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">
+          className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">
           {o.label}
         </button>
       ))}

@@ -17,7 +17,7 @@ export function RangeFilter({ value, onChange }: { value: Range; onChange: (r: R
           type="button"
           aria-pressed={value === r}
           onClick={() => onChange(r)}
-          className="min-h-10 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark"
+          className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark"
         >
           {RANGE_LABEL[r]}
         </button>

@@ -109,7 +109,7 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
           <div role="radiogroup" aria-label="วิธีสร้างไฟล์" className="inline-flex flex-wrap gap-1 self-start rounded-md border border-ink bg-paper p-1">
             {([['upload', 'อัปโหลดไฟล์ของสถาบัน'], ['generate', 'ให้ระบบสร้างเกียรติบัตร']] as const).map(([m, label]) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => { setMode(m); setError(null) }}
-                className="min-h-10 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-checked:bg-ink aria-checked:text-on-dark">
+                className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-checked:bg-ink aria-checked:text-on-dark">
                 {label}
               </button>
             ))}
