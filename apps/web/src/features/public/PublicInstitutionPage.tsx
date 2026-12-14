@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { SkeletonPage } from '../../components/ui/Skeleton'
+import { SkeletonProfile } from '../../components/ui/Skeleton'
 import { Link, useParams } from 'react-router-dom'
 import { FormError } from '../../components/ui/FormError'
 import { usePageTitle } from '../../lib/usePageTitle'
@@ -31,7 +31,7 @@ export function PublicInstitutionPage() {
   return (
     <main id="main" className="mx-auto flex max-w-[1240px] flex-col gap-10 px-4 pb-24 md:px-10">
       <PublicHeader />
-      {q.isPending && <SkeletonPage />}
+      {q.isPending && <SkeletonProfile logo />}
       {q.isError && <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>}
       {inst && (
         <section className="animate-enter flex flex-col gap-6">
