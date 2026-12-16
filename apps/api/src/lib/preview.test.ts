@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Authz } from "./auth";
 import { previewCertificate, previewSchema } from "./preview";
 
@@ -24,5 +24,21 @@ describe("previewCertificate (D-050)", () => {
   });
   it("rejects unknown templates", () => {
     expect(previewSchema.safeParse({ institution_id: inst.id, template: "neon" }).success).toBe(false);
+  });
+});
+
+describe("custom background (D-068)", () => {
+  const BASE = "http://127.0.0.1:54321";
+  const custom = { background_url: `${BASE}/storage/v1/object/public/public-images/institutions/${inst.id}/backgrounds/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`, name_x: 0.5, name_y: 0.5, name_size: 40, name_color: "#000000" };
+  beforeEach(() => { vi.stubEnv("SUPABASE_URL", BASE); });
+  afterEach(() => { vi.unstubAllEnvs(); });
+  it("passes the layout to the renderer", async () => {
+    const render = vi.fn(async () => new Uint8Array([1]));
+    await previewCertificate(authz(true), { institution_id: inst.id, template: "classic", recipient_name: "สมหญิง", custom }, { store: { institution: async () => inst }, render });
+    expect(render).toHaveBeenCalledWith(expect.objectContaining({ recipient_name: "สมหญิง", custom }), "00000000-0000-4000-8000-000000000000", undefined, { preview: true });
+  });
+  it("400 for someone else's background", async () => {
+    const other = { ...custom, background_url: "https://evil.test/x.png" };
+    await expect(previewCertificate(authz(true), { institution_id: inst.id, template: "classic", custom: other }, { store: { institution: async () => inst }, render: vi.fn() })).rejects.toMatchObject({ code: "invalid_input" });
   });
 });

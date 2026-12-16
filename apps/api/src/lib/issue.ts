@@ -7,7 +7,8 @@ import { ApiError } from "./handler";
 import type { Notifier } from "./notify";
 import type { pinFile } from "./pinata";
 import { certUidOf, docHashOf, studentHashOf, type Registry } from "./registry";
-import { bangkokDate, TEMPLATES, type renderCertificate } from "./render";
+import { backgroundOwned, customSchema, type renderAny } from "./customCert";
+import { bangkokDate, TEMPLATES } from "./render";
 import type { CertRow, CertStatus, InstRow, NewCert, Store } from "./store";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -24,10 +25,12 @@ export const issueSchema = z.object({
   template: z.enum(TEMPLATES).optional(),
   signer_name: z.string().trim().min(1).max(80).optional(),
   signer_title: z.string().trim().min(1).max(80).optional(),
+  // D-068 แบบเกียรติบัตรของสถาบัน: replaces template/signer/logo; ignored when the institution uploads its own file.
+  custom: customSchema.optional(),
 }).strict();
 
 export type IssueDeps = {
-  store: Store; reg: Registry; send: typeof sendTx; pin: typeof pinFile; render: typeof renderCertificate;
+  store: Store; reg: Registry; send: typeof sendTx; pin: typeof pinFile; render: typeof renderAny;
   now?: () => Date; newId?: () => string; notify: Notifier;
 };
 export type IssueInput = z.infer<typeof issueSchema>;
@@ -41,7 +44,9 @@ function sameIssuer(c: Caller, r: CertRow): IssueResult {
   return result(r);
 }
 /** Template choice + signer, stored in metadata so a fallback re-render draws the same file. */
-export function templateFields(input: Pick<IssueInput, "template" | "signer_name" | "signer_title">, inst: Pick<InstRow, "logo_url">) {
+export function templateFields(input: Pick<IssueInput, "template" | "signer_name" | "signer_title" | "custom">, inst: Pick<InstRow, "logo_url">) {
+  // The institution's design already carries everything except the name: template, signer and logo are not drawn.
+  if (input.custom) return { custom: input.custom };
   return {
     template: input.template ?? "classic",
     ...(input.signer_name ? { signer_name: input.signer_name } : {}),
@@ -59,6 +64,7 @@ export async function createCertificate(c: Caller, authz: Authz, input: IssueInp
 
   const inst = await d.store.institution(input.institution_id);
   if (!ready(inst)) throw new ApiError(409, "institution_not_ready");
+  if (input.custom && !upload && !backgroundOwned(input.custom.background_url, inst.id)) throw new ApiError(400, "invalid_input");
 
   const now = d.now ?? (() => new Date());
   const id = (d.newId ?? randomUUID)();
