@@ -1,6 +1,7 @@
 // D-068 prototype (not wired into งานออกเกียรติบัตรหลายใบ yet): แบบเกียรติบัตรของสถาบัน.
 // Same fields as apps/api/src/lib/customCert.ts customSchema.
-export type CustomLayout = { background_url: string; name_x: number; name_y: number; name_size: number; name_color: string }
+import type { CustomLayout } from '../../services/certificates'
+export type { CustomLayout }
 
 export const MAX_BACKGROUND_BYTES = 1024 * 1024
 export const DEFAULT_LAYOUT: Omit<CustomLayout, 'background_url'> = { name_x: 0.5, name_y: 0.5, name_size: 36, name_color: '#16283f' }

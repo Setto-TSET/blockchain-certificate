@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { issueCertificate, previewCertificate, retryCertificate } from '../../services/certificates'
 import { listRecipients } from '../../services/members'
+import { uploadImage } from '../../services/images'
 import { BatchIssuePage } from './BatchIssuePage'
 
 vi.mock('../../services/certificates', () => ({
@@ -14,6 +15,7 @@ vi.mock('../../services/certificates', () => ({
   CERT_TEMPLATES: ['classic', 'modern', 'minimal', 'award'],
 }))
 vi.mock('../../services/members', () => ({ listRecipients: vi.fn() }))
+vi.mock('../../services/images', () => ({ uploadImage: vi.fn() }))
 vi.mock('../../services/institutions', () => ({
   getInstitution: vi.fn().mockResolvedValue({ id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'approved' }),
 }))
@@ -166,5 +168,41 @@ describe('BatchIssuePage (งานออกเกียรติบัตรห
     await user.upload(screen.getByLabelText('เลือกไฟล์ CSV'), csvFile('recipient_name,student_email\nแขกรับเชิญ,guest@x.th\n'))
     expect(await screen.findByText('แขกรับเชิญ')).toBeInTheDocument()
     expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('1/50')
+  })
+
+  it('แบบเกียรติบัตรของสถาบัน: needs an uploaded design before step ② (D-068)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์')
+    await user.click(screen.getByRole('radio', { name: 'แบบเกียรติบัตรของสถาบัน' }))
+    expect(screen.queryByLabelText('ชื่อผู้ลงนาม (ไม่บังคับ)')).not.toBeInTheDocument()
+    await next(user)
+    expect(await screen.findByText('ยังไม่มีแบบเกียรติบัตร')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'เลือกผู้รับ' })).not.toBeInTheDocument()
+  })
+
+  it('แบบเกียรติบัตรของสถาบัน: the uploaded design and name position go to the preview and to every certificate (D-068)', async () => {
+    const url = 'http://127.0.0.1:54321/storage/v1/object/public/public-images/institutions/i1/backgrounds/a.png'
+    vi.mocked(uploadImage).mockResolvedValue({ ok: true, data: { url } })
+    vi.mocked(issueCertificate).mockResolvedValue(ok('c1'))
+    const custom = { background_url: url, name_x: 0.5, name_y: 0.5, name_size: 36, name_color: '#16283f' }
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์')
+    await user.click(screen.getByRole('radio', { name: 'แบบเกียรติบัตรของสถาบัน' }))
+    await user.upload(screen.getByLabelText('อัปโหลดแบบเกียรติบัตร'), new File(['x'], 'bg.png', { type: 'image/png' }))
+    expect(uploadImage).toHaveBeenCalledWith({ kind: 'cert_background', institution_id: 'i1' }, expect.any(File))
+    await screen.findByRole('group', { name: 'ตำแหน่งชื่อผู้รับ' })
+    await next(user)
+    await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+    await next(user)
+    await screen.findByRole('heading', { name: 'ตรวจทานและดูตัวอย่าง' })
+    expect(screen.getByText('แบบเกียรติบัตรของสถาบัน')).toBeInTheDocument()
+    expect(screen.queryByText('ผู้ลงนาม')).not.toBeInTheDocument()
+    await screen.findByTitle('ตัวอย่างเกียรติบัตรใบแรก')
+    expect(previewCertificate).toHaveBeenCalledWith(expect.objectContaining({ recipient_name: 'สมหญิง ใจดี', custom }))
+    await next(user, 'ยืนยันและออกเกียรติบัตร')
+    await screen.findByRole('heading', { name: 'ความคืบหน้า' })
+    await vi.waitFor(() => expect(issueCertificate).toHaveBeenCalledWith(expect.objectContaining({ student_email: 's@x.th', custom })))
   })
 })

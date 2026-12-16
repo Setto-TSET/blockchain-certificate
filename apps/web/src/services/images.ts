@@ -3,7 +3,7 @@ import type { Result } from '../features/auth/session'
 import { callApi, callApiForm } from './api'
 
 // D-040: profile photo / institution logo. Server scans the bytes (PNG/JPEG ≤ 2 MB) and stores them in a public bucket.
-export type ImageKind = { kind: 'avatar' } | { kind: 'institution_logo'; institution_id: string }
+export type ImageKind = { kind: 'avatar' } | { kind: 'institution_logo'; institution_id: string } | { kind: 'cert_background'; institution_id: string }
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024
 
 export function uploadImage(target: ImageKind, file: File): Promise<Result<{ url: string }>> {
@@ -11,7 +11,7 @@ export function uploadImage(target: ImageKind, file: File): Promise<Result<{ url
   const form = new FormData()
   form.append('file', file)
   form.append('kind', target.kind)
-  if (target.kind === 'institution_logo') form.append('institution_id', target.institution_id)
+  if (target.kind !== 'avatar') form.append('institution_id', target.institution_id)
   return callApiForm('upload-image', form)
 }
 
