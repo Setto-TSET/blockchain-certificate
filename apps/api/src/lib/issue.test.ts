@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "./crypto";
 import { ApiError } from "./handler";
 import { certUidOf, docHashOf, studentHashOf, type Registry, type Verdict } from "./registry";
@@ -232,5 +232,44 @@ describe("issue notifications", () => {
     const lost = deps({ updateCert: async (_id, p) => !("status" in p && p.status !== "failed" && p.issued_at), certById: async () => row({ status: "verified" }) });
     await createCertificate(caller, allow, input, lost.d);
     expect(lost.sent).toEqual([]);
+  });
+});
+
+describe("custom background (D-068)", () => {
+  const BASE = "http://127.0.0.1:54321";
+  const custom = { background_url: `${BASE}/storage/v1/object/public/public-images/institutions/i1/backgrounds/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`, name_x: 0.5, name_y: 0.45, name_size: 36, name_color: "#16283f" };
+  beforeEach(() => { vi.stubEnv("SUPABASE_URL", BASE); });
+  afterEach(() => { vi.unstubAllEnvs(); });
+  it("stores only the layout in metadata (no template, signer or logo) and renders with it", async () => {
+    let inserted: Record<string, unknown> = {};
+    const { d } = deps({ insertCert: async (r) => { inserted = r; return "ok"; }, institution: async () => ({ ...inst, logo_url: "https://x/logo.png" }) });
+    await createCertificate(caller, allow, { ...input, custom, template: "award", signer_name: "ผอ." }, d);
+    expect(inserted.metadata).toMatchObject({ recipient_name: "สมหญิง", custom });
+    expect(inserted.metadata).not.toHaveProperty("template");
+    expect(inserted.metadata).not.toHaveProperty("logo_url");
+    expect(inserted.metadata).not.toHaveProperty("signer_name");
+    expect(d.render).toHaveBeenCalledWith(expect.objectContaining({ custom }), ID);
+  });
+  it("400 for a background outside this institution's folder, before anything is stored", async () => {
+    const insertCert = vi.fn(async () => "ok" as const);
+    const { d } = deps({ insertCert });
+    const other = { ...custom, background_url: custom.background_url.replace("/i1/", "/i2/") };
+    await expect(createCertificate(caller, allow, { ...input, custom: other }, d)).rejects.toMatchObject({ status: 400, code: "invalid_input" });
+    expect(insertCert).not.toHaveBeenCalled();
+  });
+  it("an uploaded file ignores the layout", async () => {
+    let inserted: Record<string, unknown> = {};
+    const { d } = deps({ insertCert: async (r) => { inserted = r; return "ok"; } });
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+    await createCertificate(caller, allow, { ...input, custom: { ...custom, background_url: "https://evil.test/x.png" } }, d, { bytes: png, ext: "png", mime: "image/png" });
+    expect(inserted.metadata).not.toHaveProperty("custom");
+  });
+  it("schema bounds", () => {
+    const ok = (c: unknown) => issueSchema.safeParse({ ...input, custom: c }).success;
+    expect(ok(custom)).toBe(true);
+    expect(ok({ ...custom, name_size: 100 })).toBe(false);
+    expect(ok({ ...custom, name_x: 1 })).toBe(false);
+    expect(ok({ ...custom, name_color: "red" })).toBe(false);
+    expect(ok({ ...custom, extra: 1 })).toBe(false);
   });
 });

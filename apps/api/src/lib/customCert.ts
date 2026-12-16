@@ -4,12 +4,13 @@
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import { z } from "zod";
-import { fetchPublicLogo } from "./render";
+import { need } from "./env";
+import { fetchPublicLogo, renderCertificate, type RenderMeta, type RenderOptions } from "./render";
 import { SARABUN_BOLD } from "./fonts.generated";
 
 const W = 842;
 const H = 595;
-export const MAX_BACKGROUND = 1024 * 1024;
+export { MAX_BACKGROUND } from "./images";
 
 /** Positions are fractions of the page, so the stored layout does not depend on the image's pixel size. */
 export const customSchema = z.object({
@@ -92,4 +93,15 @@ export async function renderCustomCertificate(
   }
   doc.end();
   return done;
+}
+
+export type AnyMeta = RenderMeta & { custom?: CustomLayout };
+
+/**
+ * The one renderer the issue flow calls: certificates.metadata.custom picks the institution's design,
+ * otherwise the ready-made templates exactly as before (render.ts untouched, so old files keep their hash).
+ */
+export function renderAny(meta: AnyMeta, certId: string, appUrl?: string, opts: RenderOptions & CustomRenderOptions = {}): Promise<Uint8Array> {
+  if (!meta.custom) return renderCertificate(meta, certId, appUrl, opts);
+  return renderCustomCertificate(meta.recipient_name, meta.custom, certId, appUrl ?? need("APP_URL"), opts);
 }

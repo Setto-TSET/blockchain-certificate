@@ -7,7 +7,7 @@ import { sendTx } from "../lib/chain";
 import { need } from "../lib/env";
 import { pinFile } from "../lib/pinata";
 import { contractRegistry } from "../lib/registry";
-import { renderCertificate } from "../lib/render";
+import { renderAny } from "../lib/customCert";
 import { notifier } from "../lib/notify";
 import { reviewFiles, reviewSchema, supabaseReviewDb } from "../lib/review";
 import { supabaseStore } from "../lib/store";
@@ -24,7 +24,7 @@ const handle = withHandler(async (req) => {
   // D-047: a verified file is anchored with the certificate pipeline (IPFS pin + SHA-256 on chain, gas from the system wallet).
   const anchor = (caller: typeof c, itemId: string) => anchorItem(caller, itemId, {
     db: supabaseAnchorDb(db), systemAddress: new Wallet(need("SYSTEM_WALLET_PRIVATE_KEY")).address,
-    issue: { store: supabaseStore(), reg: contractRegistry(), send: sendTx, pin: pinFile, render: renderCertificate, notify: notifier() },
+    issue: { store: supabaseStore(), reg: contractRegistry(), send: sendTx, pin: pinFile, render: renderAny, notify: notifier() },
   });
   return json(await reviewFiles(c, parsed.data, { db: supabaseReviewDb(db), anchor }));
 });

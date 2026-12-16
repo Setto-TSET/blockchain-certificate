@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "./crypto";
-import { backgroundOwned, customSchema, renderCustomCertificate } from "./customCert";
+import { backgroundOwned, customSchema, renderAny, renderCustomCertificate } from "./customCert";
 import { renderCertificate, TEMPLATES } from "./render";
 import { makePng } from "./testPng";
 
@@ -69,5 +69,15 @@ describe("backgroundOwned", () => {
     expect(backgroundOwned(good.replace("aaaaaaaa-aaaa", "../../x"), INST, base)).toBe(false);
     expect(backgroundOwned(good.replace(base, "https://evil.test"), INST, base)).toBe(false);
     expect(backgroundOwned(good, INST, undefined)).toBe(false);
+  });
+});
+
+describe("renderAny", () => {
+  const meta = { recipient_name: "สมหญิง ใจดี", activity_name: "ค่าย", institution_name: "โรงเรียน", issue_date: "2026-12-16" };
+  it("no custom layout = exactly the ready-made template renderer", async () => {
+    expect(sha256Hex(await renderAny({ ...meta, template: "award" }, id, APP))).toBe(sha256Hex(await renderCertificate({ ...meta, template: "award" }, id, APP)));
+  });
+  it("custom layout = the background renderer with the recipient name", async () => {
+    expect(sha256Hex(await renderAny({ ...meta, custom: layout }, id, APP, opts))).toBe(await hash());
   });
 });
