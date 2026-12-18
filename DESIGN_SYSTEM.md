@@ -131,6 +131,8 @@ Dark mode: ทำทีหลังได้ (Phase 8+) โดยสลับค
 
 **เพิ่มใน Shoppe layout (D-064):** `Carousel` (`components/ui/Carousel.tsx` — scroll-snap, จุด+ลูกศร ≥ 44px, ←/→, ประกาศหน้า, ไม่เล่นเอง; ≤ 1 หน้าไม่มีปุ่ม), `AvatarRail` (แถวโลโก้วงกลม + ชื่อ), `PillTabs` (แท็บแคปซูล WAI-ARIA, ผู้เรียกเก็บค่าใน URL) — ในป๊อปอัป `AuthCard` ช่องกรอกและ `Button` เป็นแคปซูลอัตโนมัติผ่าน class `.auth-card` (`index.css`) ห้ามใส่ `auth-card` ให้ `Dialog` อื่น
 
+**เพิ่มใน D-068:** `ProfileHero` (`components/ProfileHero.tsx` — หัวโปรไฟล์ที่ `/me/profile` และ `/p/:slug` ใช้ร่วมกัน: แถบปก รูปวงกลม ชื่อ แคปซูล ปุ่ม แถวตัวเลข `STAT_ICON` ใช้ไอคอนจาก `NavIcon`) และ `PillTabs side` (แท็บแคปซูลเป็นคอลัมน์ซ้ายตั้งแต่ `lg`, ↑/↓ ใช้ได้) — แผงแท็บใช้ `hidden` ไม่ถอดออกจาก DOM เพื่อให้ค่าที่พิมพ์ในฟอร์มอยู่ครบ; `BrandMark` เป็น SVG ใช้ token (`favicon.svg` เป็นภาพเดียวกันแบบ hex)
+
 ---
 
 ## 6. UX Principles (บังคับใช้ทั้งระบบ)

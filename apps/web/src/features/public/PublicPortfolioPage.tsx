@@ -9,8 +9,9 @@ import { EDUCATION_LEVEL_LABEL, USER_ROLE_LABEL } from '../../lib/labels'
 import { loadPublicPortfolio, type PublicPortfolio } from '../../services/publicPortfolio'
 import type { UserRole } from '../auth/session'
 import { formatBytes } from '../me/skills'
-import { initialOf } from '../../components/ProfileCover'
-import { Img } from '../../components/ui/Img'
+import { PillTabs, type PillTab } from '../../components/ui/PillTabs'
+import { ProfileHero, STAT_ICON } from '../../components/ProfileHero'
+import { useState } from 'react'
 import { Carousel } from '../../components/ui/Carousel'
 import { tilt } from '../../lib/tilt'
 import { useReveal } from '../../lib/useReveal'
@@ -18,9 +19,9 @@ import { PublicShell } from './PublicShell'
 
 type Cert = PublicPortfolio['certificates'][number]
 type Item = PublicPortfolio['items'][number]
+type PortfolioTab = 'certs' | 'works' | 'about'
 
-/** Shoppe "Profile" (D-064): capsule chips. Max 6 skills keeps the header to two rows on a phone. */
-const CHIP = 'max-w-full break-words rounded-full border border-ink px-4 py-1' // background set per row: two bg-* classes would conflict
+/** Max 6 skills keeps the header to two rows on a phone (D-064). */
 const MAX_SKILLS = 6
 const CARD = 'flex h-full flex-col gap-2 rounded-lg bg-surface p-5 shadow-card'
 
@@ -53,6 +54,7 @@ export function PublicPortfolioPage() {
   const ready = Boolean(q.data?.ok)
   const certGrid = useReveal<HTMLUListElement>(ready)
   const workGrid = useReveal<HTMLUListElement>(ready)
+  const [tab, setTab] = useState<PortfolioTab>('certs')
   usePageTitle(owner ? `${owner} · แฟ้มสะสมผลงาน` : 'แฟ้มสะสมผลงาน')
 
   if (q.isPending) return <PublicShell><SkeletonProfile /></PublicShell>
@@ -74,55 +76,64 @@ export function PublicPortfolioPage() {
   const skills = p.skills.slice(0, MAX_SKILLS)
   const moreSkills = p.skills.length - skills.length
 
+  const hasAbout = Boolean(p.bio || p.address || p.phone)
+  const tabs: PillTab<PortfolioTab>[] = [
+    { key: 'certs', label: 'เกียรติบัตร', count: certificates.length },
+    { key: 'works', label: 'ผลงาน', count: items.length },
+    ...(hasAbout ? [{ key: 'about' as const, label: 'เกี่ยวกับ' }] : []),
+  ]
+  const panel = (key: PortfolioTab) => ({
+    role: 'tabpanel', id: `portfolio-panel-${key}`, 'aria-labelledby': `portfolio-tab-${key}`, hidden: tab !== key, tabIndex: 0,
+    // No card around the panel: the certificate and work cards inside carry their own (audit: no nested cards).
+    className: 'flex flex-col gap-4',
+  }) as const
+
   return (
     <PublicShell>
-      <header className="flex flex-col gap-5 md:flex-row md:items-center md:gap-8">
-        <div className="size-28 shrink-0 overflow-hidden rounded-full border border-ink bg-brand md:size-36">
-          {p.avatar_url
-            ? <Img src={p.avatar_url} alt="" width={144} height={144} loading="eager" className="size-full object-cover" />
-            : <span aria-hidden="true" className="grid size-full place-items-center font-display text-5xl md:text-6xl">{initialOf(name)}</span>}
-        </div>
-        <div className="flex min-w-0 flex-col gap-3">
-          <h1 className="text-[2.25rem] break-words md:text-[3rem]">{name}</h1>
-          <VerifiedStatus verified={Boolean(p.verified)} by={p.verified_by_label} />
-          {about.length > 0 && (
-            <ul aria-label="ข้อมูลโดยย่อ" className="flex flex-wrap gap-2">
-              {about.map((a, i) => <li key={i} className={`${CHIP} bg-brand`}>{a}</li>)}
-            </ul>
-          )}
-          {skills.length > 0 && (
-            <ul aria-label="ทักษะ" className="flex flex-wrap gap-2">
-              {skills.map((s, i) => <li key={i} className={`${CHIP} bg-paper`}>{s}</li>)}
-              {moreSkills > 0 && <li className={`${CHIP} bg-surface`}>+{moreSkills}</li>}
-            </ul>
-          )}
-          {(p.address || p.phone) && <p>{[p.address, p.phone].filter(Boolean).join(' · ')}</p>}
-          {p.bio && <p className="max-w-[60ch] whitespace-pre-line">{p.bio}</p>}
-        </div>
-      </header>
+      {/* D-068: the same header card the owner sees on /me/profile. */}
+      <ProfileHero name={name} avatarUrl={p.avatar_url} status={<VerifiedStatus verified={Boolean(p.verified)} by={p.verified_by_label} />}
+        facts={about} skills={skills} moreSkills={moreSkills}
+        stats={[
+          { label: 'เกียรติบัตร', value: certificates.length, icon: STAT_ICON.certs },
+          { label: 'ผลงาน', value: items.length, icon: STAT_ICON.files },
+          { label: 'ทักษะ', value: p.skills.length, icon: STAT_ICON.skills },
+        ]} />
 
-      <section aria-labelledby="certs" className="flex flex-col gap-4">
-        <h2 id="certs" className="font-display text-2xl">เกียรติบัตร</h2>
-        {certificates.length === 0 && <p className="text-ink-soft">ยังไม่มีเกียรติบัตรที่แสดงในแฟ้มนี้</p>}
-        {/* Shoppe "Story + Dots": 3+ certificates scroll; one or two sit in a grid (a carousel of two looks broken). */}
-        {certificates.length > 2
-          ? <Carousel label="รายการเกียรติบัตร" items={certificates} itemKey={(c) => c.id} renderItem={(c) => <CertCard c={c} />} />
-          : certificates.length > 0 && (
-            <ul ref={certGrid} className="grid gap-4 sm:grid-cols-2">
-              {certificates.map((c) => <li key={c.id}><CertCard c={c} /></li>)}
-            </ul>
-          )}
-      </section>
+      <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+        <PillTabs side label="ส่วนของแฟ้มสะสมผลงาน" idPrefix="portfolio" tabs={tabs} value={tab} onChange={setTab} />
+        <div className="min-w-0">
+          <section {...panel('certs')}>
+            <h2 className="font-display text-2xl">เกียรติบัตร</h2>
+            {certificates.length === 0 && <p className="text-ink-soft">ยังไม่มีเกียรติบัตรที่แสดงในแฟ้มนี้</p>}
+            {/* Shoppe "Story + Dots": 3+ certificates scroll; one or two sit in a grid (a carousel of two looks broken). */}
+            {certificates.length > 2
+              ? <Carousel label="รายการเกียรติบัตร" items={certificates} itemKey={(c) => c.id} renderItem={(c) => <CertCard c={c} />} />
+              : certificates.length > 0 && (
+                <ul ref={certGrid} className="grid gap-4 sm:grid-cols-2">
+                  {certificates.map((c) => <li key={c.id}><CertCard c={c} /></li>)}
+                </ul>
+              )}
+          </section>
 
-      <section aria-labelledby="works" className="flex flex-col gap-4">
-        <h2 id="works" className="font-display text-2xl">ผลงาน</h2>
-        {items.length === 0 && <p className="text-ink-soft">ยังไม่มีผลงานที่แสดงในแฟ้มนี้</p>}
-        {items.length > 0 && (
-          <ul ref={workGrid} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((i) => <li key={i.id}><ItemCard i={i} /></li>)}
-          </ul>
-        )}
-      </section>
+          <section {...panel('works')}>
+            <h2 className="font-display text-2xl">ผลงาน</h2>
+            {items.length === 0 && <p className="text-ink-soft">ยังไม่มีผลงานที่แสดงในแฟ้มนี้</p>}
+            {items.length > 0 && (
+              <ul ref={workGrid} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {items.map((i) => <li key={i.id}><ItemCard i={i} /></li>)}
+              </ul>
+            )}
+          </section>
+
+          {hasAbout && (
+            <section {...panel('about')}>
+              <h2 className="font-display text-2xl">เกี่ยวกับ</h2>
+              {p.bio && <p className="max-w-[60ch] whitespace-pre-line">{p.bio}</p>}
+              {(p.address || p.phone) && <p>{[p.address, p.phone].filter(Boolean).join(' · ')}</p>}
+            </section>
+          )}
+        </div>
+      </div>
     </PublicShell>
   )
 }
