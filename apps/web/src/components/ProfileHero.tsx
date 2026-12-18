@@ -16,43 +16,49 @@ export function ProfileHero({ name, avatarUrl, status, facts, skills, moreSkills
 }) {
   return (
     <header className="overflow-hidden rounded-lg bg-paper shadow-card">
-      <div aria-hidden="true" className="relative h-16 bg-ink md:h-36">
+      <div aria-hidden="true" className="relative h-14 bg-ink md:h-20">
         <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(var(--brand) 1.2px, transparent 1.6px)', backgroundSize: '18px 18px' }} />
       </div>
-      <div className="flex flex-col gap-5 px-5 pb-5 md:gap-6 md:px-8 md:pb-6">
-        <div className="flex flex-col gap-3 md:flex-row md:gap-6">
-          <div className="relative -mt-10 size-20 shrink-0 overflow-hidden rounded-full border-4 border-paper bg-brand md:-mt-16 md:size-36">
-            {avatarUrl
-              ? <Img src={avatarUrl} alt="" width={144} height={144} loading="eager" className="size-full object-cover" />
-              : <span aria-hidden="true" className="grid size-full place-items-center font-display text-4xl md:text-6xl">{initialOf(name)}</span>}
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-3 md:pt-4">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-              <div className="flex min-w-0 flex-col gap-2">
-                <h1 className="text-[1.75rem] break-words md:text-[2.5rem]">{name}</h1>
+      {/* Compact (audit 2026-12-18): photo sits beside the name at every width, and from lg the counts move to a right-hand
+          column, so the tabs below start inside the first screen. */}
+      <div className="flex flex-col gap-4 px-5 pb-5 md:px-8 lg:flex-row lg:gap-8">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex items-start gap-4 md:gap-6">
+            <div className="relative -mt-8 size-20 shrink-0 overflow-hidden rounded-full border-4 border-paper bg-brand md:-mt-10 md:size-28">
+              {avatarUrl
+                ? <Img src={avatarUrl} alt="" width={112} height={112} loading="eager" className="size-full object-cover" />
+                : <span aria-hidden="true" className="grid size-full place-items-center font-display text-4xl md:text-5xl">{initialOf(name)}</span>}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col gap-2 pt-3 md:flex-row md:items-start md:justify-between md:gap-4">
+              <div className="flex min-w-0 flex-col gap-1">
+                <h1 className="text-[1.75rem] break-words md:text-[2.25rem]">{name}</h1>
                 {status}
               </div>
-              {actions && <div className="flex flex-wrap gap-2 lg:shrink-0">{actions}</div>}
+              {actions && <div className="flex flex-wrap gap-2 md:shrink-0">{actions}</div>}
             </div>
-            {facts.length > 0 && (
-              <ul aria-label="ข้อมูลโดยย่อ" className="flex flex-wrap gap-2">
-                {facts.map((a, i) => <li key={i} className={`${CHIP} bg-brand`}>{a}</li>)}
-              </ul>
-            )}
-            {skills.length > 0 && (
-              <ul aria-label="ทักษะ" className="flex flex-wrap gap-2">
-                {skills.map((s, i) => <li key={i} className={`${CHIP} bg-paper`}>{s}</li>)}
-                {moreSkills > 0 && <li className={`${CHIP} bg-surface`}>+{moreSkills}</li>}
-              </ul>
-            )}
           </div>
+          {(facts.length > 0 || skills.length > 0) && (
+            <div className="flex flex-col gap-2 md:pl-34">
+              {facts.length > 0 && (
+                <ul aria-label="ข้อมูลโดยย่อ" className="flex flex-wrap gap-2">
+                  {facts.map((a, i) => <li key={i} className={`${CHIP} bg-brand`}>{a}</li>)}
+                </ul>
+              )}
+              {skills.length > 0 && (
+                <ul aria-label="ทักษะ" className="flex flex-wrap gap-2">
+                  {skills.map((s, i) => <li key={i} className={`${CHIP} bg-paper`}>{s}</li>)}
+                  {moreSkills > 0 && <li className={`${CHIP} bg-surface`}>+{moreSkills}</li>}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
-        <dl className="grid grid-cols-3 gap-3 border-t border-ink/15 pt-4 md:gap-4 md:pt-5">
+        <dl className="grid grid-cols-3 gap-3 border-t border-ink/15 pt-4 lg:w-64 lg:shrink-0 lg:grid-cols-1 lg:content-center lg:gap-2 lg:border-t-0 lg:border-l lg:pt-5 lg:pl-8">
           {stats.map((s) => (
             <div key={s.label} className="flex items-center gap-3">
-              {/* Phone: three numbers side by side without icons, so the header stays short (audit 2026-12-18). */}
-              <span className="hidden size-11 shrink-0 place-items-center rounded-full bg-surface sm:grid"><NavIcon zone={s.icon.zone} path={s.icon.path} className="size-6" /></span>
-              <div className="flex min-w-0 flex-col">
+              {/* Phone: three numbers side by side without icons, so the header stays short. */}
+              <span className="hidden size-10 shrink-0 place-items-center rounded-full bg-surface sm:grid"><NavIcon zone={s.icon.zone} path={s.icon.path} className="size-5" /></span>
+              <div className="flex min-w-0 flex-1 flex-col lg:flex-row lg:items-baseline lg:justify-between lg:gap-3">
                 <dt className="text-muted">{s.label}</dt>
                 <dd className="font-display text-xl tabular">{s.value}</dd>
               </div>
