@@ -28,7 +28,7 @@ export function PillTabs<K extends string>({ label, idPrefix, tabs, value, onCha
   }
 
   return (
-    <div role="tablist" aria-label={label} className={`flex flex-wrap gap-3 ${side ? 'lg:flex-col lg:flex-nowrap' : ''}`}>
+    <div role="tablist" aria-label={label} aria-orientation={side ? 'vertical' : undefined} className={`flex flex-wrap gap-3 ${side ? 'lg:flex-col lg:flex-nowrap' : ''}`}>
       {tabs.map((t, i) => {
         const on = t.key === value
         return (

@@ -83,8 +83,9 @@ export function PublicPortfolioPage() {
     ...(hasAbout ? [{ key: 'about' as const, label: 'เกี่ยวกับ' }] : []),
   ]
   const panel = (key: PortfolioTab) => ({
-    role: 'tabpanel', id: `portfolio-panel-${key}`, 'aria-labelledby': `portfolio-tab-${key}`, hidden: tab !== key,
-    className: 'flex flex-col gap-4 rounded-lg bg-surface p-4 shadow-card sm:p-6',
+    role: 'tabpanel', id: `portfolio-panel-${key}`, 'aria-labelledby': `portfolio-tab-${key}`, hidden: tab !== key, tabIndex: 0,
+    // No card around the panel: the certificate and work cards inside carry their own (audit: no nested cards).
+    className: 'flex flex-col gap-4',
   }) as const
 
   return (
@@ -96,7 +97,6 @@ export function PublicPortfolioPage() {
           { label: 'เกียรติบัตร', value: certificates.length, icon: STAT_ICON.certs },
           { label: 'ผลงาน', value: items.length, icon: STAT_ICON.files },
           { label: 'ทักษะ', value: p.skills.length, icon: STAT_ICON.skills },
-          { label: 'สถานะโปรไฟล์', value: p.verified ? 'ผ่านการยืนยัน' : 'ยังไม่ผ่าน', icon: STAT_ICON.verified },
         ]} />
 
       <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">

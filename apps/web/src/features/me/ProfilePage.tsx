@@ -77,7 +77,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
     { key: 'files', label: 'ไฟล์ที่อัปโหลด' },
   ]
   const panel = (key: ProfileTab) => ({
-    role: 'tabpanel', id: `profile-panel-${key}`, 'aria-labelledby': `profile-tab-${key}`, hidden: tab !== key,
+    role: 'tabpanel', id: `profile-panel-${key}`, 'aria-labelledby': `profile-tab-${key}`, hidden: tab !== key, tabIndex: 0,
     className: 'flex flex-col gap-4',
   }) as const
 
@@ -92,7 +92,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
           { label: 'เกียรติบัตร', value: certs.data?.length ?? '–', icon: STAT_ICON.certs },
           { label: 'ผลงาน', value: files.data?.length ?? '–', icon: STAT_ICON.files },
           { label: 'ทักษะ', value: skills.length, icon: STAT_ICON.skills },
-          { label: 'ระดับการเปิดเผย', value: VISIBILITY_LABEL[profile.visibility], icon: STAT_ICON.verified },
         ]} />
 
       {/* noValidate: a required field may sit in a hidden tab, where the browser could not show its message; save() checks instead. */}
