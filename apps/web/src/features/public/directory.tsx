@@ -55,14 +55,9 @@ export function PublicHeader() {
   )
 }
 
-/** CertChain mark: a seal ring around a chain link, drawn in the Positivus line weight. */
+/** CertChain mark: the certificate-on-chain icon, shown as a rounded dark tile. Decorative: the "CertChain" text beside it names the link. */
 export function BrandMark({ className = 'size-8' }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 32 32" className={className} fill="none">
-      <circle cx="16" cy="16" r="14.5" fill="var(--brand)" stroke="var(--ink)" strokeWidth="1.5" />
-      <path d="M13.2 18.8l5.6-5.6M11.5 15.6l-1.8 1.8a3.2 3.2 0 004.5 4.5l1.8-1.8M20.5 16.4l1.8-1.8a3.2 3.2 0 00-4.5-4.5l-1.8 1.8" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  )
+  return <img src="/brand-mark.webp" alt="" width={128} height={128} className={`${className} rounded-md`} />
 }
 
 /** Dark footer with rounded top corners, as in Positivus. */

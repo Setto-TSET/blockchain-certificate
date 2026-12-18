@@ -76,6 +76,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-12-18` โลโก้ใหม่จากผู้ใช้: ตัดเฉพาะไอคอน (เกียรติบัตร+บล็อก+โล่) จากรูปแบนเนอร์ → `public/brand-mark.webp` ใช้ใน `BrandMark` (หัว/ท้ายหน้า, ZoneNav, AuthCard) + `favicon.png`/`apple-touch-icon.png` แทน favicon ค่าเริ่มต้นของ Vite; ซ่อนปุ่มตาของ Edge (`::-ms-reveal`) ในช่องรหัสผ่านเพราะซ้อนกับปุ่มของ TextField; ยังไม่ commit
 - `2026-12-14` D-067 skeleton ตามรูปหน้า (แฟ้ม/สถาบัน/โปรไฟล์/dashboard/ไฟล์ที่แชร์) + micro-interaction (ปุ่ม loading มีวงแหวน, ปุ่มคัดลอกขึ้น ✓, ลูกศรขยับ) PR #56 เข้า `main` เป็น **beta 0.0.0.12** (tag `v0.0.0.12`); ไม่มี migration
 - `2026-12-14` ตรวจ UI/UX ทั้งเว็บด้วยสกิล impeccable/web-design-guidelines/accessibility-review/design-critique (`docs/ux-review-2026-12-14.md`, 16/20) แล้วแก้: ตารางเลื่อนข้างทั้งหน้า (DataTable `relative`), เป้ากด 44px (ลิงก์ค้นหา, ปุ่มแท็บ/ตัวกรอง, ลิงก์ติดต่อ `/org`, สวิตช์ตั้งค่า), `overscroll-contain` ในป๊อปอัพ/เมนู; รวม #57 รอขึ้นรุ่นรอบถัดไป (ยังเป็น 0.0.0.12)
 - `2026-12-13` **beta 0.0.0.11** (tag `v0.0.0.11`, branch `release/beta-0.0.0.11`): รวม W1–W4 (PR #49–#52), D-065 (PR #53), D-066 + ค้นหาใหม่คงแท็บเดิม (PR #54) เข้า `main` เป็น PR เดียว; ไม่มี migration

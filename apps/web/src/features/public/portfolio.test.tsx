@@ -80,7 +80,7 @@ describe('/p/:slug', () => {
     vi.mocked(loadPublicPortfolio).mockResolvedValue({ ok: true, data: { ...sample, profile: { ...sample.profile, avatar_url: 'https://storage.example/a.jpg' } } })
     wrap(<PublicPortfolioPage />, '/p/abc123xyz0')
     await screen.findByRole('heading', { level: 1, name: 'ธนกร ใจดี' })
-    expect(document.querySelector('header img')).toHaveAttribute('src', 'https://storage.example/a.jpg')
+    expect(document.querySelector('header img:not([src="/brand-mark.webp"])')).toHaveAttribute('src', 'https://storage.example/a.jpg')
     expect(screen.queryByText('ธ')).not.toBeInTheDocument()
   })
 
