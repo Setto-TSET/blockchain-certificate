@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
@@ -40,7 +41,9 @@ describe('/p/:slug', () => {
     expect(about.getByText('วิทยาลัยตัวอย่าง')).toBeInTheDocument()
     expect(about.getByText('อุดมศึกษา')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'รายการเกียรติบัตร' })).not.toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'เกียรติบัตร' })).getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveAttribute('href', '/verify/c1')
+    // D-068: certificates, works and about sit in side tabs; certificates open first.
+    expect(within(screen.getByRole('tabpanel', { name: /เกียรติบัตร/ })).getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveAttribute('href', '/verify/c1')
+    await userEvent.setup().click(screen.getByRole('tab', { name: /ผลงาน/ }))
     expect(screen.getByRole('link', { name: 'เปิดผลงาน' })).toHaveAttribute('href', 'https://storage.example/signed/x')
     expect(screen.getByText('Python')).toBeInTheDocument()
   })
@@ -80,7 +83,7 @@ describe('/p/:slug', () => {
     vi.mocked(loadPublicPortfolio).mockResolvedValue({ ok: true, data: { ...sample, profile: { ...sample.profile, avatar_url: 'https://storage.example/a.jpg' } } })
     wrap(<PublicPortfolioPage />, '/p/abc123xyz0')
     await screen.findByRole('heading', { level: 1, name: 'ธนกร ใจดี' })
-    expect(document.querySelector('header img:not([src="/brand-mark.webp"])')).toHaveAttribute('src', 'https://storage.example/a.jpg')
+    expect(document.querySelector('header img')).toHaveAttribute('src', 'https://storage.example/a.jpg')
     expect(screen.queryByText('ธ')).not.toBeInTheDocument()
   })
 

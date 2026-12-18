@@ -55,9 +55,22 @@ export function PublicHeader() {
   )
 }
 
-/** CertChain mark: the certificate-on-chain icon, shown as a rounded dark tile. Decorative: the "CertChain" text beside it names the link. */
+/** CertChain mark (D-068): a certificate with a lime seal on a dark tile, two chain blocks linked on the left.
+ * Redrawn from the user's banner art in the site palette; public/favicon.svg is the same drawing in hex.
+ * Decorative: the "CertChain" text beside it names the link. */
 export function BrandMark({ className = 'size-8' }: { className?: string }) {
-  return <img src="/brand-mark.webp" alt="" width={128} height={128} className={`${className} rounded-md`} />
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 32" className={className}>
+      <rect width="32" height="32" rx="7" fill="var(--ink)" stroke="var(--brand)" strokeOpacity=".35" />
+      <path d="M5.75 8.5v15M5.75 14H10" stroke="var(--brand)" strokeWidth="1.5" />
+      <rect x="3.5" y="4" width="4.5" height="4.5" rx="1" fill="var(--brand)" />
+      <rect x="3.5" y="23.5" width="4.5" height="4.5" rx="1" fill="var(--brand)" />
+      <rect x="10" y="7" width="18" height="13" rx="2" fill="var(--paper)" />
+      <path d="M13 11h7M13 14h5.5M13 17h4" stroke="var(--muted)" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="24" cy="20.5" r="5" fill="var(--brand)" stroke="var(--ink)" strokeWidth="1.5" />
+      <path d="M21.9 20.6l1.5 1.5 2.8-3" fill="none" stroke="var(--ink)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
 }
 
 /** Dark footer with rounded top corners, as in Positivus. */
