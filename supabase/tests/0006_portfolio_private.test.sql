@@ -13,7 +13,7 @@ select is((select public from storage.buckets where id = 'portfolio'), false, 'p
 select is((select value::text from public.system_config where key = 'portfolio_quota_mb'), '50', 'quota 50 MB');
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select count(*)::int from storage.objects where bucket_id = 'portfolio'), 1, 'owner sees only own files');
 select throws_ok($$insert into storage.objects (bucket_id, name) values ('portfolio', '00000000-0000-0000-0000-0000000000f1/x.pdf')$$, '42501', null, 'no direct upload');
 select throws_ok($$update public.profiles set share_slug = 'admin' where id = '00000000-0000-0000-0000-0000000000f1'$$, '23514', null, 'hand-picked slug refused');
