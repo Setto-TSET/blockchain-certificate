@@ -40,13 +40,21 @@ function sameIssuer(c: Caller, r: CertRow): IssueResult {
   if (r.issued_by !== c.id) throw new ApiError(409, "idempotency_conflict");
   return result(r);
 }
-/** Template choice + signer, stored in metadata so a fallback re-render draws the same file. */
-export function templateFields(input: Pick<IssueInput, "template" | "signer_name" | "signer_title">, inst: Pick<InstRow, "logo_url">) {
+/**
+ * Template choice + signer, stored in metadata so a fallback re-render draws the same file.
+ * D-071: the saved signature belongs to the saved default signer, so it is printed only when the signer on this
+ * certificate is exactly that name — never under another person's name.
+ */
+export function templateFields(
+  input: Pick<IssueInput, "template" | "signer_name" | "signer_title">,
+  inst: Pick<InstRow, "logo_url" | "default_signer_name" | "default_signature_path">,
+) {
   return {
     template: input.template ?? "classic",
     ...(input.signer_name ? { signer_name: input.signer_name } : {}),
     ...(input.signer_name && input.signer_title ? { signer_title: input.signer_title } : {}),
     ...(inst.logo_url ? { logo_url: inst.logo_url } : {}),
+    ...(inst.default_signature_path && input.signer_name && input.signer_name === inst.default_signer_name ? { signature_path: inst.default_signature_path } : {}),
   };
 }
 

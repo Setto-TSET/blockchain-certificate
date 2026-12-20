@@ -37,7 +37,7 @@ beforeEach(() => {
 describe('TemplatesPage', () => {
   it('starts from the saved defaults and saves new ones (title dropped without a signer name)', async () => {
     vi.mocked(getInstitution).mockResolvedValue({ ...inst, default_template: 'modern', default_signer_name: 'ดร.สมศักดิ์', default_signer_title: 'อธิการบดี' })
-    vi.mocked(saveTemplateDefaults).mockResolvedValue({ ok: true, data: { default_template: 'award', default_signer_name: null, default_signer_title: null } })
+    vi.mocked(saveTemplateDefaults).mockResolvedValue({ ok: true, data: { default_template: 'award', default_signer_name: null, default_signer_title: null, signature_removed: false } })
     const user = userEvent.setup()
     renderPage()
     const modern = await screen.findByRole('radio', { name: /ทันสมัย/ })
@@ -100,5 +100,21 @@ describe('TemplatesPage', () => {
     vi.mocked(getInstitution).mockRejectedValue(new Error('offline'))
     renderPage()
     expect(await screen.findByRole('alert')).toHaveTextContent('เชื่อมต่อไม่สำเร็จ')
+  })
+  it('D-071: signature upload needs a saved signer; changing the name warns that the signature will be removed', async () => {
+    vi.mocked(getInstitution).mockResolvedValue({ ...inst, default_signer_name: 'ดร.สมศักดิ์', default_signature_path: 'i1/s.png' })
+    const user = userEvent.setup()
+    renderPage()
+    expect(await screen.findByText(/บันทึกแล้ว พิมพ์เหนือเส้นผู้ลงนาม/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ลบลายเซ็น' })).toBeInTheDocument()
+    expect(screen.queryByText(/ลายเซ็นผู้ลงนามที่บันทึกไว้จะถูกลบ/)).toBeNull()
+    await user.type(screen.getByLabelText('ชื่อผู้ลงนาม (ไม่บังคับ)'), 'x')
+    expect(screen.getByText(/ลายเซ็นผู้ลงนามที่บันทึกไว้จะถูกลบ/)).toBeInTheDocument()
+  })
+  it('D-071: no saved signer = no upload button, just how to get there', async () => {
+    vi.mocked(getInstitution).mockResolvedValue({ ...inst })
+    renderPage()
+    expect(await screen.findByText(/จึงอัปโหลดลายเซ็นผู้ลงนามได้/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'เลือกรูปลายเซ็น' })).toBeNull()
   })
 })
