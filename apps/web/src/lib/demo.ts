@@ -138,7 +138,8 @@ function person(slug: string, first: string, last: string, level: PublicPerson['
   return {
     person: { slug, first_name: first, last_name: last, education_level: level, university: school, position, cert_count: certificates.length },
     portfolio: {
-      profile: { first_name: first, last_name: last, role: position ? 'educator' : 'learner', bio: null, skills, university: school, education_level: level, position },
+      profile: { first_name: first, last_name: last, role: position ? 'educator' : 'learner', bio: null, skills, university: school, education_level: level, position,
+        email: position ? 'sudarat.w@example.ac.th' : null },
       certificates,
       items: works.map((title, i) => ({ id: `w${slug}${i}`, title, mime_type: 'application/pdf', size_bytes: 480_000, created_at: days(15 + i), url: '#' })),
     },

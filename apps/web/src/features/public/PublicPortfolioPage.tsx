@@ -76,7 +76,7 @@ export function PublicPortfolioPage() {
   const skills = p.skills.slice(0, MAX_SKILLS)
   const moreSkills = p.skills.length - skills.length
 
-  const hasAbout = Boolean(p.bio || p.address || p.phone)
+  const hasAbout = Boolean(p.bio || p.address || p.phone || p.email)
   const tabs: PillTab<PortfolioTab>[] = [
     { key: 'certs', label: 'เกียรติบัตร', count: certificates.length },
     { key: 'works', label: 'ผลงาน', count: items.length },
@@ -130,6 +130,7 @@ export function PublicPortfolioPage() {
               <h2 className="font-display text-2xl">เกี่ยวกับ</h2>
               {p.bio && <p className="max-w-[60ch] whitespace-pre-line">{p.bio}</p>}
               {(p.address || p.phone) && <p>{[p.address, p.phone].filter(Boolean).join(' · ')}</p>}
+              {p.email && <p><a className="underline underline-offset-4" href={`mailto:${p.email}`}>{p.email}</a></p>}
             </section>
           )}
         </div>

@@ -133,7 +133,7 @@ PDF ตัวอย่างของแม่แบบเกียรติบ�
 - Input: `{ slug }` (รูปแบบ `^[a-z0-9]{10}$` ไม่ตรง → `404` ทันทีโดยไม่อ่าน DB)
 - เปิดได้เมื่อความเป็นส่วนตัวเป็น "เปิดให้ทุกคน" หรือ "เฉพาะคนที่มีลิงก์"; "เฉพาะฉัน" / บัญชีที่ลบหรือถูกระงับ ตอบ `404 not_found` เหมือน slug ที่ไม่มีอยู่
 - Output `200` (allow-list ทีละฟิลด์):
-  - `profile`: `first_name, last_name, role, bio, skills, university, education_level, position` — **ไม่มี** อีเมล ที่อยู่ id
+  - `profile`: `first_name, last_name, role, bio, skills, university, education_level, position, avatar_url, verified, verified_by_label` + `address`, `phone`, `email` เฉพาะเมื่อเจ้าของเลือกแสดง (ค่าเริ่มต้นซ่อน, D-042, D-070); ชื่อ/การศึกษาเป็น null เมื่อเจ้าของซ่อน — **ไม่มี** id
   - `certificates`: ใบที่ `status = verified` และเจ้าของไม่ได้ซ่อน (`visibility`): `id, activity_name, institution_name, issued_at, expires_at`
   - `items`: ผลงานที่ตั้ง "แสดงในแฟ้มที่แชร์" (`is_public`): `id, title, mime_type, size_bytes, created_at, url` (signed URL อายุ 10 นาที)
 - ข้อจำกัด: signed URL มี path ของไฟล์ซึ่งขึ้นต้นด้วย uuid ของเจ้าของ (โครงสร้าง bucket ของ D-027)

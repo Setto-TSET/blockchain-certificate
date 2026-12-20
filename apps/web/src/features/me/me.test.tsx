@@ -129,7 +129,7 @@ describe('ProfilePage privacy', () => {
     await user.click(within(dlg).getByLabelText('ชื่อ-นามสกุล'))
     expect(within(dlg).getByText('ไม่เปิดเผยชื่อ')).toBeInTheDocument()
     await user.click(within(dlg).getByRole('button', { name: 'บันทึก' }))
-    expect(vi.mocked(updateProfile).mock.calls[0]?.[1]).toEqual({ visibility: 'link_only', privacy: { name: false, address: true, phone: false, education: true } })
+    expect(vi.mocked(updateProfile).mock.calls[0]?.[1]).toEqual({ visibility: 'link_only', privacy: { name: false, address: true, phone: false, email: false, education: true } })
   })
 })
 

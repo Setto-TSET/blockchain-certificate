@@ -177,6 +177,7 @@ function PublicPreview({ profile, privacy }: { profile: Profile; privacy: Privac
     privacy.education && profile.university,
     privacy.address && profile.address,
     privacy.phone && profile.phone,
+    privacy.email && profile.email,
   ].filter((v): v is string => typeof v === 'string' && v !== '')
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-ink p-5 text-on-dark">
