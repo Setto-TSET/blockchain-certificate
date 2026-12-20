@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { managePlatformAdmin, manageUser, manageUserSchema, platformAdminSchema, setUserSuspended, suspendSchema, type UserRow, type UsersDb } from "./users";
+import { managePlatformAdmin, supabaseUsersDb, manageUser, manageUserSchema, platformAdminSchema, setUserSuspended, suspendSchema, type UserRow, type UsersDb } from "./users";
 
 const caller = (role: "platform_admin" | "super_admin", id = "u-staff") => ({ id, email: "s@x.test", role, otp: true, token: "t", authAt: 0 });
 const U = "00000000-0000-4000-8000-000000000009";
@@ -93,5 +93,21 @@ describe("manageUser (book figs 42–48)", () => {
       ["verify", U, { verified_at: null, verified_by: null, verified_institution_id: null, verified_by_label: null, verification_rejected_at: at }],
     ]);
     await expect(manageUser(caller("super_admin"), manageUserSchema.parse({ action: "verify", user_id: U, approve: true }), { db: db([{ ...learner, role: "platform_admin" }]).d })).rejects.toMatchObject({ code: "not_verifiable" });
+  });
+});
+
+describe("supabaseUsersDb.userByEmail", () => {
+  it("resolves through confirmed_profile_id (exact, confirmed only), never a LIKE pattern", async () => {
+    const seen: unknown[][] = [];
+    const row = { id: "u1", email: "somchai_k@x.test", role: "learner", is_active: true, deleted_at: null };
+    const q = { select: () => q, eq: (...a: unknown[]) => { seen.push(["eq", ...a]); return q; }, ilike: () => { throw new Error("ilike used"); }, maybeSingle: async () => ({ data: row, error: null }) };
+    const fake = { rpc: async (...a: unknown[]) => { seen.push(["rpc", ...a]); return { data: "u1", error: null }; }, from: () => q };
+    expect(await supabaseUsersDb(fake as never, "http://x").userByEmail("somchai_k@x.test")).toEqual(row);
+    expect(seen).toEqual([["rpc", "confirmed_profile_id", { p_email: "somchai_k@x.test" }], ["eq", "id", "u1"]]);
+  });
+  it("no confirmed match = null (the caller then invites the exact address); RPC error never leaks", async () => {
+    expect(await supabaseUsersDb({ rpc: async () => ({ data: null, error: null }) } as never, "http://x").userByEmail("a_b@x.test")).toBeNull();
+    const bad = supabaseUsersDb({ rpc: async () => ({ data: null, error: { message: "secret detail" } }) } as never, "http://x");
+    await expect(bad.userByEmail("a@x.test")).rejects.toThrow("users db error");
   });
 });

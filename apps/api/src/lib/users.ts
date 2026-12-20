@@ -16,6 +16,7 @@ export const platformAdminSchema = z.object({ action: z.enum(["add", "remove"]),
 export type UserRow = { id: string; email: string; role: UserRole; is_active: boolean; deleted_at?: string | null };
 export type UsersDb = {
   userById(id: string): Promise<UserRow | null>;
+  /** Exact (case-insensitive) match on a CONFIRMED, non-deleted account only; ambiguity = null. Never a pattern match. */
   userByEmail(email: string): Promise<UserRow | null>;
   setActive(id: string, active: boolean): Promise<void>;
   setRole(id: string, role: UserRole): Promise<void>;
@@ -115,7 +116,13 @@ export function supabaseUsersDb(db: SupabaseClient, appUrl: string): UsersDb {
   const COLS = "id, email, role, is_active, deleted_at";
   return {
     async userById(id) { return must(await db.from("profiles").select(COLS).eq("id", id).maybeSingle()) as UserRow | null; },
-    async userByEmail(email) { return must(await db.from("profiles").select(COLS).ilike("email", email).is("deleted_at", null).maybeSingle()) as UserRow | null; },
+    // Was .ilike(): "_" in a typed address matched any character, so a self-registered lookalike (or an unconfirmed
+    // pre-registration of the real address) could be promoted to platform_admin. Same rule as issue lookup (0009).
+    async userByEmail(email) {
+      const { data, error } = await db.rpc("confirmed_profile_id", { p_email: email });
+      if (error) throw new Error("users db error");
+      return typeof data === "string" ? ((must(await db.from("profiles").select(COLS).eq("id", data).maybeSingle()) as UserRow | null)) : null;
+    },
     async markDeleted(id, at) { must(await db.from("profiles").update({ deleted_at: at, is_active: false }).eq("id", id)); },
     async setVerification(id, v) { must(await db.from("profiles").update(v).eq("id", id)); },
     async nameOf(id) {
