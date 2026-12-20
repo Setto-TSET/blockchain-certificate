@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { animate } from 'animejs'
 import { StatusSeal } from '../../components/StatusSeal'
 import { SEAL_STATUS, type SealStatus } from '../../lib/labels'
@@ -14,15 +14,24 @@ const SAMPLE_HASH: Record<SealStatus, string> = {
   unverified: '05e9d2…7d3b15',
 }
 const HEX = '0123456789abcdef'
+/** How long each result stays up before the demo moves to the next status on its own (D-072). */
+const HOLD_MS = 4200
 
 
-/** Demo of the verify result: fingerprint is "computed", then the seal stamps down. */
+/** Demo of the verify result: fingerprint is "computed", then the seal stamps down. Once ready it walks through the
+ * four statuses by itself (D-072): it pauses on hover/focus and off screen, stops for good when the visitor picks a
+ * status, has a pause button (WCAG 2.2.2), and never runs under reduced motion. */
 export function VerifyDemo({ ready }: { ready: boolean }) {
   const [status, setStatus] = useState<SealStatus>('verified')
   const [run, setRun] = useState(0)
   const [done, setDone] = useState(false)
+  const [auto, setAuto] = useState(() => !prefersReducedMotion())
+  const [held, setHeld] = useState(false)
+  const [seen, setSeen] = useState(false)
   const hashRef = useRef<HTMLElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
+  const chipsRef = useRef<HTMLDivElement>(null)
+  const markRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     const el = hashRef.current
@@ -51,11 +60,45 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
     return () => { scramble.pause() }
   }, [ready, status, run])
 
+  // Off screen the demo waits, so a visitor never scrolls back to a status they did not see change.
+  useEffect(() => {
+    const el = cardRef.current
+    if (!auto || !el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setSeen(Boolean(e?.isIntersecting)), { threshold: 0.4 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [auto])
+
+  // Segment slide: one lime block glides under the chosen chip (it sits lower, like the chip pressed into its shadow).
+  useLayoutEffect(() => {
+    const box = chipsRef.current
+    const mark = markRef.current
+    if (!box || !mark) return
+    const place = () => {
+      const chip = box.querySelector<HTMLElement>('[aria-pressed="true"]')
+      if (!chip) return
+      mark.style.width = `${chip.offsetWidth}px`
+      mark.style.height = `${chip.offsetHeight}px`
+      mark.style.transform = `translate3d(${chip.offsetLeft}px, ${chip.offsetTop + 3}px, 0)`
+    }
+    place()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    ro?.observe(box)
+    return () => ro?.disconnect()
+  }, [status])
+
   const choose = (next: SealStatus) => {
     setDone(false)
     setStatus(next)
     setRun((n) => n + 1)
   }
+  const pick = (next: SealStatus) => {
+    setAuto(false)
+    choose(next)
+  }
+  const advance = () => choose(STATUSES[(STATUSES.indexOf(status) + 1) % STATUSES.length]!)
+  const playing = auto && ready && done
+  const paused = held || !seen
 
   // Gentle tilt toward the pointer (≤4°), mouse/trackpad only.
   const tilt = useCallback((e: PointerEvent<HTMLDivElement>) => {
@@ -71,7 +114,9 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
   }, [])
 
   return (
-    <div className="[perspective:1200px]" data-card>
+    <div className="[perspective:1200px]" data-card
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHeld(true) }} onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false) }}>
       <div
         ref={cardRef}
         onPointerMove={tilt}
@@ -90,7 +135,8 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
           </code>
         </div>
 
-        <div className="flex min-h-[132px] items-center gap-5" aria-live="polite">
+        {/* Only the visitor's own choice is announced; the self-running walk would talk over everything else. */}
+        <div className="flex min-h-[132px] items-center gap-5" aria-live={auto ? 'off' : 'polite'}>
           {done || (ready && prefersReducedMotion()) ? (
             <>
               <StatusSeal key={`${status}-${run}`} status={status} size={112} />
@@ -105,19 +151,37 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
         </div>
 
         <div className="border-t border-rule pt-4">
-          <p id="seal-picker" className="mb-2 text-ink-soft">ลองดูผลการตรวจสอบแต่ละแบบ</p>
-          <div role="group" aria-labelledby="seal-picker" className="flex flex-wrap gap-2">
-            {STATUSES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={s === status}
-                onClick={() => choose(s)}
-                className="min-h-11 rounded-md border border-ink px-4 text-base transition-[background-color,transform] duration-150 ease-out hover:bg-surface active:translate-y-px aria-pressed:bg-brand aria-pressed:font-semibold"
-              >
-                {SEAL_STATUS[s].label}
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p id="seal-picker" className="text-ink-soft">ลองดูผลการตรวจสอบแต่ละแบบ</p>
+            {auto && (
+              <button type="button" onClick={() => setAuto(false)} aria-label="หยุดสลับอัตโนมัติ" title="หยุดสลับอัตโนมัติ"
+                className="grid size-11 shrink-0 place-items-center rounded-full border border-ink transition-colors duration-150 hover:bg-surface">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><rect x="2" y="1" width="3.5" height="12" rx="1" /><rect x="8.5" y="1" width="3.5" height="12" rx="1" /></svg>
               </button>
-            ))}
+            )}
+          </div>
+          <div ref={chipsRef} role="group" aria-labelledby="seal-picker" className="relative isolate flex flex-wrap gap-x-2 gap-y-3 pb-1">
+            <span ref={markRef} aria-hidden="true" className="seal-mark absolute left-0 top-0 -z-10 rounded-md bg-brand" />
+            {STATUSES.map((s) => {
+              const on = s === status
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => pick(s)}
+                  className="chip-press relative min-h-11 overflow-hidden rounded-md px-4 text-base aria-pressed:font-semibold"
+                >
+                  {SEAL_STATUS[s].label}
+                  {/* Time left on this status before the demo moves on; it freezes while paused. */}
+                  {on && playing && (
+                    <span key={run} aria-hidden="true" onAnimationEnd={advance}
+                      className="seal-timer absolute inset-x-0 bottom-0 h-1 origin-left bg-ink"
+                      style={{ animationDuration: `${HOLD_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }} />
+                  )}
+                </button>
+              )
+            })}
           </div>
         </div>
       </div>

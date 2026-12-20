@@ -104,7 +104,8 @@ export function HomePage({ still = false }: { still?: boolean }) {
           </p>
           <div data-fade className="flex flex-wrap gap-3">
             <Link to="/verify" className="inline-flex min-h-14 items-center rounded-md bg-ink px-8 text-lg font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
-              ตรวจสอบเกียรติบัตร
+              {/* Text roll (D-072); the copy that rolls in is hidden from screen readers so the name is read once. */}
+              <span className="roll"><span>ตรวจสอบเกียรติบัตร</span><span aria-hidden="true">ตรวจสอบเกียรติบัตร →</span></span>
             </Link>
           </div>
           <div data-fade><SearchBox /></div>

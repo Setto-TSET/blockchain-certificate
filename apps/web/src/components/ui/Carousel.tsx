@@ -31,6 +31,9 @@ export function Carousel<T>({ label, items, itemKey, renderItem, slideClass = SL
 }) {
   const track = useRef<HTMLDivElement>(null)
   const [{ page, pages }, setInfo] = useState({ page: 0, pages: 1 })
+  // Worm dots (D-072): remember which way the page moved, so the indicator stretches ahead and its tail catches up.
+  const [worm, setWorm] = useState({ page: 0, forward: true })
+  if (worm.page !== page) setWorm({ page, forward: page > worm.page })
   const [announce, setAnnounce] = useState('')
 
   // While a smooth scroll runs, keep the page we are heading to instead of the in-between ones.
@@ -96,14 +99,21 @@ export function Carousel<T>({ label, items, itemKey, renderItem, slideClass = SL
       </div>
       {pages > 1 && (
         <div className="flex items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center max-sm:hidden">
+          <div className="relative flex items-center max-sm:hidden">
             {Array.from({ length: pages }, (_, i) => (
               <button key={i} type="button" onClick={() => goTo(i)} aria-label={`ไปหน้า ${i + 1}`} aria-current={i === page ? 'true' : undefined}
                 className="grid min-h-11 min-w-11 place-items-center">
-                {/* Current dot is longer, not only darker: the state does not rely on colour. */}
-                <span aria-hidden="true" className={`block h-2.5 rounded-full border border-ink transition-[width,background-color] duration-200 ease-out ${i === page ? 'w-8 bg-ink' : 'w-2.5 bg-paper'}`} />
+                <span aria-hidden="true" className="block h-2.5 w-2.5 rounded-full border border-ink bg-paper" />
               </button>
             ))}
+            {/* Current dot is longer, not only darker: the state does not rely on colour. Slots are 44px (min-w-11). */}
+            <span aria-hidden="true" data-worm className="pointer-events-none absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full border border-ink bg-ink"
+              style={{
+                left: page * 44 + 6, right: (pages - 1 - page) * 44 + 6,
+                transition: worm.forward
+                  ? 'right 240ms var(--ease-out), left 240ms var(--ease-out) 110ms'
+                  : 'left 240ms var(--ease-out), right 240ms var(--ease-out) 110ms',
+              }} />
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span aria-hidden="true" className="mr-2 text-base tabular sm:hidden">{page + 1} / {pages}</span>

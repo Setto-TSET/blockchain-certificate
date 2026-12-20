@@ -149,6 +149,34 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 .tab-pill { view-transition-class: tab-pill; }
 ::view-transition-group(*.tab-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
 
+/* Home demo (D-072). 3D press: a chip stands on a 3px block shadow and the chosen one sits pressed into it;
+   segment slide: one lime block (.seal-mark) glides to the chosen chip; .seal-timer runs out before the next status. */
+.chip-press { box-shadow: 0 0 0 1px var(--ink), 0 3px 0 1px var(--ink); background: var(--paper);
+  transition: translate 180ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color 150ms ease-out; }
+@media (hover: hover) { .chip-press:hover:not([aria-pressed="true"]) { background: var(--surface); } }
+.chip-press:active { translate: 0 2px; box-shadow: 0 0 0 1px var(--ink), 0 1px 0 1px var(--ink); }
+.chip-press[aria-pressed="true"] { translate: 0 3px; box-shadow: 0 0 0 1px var(--ink); background: transparent; }
+.seal-mark { transition: transform 420ms var(--ease-out), width 420ms var(--ease-out); }
+@keyframes seal-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.seal-timer { opacity: 0.35; animation-name: seal-timer; animation-timing-function: linear; animation-fill-mode: forwards; }
+
+/* Text roll (D-072): on hover the label rolls up and an identical copy with an arrow rolls in from below. */
+.roll { display: inline-grid; overflow: hidden; }
+.roll > * { grid-area: 1 / 1; transition: transform 420ms var(--ease-out); }
+.roll > * + * { transform: translate3d(0, 110%, 0); }
+@media (hover: hover) {
+  :is(a, button):hover > .roll > :first-child { transform: translate3d(0, -110%, 0); }
+  :is(a, button):hover > .roll > * + * { transform: none; }
+}
+
+/* Menu button (D-072): the three bars fold into an X while the drawer is open. */
+.burger line { transform-box: view-box; transition: transform 300ms var(--ease-out), opacity 150ms ease-out; }
+.burger line:nth-child(1) { transform-origin: 12px 6px; }
+.burger line:nth-child(3) { transform-origin: 12px 18px; }
+[aria-expanded="true"] > .burger line:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+[aria-expanded="true"] > .burger line:nth-child(2) { opacity: 0; }
+[aria-expanded="true"] > .burger line:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
 /* Sign-in / sign-up popup: compositor-only (transform + opacity) so it holds 60 fps; no backdrop blur. */
 @keyframes pop-in { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.965); } to { opacity: 1; transform: none; } }
 @keyframes pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.98); } }
@@ -217,6 +245,9 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
   .tilt { transform: none; }
+  .seal-timer { animation: none; }
+  .roll > * + * { display: none; }
+  .roll > :first-child { transform: none !important; }
   .ripple { display: none; }
   .tilt::after { display: none; }
 }
