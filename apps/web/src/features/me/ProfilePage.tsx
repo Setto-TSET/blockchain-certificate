@@ -41,6 +41,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
   })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState(0) // D-078: bumps on each successful save to pulse the button
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const files = useQuery({ queryKey: ['portfolio', profile.id], queryFn: () => listPortfolio(profile.id) })
@@ -64,7 +65,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       ...(profile.role === 'educator' || staff ? { position: f.position.trim() || null } : {}),
     }), 'บันทึกข้อมูลส่วนตัวแล้ว')
     setBusy(false)
-    if (r.ok) await refresh()
+    if (r.ok) { setSaved((n) => n + 1); await refresh() }
   }
 
   const name = `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() || profile.email
@@ -159,7 +160,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
           <FormError code={error} />
           <StickyActions className="md:justify-end">
-            <Button type="submit" loading={busy}>บันทึก</Button>
+            <Button type="submit" loading={busy} pulse={saved}>บันทึก</Button>
           </StickyActions>
         </div>
       </form>

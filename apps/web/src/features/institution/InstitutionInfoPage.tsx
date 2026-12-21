@@ -56,6 +56,7 @@ function InfoForm({ inst }: { inst: Institution }) {
   const [summary, setSummary] = useState(inst.description ?? '')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState(0) // D-078: bumps on each successful save to pulse the button
   const [tab, setTab] = useState<InfoTab>('info')
   const dash = useQuery({ queryKey: ['inst-dashboard', inst.id], queryFn: () => getInstitutionDashboard(inst.id) })
   const refresh = () => qc.invalidateQueries({ queryKey: ['institution', inst.id] })
@@ -72,7 +73,7 @@ function InfoForm({ inst }: { inst: Institution }) {
       'บันทึกข้อมูลสถาบันแล้ว',
     )
     setBusy(false)
-    if (r.ok) await refresh()
+    if (r.ok) { setSaved((n) => n + 1); await refresh() }
   }
 
   const tabs: PillTab<InfoTab>[] = [
@@ -128,7 +129,7 @@ function InfoForm({ inst }: { inst: Institution }) {
 
           <FormError code={error} />
           <StickyActions className="md:justify-end">
-            <Button type="submit" loading={busy}>บันทึก</Button>
+            <Button type="submit" loading={busy} pulse={saved}>บันทึก</Button>
           </StickyActions>
         </div>
       </form>

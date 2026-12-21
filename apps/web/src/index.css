@@ -141,6 +141,14 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 /* Copied (D-067): the check pops in on the button for 1.5 s. */
 @keyframes pop-check { from { opacity: 0; transform: scale(0.4) rotate(-12deg); } to { opacity: 1; transform: none; } }
 .pop-check { animation: pop-check 280ms var(--ease-out) both; }
+/* D-078 crossfade swap (copy → copied): both layers sit in one grid cell, so the width never jumps. */
+.swap { display: inline-grid; }
+.swap > * { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem;
+  transition: opacity 220ms var(--ease-out), filter 220ms var(--ease-out), transform 220ms var(--ease-out); }
+.swap > [data-off] { opacity: 0; filter: blur(4px); transform: scale(0.85); pointer-events: none; }
+/* D-078 pulse to confirm: one ring in the verified colour leaves a button after a successful save. */
+@keyframes pulse-ok { from { box-shadow: 0 0 0 0 color-mix(in oklab, var(--seal) 55%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
+.pulse-ok { animation: pulse-ok 600ms var(--ease-out); }
 
 /* Sidebar: the lime "you are here" pill glides between menu items (View Transitions; the page itself uses .animate-enter). */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
@@ -239,6 +247,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   @keyframes toast-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes shake { from, to { transform: none; } }
   @keyframes pop-check { from { opacity: 0; } to { opacity: 1; } }
+  .pulse-ok { animation: none; }
   .spinner { animation-duration: 1.6s; }
   ::view-transition-group(nav-pill) { animation: none; }
   ::view-transition-group(*.tab-pill) { animation: none; }

@@ -22,9 +22,15 @@ export function useCopied(value: string, notice: string, ms = 1500) {
   return { copied, copy }
 }
 
-/** The button text: the label, or a check that pops in with "คัดลอกแล้ว". */
+/**
+ * The button text: the label and "✓ คัดลอกแล้ว" share one cell and crossfade with a short blur (D-078), so the button
+ * keeps its width and the swap reads as one change. The hidden layer is aria-hidden: screen readers hear one label.
+ */
 export function CopyLabel({ copied, children }: { copied: boolean; children: string }) {
-  return copied
-    ? <span className="inline-flex items-center gap-1"><CheckIcon size={18} className="pop-check" />คัดลอกแล้ว</span>
-    : <>{children}</>
+  return (
+    <span className="swap">
+      <span aria-hidden={copied || undefined} data-off={copied || undefined}>{children}</span>
+      <span aria-hidden={!copied || undefined} data-off={!copied || undefined}><CheckIcon size={18} />คัดลอกแล้ว</span>
+    </span>
+  )
 }
