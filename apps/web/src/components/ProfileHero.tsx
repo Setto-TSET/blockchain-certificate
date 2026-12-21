@@ -10,9 +10,11 @@ const CHIP = 'max-w-full break-words rounded-full border border-ink px-4 py-1'
 /** D-068 profile header shared by /me/profile and /p/:slug, so the owner sees what visitors see:
  * a dark cover band, the round photo over its edge, name + status, short facts, skills, actions and three counts.
  * Status is shown once, under the name; the counts never repeat it. */
-export function ProfileHero({ name, avatarUrl, status, facts, skills, moreSkills = 0, actions, stats }: {
+export function ProfileHero({ name, avatarUrl, status, facts, skills, moreSkills = 0, actions, stats, logo = false }: {
   name: string; avatarUrl?: string | null; status?: ReactNode; facts: string[]; skills: string[]; moreSkills?: number
   actions?: ReactNode; stats: HeroStat[]
+  /** An institution logo: shown whole on paper instead of cropped to the circle. */
+  logo?: boolean
 }) {
   return (
     <header className="overflow-hidden rounded-lg bg-paper shadow-card">
@@ -26,7 +28,7 @@ export function ProfileHero({ name, avatarUrl, status, facts, skills, moreSkills
           <div className="flex items-start gap-4 md:gap-6">
             <div className="relative -mt-8 size-20 shrink-0 overflow-hidden rounded-full border-4 border-paper bg-brand md:-mt-10 md:size-28">
               {avatarUrl
-                ? <Img src={avatarUrl} alt="" width={112} height={112} loading="eager" className="size-full object-cover" />
+                ? <Img src={avatarUrl} alt="" width={112} height={112} loading="eager" className={`size-full ${logo ? 'bg-paper object-contain p-2' : 'object-cover'}`} />
                 : <span aria-hidden="true" className="grid size-full place-items-center font-display text-4xl md:text-5xl">{initialOf(name)}</span>}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-2 pt-3 md:flex-row md:items-start md:justify-between md:gap-4">
@@ -53,7 +55,7 @@ export function ProfileHero({ name, avatarUrl, status, facts, skills, moreSkills
             </div>
           )}
         </div>
-        <dl className="grid grid-cols-3 gap-3 border-t border-ink/15 pt-4 lg:w-64 lg:shrink-0 lg:grid-cols-1 lg:content-center lg:gap-2 lg:border-t-0 lg:border-l lg:pt-5 lg:pl-8">
+        {stats.length > 0 && <dl className="grid grid-cols-3 gap-3 border-t border-ink/15 pt-4 lg:w-64 lg:shrink-0 lg:grid-cols-1 lg:content-center lg:gap-2 lg:border-t-0 lg:border-l lg:pt-5 lg:pl-8">
           {stats.map((s) => (
             <div key={s.label} className="flex items-center gap-3">
               {/* Phone: three numbers side by side without icons, so the header stays short. */}
@@ -64,7 +66,7 @@ export function ProfileHero({ name, avatarUrl, status, facts, skills, moreSkills
               </div>
             </div>
           ))}
-        </dl>
+        </dl>}
       </div>
     </header>
   )

@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useUrlState } from '../../lib/useUrlState'
+import { useOpenItem, useUrlState } from '../../lib/useUrlState'
 import { useState } from 'react'
 import { DocMarkBadge } from '../../components/CertThumb'
 import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { ProfileCover } from '../../components/ProfileCover'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
+import { PillTabs } from '../../components/ui/PillTabs'
+import { ProfileHero } from '../../components/ProfileHero'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialog'
@@ -35,13 +37,13 @@ export function UsersPage() {
   const [applied, setApplied] = useUrlState<string>('q', '')
   const [search, setSearch] = useState<string>(applied)
   const [role, setRole] = useUrlState<Role | ''>('role', '', ['', ...ROLES])
-  const [open, setOpen] = useState<AdminUser | null>(null)
   const [act, setAct] = useState<{ kind: Act; user: AdminUser } | null>(null)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<DialogResult | null>(null)
   const q = useQuery({ queryKey: ['admin-users', applied, role], queryFn: () => listUsers({ search: applied, role: role || undefined }) })
+  const [open, setOpen] = useOpenItem(q.data)
 
   // Same rule as the API: never yourself or a super_admin; other staff only by a super_admin.
   const canTouch = (u: AdminUser) => u.id !== profile?.id && u.role !== 'super_admin' && (u.role !== 'platform_admin' || profile?.role === 'super_admin')
@@ -67,6 +69,10 @@ export function UsersPage() {
 
   return (
     <section className="flex flex-col gap-6">
+      {open ? (
+        <UserDetail user={open} canTouch={canTouch(open)} verifiable={verifiable(open)}
+          onAct={(kind) => { setError(null); setAct({ kind, user: open }) }} />
+      ) : <>
       <PageHeader title="รายชื่อสมาชิก" />
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setApplied(search.trim()) }}>
         <div className="min-w-[16rem] flex-1"><TextField label="ค้นหา" type="search" placeholder="ชื่อ นามสกุล หรืออีเมล" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
@@ -105,34 +111,7 @@ export function UsersPage() {
           ))}
         </ul>
       )}
-
-      <Dialog open={open !== null} title={open ? `ID : ${shortId(open.id)}` : ''} onClose={() => setOpen(null)}>
-        {open && (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-start gap-5">
-              <span className="block size-28 shrink-0 overflow-hidden rounded-lg border border-ink"><ProfileCover name={open.name} image={open.avatar_url} /></span>
-              <dl className="grid min-w-0 flex-1 gap-1">
-                <dt className="font-medium">ชื่อ-นามสกุล</dt><dd>{open.name}</dd>
-                <dt className="font-medium">อีเมล</dt><dd className="break-all">{open.email}</dd>
-              </dl>
-            </div>
-            <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">
-              <dt className="font-medium">บทบาท</dt><dd>{USER_ROLE_LABEL[open.role]}</dd>
-              <dt className="font-medium">สถานศึกษา</dt><dd>{open.university || '—'}</dd>
-              <dt className="font-medium">สมัครเมื่อ</dt><dd>{thaiDate(open.created_at)}</dd>
-              <dt className="font-medium">สถานะการยืนยัน</dt>
-              <dd><VerifiedStatus verified={Boolean(open.verified_at)} by={open.verified_by_label} at={open.verified_at} /></dd>
-              <dt className="font-medium">บัญชี</dt><dd>{open.is_active ? (online(open) ? 'ออนไลน์' : 'ใช้งานได้') : 'ถูกระงับ'}</dd>
-            </dl>
-            <div className="flex flex-wrap gap-3">
-              {verifiable(open) && <Button onClick={() => { setAct({ kind: 'verify', user: open }); setOpen(null) }}>ยืนยันสถานะ</Button>}
-              {canTouch(open) && <Button variant="secondary" onClick={() => { setAct({ kind: 'suspend', user: open }); setOpen(null) }}>{open.is_active ? 'ระงับบัญชี' : 'คืนสถานะ'}</Button>}
-              {canTouch(open) && <Button className="bg-void text-on-dark hover:bg-void" onClick={() => { setAct({ kind: 'delete', user: open }); setOpen(null) }}>ลบบัญชี</Button>}
-              <Button variant="secondary" onClick={() => setOpen(null)}>ปิด</Button>
-            </div>
-          </div>
-        )}
-      </Dialog>
+      </>}
 
       <Dialog open={act !== null} title={act ? (act.kind === 'suspend' && !act.user.is_active ? 'ต้องการคืนสถานะบัญชีหรือไม่' : ASK[act.kind]) : ''} onClose={() => setAct(null)}>
         {act && (
@@ -155,5 +134,57 @@ export function UsersPage() {
       <ResultDialog result={result} onClose={() => setResult(null)} closeLabel="เรียบร้อย" />
       {dialog}
     </section>
+  )
+}
+
+type DetailTab = 'personal' | 'account'
+
+/** Member detail for staff (D-075): the same header card + side tabs as ข้อมูลส่วนตัว, read-only, with the account actions
+ * in the header. Replaces the book's detail pop-up (figs 42–44), same facts and actions. */
+function UserDetail({ user, canTouch, verifiable, onAct }: {
+  user: AdminUser; canTouch: boolean; verifiable: boolean; onAct: (kind: Act) => void
+}) {
+  const [tab, setTab] = useState<DetailTab>('personal')
+  const account = user.is_active ? (online(user) ? 'ออนไลน์' : 'ใช้งานได้') : 'ถูกระงับ'
+  const panel = (key: DetailTab) => ({
+    role: 'tabpanel', id: `user-detail-panel-${key}`, 'aria-labelledby': `user-detail-tab-${key}`, hidden: tab !== key, tabIndex: 0,
+    className: 'flex flex-col gap-4',
+  }) as const
+  return (
+    <>
+      <ProfileHero name={user.name} avatarUrl={user.avatar_url}
+        status={<VerifiedStatus verified={Boolean(user.verified_at)} by={user.verified_by_label} at={user.verified_at} />}
+        facts={[`ID : ${shortId(user.id)}`, USER_ROLE_LABEL[user.role], ...(user.university ? [user.university] : [])]} skills={[]}
+        actions={<>
+          {verifiable && <Button onClick={() => onAct('verify')}>ยืนยันสถานะ</Button>}
+          {canTouch && <Button variant="secondary" onClick={() => onAct('suspend')}>{user.is_active ? 'ระงับบัญชี' : 'คืนสถานะ'}</Button>}
+          {canTouch && <Button className="bg-void text-on-dark hover:bg-void" onClick={() => onAct('delete')}>ลบบัญชี</Button>}
+        </>}
+        stats={[]} />
+      <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+        <PillTabs side label="ส่วนของข้อมูลสมาชิก" idPrefix="user-detail" value={tab} onChange={setTab}
+          tabs={[{ key: 'personal', label: 'ข้อมูลส่วนตัว' }, { key: 'account', label: 'สถานะบัญชี' }]} />
+        <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
+          <div {...panel('personal')}>
+            <h2 className="font-display text-xl">ข้อมูลส่วนตัว</h2>
+            <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">
+              <dt className="font-medium">ชื่อ-นามสกุล</dt><dd>{user.name}</dd>
+              <dt className="font-medium">อีเมล</dt><dd className="break-all">{user.email}</dd>
+              <dt className="font-medium">บทบาท</dt><dd>{USER_ROLE_LABEL[user.role]}</dd>
+              <dt className="font-medium">สถานศึกษา</dt><dd>{user.university || '—'}</dd>
+              <dt className="font-medium">สมัครเมื่อ</dt><dd>{thaiDate(user.created_at)}</dd>
+            </dl>
+          </div>
+          <div {...panel('account')}>
+            <h2 className="font-display text-xl">สถานะบัญชี</h2>
+            <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">
+              <dt className="font-medium">สถานะการยืนยัน</dt>
+              <dd><VerifiedStatus verified={Boolean(user.verified_at)} by={user.verified_by_label} at={user.verified_at} /></dd>
+              <dt className="font-medium">บัญชี</dt><dd>{account}</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </>
   )
 }

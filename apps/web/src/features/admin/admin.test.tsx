@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -212,11 +212,12 @@ describe('/admin/users (book figs 41–44)', () => {
   it('never offers delete on yourself or a super admin', async () => {
     vi.mocked(listUsers).mockResolvedValue([member({ id: 'staff', name: 'ตัวฉัน', role: 'platform_admin' }), member({ id: 's2', name: 'ผู้ดูแลสูงสุด', role: 'super_admin' })])
     const user = userEvent.setup()
-    wrap(<UsersPage />)
-    await user.click(await screen.findByRole('button', { name: 'ดูข้อมูล ตัวฉัน' }))
-    expect(screen.queryByRole('button', { name: 'ลบบัญชี' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'ปิด' }))
-    await user.click(screen.getByRole('button', { name: 'ดูข้อมูล ผู้ดูแลสูงสุด' }))
-    expect(screen.queryByRole('button', { name: 'ลบบัญชี' })).toBeNull()
+    for (const name of ['ตัวฉัน', 'ผู้ดูแลสูงสุด']) {
+      cleanup()
+      wrap(<UsersPage />)
+      await user.click(await screen.findByRole('button', { name: `ดูข้อมูล ${name}` }))
+      expect(screen.getByRole('heading', { level: 1, name })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'ลบบัญชี' })).toBeNull()
+    }
   })
 })
