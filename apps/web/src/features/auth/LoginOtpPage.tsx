@@ -5,7 +5,6 @@ import { FormError } from '../../components/ui/FormError'
 import { AuthCard } from './AuthCard'
 import { sendLoginOtp, signOut, verifyLoginOtp } from './authService'
 import { OtpForm } from './OtpForm'
-import { homePath } from './session'
 import { useAuth } from './useAuth'
 
 export function LoginOtpPage() {
@@ -17,7 +16,7 @@ export function LoginOtpPage() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const email = session?.user.email ?? ''
-  const destination = state?.from ?? (profile ? homePath(profile) : '/')
+  const destination = state?.from ?? '/'
 
   if (otpVerified && profile) return <Navigate to={destination} replace />
 

@@ -25,7 +25,6 @@ function renderLogin(variant: 'user' | 'admin' = 'user', entry = '/login?as=stud
         <Route path="/login/otp" element={<p>OTP PAGE</p>} />
         <Route path="/" element={<p>ME HOME</p>} />
         <Route path="/admin/login" element={<p>STAFF LOGIN</p>} />
-        <Route path="/institution/:id/dashboard" element={<p>INSTITUTION HOME</p>} />
       </Routes>
     </MemoryRouter>,
   )

@@ -59,8 +59,3 @@ export function isTestAccount(email: string): boolean {
 export function isStaff(role: UserRole): boolean {
   return role === 'platform_admin' || role === 'super_admin'
 }
-
-export function homePath(profile: Profile): string {
-  // D-062: a person lands on the public home page itself, with the menu in a drawer.
-  return isStaff(profile.role) ? '/admin/dashboard' : '/'
-}

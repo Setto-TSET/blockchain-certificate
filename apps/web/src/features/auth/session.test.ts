@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
-import { homePath, isOtpSession, isStaff, isTestAccount, needsOtp, otpAgeSec, sessionAmr, twoFactorForced, type Membership, type Profile } from './session'
+import { isOtpSession, isStaff, isTestAccount, needsOtp, otpAgeSec, sessionAmr, twoFactorForced, type Membership, type Profile } from './session'
 
 function fakeSession(amr: { method: string }[]): Session {
   const payload = btoa(JSON.stringify({ sub: 'u1', amr })).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
@@ -35,11 +35,9 @@ describe('session rules', () => {
     expect(twoFactorForced(profile(), [member('owner')])).toBe(true)
     expect(twoFactorForced(profile({ role: 'super_admin' }), [])).toBe(true)
   })
-  it('routes staff to /admin and everyone else to /me', () => {
+  it('tells platform staff apart', () => {
     expect(isStaff('super_admin')).toBe(true)
     expect(isStaff('institution_admin')).toBe(false)
-    expect(homePath(profile({ role: 'platform_admin' }))).toBe('/admin/dashboard')
-    expect(homePath(profile({ role: 'educator' }))).toBe('/')
   })
 })
 

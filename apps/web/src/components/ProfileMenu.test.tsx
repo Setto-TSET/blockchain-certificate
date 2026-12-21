@@ -13,11 +13,11 @@ vi.mock('../features/auth/authService', () => ({ signOut: vi.fn(async () => unde
 const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '')
 const tokenWithOtpAt = (sec: number) => `${b64({ alg: 'none' })}.${b64({ amr: [{ method: 'otp', timestamp: sec }] })}.x`
 
-function renderMenu(otpSecondsAgo: number | null) {
+function renderMenu(otpSecondsAgo: number | null, extra: Partial<AuthState> = {}, role = 'learner') {
   const nowSec = Math.floor(Date.now() / 1000)
   const session = { user: { id: 'u1' }, access_token: otpSecondsAgo === null ? `${b64({})}.${b64({ amr: [] })}.x` : tokenWithOtpAt(nowSec - otpSecondsAgo) } as Session
-  const profile = { id: 'u1', role: 'learner', first_name: 'ธนกร', last_name: 'ใจดี', email: 't@x.th', avatar_url: null, verified_at: '2026-11-01T00:00:00Z', university: 'ม.ตัวอย่าง', visibility: 'public', share_slug: 'abc123xyz0' } as Profile
-  const auth: AuthState = { session, profile, memberships: [], otpVerified: true, loading: false }
+  const profile = { id: 'u1', role, first_name: 'ธนกร', last_name: 'ใจดี', email: 't@x.th', avatar_url: null, verified_at: '2026-11-01T00:00:00Z', university: 'ม.ตัวอย่าง', visibility: 'public', share_slug: 'abc123xyz0' } as Profile
+  const auth: AuthState = { session, profile, memberships: [], otpVerified: true, loading: false, ...extra }
   render(
     <AuthContext.Provider value={auth}>
       <MemoryRouter initialEntries={['/me/dashboard']}>
@@ -40,6 +40,24 @@ describe('ProfileMenu', () => {
     expect(screen.getByRole('link', { name: 'ดูหน้าที่ผู้อื่นเห็น' })).toHaveAttribute('href', '/p/abc123xyz0')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('region', { name: 'โปรไฟล์โดยย่อ' })).toBeNull()
+  })
+
+  it('links institution staff and platform staff to their overview (D-074)', async () => {
+    const user = userEvent.setup()
+    renderMenu(60, { memberships: [
+      { institution_id: 'i1', member_role: 'issuer', institution_name: 'ม.ทดสอบ' },
+      { institution_id: 'i2', member_role: 'member', institution_name: 'ม.อื่น' },
+    ] })
+    await user.click(screen.getByRole('button', { name: /บัญชีของฉัน/ }))
+    expect(screen.getByRole('link', { name: 'ภาพรวม · ม.ทดสอบ' })).toHaveAttribute('href', '/institution/i1/dashboard')
+    expect(screen.queryByRole('link', { name: /ม.อื่น/ })).toBeNull()
+  })
+
+  it('links platform staff to the staff overview (D-074)', async () => {
+    const user = userEvent.setup()
+    renderMenu(60, {}, 'platform_admin')
+    await user.click(screen.getByRole('button', { name: /บัญชีของฉัน/ }))
+    expect(screen.getByRole('link', { name: 'ภาพรวม' })).toHaveAttribute('href', '/admin/dashboard')
   })
 
   it('signs out', async () => {
