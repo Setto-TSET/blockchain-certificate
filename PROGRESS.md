@@ -76,6 +76,7 @@
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
 
+- `2026-12-21` **beta 0.0.0.13** (tag `v0.0.0.13`, branch `release/beta-0.0.0.13`): รวม PR #57, #58, #61 (D-069), #63 (D-071) + vite 8.4.4; migration 0028–0029
 - `2026-12-20` D-071 ลายเซ็นผู้ลงนาม: อัปโหลดรูปลายเซ็นในหน้าแม่แบบเกียรติบัตร ลบพื้นหลังในเบราว์เซอร์ (canvas + แถบความเข้ม), bucket ส่วนตัว `signatures` + `institutions.default_signature_path` (migration `0029`, pgTAP), พิมพ์เหนือเส้นผู้ลงนามเฉพาะเมื่อชื่อตรงกับผู้ลงนามที่บันทึก, เปลี่ยนชื่อ = ลบลายเซ็น; branch `claude/signer-signature-cb67d2` (draft PR, ต้อง merge หลัง #61 เพราะลำดับ migration)
 - `2026-12-20` D-069 security audit (standard, ผลอยู่นอก repo ที่ `~/security-audit-skill/blockchain-certificate/run-1`): 0 confirmed, 19 needs_validation; แก้ lead 1 ก่อน — migration `0028_db_otp_gate.sql` บังคับขั้นรหัสทางอีเมลใน RLS (staff/owner/admin/issuer ที่ token มีแค่ amr=password ไม่ได้สิทธิ์สูง) + pgTAP `0028_db_otp_gate.test.sql`; test เดิมเติม `amr` otp ใน claims; pgTAP ผ่าน 196/196 บน Supabase local; ทดสอบผ่าน PostgREST จริง: staff ที่ใช้รหัสผ่านอย่างเดียว ก่อนแก้อ่าน profiles ได้ 4 แถว หลังแก้ได้ 1 แถว (ของตัวเอง) ส่วน staff ที่ผ่านรหัสแล้วได้ 4 แถวเหมือนเดิม
 - `2026-12-14` D-067 skeleton ตามรูปหน้า (แฟ้ม/สถาบัน/โปรไฟล์/dashboard/ไฟล์ที่แชร์) + micro-interaction (ปุ่ม loading มีวงแหวน, ปุ่มคัดลอกขึ้น ✓, ลูกศรขยับ) PR #56 เข้า `main` เป็น **beta 0.0.0.12** (tag `v0.0.0.12`); ไม่มี migration
