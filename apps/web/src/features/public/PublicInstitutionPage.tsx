@@ -29,7 +29,7 @@ export function PublicInstitutionPage() {
   const inst = q.data
 
   return (
-    <main id="main" className="mx-auto flex max-w-[1240px] flex-col gap-10 px-4 pb-24 md:px-10">
+    <main id="main" className="mx-auto flex max-w-[1920px] flex-col gap-10 px-4 pb-24 md:px-10 xl:px-16">
       <PublicHeader />
       {q.isPending && <SkeletonProfile logo />}
       {q.isError && <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>}

@@ -140,8 +140,8 @@ export function LoadError() {
   return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
 }
 
-/** Shoppe "Shop" grid (D-064): 2 columns on a phone, 3 on a tablet, 4 on a desktop, for people and institutions alike. */
-const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4'
+/** Shoppe "Shop" grid (D-064): 2 columns on a phone, 3 on a tablet, 4 on a desktop, 5 on a wide screen, for people and institutions alike. */
+const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4 2xl:grid-cols-5'
 
 export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
   const ref = useReveal<HTMLUListElement>(!loading && count > 0)

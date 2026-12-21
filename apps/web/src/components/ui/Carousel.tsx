@@ -22,7 +22,7 @@ function layout(el: HTMLElement) {
 }
 
 /** About 1.15 cards on a phone (the next card peeks in), 2.5 on a tablet, 3.5 on a desktop (spec §2.1). */
-const SLIDE = 'w-[85%] sm:w-[45%] md:w-[38%] lg:w-[27%]'
+const SLIDE = 'w-[85%] sm:w-[45%] md:w-[38%] lg:w-[27%] xl:w-[22%] 2xl:w-[18%]'
 const ARROW = 'grid size-11 place-items-center rounded-full border border-ink bg-paper transition-colors duration-150 ease-out hover:bg-brand disabled:opacity-40 disabled:hover:bg-paper'
 
 /** Shoppe "Story + Dots" (D-064): a native scroll-snap row with dots and arrows. No autoplay. */

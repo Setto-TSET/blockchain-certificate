@@ -31,7 +31,7 @@ const STEP_RISE = ['', 'md:mt-12', 'md:mt-24'] as const
 /** A carousel costs no height, so it can hold more than the old grid's 8 (spec §3.1). */
 const PREVIEW = 12
 /** Loading cards laid out like the carousel's first slides. */
-const CAROUSEL_SKELETON = 'flex gap-4 overflow-hidden pt-2 pb-4 md:gap-6 [&>li]:w-[85%] [&>li]:shrink-0 sm:[&>li]:w-[45%] md:[&>li]:w-[38%] lg:[&>li]:w-[27%]'
+const CAROUSEL_SKELETON = 'flex gap-4 overflow-hidden pt-2 pb-4 md:gap-6 [&>li]:w-[85%] [&>li]:shrink-0 sm:[&>li]:w-[45%] md:[&>li]:w-[38%] lg:[&>li]:w-[27%] xl:[&>li]:w-[22%] 2xl:[&>li]:w-[18%]'
 
 function SectionHead({ id, title, lead, more }: { id: string; title: string; lead: string; more?: string }) {
   const ref = useReveal<HTMLDivElement>()
@@ -85,7 +85,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
   const ppl = (people.data ?? []).filter((p) => p.slug !== ownSlug)
 
   return (
-    <main ref={root} id="main" className="mx-auto flex max-w-[1240px] flex-col px-4 md:px-10">
+    <main ref={root} id="main" className="mx-auto flex max-w-[1920px] flex-col px-4 md:px-10 xl:px-16">
       <PublicHeader />
       {!still && <TimeoutNotice />}
 
