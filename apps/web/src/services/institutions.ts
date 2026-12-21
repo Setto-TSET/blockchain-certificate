@@ -8,7 +8,9 @@ import type { CertTemplate } from './certificates'
 export type InstStatus = Database['public']['Enums']['inst_status']
 export type Institution = { id: string; name: string; address: string; contact_email: string | null; website: string | null; status: InstStatus; logo_url?: string | null; description?: string | null; facebook_url?: string | null
   /** แม่แบบเกียรติบัตร page (0024): pre-fill "ให้ระบบสร้างเกียรติบัตร"; null = system default (ทางการ, no ผู้ลงนาม). */
-  default_template?: string | null; default_signer_name?: string | null; default_signer_title?: string | null }
+  default_template?: string | null; default_signer_name?: string | null; default_signer_title?: string | null
+  /** D-071: set = a ลายเซ็นผู้ลงนาม is saved (private bucket; the path is only a flag for the UI). */
+  default_signature_path?: string | null }
 export type MyInstitution = { id: string; name: string; status: InstStatus; member_role: Database['public']['Enums']['member_role'] }
 export type RegisterInput = { name: string; address: string; contact_email: string; website: string }
 
@@ -27,7 +29,7 @@ export async function getInstitution(id: string): Promise<Institution | null> {
   if (DEMO) return demo.getInstitution(id)
   const { data, error } = await supabase
     .from('institutions')
-    .select('id, name, address, contact_email, website, status, logo_url, description, facebook_url, default_template, default_signer_name, default_signer_title')
+    .select('id, name, address, contact_email, website, status, logo_url, description, facebook_url, default_template, default_signer_name, default_signer_title, default_signature_path')
     .eq('id', id)
     .maybeSingle()
   if (error) throw error
@@ -52,7 +54,8 @@ export async function updateInstitutionContact(id: string, patch: InstitutionPro
 export type TemplateDefaults = { default_template: CertTemplate | null; default_signer_name: string | null; default_signer_title: string | null }
 
 /** Owner/admin only, through the API (0024: no client UPDATE grant on these columns; the route audits the change). */
-export function saveTemplateDefaults(id: string, d: TemplateDefaults): Promise<Result<TemplateDefaults>> {
+/** signature_removed: the saved signer name changed or was cleared, so the server dropped the saved signature (D-071). */
+export function saveTemplateDefaults(id: string, d: TemplateDefaults): Promise<Result<TemplateDefaults & { signature_removed: boolean }>> {
   if (DEMO) return demo.saveTemplateDefaults(d)
   return callApi('institution-settings', { institution_id: id, ...d })
 }

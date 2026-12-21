@@ -4,7 +4,7 @@ import { ApiError } from "./handler";
 import { certUidOf, docHashOf, studentHashOf, type Registry, type Verdict } from "./registry";
 import type { CertRow, InstRow, Store } from "./store";
 import { fakeStore, recordingNotifier } from "./testing";
-import { createCertificate, finishIssue, issueSchema, retryCertificate, type IssueDeps } from "./issue";
+import { createCertificate, finishIssue, issueSchema, retryCertificate, templateFields, type IssueDeps } from "./issue";
 
 const PDF = new TextEncoder().encode("%PDF-1.7 fake");
 const HASH = sha256Hex(PDF);
@@ -92,6 +92,15 @@ describe("createCertificate", () => {
     await createCertificate(caller, allow, { ...input, template: "award", signer_name: "ผอ.", signer_title: "ผู้อำนวยการ" }, d);
     expect(inserted.metadata).toMatchObject({ template: "award", signer_name: "ผอ.", signer_title: "ผู้อำนวยการ", logo_url: "https://x/logo.png" });
     expect(d.render).toHaveBeenCalledWith(expect.objectContaining({ template: "award", signer_name: "ผอ." }), ID);
+  });
+  it("D-071: the signature is printed only under the saved default signer's exact name", () => {
+    const PATH = "i1/s.png";
+    const withSig = { logo_url: null, default_signer_name: "ดร.สมศักดิ์", default_signature_path: PATH };
+    expect(templateFields({ signer_name: "ดร.สมศักดิ์" }, withSig)).toMatchObject({ signature_path: PATH });
+    expect(templateFields({ signer_name: "คนอื่น" }, withSig)).not.toHaveProperty("signature_path");
+    expect(templateFields({}, withSig)).not.toHaveProperty("signature_path");
+    expect(templateFields({ signer_name: "ดร.สมศักดิ์" }, { ...withSig, default_signature_path: null })).not.toHaveProperty("signature_path");
+    expect(templateFields({ signer_name: "ดร.สมศักดิ์" }, { logo_url: null })).not.toHaveProperty("signature_path");
   });
   it("uploaded file (book fig 19): anchors the institution's own bytes, never renders", async () => {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
