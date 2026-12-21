@@ -56,9 +56,9 @@ select ok(not has_function_privilege('authenticated', 'public.claim_certificates
 
 -- the claimed owner reads the certificate; another user does not
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000f2","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000f2","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select count(*)::int from public.certificates where cert_uid in ('0xf1', '0xf5')), 1, 'owner reads own claimed certificate only');
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select count(*)::int from public.certificates where cert_uid like '0xf%'), 0, 'unconfirmed squatter reads nothing');
 reset role;
 

@@ -24,7 +24,7 @@ select is(has_function_privilege('authenticated', 'public.is_inst_admin(uuid)', 
 select is(has_function_privilege('authenticated', 'public.can_issue(uuid)', 'execute'), true, 'can_issue still callable');
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated","amr":[{"method":"otp"}]}';
 
 -- ===== institution identity fields are not client-editable =====
 select throws_ok($$update public.institutions set name = 'Fake Uni' where id = '10000000-0000-0000-0000-000000000001'$$, '42501', null, 'owner cannot rename approved institution');
@@ -39,7 +39,7 @@ select is(public.can_issue('10000000-0000-0000-0000-000000000002'), false, 'owne
 reset role;
 update public.institutions set status = 'suspended' where id = '10000000-0000-0000-0000-000000000001';
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated","amr":[{"method":"otp"}]}';
 select is(public.can_issue('10000000-0000-0000-0000-000000000001'), false, 'owner of suspended institution cannot issue');
 reset role;
 
