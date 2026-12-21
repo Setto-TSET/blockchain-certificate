@@ -1,4 +1,4 @@
-// D-068 prototype (not wired into งานออกเกียรติบัตรหลายใบ yet): แบบเกียรติบัตรของสถาบัน.
+// D-073 prototype (not wired into งานออกเกียรติบัตรหลายใบ yet): แบบเกียรติบัตรของสถาบัน.
 // Same fields as apps/api/src/lib/customCert.ts customSchema.
 import type { CustomLayout } from '../../services/certificates'
 export type { CustomLayout }

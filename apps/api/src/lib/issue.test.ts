@@ -235,7 +235,7 @@ describe("issue notifications", () => {
   });
 });
 
-describe("custom background (D-068)", () => {
+describe("custom background (D-073)", () => {
   const BASE = "http://127.0.0.1:54321";
   const custom = { background_url: `${BASE}/storage/v1/object/public/public-images/institutions/i1/backgrounds/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`, name_x: 0.5, name_y: 0.45, name_size: 36, name_color: "#16283f" };
   beforeEach(() => { vi.stubEnv("SUPABASE_URL", BASE); });

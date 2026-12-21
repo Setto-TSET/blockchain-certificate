@@ -27,7 +27,7 @@ describe("previewCertificate (D-050)", () => {
   });
 });
 
-describe("custom background (D-068)", () => {
+describe("custom background (D-073)", () => {
   const BASE = "http://127.0.0.1:54321";
   const custom = { background_url: `${BASE}/storage/v1/object/public/public-images/institutions/${inst.id}/backgrounds/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`, name_x: 0.5, name_y: 0.5, name_size: 40, name_color: "#000000" };
   beforeEach(() => { vi.stubEnv("SUPABASE_URL", BASE); });

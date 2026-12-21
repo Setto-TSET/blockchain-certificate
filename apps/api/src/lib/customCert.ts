@@ -1,4 +1,4 @@
-// D-068 (prototype, not wired into issue/preview yet): แบบเกียรติบัตรของสถาบัน. The institution uploads a blank design;
+// D-073 (prototype, not wired into issue/preview yet): แบบเกียรติบัตรของสถาบัน. The institution uploads a blank design;
 // the system prints only the recipient name at the chosen point plus the verify QR code. Standalone on purpose so the
 // existing renderer (render.ts) and issue flow stay untouched until this is approved.
 import PDFDocument from "pdfkit";

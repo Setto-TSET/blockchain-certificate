@@ -1,4 +1,4 @@
-// D-068 prototype lab (dev only, not in the app build): try แบบเกียรติบัตรของสถาบัน end to end on this machine.
+// D-073 prototype lab (dev only, not in the app build): try แบบเกียรติบัตรของสถาบัน end to end on this machine.
 // The design never leaves the browser except to the local render server (apps/api/scripts/custom-lab-server.ts).
 import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'

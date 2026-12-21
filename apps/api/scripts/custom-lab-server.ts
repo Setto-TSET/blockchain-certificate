@@ -1,4 +1,4 @@
-// D-068 prototype lab: renders one certificate on an uploaded blank design, in memory only
+// D-073 prototype lab: renders one certificate on an uploaded blank design, in memory only
 // (no DB, no storage, no IPFS, no chain). Used by apps/web/custom-lab.html.
 //   pnpm -C apps/api exec tsx scripts/custom-lab-server.ts   → http://localhost:3199
 import { randomUUID } from "node:crypto";

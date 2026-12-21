@@ -1,4 +1,4 @@
-// D-068 prototype: prints names onto a blank certificate design, offline (no DB, no chain, nothing uploaded).
+// D-073 prototype: prints names onto a blank certificate design, offline (no DB, no chain, nothing uploaded).
 //   pnpm -C apps/api exec tsx scripts/render-custom-sample.ts <outDir> [background.png|jpg] [x y size #color] [names...]
 // Without a background it draws a plain framed placeholder design. Defaults: x=0.5 y=0.5 size=40 #16283f.
 import { createHash, randomUUID } from "node:crypto";

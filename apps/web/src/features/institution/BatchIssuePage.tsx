@@ -37,7 +37,7 @@ const HALT = new Set(['unauthorized', 'forbidden', 'account_suspended', 'profile
 
 type Activity = { activity_name: string; category: string; description: string; expires_at: string }
 type Extra = { id: string; recipient_name: string; student_email: string }
-/** useCustom: แบบเกียรติบัตรของสถาบัน (D-068) instead of a ready-made template; custom is set once a design is uploaded. */
+/** useCustom: แบบเกียรติบัตรของสถาบัน (D-073) instead of a ready-made template; custom is set once a design is uploaded. */
 type Data = { activity: Activity; tpl: TemplateChoice; useCustom: boolean; custom: CustomLayout | null; picked: Recipient[]; extra: Extra[]; keys: Record<string, string> }
 const customOf = (d: Data) => (d.useCustom ? d.custom : null)
 /** GLOSSARY §7 (D-050), same names as the TemplatePicker cards. */

@@ -9,12 +9,12 @@ import type { AuditEntry } from "./store";
 // D-040: profile photo (any signed-in user, own profile) and institution logo (institution admins). PNG/JPEG ≤ 2 MB.
 export const IMAGE_BUCKET = "public-images";
 export const MAX_IMAGE = 2 * 1024 * 1024;
-/** D-068: every certificate PDF embeds its background, so keep it small (storage + IPFS). */
+/** D-073: every certificate PDF embeds its background, so keep it small (storage + IPFS). */
 export const MAX_BACKGROUND = 1024 * 1024;
 export const imageMetaSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("avatar") }).strict(),
   z.object({ kind: z.literal("institution_logo"), institution_id: z.uuid() }).strict(),
-  // D-068: blank design for แบบเกียรติบัตรของสถาบัน. Never replaced or removed (issued certificates re-render from it).
+  // D-073: blank design for แบบเกียรติบัตรของสถาบัน. Never replaced or removed (issued certificates re-render from it).
   z.object({ kind: z.literal("cert_background"), institution_id: z.uuid() }).strict(),
 ]);
 export type ImageMeta = z.infer<typeof imageMetaSchema>;

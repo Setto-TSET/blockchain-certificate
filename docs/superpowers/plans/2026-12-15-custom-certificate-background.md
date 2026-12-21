@@ -1,4 +1,4 @@
-# Institution-designed certificate background (D-068) Implementation Plan
+# Institution-designed certificate background (D-073) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -65,7 +65,7 @@
 - [ ] **Step 1: Write the failing tests.** Append to `render.test.ts`:
 
 ```ts
-describe("custom background (D-068)", () => {
+describe("custom background (D-073)", () => {
   const BG = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
   const custom = { background_url: "https://x/bg.png", name_x: 0.5, name_y: 0.45, name_size: 36, name_color: "#16283f" };
   const opts = { fetchBackground: async () => BG };
@@ -103,7 +103,7 @@ describe("custom background (D-068)", () => {
   Types, next to `RenderMeta` / `RenderOptions`:
 
 ```ts
-/** แบบเกียรติบัตรของสถาบัน (D-068): a blank design + where the recipient name goes. Replaces the template layout. */
+/** แบบเกียรติบัตรของสถาบัน (D-073): a blank design + where the recipient name goes. Replaces the template layout. */
 export type CustomLayout = { background_url: string; name_x: number; name_y: number; name_size: number; name_color: string };
 ```
 
@@ -184,7 +184,7 @@ git commit -m "feat(api): render a certificate on an institution's own backgroun
 - [ ] **Step 1: Write the failing tests.** Append to `images.test.ts` (the `user`, `INST`, `authz`, `PNG`, `PUB` and `db()` helpers already exist at the top of the file):
 
 ```ts
-describe("cert_background (D-068)", () => {
+describe("cert_background (D-073)", () => {
   const meta = { kind: "cert_background" as const, institution_id: INST };
   const file = { bytes: PNG, fileName: "bg.png", declaredType: "image/png" };
   it("issuers may upload; stored under backgrounds/, never replaces or removes anything", async () => {
@@ -233,7 +233,7 @@ export const MAX_BACKGROUND = 1024 * 1024;
 export const imageMetaSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("avatar") }).strict(),
   z.object({ kind: z.literal("institution_logo"), institution_id: z.uuid() }).strict(),
-  // D-068: blank certificate design for แบบเกียรติบัตรของสถาบัน. Never replaced or removed.
+  // D-073: blank certificate design for แบบเกียรติบัตรของสถาบัน. Never replaced or removed.
   z.object({ kind: z.literal("cert_background"), institution_id: z.uuid() }).strict(),
 ]);
 
@@ -304,7 +304,7 @@ git commit -m "feat(api): upload-image accepts a certificate background for issu
   `issue.test.ts`. Add `import { backgroundOwned } from "./images";` only if needed. The tests use `inst.id = "i1"`, so the owned URL uses `i1`:
 
 ```ts
-describe("custom background (D-068)", () => {
+describe("custom background (D-073)", () => {
   const BASE = "http://127.0.0.1:54321";
   const custom = { background_url: `${BASE}/storage/v1/object/public/public-images/institutions/i1/backgrounds/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`, name_x: 0.5, name_y: 0.45, name_size: 36, name_color: "#16283f" };
   beforeEach(() => { vi.stubEnv("SUPABASE_URL", BASE); });
@@ -340,7 +340,7 @@ describe("custom background (D-068)", () => {
   `preview.test.ts`. Its `inst.id` is a uuid:
 
 ```ts
-describe("custom background (D-068)", () => {
+describe("custom background (D-073)", () => {
   const BASE = "http://127.0.0.1:54321";
   const custom = { background_url: `${BASE}/storage/v1/object/public/public-images/institutions/${inst.id}/backgrounds/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`, name_x: 0.5, name_y: 0.5, name_size: 40, name_color: "#000000" };
   it("passes the layout to the renderer", async () => {
@@ -368,7 +368,7 @@ describe("custom background (D-068)", () => {
   `issue.ts`. Add `import { backgroundOwned } from "./images";` and:
 
 ```ts
-// D-068 แบบเกียรติบัตรของสถาบัน. Positions are fractions of the page so the stored layout does not depend on image size.
+// D-073 แบบเกียรติบัตรของสถาบัน. Positions are fractions of the page so the stored layout does not depend on image size.
 export const customSchema = z.object({
   background_url: z.url().max(500),
   name_x: z.number().min(0.05).max(0.95),
@@ -432,7 +432,7 @@ git commit -m "feat(api): issue and preview certificates on an institution backg
 - [ ] **Step 1: Write the failing test.** In the existing `describe('toIssueInput', ...)` block of `batchCsv.test.ts`, add the test below. Reuse whatever row and template fixtures that block already has. The names `row` and `tpl` here stand in for them:
 
 ```ts
-  it('adds the institution background when given, and nothing otherwise (D-068)', () => {
+  it('adds the institution background when given, and nothing otherwise (D-073)', () => {
     const custom = { background_url: 'https://x/bg.png', name_x: 0.5, name_y: 0.45, name_size: 36, name_color: '#16283f' }
     expect(toIssueInput(row, 'inst', tpl, custom).custom).toEqual(custom)
     expect(toIssueInput(row, 'inst', tpl)).not.toHaveProperty('custom')
@@ -449,7 +449,7 @@ git commit -m "feat(api): issue and preview certificates on an institution backg
   `certificates.ts`:
 
 ```ts
-/** D-068 แบบเกียรติบัตรของสถาบัน: page fractions (0.05–0.95), size 16–72 pt, colour #rrggbb. */
+/** D-073 แบบเกียรติบัตรของสถาบัน: page fractions (0.05–0.95), size 16–72 pt, colour #rrggbb. */
 export type CustomLayout = { background_url: string; name_x: number; name_y: number; name_size: number; name_color: string }
 ```
 
@@ -561,7 +561,7 @@ export function placeAt(x: number, y: number, rect: { left: number; top: number;
 }
 
 /**
- * แบบเกียรติบัตรของสถาบัน (D-068): upload a blank design, click (or use arrow keys) to place ชื่อผู้รับ.
+ * แบบเกียรติบัตรของสถาบัน (D-073): upload a blank design, click (or use arrow keys) to place ชื่อผู้รับ.
  * The on-screen name is an approximation; the real preview in the review step uses the server renderer.
  */
 export function CustomTemplateField({ instId, value, onChange, sampleName }: {
@@ -664,7 +664,7 @@ git commit -m "feat(web): upload a certificate design and place the recipient na
   - Expect the `batch_background_missing` title `ยังไม่มีแบบเกียรติบัตร` to be shown, and expect the wizard to still be on step ①.
 
 ```tsx
-  it('custom design mode needs an uploaded background before step ② (D-068)', async () => {
+  it('custom design mode needs an uploaded background before step ② (D-073)', async () => {
     // reuse this file's existing renderPage()/mocks helper
     renderPage()
     await userEvent.click(await screen.findByRole('radio', { name: 'แบบเกียรติบัตรของสถาบัน' }))
@@ -731,7 +731,7 @@ git commit -m "feat(web): batch issue on the institution's own certificate desig
 **Files:**
 - Modify: `DECISIONS.md`, `GLOSSARY.md`, `docs/api.md`, `PROGRESS.md`
 
-- [ ] **Step 1: `DECISIONS.md`.** Add a row **D-068** with date 2026-12-15 and title "แบบเกียรติบัตรของสถาบัน (อัปโหลดแบบเปล่า + วางชื่อ) — ขยาย D-050/D-059". Its content:
+- [ ] **Step 1: `DECISIONS.md`.** Add a row **D-073** with date 2026-12-15 and title "แบบเกียรติบัตรของสถาบัน (อัปโหลดแบบเปล่า + วางชื่อ) — ขยาย D-050/D-059". Its content:
   - **Choice:**
     - Only in งานออกเกียรติบัตรหลายใบ.
     - PNG/JPEG ≤ 1 MB in `public-images/institutions/<id>/backgrounds/`, never deleted.
@@ -752,7 +752,7 @@ git commit -m "feat(web): batch issue on the institution's own certificate desig
   - `issue-certificate` and `preview-certificate`: document the optional `custom` object and the 400 `invalid_input` for a foreign background.
   - `upload-image`: document `kind: "cert_background"` (issuer or institution admin, ≤ 1 MB, `background_too_large`, cannot be removed).
   - The access table row for `upload-image`: add issuers.
-- [ ] **Step 4: `PROGRESS.md`.** Add a history line for 2026-12-15 (D-068).
+- [ ] **Step 4: `PROGRESS.md`.** Add a history line for 2026-12-15 (D-073).
 - [ ] **Step 5: Run the full suite.**
   - Run: `pnpm test`
   - Expected: all green.
@@ -767,7 +767,7 @@ git commit -m "feat(web): batch issue on the institution's own certificate desig
 
 ```bash
 git add DECISIONS.md GLOSSARY.md docs/api.md PROGRESS.md
-git commit -m "docs: D-068 institution-designed certificate background"
+git commit -m "docs: D-073 institution-designed certificate background"
 ```
 
 ---

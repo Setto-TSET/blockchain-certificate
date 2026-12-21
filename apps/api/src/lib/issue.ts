@@ -25,7 +25,7 @@ export const issueSchema = z.object({
   template: z.enum(TEMPLATES).optional(),
   signer_name: z.string().trim().min(1).max(80).optional(),
   signer_title: z.string().trim().min(1).max(80).optional(),
-  // D-068 แบบเกียรติบัตรของสถาบัน: replaces template/signer/logo; ignored when the institution uploads its own file.
+  // D-073 แบบเกียรติบัตรของสถาบัน: replaces template/signer/logo; ignored when the institution uploads its own file.
   custom: customSchema.optional(),
 }).strict();
 

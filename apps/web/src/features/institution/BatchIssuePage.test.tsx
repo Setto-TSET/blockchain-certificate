@@ -170,7 +170,7 @@ describe('BatchIssuePage (งานออกเกียรติบัตรห
     expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('1/50')
   })
 
-  it('แบบเกียรติบัตรของสถาบัน: needs an uploaded design before step ② (D-068)', async () => {
+  it('แบบเกียรติบัตรของสถาบัน: needs an uploaded design before step ② (D-073)', async () => {
     const user = userEvent.setup()
     renderPage()
     await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์')
@@ -181,7 +181,7 @@ describe('BatchIssuePage (งานออกเกียรติบัตรห
     expect(screen.queryByRole('heading', { name: 'เลือกผู้รับ' })).not.toBeInTheDocument()
   })
 
-  it('แบบเกียรติบัตรของสถาบัน: the uploaded design and name position go to the preview and to every certificate (D-068)', async () => {
+  it('แบบเกียรติบัตรของสถาบัน: the uploaded design and name position go to the preview and to every certificate (D-073)', async () => {
     const url = 'http://127.0.0.1:54321/storage/v1/object/public/public-images/institutions/i1/backgrounds/a.png'
     vi.mocked(uploadImage).mockResolvedValue({ ok: true, data: { url } })
     vi.mocked(issueCertificate).mockResolvedValue(ok('c1'))

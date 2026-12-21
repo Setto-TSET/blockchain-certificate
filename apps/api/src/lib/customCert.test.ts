@@ -11,7 +11,7 @@ const APP = "https://certchain.test";
 const opts = { fetchBackground: async () => BG };
 const hash = async (name = "สมหญิง ใจดี", l = layout) => sha256Hex(await renderCustomCertificate(name, l, id, APP, opts));
 
-describe("renderCustomCertificate (D-068 prototype)", () => {
+describe("renderCustomCertificate (D-073 prototype)", () => {
   it("is byte-for-byte deterministic (hash goes on chain)", async () => {
     expect(await hash()).toBe(await hash());
   });

@@ -48,7 +48,7 @@ describe("images", () => {
   });
 });
 
-describe("cert_background (D-068)", () => {
+describe("cert_background (D-073)", () => {
   const meta = { kind: "cert_background" as const, institution_id: INST };
   const file = { bytes: PNG, fileName: "bg.png", declaredType: "image/png" };
   it("issuers may upload; stored under backgrounds/, never replaces or removes anything", async () => {
