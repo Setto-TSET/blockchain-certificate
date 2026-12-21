@@ -9,6 +9,7 @@ import { TextField } from '../../components/ui/TextField'
 import { notifyResult } from '../../lib/notify'
 import { CERT_TEMPLATES, previewCertificate, type CertTemplate } from '../../services/certificates'
 import { getInstitution, saveTemplateDefaults, type Institution } from '../../services/institutions'
+import { SignatureField } from './SignatureField'
 import { initialChoice, isCertTemplate, previewError, TEMPLATE_LABEL, type TemplateChoice } from './templateChoice'
 import { TemplateThumb } from './templateLook'
 
@@ -63,11 +64,12 @@ function TemplatesForm({ inst }: { inst: Institution }) {
   const save = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
-    const r = notifyResult(await saveTemplateDefaults(inst.id, {
+    const res = await saveTemplateDefaults(inst.id, {
       default_template: value.template,
       default_signer_name: signer || null,
       default_signer_title: signer ? value.signer_title.trim() || null : null,
-    }), 'บันทึกค่าเริ่มต้นแล้ว')
+    })
+    const r = notifyResult(res, res.ok && res.data.signature_removed ? 'บันทึกค่าเริ่มต้นแล้ว และลบลายเซ็นผู้ลงนามเดิมแล้ว' : 'บันทึกค่าเริ่มต้นแล้ว')
     setBusy(false)
     if (r.ok) await qc.invalidateQueries({ queryKey: ['institution', inst.id] })
   }
@@ -114,10 +116,16 @@ function TemplatesForm({ inst }: { inst: Institution }) {
             <TextField label="ตำแหน่งผู้ลงนาม (ไม่บังคับ)" maxLength={80} value={value.signer_title} disabled={!signer}
               hint={signer ? undefined : 'กรอกชื่อผู้ลงนามก่อน'} onChange={(e) => set({ signer_title: e.target.value })} />
           </div>
+          {inst.default_signature_path && signer !== (inst.default_signer_name ?? '') && (
+            <p role="status" className="rounded-md border border-amber bg-paper p-3 leading-relaxed">
+              ถ้าบันทึกชื่อผู้ลงนามใหม่ ลายเซ็นผู้ลงนามที่บันทึกไว้จะถูกลบ เพราะลายเซ็นเป็นของ {inst.default_signer_name} ต้องอัปโหลดลายเซ็นของผู้ลงนามคนใหม่อีกครั้ง
+            </p>
+          )}
           <p className="leading-relaxed text-ink-soft">
             แม่แบบที่เลือก: <span className="font-medium text-ink">{TEMPLATE_LABEL[value.template].title}</span> — กด "ดูตัวอย่าง" เพื่อดูพร้อมชื่อผู้ลงนามนี้
           </p>
           <Button type="submit" loading={busy} className="w-fit">บันทึกค่าเริ่มต้น</Button>
+          <SignatureField inst={inst} />
         </fieldset>
         <div className="flex flex-col gap-3 leading-relaxed">
           <p>
