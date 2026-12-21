@@ -95,10 +95,12 @@ describe('ui primitives', () => {
     vi.useFakeTimers()
     render(<HashText value="0xabc" label="รหัสตรวจสอบ" />)
     const b = screen.getByRole('button', { name: 'คัดลอกรหัสตรวจสอบ' })
+    // D-078: both labels stay in the DOM and crossfade; the shown one is the layer without data-off.
+    const shown = () => b.querySelector('.swap > :not([data-off])')
     await act(async () => { fireEvent.click(b) })
-    expect(b).toHaveTextContent('คัดลอกแล้ว')
+    expect(shown()).toHaveTextContent('คัดลอกแล้ว')
     act(() => { vi.advanceTimersByTime(1500) })
-    expect(b).toHaveTextContent(/^คัดลอก$/)
+    expect(shown()).toHaveTextContent(/^คัดลอก$/)
     vi.useRealTimers()
   })
   it('shaped skeletons are labelled busy and hide their blocks', () => {

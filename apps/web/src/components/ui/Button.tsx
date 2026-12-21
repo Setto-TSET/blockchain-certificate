@@ -1,8 +1,9 @@
-import type { ButtonHTMLAttributes, PointerEvent } from 'react'
+import { useEffect, useRef, type ButtonHTMLAttributes, type PointerEvent } from 'react'
 import { prefersReducedMotion } from '../../lib/motion'
 
 type Variant = 'primary' | 'secondary' | 'brand'
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean }
+/** `pulse`: bump it after a successful save and the button sends out one green ring (D-078, "pulse to confirm"). */
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; pulse?: number }
 
 /** Positivus buttons: 14px corners, ink border; pressing sinks the button into its block shadow. */
 const LOOK: Record<Variant, string> = {
@@ -27,10 +28,20 @@ function ripple(e: PointerEvent<HTMLButtonElement>) {
   b.appendChild(s)
 }
 
-export function Button({ variant = 'primary', loading = false, disabled, className = '', children, onPointerDown, ...rest }: Props) {
+export function Button({ variant = 'primary', loading = false, pulse = 0, disabled, className = '', children, onPointerDown, ...rest }: Props) {
+  const ref = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const b = ref.current
+    if (!pulse || !b) return
+    b.classList.remove('pulse-ok')
+    void b.offsetWidth // restart the animation when saved twice in a row
+    b.classList.add('pulse-ok')
+  }, [pulse])
   return (
     <button
       {...rest}
+      ref={ref}
+      onAnimationEnd={(e) => { if (e.animationName === 'pulse-ok') e.currentTarget.classList.remove('pulse-ok') }}
       data-button=""
       disabled={disabled || loading}
       aria-busy={loading || undefined}
