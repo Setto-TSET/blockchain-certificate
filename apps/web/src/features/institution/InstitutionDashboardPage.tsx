@@ -31,7 +31,7 @@ export function InstitutionDashboardPage() {
   return (
     <section className="flex flex-col gap-8">
       <PageHeader
-        title="หน้าหลัก"
+        title="ภาพรวม"
         lead={d.name}
         actions={canIssue && d.status === 'approved' ? (
           <Link to="../issue" relative="path" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">อัปโหลดเกียรติบัตร</Link>

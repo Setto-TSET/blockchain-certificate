@@ -80,10 +80,15 @@ export function IssuedPage() {
           {list.data.rows.map((c) => (
             <li key={c.id}>
               <button type="button" onClick={() => setOpen(c)}
-                className="flex w-full flex-col gap-2 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
+                className="flex h-full w-full flex-col gap-2 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
                 <CertThumb cid={c.ipfs_cid} mime={c.mime_type} status={c.status} />
                 <span className="font-medium leading-snug">{c.activity_name}</span>
                 <span className="text-ink-soft">{c.recipient_name}</span>
+                {/* D-077: status in words, not only the corner mark, plus the upload date to tell files apart at a glance. */}
+                <span className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <CertStatusBadge status={c.status} />
+                  <span className="text-ink-soft tabular">{thaiDate(c.created_at)}</span>
+                </span>
               </button>
             </li>
           ))}

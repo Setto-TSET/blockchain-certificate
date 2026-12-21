@@ -67,19 +67,21 @@ export function InstitutionsPage() {
       {q.isError && <FormError code="network_error" />}
       {q.data?.length === 0 && <EmptyState title="ไม่มีสถาบันในสถานะนี้" />}
       {q.data && q.data.length > 0 && (
-        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
+        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4">
           {q.data.map((i) => (
             <li key={i.id}>
+              {/* Compact row (D-077): a small logo beside the name, so a phone shows several institutions per screen. */}
               <button type="button" onClick={() => setOpen(i)} aria-label={`ดูข้อมูล ${i.name}`}
-                className="flex w-full flex-col overflow-hidden rounded-lg bg-surface text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
-                <span className="relative block aspect-square border-b border-ink">
-                  <ProfileCover name={i.name} image={i.logo_url} fit="contain" tone="dark" />
-                  {i.status === 'approved' && <span className="absolute right-2 top-2"><DocMarkBadge mark="ok" /></span>}
+                className="flex w-full items-center gap-4 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
+                <span className="relative block size-20 shrink-0 overflow-hidden rounded-md border border-ink">
+                  <ProfileCover small name={i.name} image={i.logo_url} fit="contain" tone="dark" />
                 </span>
-                <span className="flex flex-col gap-0.5 p-3">
+                <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="font-medium leading-snug">{i.name}</span>
                   <span className="text-ink-soft tabular">ID : {shortId(i.id)}</span>
-                  <span className="text-ink-soft">{adminStatusLabel(i)}</span>
+                  <span className="inline-flex items-center gap-1.5 text-ink-soft">
+                    {i.status === 'approved' && <DocMarkBadge mark="ok" />}{adminStatusLabel(i)}
+                  </span>
                 </span>
               </button>
             </li>

@@ -8,13 +8,21 @@ export const toneAt = (i: number): CoverTone => (['brand', 'dark', 'grey'] as co
 /** First letter worth showing: Thai leading vowels (เ แ โ ใ ไ) are skipped so "เกียรติ" shows ก. */
 export const initialOf = (name: string) => name.trim().replace(/^[เแโใไ]/, '').slice(0, 1) || '•'
 
-export function ProfileCover({ name, image, tone = 'brand', fit = 'cover', label }: { name: string; image?: string | null; tone?: CoverTone; fit?: 'cover' | 'contain'; label?: string }) {
+/** `small`: a thumbnail in a compact list row (D-077): tighter padding, a smaller mark, no label. */
+export function ProfileCover({ name, image, tone = 'brand', fit = 'cover', label, small = false }: { name: string; image?: string | null; tone?: CoverTone; fit?: 'cover' | 'contain'; label?: string; small?: boolean }) {
   if (image) {
     return (
       <span className={`block h-full w-full ${fit === 'contain' ? 'bg-paper' : 'bg-surface-sunk'}`}>
         <Img src={image} alt="" width={400} height={500}
-          className={`h-full w-full ${fit === 'contain' ? 'object-contain p-8' : 'object-cover'}`} />
+          className={`h-full w-full ${fit === 'contain' ? (small ? 'object-contain p-2' : 'object-contain p-8') : 'object-cover'}`} />
       </span>
+    )
+  }
+  if (small) {
+    return (
+      <div aria-hidden="true" className={`grid h-full w-full place-items-center ${TONE[tone]}`}>
+        {fit === 'contain' ? <NavIcon zone="me" path="institutions" className="size-9" /> : <span className="font-display text-4xl leading-none">{initialOf(name)}</span>}
+      </div>
     )
   }
   return (
