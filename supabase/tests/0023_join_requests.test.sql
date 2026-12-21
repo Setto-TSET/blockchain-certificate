@@ -21,7 +21,7 @@ insert into public.institution_members (institution_id, user_id, member_role, st
   ('10000000-0000-0000-0000-0000000023b0', '00000000-0000-0000-0000-0000000023c3', 'member', 'active');
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000023a1","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000023a1","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select count(*)::int from public.profiles where id = '00000000-0000-0000-0000-0000000023c1'), 1, 'owner A sees the person asking to join A');
 select is((select count(*)::int from public.profiles where id = '00000000-0000-0000-0000-0000000023c2'), 0, 'owner A no longer sees a rejected/removed person');
 select is((select count(*)::int from public.profiles where id = '00000000-0000-0000-0000-0000000023c3'), 0, 'owner A never sees institution B''s member');

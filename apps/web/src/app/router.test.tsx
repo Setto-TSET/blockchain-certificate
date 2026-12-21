@@ -52,7 +52,7 @@ describe('navigation rules', () => {
 describe('routes', () => {
   it('learner reaches their zone', async () => {
     renderAt('/me/profile', 'learner')
-    expect(await screen.findByRole('heading', { level: 1, name: 'ข้อมูลส่วนตัว' })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'ข้อมูลส่วนตัว' })).toBeInTheDocument()
   })
   it('a signed-in person\'s หน้าหลัก is the public home with the menu in a drawer (D-062)', async () => {
     renderAt('/me/dashboard', 'learner')

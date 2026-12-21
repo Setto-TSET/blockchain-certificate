@@ -8,12 +8,13 @@ import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { ImageUploadField } from '../../components/ui/ImageUploadField'
 import { StickyActions } from '../../components/ui/StickyActions'
-import { PageHeader } from '../../components/ui/PageHeader'
+import { PillTabs, type PillTab } from '../../components/ui/PillTabs'
+import { ProfileHero, STAT_ICON } from '../../components/ProfileHero'
 import { TextField } from '../../components/ui/TextField'
 import { VISIBILITY_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
 import { PRIVACY_FIELDS, privacyOf, type Privacy } from '../../lib/privacy'
-import { listPortfolio } from '../../services/portfolio'
+import { listPortfolio, listReceived } from '../../services/portfolio'
 import { newShareSlug, updateProfile } from '../../services/profile'
 import type { Profile } from '../auth/session'
 import { useAuth } from '../auth/useAuth'
@@ -22,6 +23,7 @@ import { SkeletonForm } from '../../components/ui/Skeleton'
 
 const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
 type Visibility = Profile['visibility']
+type ProfileTab = 'personal' | 'work' | 'privacy' | 'files'
 
 export function ProfilePage() {
   const { profile } = useAuth()
@@ -29,7 +31,7 @@ export function ProfilePage() {
   return <ProfileForm profile={profile} />
 }
 
-/** /me/profile — book fig 25: personal + education details, profile visibility, uploaded files, share and save. */
+/** /me/profile — book fig 25 (layout D-068): header card + side tabs for personal, education, privacy and uploaded files; one form, one save. */
 function ProfileForm({ profile }: { profile: Profile }) {
   const qc = useQueryClient()
   const [f, setF] = useState({
@@ -42,14 +44,17 @@ function ProfileForm({ profile }: { profile: Profile }) {
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const files = useQuery({ queryKey: ['portfolio', profile.id], queryFn: () => listPortfolio(profile.id) })
+  const certs = useQuery({ queryKey: ['received', profile.id], queryFn: () => listReceived(profile.id) })
+  const [tab, setTab] = useState<ProfileTab>('personal')
   const staff = profile.role === 'platform_admin' || profile.role === 'super_admin'
   const set = (patch: Partial<typeof f>) => setF((v) => ({ ...v, ...patch }))
   const refresh = () => qc.invalidateQueries({ queryKey: ['auth-bundle'] })
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
-    if (!f.first_name.trim() || !f.last_name.trim()) return setError('name_required')
-    if (f.phone.trim() && !/^[0-9+\-\s]{6,20}$/.test(f.phone.trim())) return setError('invalid_phone')
+    // The bad field may be in another tab: open its tab so the message sits next to it.
+    if (!f.first_name.trim() || !f.last_name.trim()) { setTab('personal'); return setError('name_required') }
+    if (f.phone.trim() && !/^[0-9+\-\s]{6,20}$/.test(f.phone.trim())) { setTab('personal'); return setError('invalid_phone') }
     setError(null)
     setBusy(true)
     const r = notifyResult(await updateProfile(profile.id, {
@@ -62,14 +67,41 @@ function ProfileForm({ profile }: { profile: Profile }) {
     if (r.ok) await refresh()
   }
 
+  const name = `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() || profile.email
+  const skills = profile.skills ?? []
+  const facts = [profile.position, profile.university].filter((v): v is string => Boolean(v))
+  const tabs: PillTab<ProfileTab>[] = [
+    { key: 'personal', label: 'ข้อมูลส่วนตัว' },
+    { key: 'work', label: staff ? 'ข้อมูลการทำงาน' : 'ข้อมูลการศึกษา' },
+    { key: 'privacy', label: 'ความเป็นส่วนตัว' },
+    { key: 'files', label: 'ไฟล์ที่อัปโหลด' },
+  ]
+  const panel = (key: ProfileTab) => ({
+    role: 'tabpanel', id: `profile-panel-${key}`, 'aria-labelledby': `profile-tab-${key}`, hidden: tab !== key, tabIndex: 0,
+    className: 'flex flex-col gap-4',
+  }) as const
+
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader title="ข้อมูลส่วนตัว" />
-      <form onSubmit={(e) => void save(e)} className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <div className="flex flex-col gap-4">
+      {/* D-068: same header card as the public portfolio, so the owner sees what visitors see. */}
+      <ProfileHero name={name} avatarUrl={profile.avatar_url}
+        status={<VerifiedStatus verified={Boolean(profile.verified_at)} by={profile.verified_by_label} at={profile.verified_at} />}
+        facts={facts} skills={skills}
+        actions={<Button type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>แชร์โปรไฟล์</Button>}
+        stats={[
+          { label: 'เกียรติบัตร', value: certs.data?.length ?? '–', icon: STAT_ICON.certs },
+          { label: 'ผลงาน', value: files.data?.length ?? '–', icon: STAT_ICON.files },
+          { label: 'ทักษะ', value: skills.length, icon: STAT_ICON.skills },
+        ]} />
+
+      {/* noValidate: a required field may sit in a hidden tab, where the browser could not show its message; save() checks instead. */}
+      <form noValidate onSubmit={(e) => void save(e)} className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+        <PillTabs side label="ส่วนของข้อมูลส่วนตัว" idPrefix="profile" tabs={tabs} value={tab} onChange={setTab} />
+        <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
+          <div {...panel('personal')}>
+            <h2 className="font-display text-xl">ข้อมูลส่วนตัว</h2>
             {/* D-040: photo shown on the home cards and the public portfolio */}
-            <ImageUploadField target={{ kind: 'avatar' }} current={profile.avatar_url} name={`${profile.first_name ?? ''} ${profile.last_name ?? ''}`}
+            <ImageUploadField target={{ kind: 'avatar' }} current={profile.avatar_url} name={name}
               label="รูปโปรไฟล์" onChanged={() => void refresh()} />
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label="ชื่อ" autoComplete="given-name" value={f.first_name} onChange={(e) => set({ first_name: e.target.value })} required maxLength={100} />
@@ -84,7 +116,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
             </label>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div {...panel('work')}>
             <h2 className="font-display text-xl">{staff ? 'ข้อมูลการทำงาน' : 'ข้อมูลการศึกษา'}</h2>
             <TextField label={staff ? 'หน่วยงาน' : 'สถานศึกษา'} autoComplete="organization" value={f.university} onChange={(e) => set({ university: e.target.value })} maxLength={200} />
             {profile.role === 'learner' && (
@@ -101,32 +133,35 @@ function ProfileForm({ profile }: { profile: Profile }) {
               <TextField label="ตำแหน่ง" value={f.position} onChange={(e) => set({ position: e.target.value })} maxLength={100} />
             )}
             <TextField label="ทักษะ (ไม่บังคับ)" hint="คั่นแต่ละทักษะด้วยเครื่องหมายจุลภาค เช่น การเขียนโปรแกรม, ภาษาอังกฤษ (สูงสุด 20 ทักษะ)" value={f.skills} onChange={(e) => set({ skills: e.target.value })} />
+          </div>
 
+          <div {...panel('privacy')}>
+            <h2 className="font-display text-xl">ความเป็นส่วนตัว</h2>
             <button type="button" onClick={() => setPrivacyOpen(true)}
               className="group flex min-h-12 items-center justify-between gap-3 rounded-md border border-ink bg-paper px-4 text-left font-medium transition-colors duration-150 hover:bg-brand">
               <span>ระดับการเปิดเผยโปรไฟล์: {VISIBILITY_LABEL[profile.visibility]}</span>
               <span aria-hidden="true" className="transition-transform duration-200 ease-out group-hover:translate-x-1">→</span>
             </button>
-
-            <section aria-labelledby="my-files" className="flex flex-col gap-2">
-              <h2 id="my-files" className="font-medium">รายชื่อไฟล์ที่อัปโหลด</h2>
-              {files.data && files.data.length === 0 && <p className="text-ink-soft">ยังไม่มีไฟล์ที่อัปโหลด</p>}
-              <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto">
-                {(files.data ?? []).map((i) => (
-                  <li key={i.id} className="flex items-center justify-between gap-3 rounded-md bg-paper px-3 py-2">
-                    <span className="min-w-0 truncate">{i.title}</span>
-                    <span className="shrink-0 text-ink-soft">{i.mime_type === 'application/pdf' ? 'PDF' : 'รูปภาพ'}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
           </div>
+
+          <div {...panel('files')}>
+            <h2 className="font-display text-xl">รายชื่อไฟล์ที่อัปโหลด</h2>
+            {files.data && files.data.length === 0 && <p className="text-ink-soft">ยังไม่มีไฟล์ที่อัปโหลด</p>}
+            <ul className="flex flex-col gap-1">
+              {(files.data ?? []).map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-3 rounded-md bg-paper px-3 py-2">
+                  <span className="min-w-0 truncate">{i.title}</span>
+                  <span className="shrink-0 text-ink-soft">{i.mime_type === 'application/pdf' ? 'PDF' : 'รูปภาพ'}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <FormError code={error} />
+          <StickyActions className="md:justify-end">
+            <Button type="submit" loading={busy}>บันทึก</Button>
+          </StickyActions>
         </div>
-        <FormError code={error} />
-        <StickyActions className="md:justify-end">
-          <Button type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>แชร์โปรไฟล์</Button>
-          <Button type="submit" loading={busy}>บันทึก</Button>
-        </StickyActions>
       </form>
 
       <PrivacyDialog open={privacyOpen} profile={profile} onClose={() => setPrivacyOpen(false)} onSaved={async () => { setPrivacyOpen(false); await refresh() }} />
@@ -142,6 +177,7 @@ function PublicPreview({ profile, privacy }: { profile: Profile; privacy: Privac
     privacy.education && profile.university,
     privacy.address && profile.address,
     privacy.phone && profile.phone,
+    privacy.email && profile.email,
   ].filter((v): v is string => typeof v === 'string' && v !== '')
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-ink p-5 text-on-dark">

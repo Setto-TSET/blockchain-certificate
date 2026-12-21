@@ -61,6 +61,24 @@ describe("templates (D-050)", () => {
   it("rejects a signer name that is too long", async () => {
     await expect(renderCertificate({ ...meta, signer_name: "ก".repeat(81) }, id, APP)).rejects.toThrow("field too long");
   });
+  it("draws the signer signature (D-071): deterministic, changes the file, needs a signer name", async () => {
+    const sig = { ...signed, signature_path: "a/b.png" };
+    const paths: string[] = [];
+    const fetchSignature = async (p: string) => { paths.push(p); return PNG; };
+    for (const template of TEMPLATES) {
+      const a = await renderCertificate({ ...sig, template }, id, APP, { fetchLogo: async () => PNG, fetchSignature });
+      const b = await renderCertificate({ ...sig, template }, id, APP, { fetchLogo: async () => PNG, fetchSignature });
+      const without = await renderCertificate({ ...signed, template }, id, APP, { fetchLogo: async () => PNG });
+      expect(sha256Hex(a)).toBe(sha256Hex(b));
+      expect(sha256Hex(a)).not.toBe(sha256Hex(without));
+    }
+    expect(paths.every((p) => p === "a/b.png")).toBe(true);
+    paths.length = 0;
+    await renderCertificate({ ...meta, signature_path: "a/b.png" }, id, APP, { fetchSignature });
+    expect(paths).toEqual([]); // no signer name = no signature line, nothing fetched
+    const missing = await renderCertificate(sig, id, APP, { fetchLogo: async () => PNG, fetchSignature: async () => null });
+    expect(sha256Hex(missing)).toBe(sha256Hex(await renderCertificate(signed, id, APP, { fetchLogo: async () => PNG })));
+  });
   it("only fetches logos from our public-images bucket", async () => {
     process.env.SUPABASE_URL = "https://proj.supabase.co";
     expect(await fetchPublicLogo("https://evil.example/logo.png")).toBeNull();
