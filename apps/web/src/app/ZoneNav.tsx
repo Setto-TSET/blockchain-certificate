@@ -107,8 +107,8 @@ export function MenuButton({ open, onClick }: { open: boolean; onClick: () => vo
   return (
     <button type="button" aria-controls="zone-nav" aria-expanded={open} aria-label={open ? 'ปิดเมนู' : 'เปิดเมนู'} onClick={onClick}
       className="grid size-11 shrink-0 place-items-center rounded-full border border-ink transition-colors duration-150 hover:bg-brand">
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-        <path d="M4 6h16M4 12h16M4 18h16" />
+      <svg aria-hidden="true" className="burger" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
       </svg>
     </button>
   )
