@@ -7,7 +7,7 @@ import { retryCertificate } from "../lib/issue";
 import { notifier } from "../lib/notify";
 import { pinFile } from "../lib/pinata";
 import { contractRegistry } from "../lib/registry";
-import { renderCertificate } from "../lib/render";
+import { renderAny } from "../lib/customCert";
 import { supabaseStore } from "../lib/store";
 
 const schema = z.object({ certificate_id: z.uuid() }).strict();
@@ -19,7 +19,7 @@ const handle = withHandler(async (req) => {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) throw new ApiError(400, "invalid_input");
   return json(await retryCertificate(c, authzFor(c.token), parsed.data.certificate_id, {
-    store: supabaseStore(), reg: contractRegistry(), send: sendTx, pin: pinFile, render: renderCertificate, notify: notifier(),
+    store: supabaseStore(), reg: contractRegistry(), send: sendTx, pin: pinFile, render: renderAny, notify: notifier(),
   }));
 });
 

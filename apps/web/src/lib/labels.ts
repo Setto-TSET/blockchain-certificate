@@ -92,6 +92,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'share.create': 'สร้างลิงก์แชร์ผลงาน',
   'share.revoke': 'ยกเลิกลิงก์แชร์ผลงาน',
   'image.logo': 'เปลี่ยนโลโก้สถาบัน',
+  'image.cert_background': 'อัปโหลดแบบเกียรติบัตร',
   upload_rejected: 'ปฏิเสธไฟล์ที่อัปโหลด',
   login: 'เข้าสู่ระบบ',
 }
