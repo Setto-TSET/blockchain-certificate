@@ -15,10 +15,14 @@ export type IssueInput = {
   student_email: string; category?: CertCategory; expires_at?: string; idempotency_key: string
   /** System-generated file only (D-050). */
   template?: CertTemplate; signer_name?: string; signer_title?: string
+  /** D-073 แบบเกียรติบัตรของสถาบัน: replaces template/signer on the server. */
+  custom?: CustomLayout
 }
+/** D-073: page fractions 0.05–0.95 (x = name centre, y = baseline from the top), size 16–72 pt, colour #rrggbb. */
+export type CustomLayout = { background_url: string; name_x: number; name_y: number; name_size: number; name_color: string }
 export const CERT_TEMPLATES = ['classic', 'modern', 'minimal', 'award'] as const
 export type CertTemplate = (typeof CERT_TEMPLATES)[number]
-export type PreviewInput = { institution_id: string; template: CertTemplate; recipient_name?: string; activity_name?: string; signer_name?: string; signer_title?: string }
+export type PreviewInput = { institution_id: string; template: CertTemplate; recipient_name?: string; activity_name?: string; signer_name?: string; signer_title?: string; custom?: CustomLayout }
 export type IssueResult = { id: string; cert_uid: string; status: CertStatus; tx_hash: string | null; cid: string | null }
 
 export const PAGE_SIZE = 20
