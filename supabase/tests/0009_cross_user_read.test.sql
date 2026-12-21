@@ -20,7 +20,7 @@ insert into public.portfolio_items (student_id, title, file_url) values
 
 -- ===== as learner A =====
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000009a1","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000009a1","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select count(*)::int from public.certificates where cert_uid in ('0xa', '0xb')), 1, 'A sees one certificate');
 select is((select cert_uid from public.certificates where cert_uid in ('0xa', '0xb')), '0xa', 'the one A sees is A''s own');
 select is((select count(*)::int from public.portfolio_items where student_id = '00000000-0000-0000-0000-0000000009b2'), 0, 'A cannot read B''s portfolio rows');

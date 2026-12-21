@@ -20,7 +20,7 @@ select has_index('public', 'profiles', 'profiles_name_trgm', 'name search index'
 select has_index('public', 'institutions', 'institutions_name_trgm', 'institution search index');
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated","amr":[{"method":"otp"}]}';
 select throws_ok($$select public.reserve_nonce()$$, '42501', null, 'learner cannot reserve nonce');
 select throws_ok($$select public.check_rate_limit('x', 1, interval '1 minute')$$, '42501', null, 'learner cannot touch rate limits');
 select is((select count(*)::int from public.system_config), 0, 'learner cannot read config');
@@ -29,7 +29,7 @@ select throws_ok($$update public.profiles set deleted_at = now() where id = '000
 select throws_ok($$update public.profiles set consent_at = null where id = '00000000-0000-0000-0000-0000000000a1'$$, '42501', null, 'consent is not client-editable');
 select throws_ok($$insert into storage.objects (bucket_id, name) values ('portfolio', '00000000-0000-0000-0000-0000000000a1/x.pdf')$$, '42501', null, 'no direct upload to storage');
 
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000c3","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000c3","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select count(*)::int from public.system_config), 5, 'staff reads config');
 select throws_ok($$update public.system_config set value = '1' where key = 'wallet_min_eth'$$, '42501', null, 'config writes go through API');
 

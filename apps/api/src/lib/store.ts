@@ -15,7 +15,8 @@ export type NewCert = Omit<CertRow, "created_at" | "tx_hash_issue" | "tx_hash_re
   category: "activity" | "academic" | "training" | "skill" | "award" | "other"; mime_type: string; contract_address: string | null;
 };
 export type CertPatch = Partial<Pick<CertRow, "status" | "ipfs_cid" | "tx_hash_issue" | "tx_hash_revoke" | "revoke_reason">> & { issued_at?: string; revoked_at?: string };
-export type InstRow = { id: string; name: string; status: "pending" | "approved" | "suspended"; wallet_address: string | null; logo_url: string | null; approved_by?: string | null };
+export type InstRow = { id: string; name: string; status: "pending" | "approved" | "suspended"; wallet_address: string | null; logo_url: string | null; approved_by?: string | null;
+  default_signer_name?: string | null; default_signature_path?: string | null };
 export type TxRow = { id: string; kind: TxKind; ref_id: string; tx_hash: string | null; nonce: number | null; created_at: string };
 export type PublicCert = {
   id: string; cert_uid: string; doc_hash: string; activity_name: string; recipient_name: string | null;
@@ -119,7 +120,7 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
         tx_hash_issue: r.tx_hash_issue, tx_hash_revoke: r.tx_hash_revoke,
       };
     },
-    institution: (id) => one<InstRow>(db.from("institutions").select("id,name,status,wallet_address,logo_url,approved_by").eq("id", id).maybeSingle(), "institutions read"),
+    institution: (id) => one<InstRow>(db.from("institutions").select("id,name,status,wallet_address,logo_url,approved_by,default_signer_name,default_signature_path").eq("id", id).maybeSingle(), "institutions read"),
     async claimInstWallet(id, addr) {
       const { error } = await db.from("institutions").update({ wallet_address: addr }).eq("id", id).is("wallet_address", null);
       if (error) fail("institutions update");

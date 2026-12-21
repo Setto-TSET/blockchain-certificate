@@ -173,10 +173,22 @@ export const demo = {
     institution.facebook_url = patch.facebook_url || null
     return ok(undefined)
   },
-  async saveTemplateDefaults(d: TemplateDefaults): Promise<Result<TemplateDefaults>> {
+  async saveTemplateDefaults(d: TemplateDefaults): Promise<Result<TemplateDefaults & { signature_removed: boolean }>> {
     await wait()
-    Object.assign(institution, d)
-    return ok(d)
+    const signature_removed = !!institution.default_signature_path && institution.default_signer_name !== d.default_signer_name
+    Object.assign(institution, d, signature_removed ? { default_signature_path: null } : {})
+    return ok({ ...d, signature_removed })
+  },
+  async saveSignature(instId: string): Promise<Result<{ signature_path: string }>> {
+    await wait()
+    if (!institution.default_signer_name) return { ok: false, code: 'signer_required' }
+    institution.default_signature_path = `${instId}/00000000-0000-4000-8000-0000000000e1.png`
+    return ok({ signature_path: institution.default_signature_path })
+  },
+  async removeSignature(): Promise<Result<{ signature_path: null }>> {
+    await wait()
+    institution.default_signature_path = null
+    return ok({ signature_path: null })
   },
   async registerInstitution(_input: RegisterInput): Promise<Result<{ id: string; status: 'pending' }>> {
     await wait()
