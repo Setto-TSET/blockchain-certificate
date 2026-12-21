@@ -15,3 +15,19 @@ export function useUrlState<T extends string>(key: string, fallback: T, allowed?
   }, { replace: true })
   return [value, set]
 }
+
+/**
+ * The list item opened as a detail view, kept as `?id=` (D-075). Opening pushes a history entry, so the zone's
+ * ย้อนกลับ and the browser's back return to the list; closing in code (after an action) replaces it.
+ */
+export function useOpenItem<T extends { id: string }>(list: T[] | undefined): [T | null, (item: T | null) => void] {
+  const [params, setParams] = useSearchParams()
+  const id = params.get('id')
+  const open = (id && list?.find((i) => i.id === id)) || null
+  const set = (item: T | null) => setParams((p) => {
+    const next = new URLSearchParams(p)
+    if (item) next.set('id', item.id); else next.delete('id')
+    return next
+  }, { replace: !item })
+  return [open, set]
+}
