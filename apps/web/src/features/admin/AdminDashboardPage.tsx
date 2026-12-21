@@ -58,7 +58,7 @@ export function AdminDashboardPage() {
 
   return (
     <section className="flex flex-col gap-8">
-      <PageHeader title="หน้าหลัก" lead="ภาพรวมการใช้งานทั้งระบบ อัปเดตทุก 1 นาที" />
+      <PageHeader title="ภาพรวม" lead="ภาพรวมการใช้งานทั้งระบบ อัปเดตทุก 1 นาที" />
 
       {/* Book fig 36: everyone registered by type, and who is using the system right now */}
       <div className="grid gap-6 rounded-lg bg-surface p-6 shadow-card md:p-8 lg:grid-cols-2">

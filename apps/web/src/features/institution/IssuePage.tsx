@@ -57,6 +57,14 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
   }))
   const setData = (p: Partial<IssueFormData>) => setDataState((d) => ({ ...d, ...p }))
   const [tpl, setTpl] = useState<TemplateChoice>(defaults)
+  // D-077: a local preview of the chosen file, as on the learner's upload page. Revoked when the file changes.
+  const [fileUrl, setFileUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!file) return setFileUrl(null)
+    const url = URL.createObjectURL(file)
+    setFileUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
 
   const pick = (f: File | undefined) => {
     if (!f) return
@@ -98,9 +106,10 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
   }
 
   return (
-    <section className="flex max-w-3xl flex-col gap-6">
+    <section className="flex flex-col gap-6">
       <PageHeader title="อัปโหลดเกียรติบัตร" lead="ระบบจะบันทึกลายนิ้วมือของไฟล์ลงบล็อกเชน ใช้เวลาประมาณ 15–40 วินาที กรุณาอย่าปิดหน้านี้" />
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-5 rounded-lg bg-surface p-6 shadow-card">
+      <div className={`grid items-start gap-8 ${mode === 'upload' ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'max-w-3xl'}`}>
+      <form onSubmit={(e) => void submit(e)} className="flex min-w-0 flex-col gap-5 rounded-lg bg-surface p-6 shadow-card">
         <TextField label="ชื่อสถาบัน" value={instName} readOnly />
         <TextField label="ชื่อกิจกรรม" value={data.activity_name} onChange={(e) => setData({ activity_name: e.target.value })} required maxLength={120} />
 
@@ -162,8 +171,28 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
         {busy && <IssueWait />}
         <Button type="submit" loading={busy} className="w-fit self-end">บันทึก</Button>
       </form>
+      {mode === 'upload' && <FilePreview file={file} url={fileUrl} />}
+      </div>
       {dialog}
     </section>
+  )
+}
+
+/** Side preview for an uploaded certificate file (D-077): image or PDF as chosen, so staff check it before recording on chain. */
+function FilePreview({ file, url }: { file: File | null; url: string | null }) {
+  return (
+    <aside aria-label="ตัวอย่างไฟล์" className="flex min-w-0 flex-col gap-3 rounded-lg bg-paper p-4 shadow-card lg:sticky lg:top-24">
+      <h2 className="font-display text-xl">ตัวอย่าง</h2>
+      <div className="grid aspect-[3/4] place-items-center overflow-hidden rounded-md border border-ink bg-surface-sunk lg:aspect-[4/5]">
+        {file && url
+          ? file.type.startsWith('image/')
+            ? <img src={url} alt={`ตัวอย่าง ${file.name}`} className="size-full object-contain" />
+            : file.type === 'application/pdf'
+              ? <iframe src={`${url}#toolbar=0&navpanes=0`} title={`ตัวอย่าง ${file.name}`} className="size-full bg-paper" />
+              : <p className="p-6 text-center text-ink-soft">แสดงตัวอย่างไฟล์ชนิดนี้ไม่ได้</p>
+          : <p className="max-w-[32ch] p-6 text-center text-ink-soft">เลือกไฟล์แล้วตัวอย่างจะแสดงที่นี่ ตรวจชื่อผู้รับบนไฟล์ก่อนกดบันทึก</p>}
+      </div>
+    </aside>
   )
 }
 

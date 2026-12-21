@@ -50,7 +50,9 @@ describe('IssuedPage', () => {
     const cards = await screen.findAllByRole('button', { name: /สมหญิง/ })
     expect(cards).toHaveLength(3)
     expect(within(cards[0]!).getByRole('img', { name: 'ผ่านการยืนยัน' })).toBeInTheDocument()
-    expect(within(cards[1]!).getByRole('img', { name: 'ถูกเพิกถอน' })).toBeInTheDocument()
+    // D-077: the corner mark and the worded badge both name the status.
+    expect(within(cards[1]!).getAllByRole('img', { name: 'ถูกเพิกถอน' }).length).toBeGreaterThan(0)
+    expect(within(cards[1]!).getByText('ถูกเพิกถอน')).toBeInTheDocument()
     await user.click(cards[0]!)
     const dlg = await screen.findByRole('dialog')
     expect(within(dlg).getByText('ตรวจสอบแล้ว')).toBeInTheDocument()

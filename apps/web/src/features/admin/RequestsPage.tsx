@@ -156,17 +156,18 @@ export function RequestsPage() {
       {(insts.isError || members.isError || docs.isError) && <FormError code="network_error" />}
       {!loading && shown.length === 0 && <EmptyState title={tab === 'all' ? 'ไม่มีคำขอที่รอการยืนยัน' : `ไม่มีคำขอประเภท${KIND_LABEL[tab]}ที่รอการยืนยัน`} />}
       {shown.length > 0 && (
-        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
+        <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-4">
           {shown.map((r, n) => {
             const k = keyOf(r)
             const on = picked.has(k)
             return (
-              <li key={k} className={`relative flex flex-col overflow-hidden rounded-lg bg-surface shadow-card ${on ? 'ring-2 ring-ink' : ''}`}>
-                <span className="relative block aspect-square border-b border-ink">
+              // Compact row (D-077): thumbnail beside the facts and actions, so a phone shows more than one request per screen.
+              <li key={k} className={`relative flex gap-4 rounded-lg bg-surface p-3 shadow-card ${on ? 'ring-2 ring-ink' : ''}`}>
+                <span className="relative block size-24 shrink-0 overflow-hidden rounded-md border border-ink">
                   {r.kind === 'member'
-                    ? <ProfileCover name={r.user.name} image={r.user.avatar_url} tone={(['brand', 'grey'] as const)[n % 2]} />
+                    ? <ProfileCover small name={r.user.name} image={r.user.avatar_url} tone={(['brand', 'grey'] as const)[n % 2]} />
                     : r.kind === 'inst'
-                      ? <ProfileCover name={r.inst.name} image={r.inst.logo_url} fit="contain" tone="dark" label="สถาบัน" />
+                      ? <ProfileCover small name={r.inst.name} image={r.inst.logo_url} fit="contain" tone="dark" />
                       : (
                         <button type="button" onClick={() => setPreview(r.doc)} aria-label={`ดูไฟล์ ${nameOf(r)}`} className="block size-full">
                           {r.doc.url && r.doc.mime_type?.startsWith('image/')
@@ -176,10 +177,11 @@ export function RequestsPage() {
                       )}
                   {multi && (
                     <input type="checkbox" checked={on} onChange={() => toggle(k)} aria-label={`เลือก ${nameOf(r)}`}
-                      className="absolute right-2 top-2 size-6 accent-ink" />
+                      className="absolute right-1.5 top-1.5 size-6 accent-ink" />
                   )}
                 </span>
-                <div className="flex flex-1 flex-col gap-1 p-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="w-fit rounded-sm border border-ink px-2 font-medium">{KIND_LABEL[r.kind]}</span>
                   <span className="font-medium leading-snug">{nameOf(r)}</span>
                   <span className="text-ink-soft">{r.kind === 'member' ? (r.user.university || r.user.email) : r.kind === 'inst' ? r.inst.address : `อัปโหลดโดย ${r.doc.owner_name}`}</span>
                   <span className="text-ink-soft">ส่งเมื่อ {thaiDate(r.kind === 'member' ? r.user.created_at : r.kind === 'inst' ? (r.inst.request?.created_at ?? r.inst.created_at) : r.doc.created_at)}</span>
