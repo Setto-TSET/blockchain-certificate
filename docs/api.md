@@ -35,7 +35,7 @@
 | `POST /api/manage-platform-admin` | `super_admin` | ใช่ | — |
 | `POST /api/system-status` | `super_admin` | ไม่ | — |
 | `POST /api/record-export` | เจ้าหน้าที่ระบบ หรือผู้ดูแลสถาบัน (เฉพาะหมวด `institution_audit` ของสถาบันตัวเอง) | ไม่ | — |
-| `POST /api/upload-image` | ผู้ใช้ที่เข้าสู่ระบบ (รูปโปรไฟล์ของตัวเอง) / ผู้ดูแลสถาบัน (โลโก้) | ไม่ | 20/ชม./ผู้ใช้ |
+| `POST /api/upload-image` | ผู้ใช้ที่เข้าสู่ระบบ (รูปโปรไฟล์ของตัวเอง) / ผู้ดูแลสถาบัน (โลโก้, ลายเซ็นผู้ลงนาม) | ไม่ | 20/ชม./ผู้ใช้ |
 | `POST /api/share-link` | เจ้าของผลงาน | ไม่ | 60/ชม./ผู้ใช้ |
 | `POST /api/shared-file` | ใครก็ได้ที่มีลิงก์แชร์ | ไม่ | 60/นาที/IP |
 | `POST /api/admin-files` | `platform_admin`, `super_admin` | ไม่ | — |
@@ -96,7 +96,7 @@ PDF ตัวอย่างของแม่แบบเกียรติบ�
 ## institution-settings
 ค่าเริ่มต้นของแม่แบบเกียรติบัตรของสถาบัน (หน้า แม่แบบเกียรติบัตร, migration 0024) — ใช้เติมฟอร์ม "ให้ระบบสร้างเกียรติบัตร" ล่วงหน้า ผู้ออกยังเปลี่ยนได้ทุกใบ
 - Input (ครบทุกช่อง, `.strict()`): `institution_id` (uuid), `default_template` (`classic|modern|minimal|award` หรือ `null` = ทางการ), `default_signer_name` / `default_signer_title` (≤ 80 หรือ `null`; ตัดช่องว่าง, ว่าง = `null`; ไม่มีชื่อผู้ลงนาม → ตำแหน่งถูกล้างเป็น `null`)
-- Output `200`: `{ default_template, default_signer_name, default_signer_title }` ที่บันทึกจริง
+- Output `200`: `{ default_template, default_signer_name, default_signer_title, signature_removed }` ที่บันทึกจริง; `signature_removed: true` = ชื่อผู้ลงนามเปลี่ยนหรือถูกล้าง ระบบจึงล้าง `default_signature_path` และลบไฟล์ลายเซ็นผู้ลงนามเดิม (D-071)
 - เขียนด้วย service role (ไคลเอนต์ไม่มีสิทธิ์ UPDATE 3 คอลัมน์นี้) + `audit_logs` action `institution.template_defaults` (meta = ค่าใหม่)
 - อ่าน: สมาชิก/เจ้าหน้าที่อ่านจากตาราง `institutions` ตาม RLS เดิม; `anon` อ่าน 3 คอลัมน์นี้ไม่ได้
 - Error: `400 invalid_input`, `403 forbidden`, `404 not_found`, `429 rate_limited`
@@ -254,6 +254,7 @@ $$);
 - multipart `{ file, kind: 'avatar' | 'institution_logo', institution_id? }` → ตรวจ magic bytes (PNG/JPEG เท่านั้น, ≤ 2 MB → `413 image_too_large`, อื่น ๆ `422 image_invalid`) → เก็บที่ bucket สาธารณะ `public-images` path `avatars/<user>/<uuid>` หรือ `institutions/<id>/<uuid>` (client เลือก path ไม่ได้) → ตั้ง `profiles.avatar_url` / `institutions.logo_url` → ลบรูปเก่า → audit `image.avatar` / `image.logo`
 - JSON `{ kind, institution_id?, remove: true }` → ลบรูปและล้างค่า
 - โลโก้: ต้อง `is_inst_admin` (`403 forbidden`)
+- **ลายเซ็นผู้ลงนาม (D-071):** multipart `{ file, kind: 'institution_signature', institution_id }` → ต้อง `is_inst_admin` (`403 forbidden`), ≤ 512 KB (`413 image_too_large`), PNG จริงเท่านั้น (`422 image_invalid`), สถาบันต้องมีอยู่ (`404 not_found`) และบันทึกชื่อผู้ลงนามแล้ว (`409 signer_required`) → bucket **ส่วนตัว** `signatures` path `<institution_id>/<uuid>.png` → `institutions.default_signature_path` (ล้มเหลว = ลบไฟล์ใหม่ทิ้ง) → ลบไฟล์เดิม → audit `institution.signature` → `201 { signature_path }`; JSON `{ kind: 'institution_signature', institution_id, remove: true }` → ล้างค่า + ลบไฟล์ → `{ signature_path: null }`. ลบพื้นหลังกระดาษทำในเบราว์เซอร์ก่อนส่ง; ไม่มี URL สาธารณะ — renderer ดาวน์โหลดด้วย service role และพิมพ์เฉพาะใบที่ชื่อผู้ลงนามตรงกับ `default_signer_name` (issue-certificate / preview-certificate เก็บ `signature_path` ใน metadata)
 - รูปโปรไฟล์โผล่บนหน้าแรก/หน้าแฟ้มสาธารณะเฉพาะคนที่ตั้งแฟ้ม "เปิดให้ทุกคน" (`search_public_profiles` ใน 0012 เรียงคนมีรูปขึ้นก่อน และคืน `avatar_url`, `skills`)
 
 ## share-link / shared-file (D-041)

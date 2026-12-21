@@ -29,7 +29,7 @@ select is((select email from public.profiles where id = '00000000-0000-0000-0000
 
 -- ===== learner A =====
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select count(*)::int from public.profiles), 1, 'A sees only own profile');
 select lives_ok($$update public.profiles set first_name = 'AA' where id = '00000000-0000-0000-0000-0000000000a1'$$, 'A edits own name');
 select is((select first_name from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'), 'AA', 'name saved');
@@ -49,13 +49,13 @@ select throws_ok($$insert into public.institution_members (institution_id, user_
 select is((select count(*)::int from public.audit_logs), 0, 'A sees no audit logs');
 
 -- ===== plain member B =====
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select count(*)::int from public.profiles), 1, 'plain member sees only own profile');
 update public.institutions set website = 'https://hacked.example' where id = '10000000-0000-0000-0000-000000000001';
 select is((select website from public.institutions where id = '10000000-0000-0000-0000-000000000001'), null, 'plain member cannot edit institution');
 
 -- ===== institution owner D =====
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select count(*)::int from public.profiles), 3, 'owner sees own + member + pending requester profiles');
 select is((select count(*)::int from public.institution_members where institution_id = '10000000-0000-0000-0000-000000000001'), 3, 'owner sees all membership rows');
 select lives_ok($$update public.institutions set website = 'https://one.example' where id = '10000000-0000-0000-0000-000000000001'$$, 'owner edits institution info');
@@ -66,7 +66,7 @@ select lives_ok($$select count(*) from public.audit_logs$$, 'non-uuid target_id 
 select is((select count(*)::int from public.audit_logs), 1, 'owner sees own institution audit rows only');
 
 -- ===== platform staff E =====
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select count(*)::int from public.profiles where email like '%@test.local'), 5, 'staff reads all profiles');
 select is((select count(*)::int from public.audit_logs where target_id in ('10000000-0000-0000-0000-000000000001', 'not-a-uuid')), 2, 'staff reads all audit rows');
 select throws_ok($$update public.profiles set role = 'super_admin' where id = '00000000-0000-0000-0000-0000000000e5'$$, '42501', null, 'staff cannot change roles directly');

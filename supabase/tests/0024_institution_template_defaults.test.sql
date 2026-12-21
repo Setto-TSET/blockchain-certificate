@@ -28,7 +28,7 @@ update public.institutions set default_template = 'modern' where id = '10000000-
 
 -- ===== owner (inst admin) =====
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000024a1","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000024a1","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select default_template from public.institutions where id = '10000000-0000-0000-0000-000000000024'), 'modern', 'owner reads the default template');
 select throws_ok($$update public.institutions set default_template = 'classic' where id = '10000000-0000-0000-0000-000000000024'$$, '42501', null, 'owner cannot write defaults directly (API only)');
 select throws_ok($$update public.institutions set default_signer_name = 'x' where id = '10000000-0000-0000-0000-000000000024'$$, '42501', null, 'owner cannot write signer directly');
@@ -37,14 +37,14 @@ reset role;
 
 -- ===== issuer (pre-fills the issue form) =====
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000024b2","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000024b2","role":"authenticated","amr":[{"method":"otp"}]}';
 select is((select default_signer_name from public.institutions where id = '10000000-0000-0000-0000-000000000024'), 'ดร.สมศักดิ์', 'issuer reads the default signer');
 select throws_ok($$update public.institutions set default_template = 'classic' where id = '10000000-0000-0000-0000-000000000024'$$, '42501', null, 'issuer cannot write defaults');
 reset role;
 
 -- ===== outsider =====
 set local role authenticated;
-set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000024c3","role":"authenticated"}';
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000024c3","role":"authenticated","amr":[{"method":"otp"}]}';
 select throws_ok($$update public.institutions set default_template = 'classic' where id = '10000000-0000-0000-0000-000000000024'$$, '42501', null, 'outsider cannot write defaults');
 reset role;
 

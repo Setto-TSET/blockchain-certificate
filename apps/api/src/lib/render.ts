@@ -1,7 +1,9 @@
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
+import { admin } from "./auth";
 import { need } from "./env";
 import { SARABUN_BOLD, SARABUN_REGULAR } from "./fonts.generated";
+import { fetchSignature } from "./signature";
 
 /** Ready-made layouts the institution picks from (D-050). The choice is stored in certificates.metadata. */
 export const TEMPLATES = ["classic", "modern", "minimal", "award"] as const;
@@ -12,12 +14,15 @@ export type RenderMeta = {
   template?: TemplateId; signer_name?: string; signer_title?: string;
   /** Institution logo in the public-images bucket; drawn when it can be fetched. */
   logo_url?: string;
+  /** D-071: signer signature in the private signatures bucket; set only when signer_name is the saved default signer. */
+  signature_path?: string;
   source?: string;
 };
 export type RenderOptions = {
   /** Adds a "ตัวอย่าง" watermark: preview only, never anchored. */
   preview?: boolean;
   fetchLogo?: (url: string) => Promise<Uint8Array | null>;
+  fetchSignature?: (path: string) => Promise<Uint8Array | null>;
 };
 
 const W = 842;
@@ -81,6 +86,9 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
   if ((meta.signer_name?.length ?? 0) > MAX_SIGNER || (meta.signer_title?.length ?? 0) > MAX_SIGNER) throw new Error("field too long");
   const template: TemplateId = meta.template && TEMPLATES.includes(meta.template) ? meta.template : "classic";
   const logo = meta.logo_url ? await (opts.fetchLogo ?? fetchPublicLogo)(meta.logo_url) : null;
+  const signature = meta.signature_path && meta.signer_name
+    ? await (opts.fetchSignature ?? ((p: string) => fetchSignature(p, admin())))(meta.signature_path)
+    : null;
 
   const { regular, bold } = fontBytes();
   const epoch = new Date(0);
@@ -127,6 +135,12 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
   const signer = (cx: number, color: Rgb, muted: Rgb, align: "center" | "left" = "center") => {
     if (!meta.signer_name) return;
     const x0 = align === "center" ? cx - 110 : cx;
+    // Signature sits on the line: fitted into 200×54, bottom edge just above it, centred (or left) like the name.
+    if (signature) {
+      const box = { fit: [200, 54] as [number, number], valign: "bottom" as const };
+      if (align === "center") doc.image(Buffer.from(signature), x0 + 10, H - 168 - 56, { ...box, align: "center" });
+      else doc.image(Buffer.from(signature), x0, H - 168 - 56, box);
+    }
     doc.moveTo(x0, H - 168).lineTo(x0 + 220, H - 168).lineWidth(0.75).stroke(muted);
     const put = (s: string, y: number, size: number, font: Font, c: Rgb) =>
       align === "center" ? center(s, y, size, font, c, cx + 0, 300) : left(s, x0, y, size, font, c, 300);
