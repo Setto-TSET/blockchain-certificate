@@ -3,16 +3,17 @@
 > **Claude Code: อ่านไฟล์นี้เป็นอันดับแรกทุก session และอัปเดตทุกครั้งที่จบงานย่อย**
 > เก็บให้สั้น — ประวัติเก่าย้ายไปท้ายไฟล์ (Changelog) แบบบรรทัดเดียวต่อรายการ
 
-อัปเดตล่าสุด: `2026-12-11` โดย: `Claude`
+อัปเดตล่าสุด: `2026-12-21` โดย: `Claude`
 
 ---
 
 ## 🎯 สถานะปัจจุบัน
 
-- **Phase:** หลัง MVP — **beta 0.0.0.12** (branch `release/beta-0.0.0.12`, 2026-12-14): skeleton ตามรูปหน้า + micro-interaction (D-067, PR #56); ก่อนหน้า **0.0.0.11** (2026-12-13): layout Shoppe 4 หน้า (D-064) + หัวข้อ 1.5 (D-065) + ลูกเล่นการเคลื่อนไหว (D-066) รวม PR #49–#54 เข้า `main` ก่อนกำหนด 17 ธ.ค. ตามคำสั่งผู้ใช้; ก่อนหน้า 0.0.0.10 = หน้าแรกเดียวกันหลังล็อกอิน + drawer (D-062)
+- **Phase:** หลัง MVP — **beta 0.0.0.14** (branch `release/beta-0.0.0.14`, 2026-12-21): แบบเกียรติบัตรของสถาบัน (D-073, PR #59) + โลโก้ใหม่/หัวโปรไฟล์ (D-068) + แสดงอีเมลบนแฟ้มที่แชร์ (D-070) (PR #60) + การ์ดตัวอย่างหน้าแรกเล่นเอง (D-072, PR #64) + platform_admin หาบัญชีด้วยอีเมลตรงตัว (PR #62); ไม่มี migration; ก่อนหน้า **0.0.0.13** (2026-12-21): ลายเซ็นผู้ลงนาม (D-071) + บังคับขั้นรหัสทางอีเมลใน RLS (D-069), migration 0028–0029
+- **ตรวจ prod 2026-12-21:** deploy `362e9b0` (beta 0.0.0.14) สำเร็จทั้ง `certchain-web` และ `certchain-api`; `/api/health` ตอบ `{"ok":true}`; เปิดเว็บจริงเห็นโลโก้ใหม่ (D-068) แล้ว — ยังไม่ได้ลองหัวโปรไฟล์/แบบเกียรติบัตรของสถาบันบน prod
 - **ตรวจ prod 2026-12-10:** deploy `58d1609` สำเร็จ เว็บจริงมีโค้ด D-061 แล้ว; Lighthouse 12 (4 หน้าสาธารณะ) Accessibility/Best Practices/SEO 100 ทุกหน้า, Performance เดสก์ท็อป 97–98 มือถือ 78–85 (LCP มือถือ ~3.4–3.7 s จำลอง Slow 4G, ติดที่ SPA + supabase ในก้อนหลัก)
-- **PR:** #4–#14, #16–#18, #21, #23–#32, #34–#45 merge เข้า `main` แล้ว; ไม่มี PR เปิดค้าง
-- **งานถัดไป (ทำทันทีเมื่อเปิด session):** ตรวจ migration `0023`–`0027` บน prod (`supabase migration list --linked`) → ทดสอบเอกสารขึ้นเชนจริง (D-047) → ลองฟีเจอร์ beta 0.0.0.7–0.0.0.8 บน prod ทีละขั้น → ถ่าย screenshot ใหม่สำหรับเล่ม → เช็กลิสต์ `docs/demo-script.md` ข้อ ข–ฉ → ตั้ง pg_cron `reconcile-txs` + `purge-trash`
+- **PR:** merge เข้า `main` ถึง #66 แล้ว (ล่าสุด #59, #60, #62, #64, release #66 เมื่อ 2026-12-21); ไม่มี PR เปิดค้าง
+- **งานถัดไป (ทำทันทีเมื่อเปิด session):** ตรวจ migration `0023`–`0029` บน prod (`supabase migration list --linked`) → ทดสอบเอกสารขึ้นเชนจริง (D-047) → ลองฟีเจอร์ beta 0.0.0.7–0.0.0.8 บน prod ทีละขั้น → ถ่าย screenshot ใหม่สำหรับเล่ม → เช็กลิสต์ `docs/demo-script.md` ข้อ ข–ฉ → ตั้ง pg_cron `reconcile-txs` + `purge-trash`
 - **เป้าหมาย freeze:** 16 พ.ย. 2569 — เดโมบน prod
 
 ## 🚧 ติดอยู่ / รอผู้ใช้
@@ -53,10 +54,10 @@
 | Contract address (Sepolia) | `0xFbcE5F3961356B84E637D0A84eCb5199181b25e2` (รุ่นที่ 2, D-033, 2026-10-21; owner = system wallet; ยังไม่ verify บน Etherscan) — รุ่นแรก `0xCDb8…9b80` เลิกใช้ |
 | System wallet address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (Sepolia, 2026-10-21; ใบเดียวกับ deployer; key ใน `.env` + สำรองที่ `.env.wallet-backup`) |
 | Deployer address | `0x1741bF9135C5Df4B7541C77cF0921A0388Bb1b13` (ใบเดียวกับ system wallet — testnet เท่านั้น; ก่อนหน้านี้ key หาย 2 ใบ) |
-| Migrations ที่ push แล้ว | `0001`–`0009` ตรวจด้วย `supabase migration list --linked` แล้ว; `0010`–`0027` (ล่าสุด `0027_institution_recipients`) ขึ้นผ่าน Supabase GitHub integration ตอน merge เข้า `main` — ยังไม่ได้ตรวจ migration list |
+| Migrations ที่ push แล้ว | `0001`–`0009` ตรวจด้วย `supabase migration list --linked` แล้ว; `0010`–`0029` (ล่าสุด `0029_signer_signature`) ขึ้นผ่าน Supabase GitHub integration ตอน merge เข้า `main` — ยังไม่ได้ตรวจ migration list |
 | Supabase ใน Docker | `supabase.exe start` ฝั่ง Windows; `.env.local` ชี้ให้เว็บ/API ในเครื่องใช้; seed `--dev` แล้ว; Mailpit `:54324`, Studio `:54323` |
-| API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (`/api/health` ตอบ 200 เมื่อ 2026-12-09); env ที่ตั้งแล้วตาม changelog 2026-10-21: Supabase, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, ค่าเชน, `PINATA_JWT`, Turnstile, `TEST_OTP_BYPASS` (ยังเปิดอยู่); ยังไม่ได้ตั้ง `RESEND_API_KEY` / `EMAIL_FROM` |
-| เว็บ prod | `https://blockchain-certificate-2lxu.vercel.app` (Vercel `certchain-web`; ตรวจ 2026-12-10: เป็นรุ่น beta 0.0.0.9 `58d1609`) |
+| API routes ที่ deploy แล้ว | ทุก route บน `https://certchain-api.vercel.app` (`/api/health` ตอบ 200 เมื่อ 2026-12-21); env ที่ตั้งแล้วตาม changelog 2026-10-21: Supabase, `CRON_SECRET`, `WALLET_ENC_KEY`, `APP_URL`, ค่าเชน, `PINATA_JWT`, Turnstile, `TEST_OTP_BYPASS` (ยังเปิดอยู่); ยังไม่ได้ตั้ง `RESEND_API_KEY` / `EMAIL_FROM` |
+| เว็บ prod | `https://blockchain-certificate-2lxu.vercel.app` (Vercel `certchain-web`; ตรวจ 2026-12-21: เป็นรุ่น beta 0.0.0.14 `362e9b0`) |
 | Repo | `https://github.com/Setto-TSET/blockchain-certificate` |
 
 ## 🧾 หนี้ทางเทคนิค / TODO ที่ตั้งใจข้ามไว้ก่อน
@@ -75,18 +76,18 @@
 ---
 
 ## Changelog (ใหม่อยู่บน, บรรทัดเดียวต่อรายการ)
-- `2026-12-20` D-072 การ์ดตัวอย่างการตรวจสอบหน้าแรกเล่นเองวน 4 สถานะ (หยุดพัก/ปุ่มหยุด/ไม่เล่นเมื่อ reduced motion) + แถบ lime เลื่อน, ปุ่มยุบ 3D, text roll ปุ่มตรวจสอบ, ☰→X, จุด carousel แบบหนอน; test web ผ่าน
 
 - `2026-12-21` **beta 0.0.0.14** (tag `v0.0.0.14`, branch `release/beta-0.0.0.14`): รวม PR #59 (D-073, เดิมใช้เลข D-068 ซ้ำกับ #60 จึงเปลี่ยนเลข), #60 (D-068, D-070), #62, #64 (D-072); ไม่มี migration
 - `2026-12-21` **beta 0.0.0.13** (tag `v0.0.0.13`, branch `release/beta-0.0.0.13`): รวม PR #57, #58, #61 (D-069), #63 (D-071) + vite 8.4.4; migration 0028–0029
+- `2026-12-20` D-072 การ์ดตัวอย่างการตรวจสอบหน้าแรกเล่นเองวน 4 สถานะ (หยุดพัก/ปุ่มหยุด/ไม่เล่นเมื่อ reduced motion) + แถบ lime เลื่อน, ปุ่มยุบ 3D, text roll ปุ่มตรวจสอบ, ☰→X, จุด carousel แบบหนอน; test web ผ่าน
 - `2026-12-20` security audit lead 2: เพิ่ม platform_admin หาบัญชีด้วย `confirmed_profile_id` (ตรงทั้งอีเมลและต้องยืนยันอีเมลแล้ว) แทน `.ilike()` ที่ `_` จับอักษรใดก็ได้ — ทดสอบบน Supabase local: เดิม `attacker_k@` เจอ `attackerxk@` ตอนนี้ไม่เจอ
 - `2026-12-20` D-071 ลายเซ็นผู้ลงนาม: อัปโหลดรูปลายเซ็นในหน้าแม่แบบเกียรติบัตร ลบพื้นหลังในเบราว์เซอร์ (canvas + แถบความเข้ม), bucket ส่วนตัว `signatures` + `institutions.default_signature_path` (migration `0029`, pgTAP), พิมพ์เหนือเส้นผู้ลงนามเฉพาะเมื่อชื่อตรงกับผู้ลงนามที่บันทึก, เปลี่ยนชื่อ = ลบลายเซ็น; branch `claude/signer-signature-cb67d2` (draft PR, ต้อง merge หลัง #61 เพราะลำดับ migration)
 - `2026-12-20` D-070 ตัวเลือก "อีเมล" ในความเป็นส่วนตัว (ค่าเริ่มต้นซ่อน) + แสดงอีเมลเป็นลิงก์ใน `/p/:slug` แท็บ "เกี่ยวกับ" เมื่อเจ้าของเลือก; API `public-portfolio` ส่ง `email` แบบ opt-in; ไม่มี migration; เล่มรูปที่ 26 ต้องถ่ายใหม่
 - `2026-12-20` D-069 security audit (standard, ผลอยู่นอก repo ที่ `~/security-audit-skill/blockchain-certificate/run-1`): 0 confirmed, 19 needs_validation; แก้ lead 1 ก่อน — migration `0028_db_otp_gate.sql` บังคับขั้นรหัสทางอีเมลใน RLS (staff/owner/admin/issuer ที่ token มีแค่ amr=password ไม่ได้สิทธิ์สูง) + pgTAP `0028_db_otp_gate.test.sql`; test เดิมเติม `amr` otp ใน claims; pgTAP ผ่าน 196/196 บน Supabase local; ทดสอบผ่าน PostgREST จริง: staff ที่ใช้รหัสผ่านอย่างเดียว ก่อนแก้อ่าน profiles ได้ 4 แถว หลังแก้ได้ 1 แถว (ของตัวเอง) ส่วน staff ที่ผ่านรหัสแล้วได้ 4 แถวเหมือนเดิม
 - `2026-12-18` D-068 โลโก้ใหม่วาดเป็น SVG สีเว็บ (`BrandMark` + `favicon.svg`): ตัว C เป็นโซ่ + เครื่องหมายถูก + `ProfileHero` และแท็บซ้าย (`PillTabs side`) ที่ `/me/profile` และ `/p/:slug`; ซ่อนปุ่มตาของ Edge (`::-ms-reveal`) ที่ซ้อนกับปุ่มของ TextField; อัป vite 8.4.4 พ้น GHSA-p4f5-76q4-ffq7 (audit gate); PR #60 (draft) ไม่มี migration
+- `2026-12-16` D-073 แบบเกียรติบัตรของสถาบัน ในงานออกเกียรติบัตรหลายใบ: อัปโหลดภาพเปล่า + คลิกวางชื่อผู้รับ → ระบบพิมพ์ชื่อแต่ละคน + คิวอาร์; ตัววาดแยก `customCert.ts` (ไม่แตะ `render.ts`), `upload-image` `cert_background`, `custom` ใน `metadata` (ไม่มี migration); หน้าทดลองในเครื่อง `apps/web/custom-lab.html` + `custom-lab-server.ts`; merge แล้วใน beta 0.0.0.14 (PR #59; เดิมเลข D-068 ชนกับ PR #60 จึงเปลี่ยนเป็น D-073)
 - `2026-12-14` D-067 skeleton ตามรูปหน้า (แฟ้ม/สถาบัน/โปรไฟล์/dashboard/ไฟล์ที่แชร์) + micro-interaction (ปุ่ม loading มีวงแหวน, ปุ่มคัดลอกขึ้น ✓, ลูกศรขยับ) PR #56 เข้า `main` เป็น **beta 0.0.0.12** (tag `v0.0.0.12`); ไม่มี migration
 - `2026-12-14` ตรวจ UI/UX ทั้งเว็บด้วยสกิล impeccable/web-design-guidelines/accessibility-review/design-critique (`docs/ux-review-2026-12-14.md`, 16/20) แล้วแก้: ตารางเลื่อนข้างทั้งหน้า (DataTable `relative`), เป้ากด 44px (ลิงก์ค้นหา, ปุ่มแท็บ/ตัวกรอง, ลิงก์ติดต่อ `/org`, สวิตช์ตั้งค่า), `overscroll-contain` ในป๊อปอัพ/เมนู; รวม #57 รอขึ้นรุ่นรอบถัดไป (ยังเป็น 0.0.0.12)
-- `2026-12-16` D-073 แบบเกียรติบัตรของสถาบัน ในงานออกเกียรติบัตรหลายใบ: อัปโหลดภาพเปล่า + คลิกวางชื่อผู้รับ → ระบบพิมพ์ชื่อแต่ละคน + คิวอาร์; ตัววาดแยก `customCert.ts` (ไม่แตะ `render.ts`), `upload-image` `cert_background`, `custom` ใน `metadata` (ไม่มี migration); หน้าทดลองในเครื่อง `apps/web/custom-lab.html` + `custom-lab-server.ts`; branch `feat/custom-cert-background` ยังไม่ merge
 - `2026-12-13` **beta 0.0.0.11** (tag `v0.0.0.11`, branch `release/beta-0.0.0.11`): รวม W1–W4 (PR #49–#52), D-065 (PR #53), D-066 + ค้นหาใหม่คงแท็บเดิม (PR #54) เข้า `main` เป็น PR เดียว; ไม่มี migration
 - `2026-12-12` D-066 ลูกเล่นการเคลื่อนไหว (เลื่อนแล้วโผล่, การ์ดเอียง, ตัวเลขนับ, ปุ่มกระเพื่อม, แท็บเลื่อน) branch `redesign/shoppe-motion` ซ้อนบน W4 — รอ merge พร้อมชุด Shoppe
 - `2026-12-11` D-064: จัด layout ตาม Figma Shoppe 4 หน้า สีคง Positivus — spec `docs/superpowers/specs/2026-12-11-shoppe-layout-design.md`; W1 (`Carousel`, `AvatarRail`, หน้าแรก carousel แฟ้มแนะนำ + แถวโลโก้สถาบัน) = draft PR #49 เข้า branch `redesign/shoppe-layout` ไม่เข้า `main` ก่อน 17 ธ.ค.; W2 หน้าค้นหา (`PillTabs` แคปซูลสลับ บุคคล/สถาบัน เก็บใน `?tab=`, การ์ดสถาบันเป็นโลโก้สี่เหลี่ยม) = draft PR ซ้อนบน #49 = PR #50; W3 ป๊อปอัปสมัคร/เข้าสู่ระบบ (`AuthCard` คอลัมน์เดียว + ก้อน blob, ช่องกรอก/ปุ่มแคปซูลผ่าน `.auth-card`, ขั้นสมัครเป็นจุด) = draft PR ซ้อนบน #50 = PR #51; W4 `/p/:slug` (รูปวงกลม, แคปซูลข้อมูลย่อ/ทักษะ ≤ 6, เกียรติบัตร carousel เมื่อ ≥ 3 ใบ, ผลงานเป็นกริดการ์ด) = draft PR ซ้อนบน #51; บันทึก D-064 ใน DECISIONS.md แล้ว — รอผู้ใช้สั่ง merge หลัง 17 ธ.ค. (เวอร์ชันตอน merge = 0.0.0.11 ผู้ใช้ยืนยัน 2026-12-11) + ถ่ายภาพก่อน/หลังลง `docs/redesign/shoppe/`
