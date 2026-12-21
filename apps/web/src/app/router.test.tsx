@@ -40,8 +40,12 @@ describe('navigation rules', () => {
     expect(labels).toContain('issue')
     expect(labels).not.toContain('members')
   })
-  it('shows only the overview to plain members', () => {
-    expect(visibleNav(INSTITUTION_NAV, 'learner', 'member').map((n) => n.path)).toEqual(['dashboard'])
+  it('shows only the home page and the overview to plain members', () => {
+    expect(visibleNav(INSTITUTION_NAV, 'learner', 'member').map((n) => n.path)).toEqual(['home', 'dashboard'])
+  })
+  it('points หน้าหลัก at the public home page in every zone (D-074)', () => {
+    for (const nav of [INSTITUTION_NAV, ADMIN_NAV]) expect(nav[0]).toMatchObject({ label: 'หน้าหลัก', href: '/' })
+    expect(INSTITUTION_NAV.find((n) => n.path === 'dashboard')?.label).toBe('ภาพรวม')
   })
   it('hides super-admin menus from platform admins', () => {
     expect(visibleNav(ADMIN_NAV, 'platform_admin').map((n) => n.path)).not.toContain('system')

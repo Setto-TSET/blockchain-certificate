@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { signOut } from '../features/auth/authService'
 import { IDLE_MS, mmss, useIdleLeft } from '../features/auth/idle'
+import { isStaff } from '../features/auth/session'
 import { useAuth } from '../features/auth/useAuth'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL, VISIBILITY_LABEL } from '../lib/labels'
 import { VerifiedStatus } from './VerifiedStatus'
@@ -102,7 +103,12 @@ export function ProfileMenu() {
           <IdleBar />
 
           <div className="flex flex-col gap-2 border-t border-rule p-4">
-            <Link to={profile.role === 'platform_admin' || profile.role === 'super_admin' ? '/admin/profile' : '/me/profile'} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูและแก้ไขโปรไฟล์</Link>
+            {/* D-074: everyone lands on the home page; staff and institution staff open their overview from here. */}
+            {isStaff(profile.role) && <Link to="/admin/dashboard" className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ภาพรวม</Link>}
+            {staffOf.map((m) => (
+              <Link key={m.institution_id} to={`/institution/${m.institution_id}/dashboard`} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ภาพรวม · {m.institution_name}</Link>
+            ))}
+            <Link to={isStaff(profile.role) ? '/admin/profile' : '/me/profile'} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูและแก้ไขโปรไฟล์</Link>
             {shareLink && <Link to={shareLink} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูหน้าที่ผู้อื่นเห็น</Link>}
             <button type="button" disabled={busy} onClick={() => void logout()}
               className="flex min-h-12 items-center justify-center rounded-md border border-void font-medium text-void transition-colors duration-150 hover:bg-void hover:text-on-dark disabled:opacity-60">

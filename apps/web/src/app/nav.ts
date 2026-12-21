@@ -1,11 +1,14 @@
 import type { MemberRole, UserRole } from '../features/auth/session'
 
-export type NavItem = { path: string; label: string; memberRoles?: MemberRole[]; platformRoles?: UserRole[]; extra?: boolean }
+/** href: a link out of the zone (no route of its own), e.g. หน้าหลัก = the public home page (D-074). */
+export type NavItem = { path: string; label: string; href?: string; memberRoles?: MemberRole[]; platformRoles?: UserRole[]; extra?: boolean }
 
 const INST_ADMINS: MemberRole[] = ['owner', 'admin']
 const ISSUERS: MemberRole[] = ['owner', 'admin', 'issuer']
 
 // Main menus follow the thesis book (บทที่ 2, รูปที่ 15, 24, 36) word for word; `extra` items sit under "เมนูเพิ่มเติม" (D-042).
+// D-074: หน้าหลัก is the public home page in every zone; the institution/staff overview moved to ภาพรวม.
+const HOME: NavItem = { path: 'home', label: 'หน้าหลัก', href: '/' }
 export const ME_NAV: NavItem[] = [
   { path: 'dashboard', label: 'หน้าหลัก' },
   { path: 'profile', label: 'ข้อมูลส่วนตัว' },
@@ -16,7 +19,8 @@ export const ME_NAV: NavItem[] = [
 ]
 
 export const INSTITUTION_NAV: NavItem[] = [
-  { path: 'dashboard', label: 'หน้าหลัก' },
+  HOME,
+  { path: 'dashboard', label: 'ภาพรวม' },
   { path: 'info', label: 'ข้อมูลสถาบัน', memberRoles: INST_ADMINS },
   { path: 'issue', label: 'อัปโหลดเกียรติบัตร', memberRoles: ISSUERS },
   { path: 'issued', label: 'เอกสารที่อัปโหลด', memberRoles: ISSUERS },
@@ -29,7 +33,8 @@ export const INSTITUTION_NAV: NavItem[] = [
 ]
 
 export const ADMIN_NAV: NavItem[] = [
-  { path: 'dashboard', label: 'หน้าหลัก' },
+  HOME,
+  { path: 'dashboard', label: 'ภาพรวม' },
   { path: 'institutions', label: 'รายชื่อสถาบัน' },
   { path: 'users', label: 'รายชื่อสมาชิก' },
   { path: 'requests', label: 'คำขอยืนยันสถานะ' },

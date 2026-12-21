@@ -92,7 +92,7 @@ const ADMIN_PAGES: Pages = {
 function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => ReactNode, pages: Pages = {}): RouteObject[] {
   return [
     { index: true, element: <Navigate to="dashboard" replace /> },
-    ...nav.map((item) => ({ path: item.path, element: wrap(item, pages[item.path] ?? <PlaceholderPage title={item.label} />) })),
+    ...nav.filter((item) => !item.href).map((item) => ({ path: item.path, element: wrap(item, pages[item.path] ?? <PlaceholderPage title={item.label} />) })),
   ]
 }
 

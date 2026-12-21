@@ -11,6 +11,7 @@ const FIGMA: Record<string, string> = { dashboard, people, payments, eventAvaila
 
 /** The kit has 5 icons; the rest of the menu uses outline icons drawn on the same 24px grid. */
 const DRAWN: Record<string, ReactNode> = {
+  home: <><path d="M4 10.5L12 4l8 6.5" /><path d="M6 9v10.5h4.5V14h3v5.5H18V9" /></>,
   person: <><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6" /></>,
   upload: <><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" /><path d="M4.5 15v3.5a1.5 1.5 0 001.5 1.5h12a1.5 1.5 0 001.5-1.5V15" /></>,
   docCheck: <><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5" /><path d="M9 14l2 2 4-4" /></>,
@@ -25,9 +26,9 @@ const DRAWN: Record<string, ReactNode> = {
 
 /** Menu path → icon, per zone (paths repeat across zones with different meanings). */
 const BY_PATH: Record<string, Record<string, string>> = {
-  me: { dashboard: 'dashboard', profile: 'person', upload: 'upload', documents: 'docCheck', institutions: 'building', settings: 'settings' },
-  institution: { dashboard: 'dashboard', info: 'building', issue: 'upload', issued: 'payments', revoke: 'revoke', members: 'people', audit: 'history', jobs: 'stack', templates: 'template' },
-  admin: { profile: 'person', upload: 'upload', documents: 'docCheck', dashboard: 'dashboard', institutions: 'building', users: 'people', requests: 'eventAvailable', logs: 'history', files: 'folder', admins: 'shield', system: 'settings' },
+  me: { dashboard: 'home', profile: 'person', upload: 'upload', documents: 'docCheck', institutions: 'building', settings: 'settings' },
+  institution: { home: 'home', dashboard: 'dashboard', info: 'building', issue: 'upload', issued: 'payments', revoke: 'revoke', members: 'people', audit: 'history', jobs: 'stack', templates: 'template' },
+  admin: { home: 'home', profile: 'person', upload: 'upload', documents: 'docCheck', dashboard: 'dashboard', institutions: 'building', users: 'people', requests: 'eventAvailable', logs: 'history', files: 'folder', admins: 'shield', system: 'settings' },
 }
 
 export function NavIcon({ zone, path, className = 'size-6' }: { zone: string; path: string; className?: string }) {

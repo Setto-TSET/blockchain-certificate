@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Fragment, useEffect } from 'react'
 import { Link, NavLink, useLocation, useParams } from 'react-router-dom'
 import { initialOf } from '../components/ProfileCover'
 import { BrandMark } from '../features/public/directory'
@@ -19,7 +19,7 @@ export function useZone(zone: Zone) {
   const items = profile ? visibleNav(NAV[zone], profile.role, membership?.member_role) : []
   const base = zone === 'institution' ? `/institution/${instId}` : `/${zone}`
   // D-062: a signed-in person's "หน้าหลัก" is the public home page itself.
-  const hrefOf = (item: NavItem) => (zone === 'me' && item.path === 'dashboard' ? '/' : `${base}/${item.path}`)
+  const hrefOf = (item: NavItem) => item.href ?? (zone === 'me' && item.path === 'dashboard' ? '/' : `${base}/${item.path}`)
   const title = zone === 'admin' ? 'ระบบเจ้าหน้าที่' : zone === 'institution' ? membership?.institution_name ?? '' : 'แฟ้มสะสมผลงานของฉัน'
   const roleLabel = membership ? MEMBER_ROLE_LABEL[membership.member_role] : profile ? USER_ROLE_LABEL[profile.role] : ''
   return { items, hrefOf, home: hrefOf({ path: 'dashboard', label: '' }), title, roleLabel }
@@ -44,6 +44,8 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
   if (!profile) return null
 
   const name = `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() || profile.email
+  const staffOf = memberships.filter((m) => m.member_role !== 'member')
+  const joined = memberships.filter((m) => m.member_role === 'member')
   const groups = [{ label: 'เมนูหลัก', list: items.filter((i) => !i.extra) }, { label: 'เมนูเพิ่มเติม', list: items.filter((i) => i.extra) }].filter((g) => g.list.length > 0)
 
   return (
@@ -58,7 +60,8 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
         <p className="rounded-md bg-on-dark/10 px-3 py-2 font-display leading-snug">{title}</p>
 
         {groups.map((g) => (
-          <nav key={g.label} aria-label={g.label} className="flex w-full flex-col gap-1">
+          <Fragment key={g.label}>
+          <nav aria-label={g.label} className="flex w-full flex-col gap-1">
             {g.label === 'เมนูเพิ่มเติม' && <p className="mt-2 px-3 text-on-dark/60">เมนูเพิ่มเติม</p>}
             <ul className="flex flex-col gap-1">
               {g.list.map((item) => (
@@ -78,12 +81,25 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
               ))}
             </ul>
           </nav>
+          {/* D-074: institution staff reach their institution's overview from the home page too. */}
+          {zone === 'me' && g.label === 'เมนูหลัก' && staffOf.length > 0 && (
+            <nav aria-label="ภาพรวมสถาบัน" className="flex flex-col gap-1">
+              {staffOf.map((m) => (
+                <Link key={m.institution_id} to={`/institution/${m.institution_id}/dashboard`}
+                  className="flex min-h-12 items-center gap-3 rounded-2xl px-3 leading-snug text-on-dark/75 transition-colors duration-200 hover:bg-on-dark/10 hover:text-on-dark">
+                  <NavIcon zone="institution" path="dashboard" />
+                  <span className="min-w-0"><span className="block">ภาพรวม</span><span className="block truncate text-on-dark/60">{m.institution_name}</span></span>
+                </Link>
+              ))}
+            </nav>
+          )}
+          </Fragment>
         ))}
 
-        {zone === 'me' && memberships.length > 0 && (
+        {zone === 'me' && joined.length > 0 && (
           <nav aria-label="สถาบันของฉัน" className="flex flex-col gap-1">
             <p className="mt-2 px-3 text-on-dark/60">สถาบันของฉัน</p>
-            {memberships.map((m) => (
+            {joined.map((m) => (
               <Link key={m.institution_id} to={`/institution/${m.institution_id}/dashboard`} className="flex min-h-11 items-center rounded-2xl px-3 text-on-dark/75 hover:bg-on-dark/10 hover:text-on-dark">{m.institution_name}</Link>
             ))}
           </nav>

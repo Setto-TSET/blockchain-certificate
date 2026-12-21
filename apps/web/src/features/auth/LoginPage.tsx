@@ -8,7 +8,7 @@ import { AuthCard } from './AuthCard'
 import { DemoPicker } from './DemoPicker'
 import { fetchAuthBundle, resendSignupOtp, sendLoginOtp, signInWithPassword, signOut, verifySignupOtp } from './authService'
 import { OtpForm } from './OtpForm'
-import { homePath, isStaff, isTestAccount, needsOtp } from './session'
+import { isStaff, isTestAccount, needsOtp } from './session'
 
 type Variant = 'user' | 'admin'
 type As = 'student' | 'institution'
@@ -86,14 +86,14 @@ function LoginForm({ variant, as }: { variant: Variant; as: As }) {
     // A plain member (a student who joined) is not institution staff; issuers/admins are.
     const staffOf = memberships.filter((m) => m.member_role !== 'member')
     if (institution && staffOf.length === 0) return reject('not_institution_account')
-    // Book fig 15: an institution signs in straight to its own home page.
-    const home = institution ? `/institution/${staffOf[0]!.institution_id}/dashboard` : homePath(profile)
+    // D-074: every role lands on the public home page; ภาพรวม in the menu leads to the institution/staff overview.
+    const home = '/'
     if (!otpDone && needsOtp(profile, memberships)) {
       const sent = await sendLoginOtp(mail)
       if (!sent.ok) return setError(sent.code)
       // D-032: a test account's session already carries the code proof, so skip the code page.
       if (isTestAccount(mail)) return navigate(from ?? home, { replace: true })
-      navigate('/login/otp', { state: { from: from ?? (institution ? home : undefined), sent: true } })
+      navigate('/login/otp', { state: { from, sent: true } })
       return
     }
     navigate(from ?? home, { replace: true })

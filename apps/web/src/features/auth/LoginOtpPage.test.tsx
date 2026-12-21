@@ -25,7 +25,7 @@ function renderOtp(state: { from?: string; sent?: boolean }) {
         <Routes>
           <Route path="/login/otp" element={<LoginOtpPage />} />
           <Route path="/admin/users" element={<p>USERS</p>} />
-          <Route path="/admin/dashboard" element={<p>ADMIN HOME</p>} />
+          <Route path="/" element={<p>HOME PAGE</p>} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -42,6 +42,16 @@ describe('LoginOtpPage', () => {
     await user.click(screen.getByRole('button', { name: 'เข้าสู่ระบบ' }))
     expect(verifyLoginOtp).toHaveBeenCalledWith('boss@b.co', '123456')
     expect(await screen.findByText('USERS')).toBeInTheDocument()
+  })
+
+  it('sends staff to the public home page when nothing else was asked for (D-074)', async () => {
+    vi.mocked(verifyLoginOtp).mockResolvedValue({ ok: true, data: { userId: 'u1' } })
+    const user = userEvent.setup()
+    renderOtp({ sent: true })
+    await user.click(screen.getByLabelText('รหัสหลักที่ 1'))
+    await user.keyboard('123456')
+    await user.click(screen.getByRole('button', { name: 'เข้าสู่ระบบ' }))
+    expect(await screen.findByText('HOME PAGE')).toBeInTheDocument()
   })
 
   it('offers to send the code when it was not sent yet', async () => {
