@@ -1,7 +1,7 @@
 // Pure CSV logic for งานออกเกียรติบัตรหลายใบ (PROJECT_PLAN §8.2 batch row): parse, validate, serialise.
 // No React, no services — the page and the tests share it. Message codes live in lib/messages.ts.
 import { toCsv, type CsvColumn } from '../../lib/csv'
-import type { CertCategory, CertTemplate, IssueInput } from '../../services/certificates'
+import type { CertCategory, CertTemplate, CustomLayout, IssueInput } from '../../services/certificates'
 import { validEmail } from './validation'
 
 export const BATCH_MAX_ROWS = 50
@@ -230,7 +230,7 @@ export function validateRows(rows: BatchRow[], today: string = todayIso()): Map<
 export type TemplateFields = { template: CertTemplate; signer_name: string; signer_title: string }
 
 /** The issue-certificate body for one row (system-generated PDF mode, D-050). Same trimming as IssuePage. */
-export function toIssueInput(r: BatchRow, institutionId: string, t: TemplateFields): IssueInput {
+export function toIssueInput(r: BatchRow, institutionId: string, t: TemplateFields, custom?: CustomLayout | null): IssueInput {
   const signer = t.signer_name.trim()
   return {
     institution_id: institutionId,
@@ -244,6 +244,7 @@ export function toIssueInput(r: BatchRow, institutionId: string, t: TemplateFiel
     template: t.template,
     signer_name: signer || undefined,
     signer_title: signer ? t.signer_title.trim() || undefined : undefined,
+    ...(custom ? { custom } : {}),
   }
 }
 

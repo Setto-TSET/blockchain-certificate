@@ -6,7 +6,7 @@ import { createCertificate, issueSchema, type IssueUpload } from "../lib/issue";
 import { notifier } from "../lib/notify";
 import { pinFile } from "../lib/pinata";
 import { contractRegistry } from "../lib/registry";
-import { renderCertificate } from "../lib/render";
+import { renderAny } from "../lib/customCert";
 import { MAX_UPLOAD, scanFile } from "../lib/scan";
 import { supabaseStore } from "../lib/store";
 
@@ -34,7 +34,7 @@ const handle = withHandler(async (req) => {
   const parsed = issueSchema.safeParse(body);
   if (!parsed.success) throw new ApiError(400, "invalid_input");
   const r = await createCertificate(c, authzFor(c.token), parsed.data, {
-    store: supabaseStore(), reg: contractRegistry(), send: sendTx, pin: pinFile, render: renderCertificate, notify: notifier(),
+    store: supabaseStore(), reg: contractRegistry(), send: sendTx, pin: pinFile, render: renderAny, notify: notifier(),
   }, upload);
   return json(r, 201);
 });

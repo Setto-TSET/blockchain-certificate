@@ -10,7 +10,8 @@ import { Wizard, type WizardStep } from '../../components/wizard/Wizard'
 import { downloadCsvText } from '../../lib/csv'
 import { msgOf } from '../../lib/messages'
 import { notifyResult } from '../../lib/notify'
-import { issueCertificate, previewCertificate, retryCertificate, type CertCategory, type CertTemplate, type IssueInput } from '../../services/certificates'
+import { issueCertificate, previewCertificate, retryCertificate, type CertCategory, type CertTemplate, type CustomLayout, type IssueInput } from '../../services/certificates'
+import { uploadImage } from '../../services/images'
 import { listRecipients, type Recipient } from '../../services/members'
 import { ProfileCover } from '../../components/ProfileCover'
 import { DocMarkBadge } from '../../components/CertThumb'
@@ -24,6 +25,7 @@ import {
   type BatchRow, type RowErrors, type RowOutcome, type RowStatus,
 } from './batchCsv'
 import { TemplatePicker, type TemplateChoice } from './TemplatePicker'
+import { CustomTemplateField } from './CustomTemplateField'
 import { EmptyState } from '../../components/ui/EmptyState'
 
 /** API: 20 issue calls/min/user (docs/api.md). A 429 waits out the window, then the same row is sent again. */
@@ -35,7 +37,9 @@ const HALT = new Set(['unauthorized', 'forbidden', 'account_suspended', 'profile
 
 type Activity = { activity_name: string; category: string; description: string; expires_at: string }
 type Extra = { id: string; recipient_name: string; student_email: string }
-type Data = { activity: Activity; tpl: TemplateChoice; picked: Recipient[]; extra: Extra[]; keys: Record<string, string> }
+/** useCustom: แบบเกียรติบัตรของสถาบัน (D-073) instead of a ready-made template; custom is set once a design is uploaded. */
+type Data = { activity: Activity; tpl: TemplateChoice; useCustom: boolean; custom: CustomLayout | null; picked: Recipient[]; extra: Extra[]; keys: Record<string, string> }
+const customOf = (d: Data) => (d.useCustom ? d.custom : null)
 /** GLOSSARY §7 (D-050), same names as the TemplatePicker cards. */
 const TEMPLATE_TITLE: Record<CertTemplate, string> = { classic: 'ทางการ', modern: 'ทันสมัย', minimal: 'มินิมอล', award: 'รางวัล' }
 const fieldClass = 'min-h-12 w-full rounded-md border border-ink bg-paper px-4 text-base'
@@ -58,14 +62,14 @@ function BatchWizard({ instId, defaults }: { instId: string; defaults: TemplateC
   const { ensure, dialog } = useReauth()
   const initial = useMemo<Data>(() => ({
     activity: { activity_name: '', category: 'activity', description: '', expires_at: '' },
-    tpl: defaults, picked: [], extra: [], keys: {},
+    tpl: defaults, useCustom: false, custom: null, picked: [], extra: [], keys: {},
   }), [defaults])
   const steps: WizardStep<Data>[] = [
     {
       id: 'activity', title: 'กิจกรรมและแม่แบบเกียรติบัตร',
       description: 'ทุกใบในงานนี้ใช้ชื่อกิจกรรม แม่แบบ และผู้ลงนามเดียวกัน ระบบใส่ชื่อผู้รับแต่ละคนให้เอง',
       render: ({ data, setData }) => <ActivityStep instId={instId} data={data} setData={setData} />,
-      validate: (d) => (Object.keys(activityErrors(d.activity)).length ? 'batch_activity_invalid' : true),
+      validate: (d) => (Object.keys(activityErrors(d.activity)).length ? 'batch_activity_invalid' : d.useCustom && !d.custom ? 'batch_background_missing' : true),
     },
     {
       id: 'recipients', title: 'เลือกผู้รับ',
@@ -83,7 +87,7 @@ function BatchWizard({ instId, defaults }: { instId: string; defaults: TemplateC
     {
       id: 'run', title: 'ความคืบหน้า', description: 'อย่าปิดหรือออกจากหน้านี้จนกว่าจะเสร็จ ใบที่ออกแล้วจะไม่ถูกออกซ้ำ',
       lockBack: true, ownControls: true,
-      render: ({ data }) => <BatchRun instId={instId} rows={rowsOf(data)} tpl={data.tpl} ensure={ensure} />,
+      render: ({ data }) => <BatchRun instId={instId} rows={rowsOf(data)} tpl={data.tpl} custom={customOf(data)} ensure={ensure} />,
     },
   ]
   return (
@@ -151,8 +155,19 @@ function ActivityStep({ instId, data, setData }: { instId: string; data: Data; s
         <span className="font-medium">รายละเอียด (ไม่บังคับ)</span>
         <textarea className={`${fieldClass} py-2`} rows={3} maxLength={1000} value={data.activity.description} onChange={(e) => set({ description: e.target.value })} />
       </label>
-      <TemplatePicker instId={instId} value={data.tpl} onChange={(tpl) => setData({ tpl })}
-        recipient={data.picked[0]?.name ?? ''} activity={data.activity.activity_name} />
+      <div role="radiogroup" aria-label="แบบเกียรติบัตร" className="flex flex-wrap gap-3">
+        {([[false, 'แม่แบบสำเร็จรูป'], [true, 'แบบเกียรติบัตรของสถาบัน']] as const).map(([v, label]) => (
+          <button key={label} type="button" role="radio" aria-checked={data.useCustom === v} onClick={() => setData({ useCustom: v })}
+            className="min-h-11 rounded-md border border-rule bg-surface px-4 font-medium transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-ink aria-checked:shadow-[0_0_0_2px_var(--color-brand)]">
+            {label}
+          </button>
+        ))}
+      </div>
+      {data.useCustom
+        ? <CustomTemplateField value={data.custom} onChange={(custom) => setData({ custom })} sampleName={data.picked[0]?.name ?? ''}
+            upload={(file) => uploadImage({ kind: 'cert_background', institution_id: instId }, file)} />
+        : <TemplatePicker instId={instId} value={data.tpl} onChange={(tpl) => setData({ tpl })}
+            recipient={data.picked[0]?.name ?? ''} activity={data.activity.activity_name} />}
     </div>
   )
 }
@@ -285,6 +300,7 @@ function Review({ instId, data }: { instId: string; data: Data }) {
   const rows = rowsOf(data)
   const n = rows.length
   const signer = data.tpl.signer_name.trim()
+  const custom = customOf(data)
   const [url, setUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const first = rows[0]
@@ -296,6 +312,7 @@ function Review({ instId, data }: { instId: string; data: Data }) {
     void previewCertificate({
       institution_id: instId, template: data.tpl.template, recipient_name: first.recipient_name, activity_name: data.activity.activity_name.trim(),
       signer_name: signer || undefined, signer_title: signer ? data.tpl.signer_title.trim() || undefined : undefined,
+      ...(custom ? { custom } : {}),
     }).then((r) => {
       if (!live) return
       if (!r.ok) return setError(r.code === 'internal_error' ? 'preview_failed' : r.code)
@@ -303,14 +320,15 @@ function Review({ instId, data }: { instId: string; data: Data }) {
       setUrl(made)
     })
     return () => { live = false; if (made) URL.revokeObjectURL(made) }
-  }, [instId, first?.recipient_name, data.tpl.template, data.tpl.signer_title, data.activity.activity_name, signer]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [instId, first?.recipient_name, data.tpl.template, data.tpl.signer_title, data.activity.activity_name, signer, custom?.background_url, custom?.name_x, custom?.name_y, custom?.name_size, custom?.name_color]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const items: [string, string][] = [
     ['จำนวนเกียรติบัตร', `${n.toLocaleString('th-TH')} ใบ (1 คน 1 ใบ)`],
     ['ชื่อกิจกรรม', data.activity.activity_name.trim()],
     ['ประเภท', CATEGORY_LABEL[data.activity.category as CertCategory] ?? data.activity.category],
-    ['แม่แบบเกียรติบัตร', TEMPLATE_TITLE[data.tpl.template]],
-    ['ผู้ลงนาม', signer ? [signer, data.tpl.signer_title.trim()].filter(Boolean).join(' · ') : 'ไม่ระบุ'],
+    ['แม่แบบเกียรติบัตร', custom ? 'แบบเกียรติบัตรของสถาบัน' : TEMPLATE_TITLE[data.tpl.template]],
+    // The institution's design carries its own signature.
+    ...(custom ? [] : [['ผู้ลงนาม', signer ? [signer, data.tpl.signer_title.trim()].filter(Boolean).join(' · ') : 'ไม่ระบุ'] as [string, string]]),
     ['เวลาโดยประมาณ', `${Math.max(1, Math.ceil((n * 15) / 60))}–${Math.max(1, Math.ceil((n * 40) / 60))} นาที`],
   ]
   return (
@@ -378,7 +396,7 @@ function StatusIcon({ s }: { s: RowStatus }) {
 
 type Phase = 'running' | 'paused' | 'done'
 
-function BatchRun({ instId, rows, tpl, ensure }: { instId: string; rows: BatchRow[]; tpl: TemplateChoice; ensure: () => Promise<boolean> }) {
+function BatchRun({ instId, rows, tpl, custom, ensure }: { instId: string; rows: BatchRow[]; tpl: TemplateChoice; custom: CustomLayout | null; ensure: () => Promise<boolean> }) {
   const qc = useQueryClient()
   const [out, setOut] = useState<Record<string, RowOutcome>>(() => Object.fromEntries(rows.map((r) => [r.id, { status: 'waiting' as const }])))
   const outRef = useRef(out)
@@ -420,7 +438,7 @@ function BatchRun({ instId, rows, tpl, ensure }: { instId: string; rows: BatchRo
         freshUntil.current = Date.now() + FRESH_MS
       }
       set(r.id, { status: 'running' })
-      const step = await issueOne(toIssueInput(r, instId, tpl))
+      const step = await issueOne(toIssueInput(r, instId, tpl, custom))
       if (step.kind === 'again') {
         set(r.id, { status: 'waiting' })
         if (step.code === 'reauth_required') {

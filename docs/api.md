@@ -35,7 +35,7 @@
 | `POST /api/manage-platform-admin` | `super_admin` | ใช่ | — |
 | `POST /api/system-status` | `super_admin` | ไม่ | — |
 | `POST /api/record-export` | เจ้าหน้าที่ระบบ หรือผู้ดูแลสถาบัน (เฉพาะหมวด `institution_audit` ของสถาบันตัวเอง) | ไม่ | — |
-| `POST /api/upload-image` | ผู้ใช้ที่เข้าสู่ระบบ (รูปโปรไฟล์ของตัวเอง) / ผู้ดูแลสถาบัน (โลโก้, ลายเซ็นผู้ลงนาม) | ไม่ | 20/ชม./ผู้ใช้ |
+| `POST /api/upload-image` | ผู้ใช้ที่เข้าสู่ระบบ (รูปโปรไฟล์ของตัวเอง) / ผู้ดูแลสถาบัน (โลโก้, ลายเซ็นผู้ลงนาม) / ผู้ออกหรือผู้ดูแลสถาบัน (แบบเกียรติบัตร) | ไม่ | 20/ชม./ผู้ใช้ |
 | `POST /api/share-link` | เจ้าของผลงาน | ไม่ | 60/ชม./ผู้ใช้ |
 | `POST /api/shared-file` | ใครก็ได้ที่มีลิงก์แชร์ | ไม่ | 60/นาที/IP |
 | `POST /api/admin-files` | `platform_admin`, `super_admin` | ไม่ | — |
@@ -76,12 +76,13 @@
 - ถ้าอีเมลตรงกับบัญชีที่**ยืนยันอีเมลแล้ว** ใบจะเป็น `verified` ทันที ไม่งั้น `unclaimed` แล้วระบบผูกใบให้เองเมื่อเจ้าของอีเมลยืนยันอีเมล (ดู "การรับใบ" ท้ายเอกสาร, 0009, D-034)
 - **อัปโหลดไฟล์ของสถาบันเอง (D-042, เล่มรูปที่ 19):** ส่งแบบ `multipart/form-data` — `file` (PDF/PNG/JPG ≤ 4 MB ผ่าน `scanFile`) + `meta` (JSON ของ input ด้านบน) → ระบบไม่สร้าง PDF แต่ hash ไฟล์นั้นตรง ๆ, `file_url` ใช้นามสกุลจริง, `metadata.source = "upload"`; ไฟล์ไม่ผ่านการสแกน → `422 file_<reason>`
 - **แม่แบบเกียรติบัตร (D-050, เฉพาะให้ระบบสร้าง):** `template` (`classic|modern|minimal|award`, ไม่ส่ง = `classic`), `signer_name` (1–80), `signer_title` (1–80, ใช้เมื่อมี signer_name) — เก็บใน `metadata` พร้อม `logo_url` ของสถาบัน เพื่อให้สร้างไฟล์ซ้ำได้ตรงเดิม; โหมดอัปโหลดไม่สนใจช่องเหล่านี้
+- **แบบเกียรติบัตรของสถาบัน (D-073, เฉพาะให้ระบบสร้าง):** `custom` = `{ background_url, name_x, name_y (0.05–0.95), name_size (16–72 จำนวนเต็ม), name_color (#rrggbb) }` — `background_url` ต้องเป็นภาพจาก `upload-image` `kind: cert_background` ของสถาบันนี้ ไม่งั้น `400 invalid_input`; มี `custom` แล้วไม่ใช้ `template`/`signer_*`/โลโก้ (`metadata` เก็บ `{ custom }` อย่างเดียว); ดึงภาพไม่ได้ตอนสร้างไฟล์ → `502 issue_failed` (ใบเป็น `failed` ลองใหม่ได้)
 - วันที่บนเกียรติบัตร (`issue_date`) ใช้เวลาเซิร์ฟเวอร์ (Asia/Bangkok) เสมอ — client ส่งวันที่มาไม่ได้
 - Error: `400 invalid_input`, `403 reauth_required | otp_required | forbidden`, `409 institution_not_ready | idempotency_conflict`, `413 file_too_large`, `422 file_*`, `502 issue_failed`, `503 chain_pending`
 
 ## preview-certificate
 PDF ตัวอย่างของแม่แบบเกียรติบัตร (มีลายน้ำ "ตัวอย่าง", รหัสเกียรติบัตรเป็นเลขศูนย์) ใช้ชื่อและโลโก้ของสถาบันจริง — ไม่บันทึกไฟล์ ไม่ขึ้น IPFS/เชน
-- Input: `institution_id` (uuid), `template` (`classic|modern|minimal|award`), `recipient_name` / `activity_name` (≤ 120, ไม่บังคับ — ว่างใช้ข้อความตัวอย่าง), `signer_name` / `signer_title` (≤ 80, ไม่บังคับ)
+- Input: `institution_id` (uuid), `template` (`classic|modern|minimal|award`), `recipient_name` / `activity_name` (≤ 120, ไม่บังคับ — ว่างใช้ข้อความตัวอย่าง), `signer_name` / `signer_title` (≤ 80, ไม่บังคับ), `custom` (ไม่บังคับ, เหมือน issue-certificate — ภาพต้องเป็นของสถาบันนี้)
 - Output `200`: `application/pdf` (`cache-control: no-store`)
 - โลโก้ดึงเฉพาะจาก bucket `public-images` ของโปรเจกต์ (PNG/JPEG ≤ 2 MB, timeout 5 วินาที) ดึงไม่ได้ = ไม่มีโลโก้
 - สิทธิ์: ผู้มีสิทธิ์ออก (`can_issue`) หรือ owner/admin (`is_inst_admin`) — ให้หน้าแม่แบบเกียรติบัตรดูตัวอย่างได้แม้สถาบันยังรออนุมัติ
@@ -253,6 +254,7 @@ $$);
 ## upload-image (D-040)
 - multipart `{ file, kind: 'avatar' | 'institution_logo', institution_id? }` → ตรวจ magic bytes (PNG/JPEG เท่านั้น, ≤ 2 MB → `413 image_too_large`, อื่น ๆ `422 image_invalid`) → เก็บที่ bucket สาธารณะ `public-images` path `avatars/<user>/<uuid>` หรือ `institutions/<id>/<uuid>` (client เลือก path ไม่ได้) → ตั้ง `profiles.avatar_url` / `institutions.logo_url` → ลบรูปเก่า → audit `image.avatar` / `image.logo`
 - JSON `{ kind, institution_id?, remove: true }` → ลบรูปและล้างค่า
+- **แบบเกียรติบัตร (D-073):** `kind: 'cert_background'` + `institution_id` → ผู้ออก (`can_issue`) หรือผู้ดูแลสถาบัน, ≤ 1 MB (`413 background_too_large`), path `institutions/<id>/backgrounds/<uuid>` → ตอบ `{ url }` ไม่ตั้งค่าใดในตาราง ไม่ลบไฟล์เก่า (ใบที่ออกแล้วสร้างไฟล์ซ้ำจากภาพนี้) → audit `image.cert_background`; ลบไม่ได้ (`400 invalid_input`)
 - โลโก้: ต้อง `is_inst_admin` (`403 forbidden`)
 - **ลายเซ็นผู้ลงนาม (D-071):** multipart `{ file, kind: 'institution_signature', institution_id }` → ต้อง `is_inst_admin` (`403 forbidden`), ≤ 512 KB (`413 image_too_large`), PNG จริงเท่านั้น (`422 image_invalid`), สถาบันต้องมีอยู่ (`404 not_found`) และบันทึกชื่อผู้ลงนามแล้ว (`409 signer_required`) → bucket **ส่วนตัว** `signatures` path `<institution_id>/<uuid>.png` → `institutions.default_signature_path` (ล้มเหลว = ลบไฟล์ใหม่ทิ้ง) → ลบไฟล์เดิม → audit `institution.signature` → `201 { signature_path }`; JSON `{ kind: 'institution_signature', institution_id, remove: true }` → ล้างค่า + ลบไฟล์ → `{ signature_path: null }`. ลบพื้นหลังกระดาษทำในเบราว์เซอร์ก่อนส่ง; ไม่มี URL สาธารณะ — renderer ดาวน์โหลดด้วย service role และพิมพ์เฉพาะใบที่ชื่อผู้ลงนามตรงกับ `default_signer_name` (issue-certificate / preview-certificate เก็บ `signature_path` ใน metadata)
 - รูปโปรไฟล์โผล่บนหน้าแรก/หน้าแฟ้มสาธารณะเฉพาะคนที่ตั้งแฟ้ม "เปิดให้ทุกคน" (`search_public_profiles` ใน 0012 เรียงคนมีรูปขึ้นก่อน และคืน `avatar_url`, `skills`)

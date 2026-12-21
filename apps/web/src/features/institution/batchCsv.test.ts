@@ -139,6 +139,13 @@ describe('toIssueInput', () => {
       expires_at: '2027-12-31T23:59:59+07:00', idempotency_key: '11111111-1111-4111-8111-111111111111', template: 'modern', signer_name: 'ดร.ก', signer_title: undefined,
     })
   })
+  it('adds the institution design only when given (D-073)', () => {
+    const custom = { background_url: 'https://x/bg.png', name_x: 0.5, name_y: 0.45, name_size: 36, name_color: '#16283f' }
+    const t = { template: 'classic' as const, signer_name: '', signer_title: '' }
+    expect(toIssueInput(row(), 'i1', t, custom).custom).toEqual(custom)
+    expect(toIssueInput(row(), 'i1', t)).not.toHaveProperty('custom')
+    expect(toIssueInput(row(), 'i1', t, null)).not.toHaveProperty('custom')
+  })
   it('drops the signer title without a signer name', () => {
     expect(toIssueInput(row(), 'i1', { template: 'classic', signer_name: '', signer_title: 'อธิการบดี' })).toMatchObject({ signer_name: undefined, signer_title: undefined })
   })
