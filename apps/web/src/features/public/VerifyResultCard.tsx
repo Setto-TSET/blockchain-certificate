@@ -6,7 +6,6 @@ import { prefersReducedMotion } from '../../lib/motion'
 import type { VerifyResult } from '../../services/verify'
 
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
-const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 
 /** Large status heading in the status colour (all four pass 3:1 for large text on white). */
 const HEAD_TONE: Record<SealStatus, string> = {
@@ -45,13 +44,9 @@ export function VerifyResultCard({ result, headingId = 'verify-result' }: { resu
         </div>
       </div>
       <CertificateFacts result={result} />
-      <div className="flex flex-wrap gap-3 p-6 print:hidden md:px-10">
-        {/* D-038: the file kept on IPFS is the exact original, so it verifies again after download. */}
-        {c?.ipfs_cid && (
-          <a href={`${gateway}/${c.ipfs_cid}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">
-            ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)
-          </a>
-        )}
+      {/* D-080: the original file is personal, so it is only given out through the owner's share link (/s/:token). */}
+      <div className="flex flex-col items-start gap-4 p-6 print:hidden md:px-10">
+        {c && <p className="text-ink-soft">ถ้าต้องการไฟล์ต้นฉบับ ให้ขอลิงก์แชร์จากเจ้าของเกียรติบัตร</p>}
         <button type="button" onClick={() => window.print()} className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">
           พิมพ์ผลการตรวจสอบ
         </button>
@@ -105,18 +100,12 @@ export function CertificateFacts({ result }: { result: VerifyResult }) {
               <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M7 2v10M2 7h10" /></svg>
             </span>
           </summary>
-          <p className="px-6 pb-4 text-on-dark/80 md:px-10">ไม่ต้องเชื่อระบบนี้ก็ได้ กดลิงก์ด้านล่างเพื่อดูบันทึกเดียวกันบน Etherscan และไฟล์ต้นฉบับบน IPFS ได้เอง</p>
+          <p className="px-6 pb-4 text-on-dark/80 md:px-10">ไม่ต้องเชื่อระบบนี้ก็ได้ กดลิงก์ด้านล่างเพื่อดูบันทึกเดียวกันบน Etherscan ได้เอง</p>
           <dl className="grid gap-4 px-6 pb-8 font-mono text-sm md:px-10">
             {tx && (
               <div>
                 <dt className="font-sans text-on-dark/70">รายการบันทึกบนบล็อกเชน (tx hash)</dt>
                 <dd><a href={`${explorer}/tx/${tx}`} target="_blank" rel="noreferrer" className="text-brand underline">{shortValue(tx, 10, 8)}</a></dd>
-              </div>
-            )}
-            {result.certificate?.ipfs_cid && (
-              <div>
-                <dt className="font-sans text-on-dark/70">ที่จัดเก็บไฟล์แบบกระจาย (IPFS CID)</dt>
-                <dd><a href={`${gateway}/${result.certificate.ipfs_cid}`} target="_blank" rel="noreferrer" className="break-all text-brand underline">{result.certificate.ipfs_cid}</a></dd>
               </div>
             )}
             <div>
