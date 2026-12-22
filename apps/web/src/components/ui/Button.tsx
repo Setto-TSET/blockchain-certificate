@@ -5,7 +5,8 @@ type Variant = 'primary' | 'secondary' | 'brand'
 /** `pulse`: bump it after a successful save and the button sends out one green ring (D-078, "pulse to confirm"). */
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; pulse?: number }
 
-/** Positivus buttons: 14px corners, ink border; pressing sinks the button into its block shadow. */
+/** On phones a label too long for its space wraps between Thai words; the ripple needs overflow-hidden, which would cut it off.
+ * Positivus buttons: 14px corners, ink border; pressing sinks the button into its block shadow. */
 const LOOK: Record<Variant, string> = {
   primary: 'bg-ink text-on-dark enabled:hover:bg-ink-soft',
   secondary: 'border border-ink bg-paper text-ink enabled:hover:bg-surface',
@@ -46,7 +47,7 @@ export function Button({ variant = 'primary', loading = false, pulse = 0, disabl
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       onPointerDown={(e) => { ripple(e); onPointerDown?.(e) }}
-      className={`relative isolate overflow-hidden inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-md px-6 text-base font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none ${LOOK[variant]} ${className}`}
+      className={`relative isolate overflow-hidden inline-flex min-h-12 min-w-min max-w-full items-center justify-center gap-2 rounded-md px-6 py-2 text-center text-base text-balance sm:whitespace-nowrap font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none ${LOOK[variant]} ${className}`}
     >
       {/* D-067: the label stays (no width jump); a small ring spins before it and screen readers hear the busy state. */}
       {loading && <><span aria-hidden="true" className="spinner" /><span className="sr-only">กำลังดำเนินการ</span></>}
