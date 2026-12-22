@@ -38,12 +38,13 @@ function CertGlyph() {
   )
 }
 
-/** Thumbnail tile: image files show themselves (from IPFS), everything else the drawn certificate; status mark in the corner. */
-export function CertThumb({ cid, mime, status, mark, className = '' }: { cid?: string | null; mime?: string | null; status: CertStatus | null | undefined; mark?: DocMark; className?: string }) {
-  const image = !!cid && !!mime && mime.startsWith('image/')
+/** Thumbnail tile: image files show themselves (from IPFS, or `src` when only a short-lived URL is known), everything else the drawn certificate; status mark in the corner. */
+export function CertThumb({ cid, src, mime, status, mark, className = '' }: { cid?: string | null; src?: string | null; mime?: string | null; status: CertStatus | null | undefined; mark?: DocMark; className?: string }) {
+  const url = src ?? (cid ? `${gateway}/${cid}` : null)
+  const image = url !== null && !!mime && mime.startsWith('image/')
   return (
     <div className={`relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-ink bg-surface-sunk ${className}`}>
-      {image ? <Img src={`${gateway}/${cid}`} alt="" width={400} height={300} className="size-full object-cover" /> : <CertGlyph />}
+      {image ? <Img src={url} alt="" width={400} height={300} className="size-full object-cover" /> : <CertGlyph />}
       <span className="absolute right-2 top-2"><DocMarkBadge mark={mark ?? markOf(status)} /></span>
     </div>
   )

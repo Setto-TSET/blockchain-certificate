@@ -26,6 +26,19 @@ describe('SharedFilePage', () => {
     expect(screen.getByRole('link', { name: 'ดาวน์โหลด' })).toBeInTheDocument()
   })
 
+  it('a shared certificate offers the original file and the verify page (D-080)', async () => {
+    vi.mocked(openSharedFile).mockResolvedValue({ ok: true, data: { kind: 'bundle', owner_name: 'ธนกร', expires_at: null, files: [], certificates: [
+      { id: 'c1', activity_name: 'ค่ายวิทย์', institution_name: 'วิทยาลัยตัวอย่าง', status: 'verified', url: 'https://signed/c1.pdf', mime_type: 'application/pdf' },
+      { id: 'c2', activity_name: 'ใบที่ลบไฟล์แล้ว', institution_name: 'วิทยาลัยตัวอย่าง', status: 'revoked', url: null, mime_type: 'application/pdf' },
+    ] } })
+    renderAt('C'.repeat(22))
+    expect(await screen.findByText('ใบที่ลบไฟล์แล้ว')).toBeInTheDocument()
+    const links = screen.getAllByRole('link', { name: 'ดาวน์โหลดต้นฉบับ' })
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveAttribute('href', 'https://signed/c1.pdf')
+    expect(screen.getAllByRole('link', { name: 'ตรวจสอบเกียรติบัตร' }).some((a) => a.getAttribute('href') === '/verify/c1')).toBe(true)
+  })
+
   it('explains an expired or revoked link plainly', async () => {
     vi.mocked(openSharedFile).mockResolvedValue({ ok: false, code: 'share_unavailable' })
     renderAt('B'.repeat(22))

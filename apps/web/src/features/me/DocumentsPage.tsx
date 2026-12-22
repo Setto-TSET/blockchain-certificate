@@ -68,7 +68,7 @@ export function DocumentsPage() {
   const [deleting, setDeleting] = useState<PortfolioItem | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [sharingItem, setSharingItem] = useState<{ id: string; title: string } | null>(null)
-  const [sharingCert, setSharingCert] = useState<{ id: string; activity_name: string; ipfs_cid: string | null } | null>(null)
+  const [sharingCert, setSharingCert] = useState<{ id: string; activity_name: string } | null>(null)
   const refresh = () => qc.invalidateQueries({ queryKey: ['portfolio'] })
   const ownerName = `${profile?.first_name ?? ''} ${profile?.last_name ?? ''}`.trim()
 
@@ -219,7 +219,7 @@ export function DocumentsPage() {
             <div className="flex flex-wrap gap-2">
               {open.kind === 'cert' ? (
                 <>
-                  {open.cert.status === 'verified' && <Button onClick={() => { setSharingCert({ id: open.cert.id, activity_name: open.cert.activity_name, ipfs_cid: open.cert.ipfs_cid ?? null }); setOpen(null) }}>แชร์</Button>}
+                  {open.cert.status === 'verified' && <Button onClick={() => { setSharingCert({ id: open.cert.id, activity_name: open.cert.activity_name }); setOpen(null) }}>แชร์</Button>}
                   <Button variant="secondary" onClick={() => copy(`${window.location.origin}/verify/${open.cert.id}`, 'คัดลอกลิงก์สำเร็จ')}>คัดลอกลิงก์</Button>
                   {open.cert.ipfs_cid && <Button variant="secondary" onClick={() => void download(`${gateway}/${open.cert.ipfs_cid}`, `${open.cert.activity_name}.${extOf(open.cert.mime_type)}`)}>ดาวน์โหลด {extOf(open.cert.mime_type).toUpperCase()}</Button>}
                   <Link to={`/verify/${open.cert.id}`} className="inline-flex min-h-12 items-center px-2 font-medium underline">ตรวจสอบบนบล็อกเชน</Link>
@@ -228,8 +228,8 @@ export function DocumentsPage() {
                 <>
                   {open.item.certificate?.status === 'verified' ? (
                     <>
-                      {/* On chain: share the verify link, and download the IPFS copy — the exact bytes the verify page accepts. */}
-                      <Button onClick={() => { setSharingCert({ id: open.item.certificate!.id, activity_name: open.item.title, ipfs_cid: open.item.certificate!.ipfs_cid }); setOpen(null) }}>แชร์</Button>
+                      {/* On chain: share it as a certificate, and download the IPFS copy — the exact bytes the verify page accepts. */}
+                      <Button onClick={() => { setSharingCert({ id: open.item.certificate!.id, activity_name: open.item.title }); setOpen(null) }}>แชร์</Button>
                       {open.item.certificate.ipfs_cid && <Button variant="secondary" onClick={() => void download(`${gateway}/${open.item.certificate!.ipfs_cid}`, `${open.item.title}.${extOf(open.item.mime_type)}`)}>ดาวน์โหลดไฟล์ที่ตรวจสอบได้</Button>}
                       <Link to={`/verify/${open.item.certificate.id}`} className="inline-flex min-h-12 items-center px-2 font-medium underline">ตรวจสอบบนบล็อกเชน</Link>
                     </>
@@ -248,7 +248,7 @@ export function DocumentsPage() {
 
       <PickShareDialog open={picking} docs={docs} onClose={() => setPicking(false)} />
       <ItemShareDialog item={sharingItem} onClose={() => setSharingItem(null)} />
-      <CertShareDialog cert={sharingCert} onClose={() => setSharingCert(null)} />
+      <CertShareDialog owner cert={sharingCert} onClose={() => setSharingCert(null)} />
       <Dialog open={deleting !== null} title="ลบผลงาน" onClose={() => setDeleting(null)}>
         <p>ลบ <strong>{deleting?.title}</strong> แล้วจะกู้คืนไม่ได้</p>
         <div className="flex flex-wrap gap-3">

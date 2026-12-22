@@ -128,7 +128,7 @@ export function IssuedPage() {
           </div>
         )}
       </Dialog>
-      <CertShareDialog cert={sharing ? { id: sharing.id, activity_name: sharing.activity_name, ipfs_cid: sharing.ipfs_cid ?? null } : null} onClose={() => setSharing(null)} />
+      <CertShareDialog cert={sharing ? { id: sharing.id, activity_name: sharing.activity_name } : null} onClose={() => setSharing(null)} />
       <ResultDialog result={result} onClose={() => setResult(null)} />
       {dialog}
     </section>
