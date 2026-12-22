@@ -187,7 +187,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .seal-timer { opacity: 0.35; animation-name: seal-timer; animation-timing-function: linear; animation-fill-mode: forwards; }
 
 /* Text roll (D-072): on hover the label rolls up and an identical copy with an arrow rolls in from below. */
-.roll { display: inline-grid; overflow: hidden; }
+.roll { display: inline-grid; justify-items: center; overflow: hidden; } /* the arrow copy is wider: keep the resting label centred */
 .roll > * { grid-area: 1 / 1; transition: transform 420ms var(--ease-out); }
 .roll > * + * { transform: translate3d(0, 110%, 0); }
 @media (hover: hover) {

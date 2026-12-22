@@ -1,3 +1,4 @@
+import { KeepWords } from './KeepWords'
 import type { ReactNode } from 'react'
 import { SectionLabel } from './SectionLabel'
 
@@ -7,7 +8,7 @@ export function PageHeader({ title, lead, actions }: { title: string; lead?: Rea
     <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="flex flex-col gap-3">
         <SectionLabel as="h1" tone="plain" className="text-[2.25rem] md:text-[2.5rem]">{title}</SectionLabel>
-        {lead && <p className="max-w-[60ch] text-ink-soft">{lead}</p>}
+        {lead && <p className="max-w-[60ch] text-ink-soft"><KeepWords>{lead}</KeepWords></p>}
       </div>
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
     </header>

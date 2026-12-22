@@ -20,7 +20,7 @@ export function AvatarRail({ label, items }: { label: string; items: AvatarRailI
             <span className={`${CIRCLE} shadow-[0_4px_0_var(--ink)] transition-transform duration-150 ease-out group-hover:-translate-y-1`}>
               {it.image ? <Img src={it.image} alt="" width={96} height={96} className="size-full object-contain p-3" /> : it.fallback}
             </span>
-            <span className="line-clamp-2 font-medium leading-snug">{it.name}</span>
+            <span className="line-clamp-2 w-full px-1 font-medium leading-snug">{it.name}</span>
           </Link>
         </li>
       ))}
