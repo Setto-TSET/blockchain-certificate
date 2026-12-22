@@ -99,7 +99,7 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
               <p className="text-ink-soft">ไม่พบกระเป๋าในเบราว์เซอร์นี้ ติดตั้ง <a href="https://metamask.io/download/" target="_blank" rel="noreferrer noopener" className="underline">MetaMask</a> แล้วรีเฟรชหน้า หรือใช้วิธีที่ 1 / สแกนคิวอาร์โค้ด</p>
             )}
             <FormError code={error} />
-            {hash && <p>ส่งแล้ว: <a href={`${explorer}/tx/${hash}`} target="_blank" rel="noreferrer noopener" className="break-all underline">ดูธุรกรรมบน Etherscan</a> · ยอดในหน้านี้จะอัปเดตเองใน 20 วินาที</p>}
+            {hash && <p>ส่งแล้ว: <a href={`${explorer}/tx/${hash}`} target="_blank" rel="noreferrer noopener" className="underline">ดูธุรกรรมบน Etherscan</a> · ยอดในหน้านี้จะอัปเดตเองใน 20 วินาที</p>}
           </form>
         </div>
       </div>

@@ -215,7 +215,7 @@ function RecipientStep({ instId, data, setData }: { instId: string; data: Data; 
                 <span className="size-10 shrink-0 overflow-hidden rounded-full border border-ink"><ProfileCover name={p.name || p.email} image={p.avatar_url} /></span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="inline-flex items-center gap-2 font-medium">{p.name || '—'}{p.verified && <DocMarkBadge mark="ok" size="sm" />}</span>
-                  <span className="break-all text-ink-soft">{p.email} · {MEMBER_ROLE_LABEL[p.member_role]}</span>
+                  <span className="wrap-anywhere text-ink-soft">{p.email} · {MEMBER_ROLE_LABEL[p.member_role]}</span>
                 </span>
               </label>
             </li>

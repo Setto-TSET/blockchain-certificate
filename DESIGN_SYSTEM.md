@@ -167,7 +167,8 @@ Dark mode: ทำทีหลังได้ (Phase 8+) โดยสลับค
 ## 9. Performance budget
 
 - LCP < 2.5s บน 4G, CLS < 0.1, Lighthouse ≥ 85 ทุกหน้า public
-- ฟอนต์: โหลดเฉพาะน้ำหนักที่ใช้จริง, `font-display: swap`, preload เฉพาะ body font
+- ฟอนต์: โหลดเฉพาะน้ำหนักที่ใช้จริง, `font-display: swap`, preload เฉพาะ body font; ไฟล์อยู่ใน `src/assets/fonts` (D-079)
+- ข้อความไทยห้ามใช้ `break-all` (คำขาดกลาง) — ถ้ามีชื่อไฟล์/อีเมลปนให้ใช้ `wrap-anywhere`; `break-all` ใช้กับ hash/ที่อยู่กระเป๋า/อีเมลล้วนเท่านั้น
 - รูปใบรับรอง: แสดง thumbnail (WebP) ในรายการ, โหลดไฟล์เต็มเมื่อกดดู
 - โค้ดแยกตามโซน (`/me`, `/institution`, `/admin`) ด้วย lazy route
 
