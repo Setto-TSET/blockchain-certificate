@@ -10,6 +10,7 @@ const CONTACT_EMAIL = '[อีเมลติดต่อ]'
 const CONTACT_ADDRESS = '[ที่อยู่สำหรับติดต่อ]'
 /** Effective and last-updated date of both documents. Bump CONSENT_VERSION (lib/consent.ts) with it. */
 const LEGAL_UPDATED = '28 พฤศจิกายน 2569'
+const PRIVACY_REVISED = '22 ธันวาคม 2569' // D-083: the check log
 
 type Section = { id: string; title: string; body: ReactNode }
 
@@ -31,11 +32,12 @@ function Item({ term, children }: { term: string; children: ReactNode }) {
   )
 }
 
-function LegalDocument({ title, intro, sections, other }: {
+function LegalDocument({ title, intro, sections, other, revised = LEGAL_UPDATED }: {
   title: string
   intro: ReactNode
   sections: Section[]
   other: { to: string; label: string }
+  revised?: string
 }) {
   usePageTitle(title)
   return (
@@ -43,7 +45,7 @@ function LegalDocument({ title, intro, sections, other }: {
       <header className="flex max-w-[62ch] flex-col gap-4">
         <SectionLabel as="h1" className="font-display text-4xl md:text-5xl">{title}</SectionLabel>
         <p className="text-lg">{intro}</p>
-        <p className="text-ink-soft">มีผลใช้บังคับตั้งแต่ {LEGAL_UPDATED} · ปรับปรุงล่าสุด {LEGAL_UPDATED}</p>
+        <p className="text-ink-soft">มีผลใช้บังคับตั้งแต่ {LEGAL_UPDATED} · ปรับปรุงล่าสุด {revised}</p>
         <p>อ่านประกอบกับ <Link to={other.to} className="font-medium underline">{other.label}</Link></p>
       </header>
 
@@ -130,6 +132,7 @@ const PRIVACY: Section[] = [
         </Item>
         <Item term="ผู้ตรวจสอบเกียรติบัตร (ไม่ต้องมีบัญชี)">
           <p>เมื่อคุณอัปโหลดไฟล์ที่หน้าตรวจสอบเกียรติบัตร ระบบใช้ไฟล์เพื่อคำนวณและเทียบกับข้อมูลบนบล็อกเชนเท่านั้น <strong>ไม่เก็บไฟล์ไว้</strong> แต่ใช้หมายเลข IP ชั่วคราวเพื่อจำกัดจำนวนครั้งและกันโปรแกรมอัตโนมัติ</p>
+          <p>ระบบบันทึกว่าเกียรติบัตรใบไหนถูกตรวจสอบเมื่อไร ด้วยวิธีใด และได้ผลอะไร โดย<strong>ไม่บันทึกว่าใครเป็นผู้ตรวจ</strong> มีเพียงผู้ดูแลระบบสูงสุดที่ดูประวัตินี้ได้</p>
         </Item>
       </>
     ),
@@ -272,7 +275,7 @@ const PRIVACY: Section[] = [
         <li><strong>บัญชีและแฟ้มสะสมผลงาน</strong>: เก็บตลอดที่บัญชียังใช้งาน เมื่อคุณลบบัญชี ระบบปิดบัญชีทันที (เข้าสู่ระบบไม่ได้และไม่แสดงต่อสาธารณะ) ส่วนข้อมูลที่เหลือในฐานข้อมูลลบถาวรได้เมื่อติดต่อผู้ให้บริการ</li>
         <li><strong>ไฟล์ที่ถูกลบ</strong>: อยู่ในถังขยะ 30 วันเพื่อให้กู้คืนได้เมื่อลบผิด แล้วลบถาวรอัตโนมัติ</li>
         <li><strong>ประวัติการเข้าสู่ระบบ (รวมหมายเลข IP)</strong>: เก็บไว้เพื่อความปลอดภัยของบัญชีตลอดช่วงที่ระบบให้บริการ ขอให้ลบได้เมื่อติดต่อผู้ให้บริการ</li>
-        <li><strong>ประวัติการทำรายการสำคัญ</strong>: เก็บไว้ตลอดอายุโครงการ เพื่อสืบย้อนการออกและเพิกถอนเกียรติบัตร</li>
+        <li><strong>ประวัติการทำรายการสำคัญ</strong>: เก็บไว้ตลอดอายุโครงการ เพื่อสืบย้อนการออกและเพิกถอนเกียรติบัตร รวมถึงประวัติการลบ (ลบอะไร เมื่อไร โดยใคร) และประวัติการตรวจสอบเกียรติบัตร</li>
         <li><strong>เกียรติบัตรที่ยังมีผล</strong>: ไฟล์ต้นฉบับไม่ถูกลบออกจาก IPFS เพื่อไม่ให้ผู้รับเสียหลักฐาน ลบได้เมื่อเกียรติบัตรถูกเพิกถอนหรือบันทึกไม่สำเร็จ</li>
         <li><strong>ข้อมูลบนบล็อกเชน</strong>: คงอยู่ถาวรตามธรรมชาติของบล็อกเชน (ดูหัวข้อที่ 5)</li>
         <li><strong>เมื่อจบโครงการ</strong>: ผู้ให้บริการจะแจ้งล่วงหน้าและลบข้อมูลในฐานข้อมูลและที่เก็บไฟล์ เว้นแต่จะโอนการดูแลให้หน่วยงานอื่นพร้อมแจ้งให้คุณทราบ</li>
@@ -535,7 +538,7 @@ const TERMS: Section[] = [
 
 export function PrivacyPage() {
   return (
-    <LegalDocument
+    <LegalDocument revised={PRIVACY_REVISED}
       title="นโยบายความเป็นส่วนตัว"
       intro="นโยบายนี้อธิบายว่า CertChain เก็บข้อมูลอะไรของคุณ ใช้ทำอะไร ใครเห็นได้ ข้อมูลส่วนไหนลบไม่ได้เพราะอยู่บนบล็อกเชน และคุณใช้สิทธิของคุณได้อย่างไร"
       sections={PRIVACY}

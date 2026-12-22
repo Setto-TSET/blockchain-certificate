@@ -23,6 +23,8 @@ type Tab = SiteLogSource | 'audit' | 'logins' | 'chain' | 'wallet' | 'certificat
 /** D-082: the whole site's log, for the super admin only (the database returns nothing to anyone else). */
 const SITE_TABS: { id: SiteLogSource; label: string }[] = [
   { id: 'all', label: 'ทั้งหมด' },
+  { id: 'verify', label: 'การตรวจสอบเกียรติบัตร' },
+  { id: 'deletion', label: 'การลบ' },
   { id: 'notification', label: 'การแจ้งเตือน' },
   { id: 'share', label: 'ลิงก์แชร์' },
   { id: 'upload', label: 'การอัปโหลดผลงาน' },
@@ -49,6 +51,7 @@ const PURPOSE: Record<string, string> = { ...TX_KIND, deposit: 'เติมเ�
 const eth = (v: string, digits = 6) => Number(v).toLocaleString('th-TH', { maximumFractionDigits: digits })
 const TX_STATUS = { pending: 'รอยืนยัน', confirmed: 'ยืนยันแล้ว', failed: 'ไม่สำเร็จ' } as const
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
+const VERIFY_STATUS: Record<string, string> = { verified: 'ตรวจสอบแล้ว', revoked: 'ถูกเพิกถอน', expired: 'หมดอายุ', unverified: 'ไม่พบข้อมูล' }
 /** What happened, in plain Thai. Notifications carry their own Thai title. */
 function siteAction(r: SiteLogRow): string {
   if (r.source === 'chain') return TX_KIND[r.action] ?? r.action
@@ -58,12 +61,19 @@ function siteAction(r: SiteLogRow): string {
   if (r.source === 'job') return 'ออกเกียรติบัตรหลายใบ'
   return auditActionLabel(r.action)
 }
-const siteWho = (r: SiteLogRow) => r.who ?? (r.source === 'chain' || r.meta.system === true ? 'ระบบ' : 'ผู้ใช้ที่ลบบัญชีแล้ว')
+function siteWho(r: SiteLogRow): string {
+  if (r.who) return r.who
+  if (r.source === 'verify') return 'ผู้ตรวจสอบ (ไม่ระบุตัวตน)'
+  if (r.meta.direct === true) return 'ระบบ (ลบตรงในฐานข้อมูล)'
+  return r.source === 'chain' || r.meta.system === true ? 'ระบบ' : 'ผู้ใช้ที่ลบบัญชีแล้ว'
+}
 function siteDetail(r: SiteLogRow): string {
   const m = r.meta
   const str = (k: string) => (typeof m[k] === 'string' && m[k] !== '' ? (m[k] as string) : null)
   const num = (k: string) => (typeof m[k] === 'number' ? (m[k] as number) : 0)
   const parts: (string | null)[] = [r.target, str('reason') && `เหตุผล: ${str('reason')}`]
+  if (r.source === 'verify') parts.push(str('institution'))
+  if (r.source === 'audit') parts.push(str('mime'))
   if (r.source === 'login') parts.push(str('ip') && `IP ${str('ip')}`, str('device'))
   if (r.source === 'chain') parts.push(str('tx_hash'), str('error'))
   if (r.source === 'share') parts.push(`เปิดดู ${num('views').toLocaleString('th-TH')} ครั้ง`, str('expires_at') ? `ใช้ได้ถึง ${when(str('expires_at'))}` : 'ไม่มีวันหมดอายุ')
@@ -71,7 +81,7 @@ function siteDetail(r: SiteLogRow): string {
   if (r.source === 'job') parts.push(`สำเร็จ ${num('done')} จาก ${num('total')} ใบ`, num('failed') ? `ไม่สำเร็จ ${num('failed')} ใบ` : null)
   return parts.filter(Boolean).join(' · ')
 }
-const siteStatus = (r: SiteLogRow) => (r.status ? SITE_STATUS[r.status] ?? r.status : '')
+const siteStatus = (r: SiteLogRow) => (r.source === 'verify' && r.status ? VERIFY_STATUS[r.status] ?? r.status : r.status ? SITE_STATUS[r.status] ?? r.status : '')
 const matches = (q: string, ...fields: (string | number | null | undefined)[]) => !q || fields.some((f) => f !== null && f !== undefined && String(f).toLowerCase().includes(q))
 
 function Table({ head, rows, minWidth = '44rem' }: { head: string[]; rows: ReactNode[][]; minWidth?: string }) {

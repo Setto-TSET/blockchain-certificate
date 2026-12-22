@@ -21,6 +21,8 @@ beforeEach(() => {
     { id: 'login-1', at: '2026-12-22T06:24:00Z', source: 'login', who: 'a@x.test', action: 'login', target: null, status: 'failed', meta: { ip: '10.0.0.1', device: 'Chrome' } },
     { id: 'audit-1', at: '2026-12-22T05:00:00Z', source: 'audit', who: null, action: 'file.purge', target: null, status: null, meta: { system: true } },
     { id: 'share-1', at: '2026-12-22T04:00:00Z', source: 'share', who: 'ธนกร', action: 'share.create', target: null, status: 'active', meta: { views: 3, expires_at: null } },
+    { id: 'verify-1', at: '2026-12-22T03:00:00Z', source: 'verify', who: null, action: 'verify.code', target: 'ค่ายวิทย์', status: 'verified', meta: { institution: 'วิทยาลัยตัวอย่าง' } },
+    { id: 'audit-2', at: '2026-12-22T02:00:00Z', source: 'audit', who: 'ธนกร', action: 'delete.portfolio_items', target: 'ผลงานของ ธนกร', status: null, meta: { mime: 'image/png' } },
   ])
 })
 
@@ -37,6 +39,11 @@ describe('LogsPage (D-082)', () => {
     expect(rows[1]).toHaveTextContent('ระบบ')
     expect(rows[1]).toHaveTextContent('ลบไฟล์ถาวร')
     expect(rows[2]).toHaveTextContent('เปิดดู 3 ครั้ง · ไม่มีวันหมดอายุ')
+    expect(rows[3]).toHaveTextContent('ผู้ตรวจสอบ (ไม่ระบุตัวตน)')
+    expect(rows[3]).toHaveTextContent('ค่ายวิทย์ · วิทยาลัยตัวอย่าง')
+    expect(rows[3]).toHaveTextContent('ตรวจสอบแล้ว')
+    expect(rows[4]).toHaveTextContent('ลบผลงาน')
+    expect(rows[4]).toHaveTextContent('ผลงานของ ธนกร · image/png')
     await userEvent.setup().selectOptions(screen.getByLabelText('หมวดบันทึก', { selector: 'select' }), 'share')
     expect(listSiteLog).toHaveBeenLastCalledWith('share', expect.any(String))
   })

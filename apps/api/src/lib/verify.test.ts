@@ -99,6 +99,31 @@ describe("verifyBatch", () => {
   });
 });
 
+describe("check log (D-083)", () => {
+  const logged = (v: Verdict) => {
+    const events: unknown[] = [];
+    return { events, d: { ...deps(v), log: async (e: unknown[]) => { events.push(...e); } } };
+  };
+  it("records the certificate, how it was asked and the answer, nothing about who asked", async () => {
+    const a = logged(onChain(2));
+    await verifyCertificate({ id: ID }, a.d);
+    expect(a.events).toEqual([{ certificate_id: ID, method: "code", status: "revoked" }]);
+    const b = logged(onChain(0));
+    await verifyCertificate({ doc_hash: HASH }, b.d);
+    expect(b.events).toEqual([{ certificate_id: null, method: "file", status: "unverified" }]);
+  });
+  it("a modified copy (unknown hash + id from its QR code) counts once", async () => {
+    const { events, d } = logged(onChain(1));
+    const reg = { verifyByHash: async () => onChain(0), verify: async () => onChain(1) } as unknown as Registry;
+    await verifyBatch({ doc_hashes: ["cd".repeat(32), "ef".repeat(32)], ids: [ID] }, { ...d, reg });
+    expect(events).toEqual([{ certificate_id: null, method: "file", status: "unverified" }, { certificate_id: ID, method: "copy", status: "verified" }]);
+  });
+  it("still answers when the log cannot be written", async () => {
+    const d = { ...deps(onChain(1)), log: async () => { throw new Error("db down"); } };
+    expect((await verifyCertificate({ id: ID }, d)).status).toBe("verified");
+  });
+});
+
 describe("verifySchema", () => {
   const t = { turnstile: "x" };
   it("accepts 1..MAX_VERIFY_BATCH hashes and ids in total", () => {

@@ -47,7 +47,7 @@ export async function listCertLog(since?: string): Promise<CertLogRow[]> {
 }
 
 /** D-082: every log of the site for the super admin, through super_admin_log (0032). Others get no rows. */
-export type SiteLogSource = 'all' | 'notification' | 'share' | 'upload' | 'request' | 'job'
+export type SiteLogSource = 'all' | 'notification' | 'share' | 'upload' | 'request' | 'job' | 'verify' | 'deletion'
 export type SiteLogRow = { id: string; at: string | null; source: string; who: string | null; action: string; target: string | null; status: string | null; meta: Record<string, unknown> }
 export async function listSiteLog(source: SiteLogSource, since?: string): Promise<SiteLogRow[]> {
   if (DEMO) return []

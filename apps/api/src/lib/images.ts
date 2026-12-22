@@ -70,6 +70,8 @@ export async function removeImage(c: Caller, meta: ImageMeta, d: { db: ImagesDb;
   const previous = pathFromUrl(await d.db.currentUrl(meta, c.id));
   await d.db.setUrl(meta, c.id, null);
   if (previous) await d.db.remove(previous).catch(() => undefined);
+  const avatar = meta.kind === "avatar";
+  await d.db.audit({ actor_id: c.id, action: "image.remove", target_type: avatar ? "user" : "institution", target_id: avatar ? c.id : meta.institution_id });
   return { url: null };
 }
 

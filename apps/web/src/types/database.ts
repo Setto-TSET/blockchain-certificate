@@ -443,6 +443,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"verification_events": {
+                  Row: {
+                    "certificate_id": string | null,"created_at": string,"id": number,"method": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "certificate_id"?: string | null,"created_at"?: string,"id"?: number,"method": string,"status": string
+                  }
+                  Update: {
+                    "certificate_id"?: string | null,"created_at"?: string,"id"?: number,"method"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "verification_events_certificate_id_fkey"
+      columns: ["certificate_id"]
+isOneToOne: false
+      referencedRelation: "certificates"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"verification_requests": {
                   Row: {
                     "created_at": string | null,"id": string,"institution_id": string,"note": string | null,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["inst_status"]
