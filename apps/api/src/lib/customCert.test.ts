@@ -15,6 +15,11 @@ describe("renderCustomCertificate (D-073 prototype)", () => {
   it("is byte-for-byte deterministic (hash goes on chain)", async () => {
     expect(await hash()).toBe(await hash());
   });
+  it("gives the same bytes when many are rendered at once on a transparent background", async () => {
+    const clear = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+    const files = await Promise.all(Array.from({ length: 40 }, () => renderCustomCertificate("สมหญิง ใจดี", layout, id, APP, { fetchBackground: async () => clear })));
+    expect(new Set(files.map(sha256Hex)).size).toBe(1);
+  });
   it("changes with the name, position, size, colour and background", async () => {
     const a = await hash();
     expect(await hash("สมชาย ใจดี")).not.toBe(a);

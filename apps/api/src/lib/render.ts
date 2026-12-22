@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { admin } from "./auth";
 import { need } from "./env";
 import { SARABUN_BOLD, SARABUN_REGULAR } from "./fonts.generated";
+import { orderedImages } from "./pdfImages";
 import { fetchSignature } from "./signature";
 
 /** Ready-made layouts the institution picks from (D-050). The choice is stored in certificates.metadata. */
@@ -110,6 +111,7 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
   doc.registerFont("th", regular);
   doc.registerFont("thb", bold);
   type Font = "th" | "thb";
+  const images = orderedImages(doc);
   // y is the PDF baseline (origin bottom-left), converted to pdfkit's top-left origin.
   const text = (s: string, x: number, y: number, size: number, font: Font, color: Rgb) =>
     doc.font(font).fontSize(size).fillColor(color).text(s, x, H - y, { baseline: "alphabetic", lineBreak: false });
@@ -129,7 +131,7 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
     text(s, x, y, fit(s, size, font, maxW), font, color);
   const drawLogo = (x: number, yTop: number, size: number) => {
     if (!logo) return false;
-    doc.image(Buffer.from(logo), x, H - yTop, { fit: [size, size], align: "center", valign: "center" });
+    images.draw(logo, x, H - yTop, { fit: [size, size], align: "center", valign: "center" });
     return true;
   };
   const signer = (cx: number, color: Rgb, muted: Rgb, align: "center" | "left" = "center") => {
@@ -138,8 +140,8 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
     // Signature sits on the line: fitted into 200×54, bottom edge just above it, centred (or left) like the name.
     if (signature) {
       const box = { fit: [200, 54] as [number, number], valign: "bottom" as const };
-      if (align === "center") doc.image(Buffer.from(signature), x0 + 10, H - 168 - 56, { ...box, align: "center" });
-      else doc.image(Buffer.from(signature), x0, H - 168 - 56, box);
+      if (align === "center") images.draw(signature, x0 + 10, H - 168 - 56, { ...box, align: "center" });
+      else images.draw(signature, x0, H - 168 - 56, box);
     }
     doc.moveTo(x0, H - 168).lineTo(x0 + 220, H - 168).lineWidth(0.75).stroke(muted);
     const put = (s: string, y: number, size: number, font: Font, c: Rgb) =>
@@ -210,6 +212,7 @@ export async function renderCertificate(meta: RenderMeta, certId: string, appUrl
   const url = `${appUrl.replace(/\/$/, "")}/verify/${certId}`;
   // Level H + a 4-module quiet zone so the code still reads from a photo, a scan, or with a signature across it (D-035).
   const qr = await QRCode.toBuffer(url, { type: "png", margin: 4, width: 240, errorCorrectionLevel: "H" });
+  await images.ready();
   doc.image(qr, W - 40 - 110, H - 40 - 110, { width: 110, height: 110 });
   const fx = template === "modern" ? 276 : 48;
   text("ตรวจสอบเกียรติบัตรนี้ได้ที่", fx, 92, 11, "th", MUTED);

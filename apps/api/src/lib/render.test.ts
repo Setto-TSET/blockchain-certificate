@@ -46,6 +46,11 @@ describe("templates (D-050)", () => {
     }
     expect(hashes.size).toBe(TEMPLATES.length);
   });
+  it("gives the same bytes when many are rendered at once with a transparent logo and signature", async () => {
+    const both = { ...signed, signature_path: "a/b.png" };
+    const files = await Promise.all(Array.from({ length: 40 }, () => renderCertificate(both, id, APP, { fetchLogo: async () => PNG, fetchSignature: async () => PNG })));
+    expect(new Set(files.map(sha256Hex)).size).toBe(1);
+  });
   it("no template field = the classic layout (older certificates re-render the same)", async () => {
     expect(sha256Hex(await renderCertificate(meta, id, APP))).toBe(sha256Hex(await renderCertificate({ ...meta, template: "classic" }, id, APP)));
   });
