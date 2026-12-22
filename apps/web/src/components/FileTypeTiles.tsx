@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { KeepWords } from './ui/KeepWords'
 
 export type Tile<T extends string> = { id: T; label: string; count: number; icon: ReactNode; tone: 'brand' | 'ink' | 'grey' | 'paper'; note?: string }
 const TONE = {
@@ -17,10 +18,10 @@ export function FileTypeTiles<T extends string>({ label, tiles, value, onChange 
           className={`flex flex-col items-start gap-3 rounded-lg border border-ink p-4 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 aria-pressed:shadow-card ${TONE[t.tone]}`}>
           <span className="grid size-12 place-items-center rounded-full border border-current bg-paper/20" aria-hidden="true">{t.icon}</span>
           <span className="flex w-full items-baseline justify-between gap-2">
-            <span className="font-medium leading-snug">{t.label}</span>
+            <span className="font-medium leading-snug"><KeepWords>{t.label}</KeepWords></span>
             <span className="font-display text-2xl tabular">{t.count.toLocaleString('th-TH')}</span>
           </span>
-          {t.note && <span className="opacity-80">{t.note}</span>}
+          {t.note && <span className="opacity-80"><KeepWords>{t.note}</KeepWords></span>}
         </button>
       ))}
     </div>
