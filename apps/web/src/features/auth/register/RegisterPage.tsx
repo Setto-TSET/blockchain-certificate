@@ -18,7 +18,7 @@ export function RegisterPage() {
         <p>
           มีบัญชีอยู่แล้ว <Link to={`/login?as=${kind}`} className="font-medium underline">เข้าสู่ระบบ</Link>
           {' · '}
-          <Link to={institution ? '/register' : '/register?as=institution'} className="font-medium underline">
+          <Link to={institution ? '/register' : '/register?as=institution'} className="inline-block font-medium underline">
             {institution ? 'ลงทะเบียนผู้ใช้ทั่วไป/นักเรียน' : 'ลงทะเบียนสถาบัน'}
           </Link>
         </p>

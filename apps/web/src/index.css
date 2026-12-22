@@ -108,6 +108,7 @@ html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
 ::-webkit-scrollbar-track { background: var(--paper); }
 .tabular, td, dd { font-variant-numeric: tabular-nums; }
 ::placeholder { color: var(--ink-soft); opacity: 1; }
+input { text-overflow: ellipsis; } /* a placeholder too long for a phone ends in … instead of half a letter */
 /* Edge draws its own reveal eye in password fields; TextField already has one, so hide the browser's to avoid two. */
 input::-ms-reveal, input::-ms-clear { display: none; }
 

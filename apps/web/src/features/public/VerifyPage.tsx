@@ -1,3 +1,4 @@
+import { KeepWords } from '../../components/ui/KeepWords'
 import { usePageTitle } from '../../lib/usePageTitle'
 import { useState, type DragEvent, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -141,7 +142,7 @@ export function VerifyPage() {
               {([['file', 'อัปโหลดไฟล์'], ['code', 'กรอกรหัสตรวจสอบเกียรติบัตร']] as const).map(([m, label]) => (
                 <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setError(null) }}
                   className="min-h-12 rounded-[calc(var(--r-md)-4px)] px-3 text-center font-medium leading-snug transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">
-                  {label}
+                  <KeepWords>{label}</KeepWords>
                 </button>
               ))}
             </fieldset>
