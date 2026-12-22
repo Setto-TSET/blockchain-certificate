@@ -38,15 +38,28 @@ export const verifySchema = z.union([
   }).strict().refine((b) => b.doc_hashes.length + b.ids.length > 0 && b.doc_hashes.length + b.ids.length <= MAX_VERIFY_BATCH),
 ]);
 
-type VerifyDeps = { store: Store; reg: Registry; now?: () => Date };
+/** One line of the check log (D-083). Never who asked: no IP, browser or submitted code. */
+export type CheckEvent = { certificate_id: string | null; method: "code" | "file" | "copy"; status: VerifyStatus };
+type VerifyDeps = { store: Store; reg: Registry; now?: () => Date; log?: (e: CheckEvent[]) => Promise<void> };
+type Looked = { result: VerifyResult; certificate_id: string | null };
 
 export async function verifyCertificate(q: VerifyQuery, d: VerifyDeps): Promise<VerifyResult> {
-  const r = await lookup(q, d);
+  const l = await lookup(q, d);
+  await record(d, [{ certificate_id: l.certificate_id, method: "file" in q || "doc_hash" in q ? "file" : "code", status: l.result.status }]);
+  return publicAnswer(l);
+}
+
+/** Best effort: a checker always gets the answer, even when the log cannot be written. */
+async function record(d: VerifyDeps, events: CheckEvent[]) {
+  if (events.length) await d.log?.(events).catch(() => console.error("verification_events insert failed"));
+}
+
+function publicAnswer({ result: r }: Looked): VerifyResult {
   // The preview would show the name an owner has hidden, so there is none for those.
   return r.certificate && !r.certificate.recipient_name ? { ...r, certificate: { ...r.certificate, ipfs_cid: null } } : r;
 }
 
-async function lookup(q: VerifyQuery, d: VerifyDeps): Promise<VerifyResult> {
+async function lookup(q: VerifyQuery, d: VerifyDeps): Promise<Looked> {
   let v: Verdict;
   let by: { cert_uid: string } | { doc_hash: string };
   if ("file" in q) {
@@ -65,13 +78,13 @@ async function lookup(q: VerifyQuery, d: VerifyDeps): Promise<VerifyResult> {
     by = { cert_uid: uid };
   }
   // The chain is the source of truth (§7): nothing from the DB is shown for a certificate the chain does not know.
-  if (v.status === 0) return { status: "unverified", chain: null, certificate: null };
+  if (v.status === 0) return { result: { status: "unverified", chain: null, certificate: null }, certificate_id: null };
 
   const row = await d.store.publicCert(by);
   const certificate = row && docHashOf(row.doc_hash) === v.cert.docHash.toLowerCase() ? row : null;
   const now = (d.now ?? (() => new Date()))();
   const expired = certificate?.expires_at ? new Date(certificate.expires_at) < now : false;
-  return {
+  const result: VerifyResult = {
     status: v.status === 2 ? "revoked" : expired ? "expired" : "verified",
     chain: {
       issued_at: new Date(Number(v.cert.issuedAt) * 1000).toISOString(), revoked: v.cert.revoked,
@@ -79,6 +92,7 @@ async function lookup(q: VerifyQuery, d: VerifyDeps): Promise<VerifyResult> {
     },
     certificate: certificate && factsOf(certificate),
   };
+  return { result, certificate_id: certificate?.id ?? null };
 }
 
 export type VerifyBatch = { doc_hashes: string[]; ids: string[] };
@@ -86,8 +100,16 @@ export type VerifyBatch = { doc_hashes: string[]; ids: string[] };
 /** Browser-computed hashes and QR ids in one call; each answer list keeps its input order. */
 export async function verifyBatch(b: VerifyBatch, d: VerifyDeps): Promise<{ hashes: VerifyResult[]; ids: VerifyResult[] }> {
   const [hashes, ids] = await Promise.all([
-    Promise.all(b.doc_hashes.map((doc_hash) => verifyCertificate({ doc_hash }, d))),
+    Promise.all(b.doc_hashes.map((doc_hash) => lookup({ doc_hash }, d))),
     Promise.all(b.ids.map((id) => lookup({ id }, d))),
   ]);
-  return { hashes, ids };
+  // A copy sends its own unknown hash plus the id from its QR code: that is one check, logged by the id.
+  const unknown = hashes.filter((h) => h.result.status === "unverified");
+  const event = (method: CheckEvent["method"]) => (l: Looked): CheckEvent => ({ certificate_id: l.certificate_id, method, status: l.result.status });
+  await record(d, [
+    ...hashes.filter((h) => h.result.status !== "unverified").map(event("file")),
+    ...unknown.slice(ids.length).map(event("file")),
+    ...ids.map(event("copy")),
+  ]);
+  return { hashes: hashes.map(publicAnswer), ids: ids.map((l) => l.result) };
 }

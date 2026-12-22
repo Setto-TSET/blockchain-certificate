@@ -1,8 +1,9 @@
+import { admin } from "../lib/auth";
 import { clientIp, rateLimit, requireTurnstile } from "../lib/guards";
 import { ApiError, json, withHandler } from "../lib/handler";
 import { contractRegistry } from "../lib/registry";
 import { supabaseStore } from "../lib/store";
-import { MAX_VERIFY_FILE, type VerifyQuery, type VerifyBatch, verifyBatch, verifyCertificate, verifySchema } from "../lib/verify";
+import { type CheckEvent, MAX_VERIFY_FILE, type VerifyQuery, type VerifyBatch, verifyBatch, verifyCertificate, verifySchema } from "../lib/verify";
 
 const handle = withHandler(async (req) => {
   if (req.method !== "POST") throw new ApiError(405, "method_not_allowed");
@@ -26,7 +27,10 @@ const handle = withHandler(async (req) => {
     q = "id" in b ? { id: b.id } : "cert_uid" in b ? { cert_uid: b.cert_uid } : { doc_hashes: b.doc_hashes, ids: b.ids };
   }
   await requireTurnstile(token, ip);
-  const d = { store: supabaseStore(), reg: contractRegistry() };
+  const d = { store: supabaseStore(), reg: contractRegistry(), log: async (e: CheckEvent[]) => {
+    const { error } = await admin().from("verification_events").insert(e);
+    if (error) throw new Error("insert failed");
+  } };
   if ("doc_hashes" in q) return json(await verifyBatch(q, d));
   return json(await verifyCertificate(q, d));
 });

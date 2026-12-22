@@ -125,6 +125,7 @@ PDF ตัวอย่างของแม่แบบเกียรติบ�
   - `multipart/form-data`: ฟิลด์ `file` (PDF ≤ 4 MB ขึ้นต้น `%PDF-`) และ `turnstile` — เก็บไว้ให้ client เก่า เว็บไม่ส่งไฟล์แล้ว
 - Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issued_at, revoked, doc_hash } | null, certificate: { activity_name, recipient_name, institution, issued_by_name, issued_at, expires_at, ipfs_cid } | null }` — CID มาจาก DB ไม่ใช่เชน (D-033); `chain.doc_hash` (64 hex) ให้เบราว์เซอร์ตรวจต้นฉบับที่ดึงจาก IPFS ก่อนใช้ **D-081:** ไม่ส่งรหัสเกียรติบัตร, certUid, tx hash, กระเป๋าสถาบัน และ contract; `ipfs_cid` ใช้วาดภาพตัวอย่างที่เบลอรหัสและเทียบสำเนา (D-035) เท่านั้น หน้าเว็บไม่แสดง และเป็น `null` เมื่อเจ้าของซ่อนชื่อผู้รับ (ยกเว้นคำตอบ `ids` ที่ใช้เทียบสำเนา)
   - แบบชุดตอบ `{ hashes: [<ผลข้างบน>…], ids: [<ผลข้างบน>…] }` เรียงตามลำดับที่ส่งมา
+  - ทุกคำขอบันทึกลง `verification_events` (D-083): ใบที่ถูกตรวจ, `method` (`code`/`file`/`copy`), ผล, เวลา — ไม่เก็บ IP หรือรหัสที่กรอก
   - `unverified`: เชนไม่รู้จัก (`chain` และ `certificate` เป็น `null`)
   - `certificate` เป็น `null` ถ้า hash ใน DB ไม่ตรงกับเชน
 - Error: `400 invalid_input | file_invalid | captcha_failed`, `403 captcha_failed`, `429 rate_limited`, `500 internal_error` (อ่านเชน/DB ไม่ได้ — ไม่ใช่ `503 chain_pending`)

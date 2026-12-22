@@ -39,7 +39,8 @@ describe("images", () => {
   it("removes the image and clears the URL", async () => {
     const { d, calls } = db(PUB + "avatars/u1/old.png");
     await removeImage(user, { kind: "avatar" }, { db: d, authz: authz(false) });
-    expect(calls).toEqual([["set", null], ["remove", "avatars/u1/old.png"]]);
+    expect(calls.slice(0, 2)).toEqual([["set", null], ["remove", "avatars/u1/old.png"]]);
+    expect(JSON.stringify(calls[2])).toContain("image.remove"); // D-083: every deletion is recorded
   });
   it("only removes paths from our own bucket URLs", () => {
     expect(pathFromUrl("https://evil.example/x.png")).toBeNull();
