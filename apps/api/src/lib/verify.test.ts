@@ -20,7 +20,7 @@ function deps(v: Verdict, cert: PublicCert | null = pub, seen: string[] = []) {
     verify: async (u: string) => { seen.push(`uid:${u}`); return v; },
     verifyByHash: async (h: string) => { seen.push(`hash:${h}`); return v; },
   } as unknown as Registry;
-  return { store: fakeStore({ publicCert: async () => cert }), reg, now: () => new Date("2026-10-20T00:00:00Z"), contract: "0xC" };
+  return { store: fakeStore({ publicCert: async () => cert }), reg, now: () => new Date("2026-10-20T00:00:00Z") };
 }
 
 describe("verifyCertificate", () => {
@@ -29,7 +29,7 @@ describe("verifyCertificate", () => {
     const r = await verifyCertificate({ id: ID }, deps(onChain(1), pub, seen));
     expect(seen).toEqual([`uid:${certUidOf(ID)}`]);
     expect(r.status).toBe("verified");
-    expect(r.chain).toEqual({ issuer: "0x" + "1".repeat(40), issued_at: new Date(1_760_000_000_000).toISOString(), revoked: false, contract_address: "0xC", doc_hash: HASH });
+    expect(r.chain).toEqual({ issued_at: new Date(1_760_000_000_000).toISOString(), revoked: false, doc_hash: HASH });
     expect(r.certificate?.activity_name).toBe("ค่าย");
   });
   it("not on chain → unverified and no DB data even if a row exists", async () => {
@@ -69,16 +69,19 @@ describe("verifyCertificate", () => {
   });
 });
 
-describe("original file (D-080)", () => {
-  it("a code, a link or a file hash never returns the IPFS CID", async () => {
-    for (const q of [{ id: ID }, { cert_uid: certUidOf(ID) }, { doc_hash: HASH }]) {
-      expect((await verifyCertificate(q, deps(onChain(1)))).certificate).toMatchObject({ activity_name: "ค่าย", ipfs_cid: null });
-    }
+describe("codes stay with the owner's share link (D-081)", () => {
+  const queries = [{ id: ID }, { cert_uid: certUidOf(ID) }, { doc_hash: HASH }];
+  it("no answer carries the certificate id, certUid, tx hash, wallet or contract", async () => {
+    const batch = await verifyBatch({ doc_hashes: [HASH], ids: [ID] }, deps(onChain(2), { ...pub, tx_hash_revoke: "0xrev" }));
+    const single = await Promise.all(queries.map((q) => verifyCertificate(q, deps(onChain(1)))));
+    const all = JSON.stringify([batch, single]);
+    for (const code of [ID, certUidOf(ID), "0xtx", "0xrev", "0x" + "1".repeat(40), "contract"]) expect(all).not.toContain(code);
   });
-  it("only the copy check (ids read from uploaded files) keeps it", async () => {
-    const r = await verifyBatch({ doc_hashes: [HASH], ids: [ID] }, deps(onChain(1)));
-    expect(r.hashes[0]!.certificate?.ipfs_cid).toBeNull();
-    expect(r.ids[0]!.certificate?.ipfs_cid).toBe("bafy");
+  it("gives the CID for the blurred preview, but not when the owner hides the name", async () => {
+    for (const q of queries) {
+      expect((await verifyCertificate(q, deps(onChain(1)))).certificate?.ipfs_cid).toBe("bafy");
+      expect((await verifyCertificate(q, deps(onChain(1), { ...pub, recipient_name: null }))).certificate?.ipfs_cid).toBeNull();
+    }
   });
 });
 

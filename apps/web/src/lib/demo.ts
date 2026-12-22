@@ -255,11 +255,11 @@ export const demo = {
     if (!c) return ok({ status: 'unverified', chain: null, certificate: null })
     return ok({
       status: c.status === 'revoked' ? 'revoked' : 'verified',
-      chain: { issuer: '0x5a1F0000000000000000000000000000000Dem0', issued_at: c.issued_at ?? now(), revoked: c.status === 'revoked', contract_address: '0xDemo', doc_hash: c.id === DEMO_ORIGINAL_ID ? DEMO_DOC_HASH : '0'.repeat(64) },
+      chain: { issued_at: c.issued_at ?? now(), revoked: c.status === 'revoked', doc_hash: c.id === DEMO_ORIGINAL_ID ? DEMO_DOC_HASH : '0'.repeat(64) },
       certificate: {
-        id: c.id, cert_uid: '0xdemo', activity_name: c.activity_name, recipient_name: c.recipient_name,
+        activity_name: c.activity_name, recipient_name: c.recipient_name,
         institution: { name: institution.name, logo_url: null }, issued_by_name: 'สุดารัตน์ วงศ์ศรี',
-        issued_at: c.issued_at, expires_at: null, ipfs_cid: c.id === DEMO_ORIGINAL_ID ? DEMO_CID : null, tx_hash_issue: '0xdemo', tx_hash_revoke: c.status === 'revoked' ? '0xdemo' : null,
+        issued_at: c.issued_at, expires_at: null, ipfs_cid: c.id === DEMO_ORIGINAL_ID ? DEMO_CID : null,
       },
     })
   },

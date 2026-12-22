@@ -5,11 +5,13 @@ import { callApi, callPublicApi } from './api'
 // D-041 share links for single portfolio files.
 export type ShareLink = { id: string; url: string; expires_at: string | null; revoked_at: string | null; view_count: number; created_at: string; last_viewed_at: string | null }
 export type SharedFile = { kind?: 'file'; title: string; mime_type: string | null; size_bytes: number; created_at: string | null; owner_name: string; url: string; expires_at: string | null }
+/** Blockchain and storage codes of a certificate; only the owner's share link gives them out (D-081). */
+export type CertCodes = { cert_uid: string; tx_hash_issue: string | null; tx_hash_revoke: string | null; issuer_wallet: string | null; contract_address: string | null; ipfs_cid: string | null }
 /** Book fig 32 (D-042): several documents behind one link. */
 export type SharedBundle = {
   kind: 'bundle'; owner_name: string; expires_at: string | null
   files: { id: string; title: string; mime_type: string | null; size_bytes: number; created_at: string | null; url: string }[]
-  certificates: { id: string; activity_name: string; institution_name: string; status: 'verified' | 'revoked'; url: string | null; mime_type: string | null }[]
+  certificates: { id: string; activity_name: string; institution_name: string; status: 'verified' | 'revoked'; url: string | null; mime_type: string | null; codes?: CertCodes }[] // codes: missing only while an older API is still live
 }
 
 export async function listShareLinks(item_id: string): Promise<ShareLink[]> {

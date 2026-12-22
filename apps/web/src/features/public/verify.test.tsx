@@ -13,6 +13,7 @@ vi.mock('../../services/verify', async (orig) => ({
 }))
 // jsdom has no canvas, so pdf.js and image decoding fail and only the file hash is checked (the real decoding is
 // covered by Playwright, e2e/verify-files.spec.ts).
+vi.mock('./verify/preview', () => ({ previewOf: vi.fn(async () => 'data:image/jpeg;base64,AA') }))
 vi.mock('./verify/raster', () => ({ decode: () => Promise.reject(new Error('no canvas')) }))
 
 const ID = '3f0c2b1a-1111-4222-8333-444455556666'
@@ -20,11 +21,11 @@ const UID = `0x${'ab'.repeat(32)}`
 
 const verified: VerifyResult = {
   status: 'verified',
-  chain: { issuer: '0xIssuer', issued_at: '2026-10-01T00:00:00Z', revoked: false, contract_address: '0xContract', doc_hash: 'ab'.repeat(32) },
+  chain: { issued_at: '2026-10-01T00:00:00Z', revoked: false, doc_hash: 'ab'.repeat(32) },
   certificate: {
-    id: ID, cert_uid: UID, activity_name: 'ค่ายพัฒนาทักษะการเขียนโปรแกรม', recipient_name: 'ธนกร ใจดี',
+    activity_name: 'ค่ายพัฒนาทักษะการเขียนโปรแกรม', recipient_name: 'ธนกร ใจดี',
     institution: { name: 'วิทยาลัยตัวอย่าง', logo_url: null }, issued_by_name: 'สุดารัตน์ วงศ์ศรี',
-    issued_at: '2026-10-01T00:00:00Z', expires_at: null, ipfs_cid: 'bafyexample', tx_hash_issue: '0xtx', tx_hash_revoke: null,
+    issued_at: '2026-10-01T00:00:00Z', expires_at: null, ipfs_cid: 'bafyexample',
   },
 }
 
@@ -66,7 +67,9 @@ describe('/verify', () => {
     expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' })).toBeInTheDocument()
     expect(screen.getByText('ค่ายพัฒนาทักษะการเขียนโปรแกรม')).toBeInTheDocument()
     expect(screen.getByText('วิทยาลัยตัวอย่าง')).toBeInTheDocument()
-    // D-080: the original file is never offered here, even if the API answer had its CID
+    // D-080, D-081: a picture with the codes blurred, but no file and no codes
+    expect(await screen.findByRole('img', { name: /ภาพตัวอย่างเกียรติบัตร/ })).toBeInTheDocument()
+    expect(screen.queryByText('รายละเอียดทางเทคนิค')).not.toBeInTheDocument()
     expect(document.body.innerHTML).not.toContain('bafyexample')
     expect(screen.queryByText(/ดาวน์โหลดต้นฉบับ/)).not.toBeInTheDocument()
     expect(screen.getByText(/ขอลิงก์แชร์จากเจ้าของเกียรติบัตร/)).toBeInTheDocument()
@@ -152,13 +155,14 @@ describe('/verify/:id', () => {
   it('checks once on open and shows a revoked certificate', async () => {
     vi.mocked(verifyCertificate).mockResolvedValue({
       ok: true,
-      data: { ...verified, status: 'revoked', chain: { ...verified.chain!, revoked: true }, certificate: { ...verified.certificate!, tx_hash_revoke: '0xrevoke' } },
+      data: { ...verified, status: 'revoked', chain: { ...verified.chain!, revoked: true }, certificate: { ...verified.certificate!, recipient_name: null } },
     })
     renderAt(`/verify/${ID}`)
     expect(await screen.findByRole('heading', { name: 'ถูกเพิกถอน' }, { timeout: 8000 })).toBeInTheDocument()
     expect(verifyCertificate).toHaveBeenCalledTimes(1)
     expect(verifyCertificate).toHaveBeenCalledWith({ id: ID }, '')
-    expect(screen.getByRole('link', { name: /0xrevoke/ })).toHaveAttribute('href', expect.stringContaining('/tx/0xrevoke'))
+    // The owner hides the name, so no picture of it either.
+    expect(screen.queryByRole('img', { name: /ภาพตัวอย่างเกียรติบัตร/ })).not.toBeInTheDocument()
   })
 
   it('"ลองอีกครั้ง" checks the link again after an error', async () => {

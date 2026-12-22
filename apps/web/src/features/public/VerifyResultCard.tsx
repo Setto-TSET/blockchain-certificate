@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { StatusSeal } from '../../components/StatusSeal'
-import { shortValue, thaiDate } from '../../lib/format'
+import { thaiDate } from '../../lib/format'
 import { SEAL_STATUS, type SealStatus } from '../../lib/labels'
 import { prefersReducedMotion } from '../../lib/motion'
 import type { VerifyResult } from '../../services/verify'
-
-const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
+import { CertPreview } from './CertPreview'
 
 /** Large status heading in the status colour (all four pass 3:1 for large text on white). */
 const HEAD_TONE: Record<SealStatus, string> = {
@@ -44,9 +43,9 @@ export function VerifyResultCard({ result, headingId = 'verify-result' }: { resu
         </div>
       </div>
       <CertificateFacts result={result} />
-      {/* D-080: the original file is personal, so it is only given out through the owner's share link (/s/:token). */}
+      {/* D-080/D-081: the original file and its codes are only given out through the owner's share link (/s/:token). */}
       <div className="flex flex-col items-start gap-4 p-6 print:hidden md:px-10">
-        {c && <p className="text-ink-soft">ถ้าต้องการไฟล์ต้นฉบับ ให้ขอลิงก์แชร์จากเจ้าของเกียรติบัตร</p>}
+        {c && <p className="text-ink-soft">ถ้าต้องการไฟล์ต้นฉบับหรือรหัสบนบล็อกเชน ให้ขอลิงก์แชร์จากเจ้าของเกียรติบัตร</p>}
         <button type="button" onClick={() => window.print()} className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">
           พิมพ์ผลการตรวจสอบ
         </button>
@@ -73,7 +72,6 @@ export function VerifySkeleton() {
 /** What the chain and the matching DB row say about a certificate: shared by the original-file card and copies (D-035). */
 export function CertificateFacts({ result }: { result: VerifyResult }) {
   const c = result.certificate
-  const tx = c?.tx_hash_revoke ?? c?.tx_hash_issue
   return (
     <>
       {c && (
@@ -92,35 +90,7 @@ export function CertificateFacts({ result }: { result: VerifyResult }) {
         </p>
       )}
 
-      {result.chain && (
-        <details className="on-dark group bg-ink text-on-dark">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-6 font-medium md:px-10 [&::-webkit-details-marker]:hidden">
-            รายละเอียดทางเทคนิค
-            <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-brand text-ink transition-transform duration-200 group-open:rotate-45">
-              <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M7 2v10M2 7h10" /></svg>
-            </span>
-          </summary>
-          <p className="px-6 pb-4 text-on-dark/80 md:px-10">ไม่ต้องเชื่อระบบนี้ก็ได้ กดลิงก์ด้านล่างเพื่อดูบันทึกเดียวกันบน Etherscan ได้เอง</p>
-          <dl className="grid gap-4 px-6 pb-8 font-mono text-sm md:px-10">
-            {tx && (
-              <div>
-                <dt className="font-sans text-on-dark/70">รายการบันทึกบนบล็อกเชน (tx hash)</dt>
-                <dd><a href={`${explorer}/tx/${tx}`} target="_blank" rel="noreferrer" className="text-brand underline">{shortValue(tx, 10, 8)}</a></dd>
-              </div>
-            )}
-            <div>
-              <dt className="font-sans text-on-dark/70">กระเป๋าดิจิทัลของสถาบัน (issuer)</dt>
-              <dd className="break-all">{result.chain.issuer}</dd>
-            </div>
-            {result.chain.contract_address && (
-              <div>
-                <dt className="font-sans text-on-dark/70">โปรแกรมบนบล็อกเชน (contract)</dt>
-                <dd><a href={`${explorer}/address/${result.chain.contract_address}`} target="_blank" rel="noreferrer" className="break-all text-brand underline">{result.chain.contract_address}</a></dd>
-              </div>
-            )}
-          </dl>
-        </details>
-      )}
+      {c?.ipfs_cid && c.recipient_name && result.chain && <CertPreview cid={c.ipfs_cid} docHash={result.chain.doc_hash} name={c.activity_name} />}
     </>
   )
 }

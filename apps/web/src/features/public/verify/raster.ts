@@ -1,4 +1,4 @@
-import type { Affine } from './image'
+import type { Affine, Box } from './image'
 import type { Kind } from './intake'
 
 /**
@@ -89,4 +89,28 @@ export function warp(img: Raster, m: Affine, w: number, h: number): Raster {
   out.ctx.drawImage(src.c, 0, 0)
   out.ctx.setTransform(1, 0, 0, 1, 0, 0)
   return out.ctx.getImageData(0, 0, w, h)
+}
+
+/** Replace each box by a few averaged cells drawn back smoothly: the detail is gone from the pixels, not just covered. */
+export function pixelate(img: Raster, boxes: Box[]): Raster {
+  const out = canvas(img.width, img.height)
+  out.ctx.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0)
+  const cell = img.width / 40
+  for (const b of boxes) {
+    const [x, y] = [Math.floor(b.x0 * img.width), Math.floor(b.y0 * img.height)]
+    const [w, h] = [Math.ceil(b.x1 * img.width) - x, Math.ceil(b.y1 * img.height) - y]
+    const [cols, rows] = [Math.max(1, Math.round(w / cell)), Math.max(1, Math.round(h / cell))]
+    const px = out.ctx.getImageData(x, y, w, h).data
+    const sum = new Float64Array(cols * rows * 4)
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const c = (Math.floor((j * rows) / h) * cols + Math.floor((i * cols) / w)) * 4
+      const p = (j * w + i) * 4
+      sum[c] += px[p]!; sum[c + 1] += px[p + 1]!; sum[c + 2] += px[p + 2]!; sum[c + 3] += 1
+    }
+    const small = canvas(cols, rows)
+    small.ctx.putImageData(new ImageData(Uint8ClampedArray.from(sum, (v, k) => (k % 4 === 3 ? 255 : v / sum[k - (k % 4) + 3]!)), cols, rows), 0, 0)
+    out.ctx.imageSmoothingQuality = 'high'
+    out.ctx.drawImage(small.c, x, y, w, h)
+  }
+  return { data: out.ctx.getImageData(0, 0, img.width, img.height).data, width: img.width, height: img.height }
 }
