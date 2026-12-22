@@ -157,8 +157,8 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
       {step.render(ctx)}
       <FormError code={error} />
       {showControls && (
-        <div className={`sticky bottom-0 flex gap-3 py-3 ${bare ? 'z-10 border-t border-ink/15 bg-paper [&>*]:flex-1' : 'bg-surface md:static'}`}>
-          {reachable(index - 1) && <Button type="button" variant="secondary" onClick={back}>ย้อนกลับ</Button>}
+        <div className={`sticky bottom-0 flex flex-wrap gap-3 py-3 ${bare ? 'z-10 border-t border-ink/15 bg-paper [&>*]:flex-1' : 'bg-surface md:static'}`}>
+          {reachable(index - 1) && <Button type="button" variant="secondary" className="whitespace-nowrap" onClick={back}>ย้อนกลับ</Button>}
           <Button type="submit" loading={submitting}>{step.nextLabel ?? 'ถัดไป'}</Button>
         </div>
       )}
