@@ -12,33 +12,30 @@ const REASON: Record<NonNullable<Outcome['reason']>, string> = {
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
-/** Original and copy side by side; tiles that differ are outlined on the copy (DESIGN_SYSTEM: shape + text, not colour alone). */
+/**
+ * The checked copy with the tiles that differ outlined (DESIGN_SYSTEM: shape + text, not colour alone). The original's
+ * picture and text are never shown: a QR code alone is enough to get here, and only the owner shares the file (D-080).
+ */
 function CompareView({ o }: { o: Outcome }) {
   if (!o.preview || !o.image) return null
   const differs = o.image.tiles.filter((t) => t.differs)
   const badFields = o.image.regions.filter((r) => !r.ok)
   return (
     <div className="flex flex-col gap-4 border-t border-rule pt-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <figure className="flex flex-col gap-2">
-          <img src={o.preview.original} alt="เกียรติบัตรต้นฉบับที่บันทึกบนบล็อกเชน" className="w-full rounded-md border border-rule" />
-          <figcaption className="text-sm text-ink-soft">ต้นฉบับ</figcaption>
-        </figure>
-        <figure className="flex flex-col gap-2">
-          <div className="relative">
-            <img src={o.preview.copy} alt="ไฟล์ที่ตรวจสอบ วางให้ตรงกับต้นฉบับ" className="w-full rounded-md border border-rule" />
-            {differs.map((t) => (
-              <span
-                key={`${t.col}-${t.row}`}
-                aria-hidden="true"
-                className="absolute border-2 border-dashed border-void"
-                style={{ left: `${(t.col / GRID.cols) * 100}%`, top: `${(t.row / GRID.rows) * 100}%`, width: `${100 / GRID.cols}%`, height: `${100 / GRID.rows}%` }}
-              />
-            ))}
-          </div>
-          <figcaption className="text-sm text-ink-soft">ไฟล์ที่ตรวจสอบ (กรอบเส้นประ = จุดที่ต่างจากต้นฉบับ {differs.length} จุด)</figcaption>
-        </figure>
-      </div>
+      <figure className="flex max-w-3xl flex-col gap-2">
+        <div className="relative">
+          <img src={o.preview.copy} alt="ไฟล์ที่ตรวจสอบ วางให้ตรงกับต้นฉบับ" className="w-full rounded-md border border-rule" />
+          {differs.map((t) => (
+            <span
+              key={`${t.col}-${t.row}`}
+              aria-hidden="true"
+              className="absolute border-2 border-dashed border-void"
+              style={{ left: `${(t.col / GRID.cols) * 100}%`, top: `${(t.row / GRID.rows) * 100}%`, width: `${100 / GRID.cols}%`, height: `${100 / GRID.rows}%` }}
+            />
+          ))}
+        </div>
+        <figcaption className="text-sm text-ink-soft">ไฟล์ที่ตรวจสอบ (กรอบเส้นประ = จุดที่ต่างจากต้นฉบับ {differs.length} จุด)</figcaption>
+      </figure>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <dt className="text-sm text-ink-soft">ส่วนที่พิมพ์ไว้ตรงกับต้นฉบับ</dt>
@@ -57,12 +54,7 @@ function CompareView({ o }: { o: Outcome }) {
         </p>
       )}
       {o.text && o.text.missing.length > 0 && (
-        <details className="rounded-md bg-surface-sunk p-4">
-          <summary className="min-h-11 cursor-pointer font-medium">ข้อความของต้นฉบับที่ไม่พบในไฟล์นี้</summary>
-          <ul className="mt-2 list-disc pl-6">
-            {o.text.missing.map((l) => <li key={l}>{l}</li>)}
-          </ul>
-        </details>
+        <p className="rounded-md bg-surface-sunk p-4">มีข้อความของต้นฉบับที่ไม่พบในไฟล์นี้ {o.text.missing.length} บรรทัด</p>
       )}
     </div>
   )
