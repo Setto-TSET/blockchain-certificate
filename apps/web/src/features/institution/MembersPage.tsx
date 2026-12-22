@@ -214,7 +214,7 @@ export function MembersPage() {
               return (
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-ink py-3 last:border-b">
                   <span className="font-mono text-lg tracking-widest">{i.code}</span>
-                  <span>{MEMBER_ROLE_LABEL[i.member_role]}{i.email ? ` · ${i.email}` : ''}</span>
+                  <span className="min-w-0 wrap-anywhere">{MEMBER_ROLE_LABEL[i.member_role]}{i.email ? ` · ${i.email}` : ''}</span>
                   <span className="text-sm text-ink-soft">ใช้แล้ว {i.used_count}/{i.max_uses ?? '∞'} · {expired ? 'หมดอายุแล้ว' : usedUp ? 'ใช้ครบแล้ว' : `ใช้ได้ถึง ${thaiDate(i.expires_at)}`}</span>
                 </li>
               )
