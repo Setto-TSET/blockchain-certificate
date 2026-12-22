@@ -165,7 +165,7 @@ export function FilesPage() {
         {recent.length > 0 && (
           <section aria-labelledby="files-recent" className="flex flex-col gap-3">
             <h2 id="files-recent" className="font-display text-xl">ไฟล์ล่าสุด</h2>
-            <ul className="grid gap-4 md:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {recent.map((f) => (
                 <li key={`r:${f.source}:${f.id}`} className="flex flex-col gap-3 rounded-lg bg-surface p-4 shadow-card">
                   <div className="flex items-start gap-3">

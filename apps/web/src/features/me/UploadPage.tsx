@@ -82,7 +82,7 @@ export function UploadPage() {
   const overall = totalBytes ? Math.round(runRows.reduce((a, r) => a + r.file.size * (r.state === 'done' ? 100 : r.state === 'failed' ? 0 : r.pct), 0) / totalBytes) : 0
 
   return (
-    <section className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
     <div className="flex min-w-0 flex-col gap-4">
       <h1 className="font-display text-3xl">{staffZone ? 'อัปโหลดไฟล์' : 'อัปโหลดเกียรติบัตร'}</h1>
       <p className="text-ink-soft">รับไฟล์ PDF, PNG และ JPG ขนาดไม่เกิน 4 MB ต่อไฟล์ พื้นที่รวม 50 MB ต่อบัญชี</p>

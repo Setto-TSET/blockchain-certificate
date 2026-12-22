@@ -163,7 +163,7 @@ export function RequestsPage() {
             return (
               // Compact row (D-077): thumbnail beside the facts and actions, so a phone shows more than one request per screen.
               <li key={k} className={`relative flex gap-4 rounded-lg bg-surface p-3 shadow-card ${on ? 'ring-2 ring-ink' : ''}`}>
-                <span className="relative block size-24 shrink-0 overflow-hidden rounded-md border border-ink">
+                <span className="relative block size-20 shrink-0 sm:size-24 overflow-hidden rounded-md border border-ink">
                   {r.kind === 'member'
                     ? <ProfileCover small name={r.user.name} image={r.user.avatar_url} tone={(['brand', 'grey'] as const)[n % 2]} />
                     : r.kind === 'inst'
@@ -187,9 +187,9 @@ export function RequestsPage() {
                   <span className="text-ink-soft">ส่งเมื่อ {thaiDate(r.kind === 'member' ? r.user.created_at : r.kind === 'inst' ? (r.inst.request?.created_at ?? r.inst.created_at) : r.doc.created_at)}</span>
                   {!multi && (
                     <div className="mt-auto flex gap-2 pt-2">
-                      <Button className="min-h-11 flex-1 px-3" aria-label={`ยืนยัน ${nameOf(r)}`}
+                      <Button className="min-h-11 flex-1 px-3!" aria-label={`ยืนยัน ${nameOf(r)}`}
                         onClick={() => (r.kind === 'inst' ? setReview({ inst: r.inst, action: 'approve' }) : r.kind === 'doc' ? setDocAct({ doc: r.doc, approve: true }) : setMemberAct({ user: r.user, approve: true }))}>ยืนยัน</Button>
-                      <Button variant="secondary" className="min-h-11 flex-1 px-3" aria-label={`ปฏิเสธ ${nameOf(r)}`}
+                      <Button variant="secondary" className="min-h-11 flex-1 px-3!" aria-label={`ปฏิเสธ ${nameOf(r)}`}
                         onClick={() => (r.kind === 'inst' ? setReview({ inst: r.inst, action: 'reject' }) : r.kind === 'doc' ? setDocAct({ doc: r.doc, approve: false }) : setMemberAct({ user: r.user, approve: false }))}>ปฏิเสธ</Button>
                     </div>
                   )}

@@ -1,3 +1,4 @@
+import { KeepWords } from '../../components/ui/KeepWords'
 import { usePageTitle } from '../../lib/usePageTitle'
 import { useState, type DragEvent, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -134,14 +135,14 @@ export function VerifyPage() {
       </header>
 
       {!linkQuery && (
-        <div className="grid items-start gap-10 print:hidden lg:grid-cols-[1.35fr_1fr]">
+        <div className="grid grid-cols-1 items-start gap-10 print:hidden lg:grid-cols-[1.35fr_1fr]">
           <form onSubmit={submit} className="flex flex-col gap-5">
             <fieldset className="grid grid-cols-2 gap-1 rounded-md border border-ink bg-paper p-1">
               <legend className="sr-only">วิธีตรวจสอบ</legend>
               {([['file', 'อัปโหลดไฟล์'], ['code', 'กรอกรหัสตรวจสอบเกียรติบัตร']] as const).map(([m, label]) => (
                 <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setError(null) }}
                   className="min-h-12 rounded-[calc(var(--r-md)-4px)] px-3 text-center font-medium leading-snug transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">
-                  {label}
+                  <KeepWords>{label}</KeepWords>
                 </button>
               ))}
             </fieldset>

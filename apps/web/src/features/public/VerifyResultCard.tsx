@@ -82,7 +82,7 @@ export function CertificateFacts({ result }: { result: VerifyResult }) {
   return (
     <>
       {c && (
-        <dl className="grid gap-x-10 gap-y-5 border-t border-ink p-6 sm:grid-cols-2 md:px-10">
+        <dl className="grid grid-cols-1 gap-x-10 gap-y-5 border-t border-ink p-6 sm:grid-cols-2 md:px-10">
           <Fact label="ชื่อกิจกรรม/หลักสูตร" value={c.activity_name} />
           <Fact label="ผู้รับ" value={c.recipient_name} />
           <Fact label="สถาบันผู้ออก" value={c.institution.name} />

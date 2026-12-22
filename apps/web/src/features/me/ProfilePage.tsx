@@ -96,7 +96,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
         ]} />
 
       {/* noValidate: a required field may sit in a hidden tab, where the browser could not show its message; save() checks instead. */}
-      <form noValidate onSubmit={(e) => void save(e)} className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+      <form noValidate onSubmit={(e) => void save(e)} className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <PillTabs side label="ส่วนของข้อมูลส่วนตัว" idPrefix="profile" tabs={tabs} value={tab} onChange={setTab} />
         <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
           <div {...panel('personal')}>
@@ -104,7 +104,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
             {/* D-040: photo shown on the home cards and the public portfolio */}
             <ImageUploadField target={{ kind: 'avatar' }} current={profile.avatar_url} name={name}
               label="รูปโปรไฟล์" onChanged={() => void refresh()} />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField label="ชื่อ" autoComplete="given-name" value={f.first_name} onChange={(e) => set({ first_name: e.target.value })} required maxLength={100} />
               <TextField label="นามสกุล" autoComplete="family-name" value={f.last_name} onChange={(e) => set({ last_name: e.target.value })} required maxLength={100} />
             </div>

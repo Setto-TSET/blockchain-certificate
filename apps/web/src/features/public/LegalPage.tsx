@@ -47,7 +47,7 @@ function LegalDocument({ title, intro, sections, other }: {
         <p>อ่านประกอบกับ <Link to={other.to} className="font-medium underline">{other.label}</Link></p>
       </header>
 
-      <div className="grid gap-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
         <nav aria-labelledby="toc-title" className="rounded-lg bg-surface p-6 lg:sticky lg:top-6">
           <h2 id="toc-title" className="mb-3 text-lg font-semibold">สารบัญ</h2>
           <ol className="flex list-decimal flex-col gap-1 pl-6">

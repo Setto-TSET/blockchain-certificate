@@ -1,4 +1,5 @@
 import type { ElementType, ReactNode } from 'react'
+import { KeepWords } from './KeepWords'
 
 /**
  * Positivus heading label: the heading itself sits on a lime (or grey/dark) slab with 7px corners.
@@ -17,7 +18,7 @@ export function SectionLabel({
 }: { as?: ElementType; tone?: keyof typeof TONE; className?: string; id?: string; children: ReactNode }) {
   return (
     <Tag id={id} className={`w-fit max-w-full rounded-sm px-2 box-decoration-clone ${TONE[tone]} ${className}`}>
-      {children}
+      <KeepWords>{children}</KeepWords>
     </Tag>
   )
 }

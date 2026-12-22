@@ -64,7 +64,7 @@ export function CustomTemplateField({ value, onChange, sampleName, upload }: {
             </span>
           </div>
           <p className="leading-relaxed text-ink-soft">คลิกบนภาพตรงที่ต้องการวางชื่อ หรือกดปุ่มลูกศรเพื่อเลื่อน</p>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label="ขนาดตัวอักษร" type="number" min={16} max={72} value={String(value.name_size)}
               onChange={(e) => set({ name_size: Math.min(72, Math.max(16, Math.round(Number(e.target.value) || 36))) })} />
             <label className="flex flex-col gap-1">

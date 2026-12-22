@@ -19,7 +19,7 @@ function CompareView({ o }: { o: Outcome }) {
   const badFields = o.image.regions.filter((r) => !r.ok)
   return (
     <div className="flex flex-col gap-4 border-t border-rule pt-4">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <figure className="flex flex-col gap-2">
           <img src={o.preview.original} alt="เกียรติบัตรต้นฉบับที่บันทึกบนบล็อกเชน" className="w-full rounded-md border border-rule" />
           <figcaption className="text-sm text-ink-soft">ต้นฉบับ</figcaption>
@@ -39,7 +39,7 @@ function CompareView({ o }: { o: Outcome }) {
           <figcaption className="text-sm text-ink-soft">ไฟล์ที่ตรวจสอบ (กรอบเส้นประ = จุดที่ต่างจากต้นฉบับ {differs.length} จุด)</figcaption>
         </figure>
       </div>
-      <dl className="grid gap-3 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <dt className="text-sm text-ink-soft">ส่วนที่พิมพ์ไว้ตรงกับต้นฉบับ</dt>
           <dd className="font-semibold">{pct(o.image.score)}</dd>

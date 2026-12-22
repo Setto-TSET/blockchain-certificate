@@ -46,7 +46,7 @@ export function TemplatePicker({ instId, value, onChange, recipient, activity }:
           </button>
         ))}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField label="ชื่อผู้ลงนาม (ไม่บังคับ)" maxLength={80} value={value.signer_name} onChange={(e) => set({ signer_name: e.target.value })} />
         <TextField label="ตำแหน่งผู้ลงนาม (ไม่บังคับ)" maxLength={80} value={value.signer_title} disabled={!value.signer_name.trim()}
           hint={value.signer_name.trim() ? undefined : 'กรอกชื่อผู้ลงนามก่อน'} onChange={(e) => set({ signer_title: e.target.value })} />

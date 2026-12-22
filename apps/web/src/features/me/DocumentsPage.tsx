@@ -171,7 +171,7 @@ export function DocumentsPage() {
             {open.kind === 'cert'
               ? <CertThumb cid={open.cert.ipfs_cid} mime={open.cert.mime_type} status={open.cert.status} />
               : <CertThumb cid={open.item.certificate?.ipfs_cid} mime={open.item.mime_type} status={null} mark={itemMark(open.item)} />}
-            <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[9rem_1fr]">
+            <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[9rem_1fr]">
               <dt className="font-medium">กิจกรรม</dt><dd>{docTitle(open)}</dd>
               <dt className="font-medium">ชื่อ-นามสกุล</dt><dd>{ownerName || '—'}</dd>
               <dt className="font-medium">สถาบันการศึกษา</dt><dd>{open.kind === 'cert' ? open.cert.institution_name : '—'}</dd>
@@ -310,7 +310,7 @@ function PickShareDialog({ open, docs, onClose }: { open: boolean; docs: Doc[]; 
         <>
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 font-medium">เลือกไฟล์ที่จะแชร์</legend>
-            <ul className="grid max-h-64 gap-1 overflow-y-auto sm:grid-cols-2">
+            <ul className="grid grid-cols-1 max-h-64 gap-1 overflow-y-auto sm:grid-cols-2">
               {eligible.map((d) => (
                 <li key={docKey(d)}>
                   <label className="flex min-h-11 items-center gap-3">

@@ -143,7 +143,7 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
           )}
         </fieldset>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="ชื่อ-นามสกุลผู้รับ" value={data.recipient_name} onChange={(e) => setData({ recipient_name: e.target.value })} required maxLength={120} />
           <TextField label="อีเมลผู้รับ" type="email" inputMode="email" hint="เกียรติบัตรจะเข้าแฟ้มสะสมผลงานของเจ้าของอีเมลนี้" value={data.student_email} onChange={(e) => setData({ student_email: e.target.value })} required />
         </div>

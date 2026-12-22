@@ -61,7 +61,7 @@ export function AdminDashboardPage() {
       <PageHeader title="ภาพรวม" lead="ภาพรวมการใช้งานทั้งระบบ อัปเดตทุก 1 นาที" />
 
       {/* Book fig 36: everyone registered by type, and who is using the system right now */}
-      <div className="grid gap-6 rounded-lg bg-surface p-6 shadow-card md:p-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 rounded-lg bg-surface p-6 shadow-card md:p-8 lg:grid-cols-2">
         <Donut title="สมาชิกทั้งหมด" slices={[
           { label: 'ผู้ดูแลระบบ', value: d.users.platform_admin + d.users.super_admin, tone: 'ink' },
           { label: 'สถาบัน', value: instTotal, tone: 'grey' },

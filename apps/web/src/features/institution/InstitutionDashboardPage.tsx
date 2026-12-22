@@ -46,7 +46,7 @@ export function InstitutionDashboardPage() {
       )}
 
       {/* Counts first: a failed upload is the thing staff must act on (D-061 R4). */}
-      <section aria-label="สรุปเกียรติบัตร" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="สรุปเกียรติบัตร" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard tone="brand" label="เกียรติบัตรที่มีผล" value={d.certs.verified} note={canIssue && !isAdmin ? 'เฉพาะที่คุณอัปโหลด' : undefined} />
         <StatCard label="ถูกเพิกถอน" value={d.certs.revoked} />
         <StatCard label="กำลังบันทึกลงบล็อกเชน" value={d.certs.pending} />

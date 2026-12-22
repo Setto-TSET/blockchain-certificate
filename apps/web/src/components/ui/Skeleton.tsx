@@ -36,7 +36,7 @@ export function SkeletonProfile({ logo = false }: { logo?: boolean }) {
           <div aria-hidden="true" className="flex flex-col gap-4">
             <div className="skel-block h-7 w-32 rounded-sm" />
             {/* Certificate cards are text only (title, issuer, date, link), so the blocks are short, two to a row. */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {[0, 1].map((i) => <div key={i} className="skel-block h-44 w-full rounded-lg" />)}
             </div>
           </div>
@@ -54,8 +54,8 @@ export function SkeletonDashboard({ charts = false }: { charts?: boolean }) {
         <div className="skel-block h-5 w-80 max-w-full rounded-sm" />
       </div>
       {charts
-        ? <div aria-hidden="true" className="grid gap-6 lg:grid-cols-2">{[0, 1].map((i) => <div key={i} className="skel-block h-64 w-full rounded-lg" />)}</div>
-        : <div aria-hidden="true" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skel-block h-36 w-full rounded-lg" />)}</div>}
+        ? <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-2">{[0, 1].map((i) => <div key={i} className="skel-block h-64 w-full rounded-lg" />)}</div>
+        : <div aria-hidden="true" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skel-block h-36 w-full rounded-lg" />)}</div>}
       <div aria-hidden="true" className="skel-block h-48 w-full rounded-lg" />
     </div>
   )
@@ -66,7 +66,7 @@ export function SkeletonForm({ fields = 6 }: { fields?: number }) {
   return (
     <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton flex flex-col gap-6">
       <div aria-hidden="true" className="skel-block h-12 w-56 max-w-full rounded-sm" />
-      <div aria-hidden="true" className="grid gap-5 rounded-lg bg-surface p-6 shadow-card md:grid-cols-2 md:p-8">
+      <div aria-hidden="true" className="grid grid-cols-1 gap-5 rounded-lg bg-surface p-6 shadow-card md:grid-cols-2 md:p-8">
         {Array.from({ length: fields }, (_, i) => (
           <div key={i} className="flex flex-col gap-2">
             <div className="skel-block h-4 w-24 rounded-sm" />

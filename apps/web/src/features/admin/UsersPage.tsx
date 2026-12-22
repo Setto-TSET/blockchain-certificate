@@ -161,13 +161,13 @@ function UserDetail({ user, canTouch, verifiable, onAct }: {
           {canTouch && <Button className="bg-void text-on-dark hover:bg-void" onClick={() => onAct('delete')}>ลบบัญชี</Button>}
         </>}
         stats={[]} />
-      <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <PillTabs side label="ส่วนของข้อมูลสมาชิก" idPrefix="user-detail" value={tab} onChange={setTab}
           tabs={[{ key: 'personal', label: 'ข้อมูลส่วนตัว' }, { key: 'account', label: 'สถานะบัญชี' }]} />
         <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
           <div {...panel('personal')}>
             <h2 className="font-display text-xl">ข้อมูลส่วนตัว</h2>
-            <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">
+            <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">
               <dt className="font-medium">ชื่อ-นามสกุล</dt><dd>{user.name}</dd>
               <dt className="font-medium">อีเมล</dt><dd className="break-all">{user.email}</dd>
               <dt className="font-medium">บทบาท</dt><dd>{USER_ROLE_LABEL[user.role]}</dd>
@@ -177,7 +177,7 @@ function UserDetail({ user, canTouch, verifiable, onAct }: {
           </div>
           <div {...panel('account')}>
             <h2 className="font-display text-xl">สถานะบัญชี</h2>
-            <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">
+            <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">
               <dt className="font-medium">สถานะการยืนยัน</dt>
               <dd><VerifiedStatus verified={Boolean(user.verified_at)} by={user.verified_by_label} at={user.verified_at} /></dd>
               <dt className="font-medium">บัญชี</dt><dd>{account}</dd>

@@ -46,7 +46,7 @@ export function SystemPage() {
       {q.isError && <FormError code={q.error.message === 'forbidden' ? 'forbidden' : 'network_error'} />}
       {s && (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <StatCard tone={low ? 'dark' : 'brand'} label="ยอดคงเหลือในกระเป๋าระบบ" value={s.balance_eth !== null ? `${Number(s.balance_eth).toFixed(4)} ETH` : '—'}
               note={s.issues_left !== null ? `ออกเกียรติบัตรได้อีกประมาณ ${s.issues_left.toLocaleString('th-TH')} ใบที่ค่าแก๊สตอนนี้${low ? ' ควรเติมค่าแก๊สด้านล่าง' : ''}` : undefined} />
             <StatCard label="บล็อกล่าสุด" value={s.block ?? '—'} note="เครือข่าย Sepolia (ทดสอบ)" />

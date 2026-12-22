@@ -30,7 +30,7 @@ export function PublicHeader() {
     <>
     {/* Every public page renders this header and a <main id="main">, so the skip link lives here once. */}
     <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
-    <header className="flex min-h-20 print:hidden flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+    <header className="flex min-h-20 print:hidden flex-wrap items-center justify-between gap-x-3 gap-y-2 py-4 sm:gap-x-6">
       <div className="flex items-center gap-3">
         {profile && <MenuButton open={drawer} onClick={() => setDrawer((v) => !v)} />}
         <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
@@ -43,10 +43,12 @@ export function PublicHeader() {
           <ProfileMenu />
         </nav>
       ) : (
-        <nav aria-label="เมนูสาธารณะ" className="flex w-full items-center justify-between gap-x-1 sm:w-auto sm:justify-end sm:gap-x-2">
-          <Link to="/verify" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">ตรวจสอบเกียรติบัตร</Link>
-          <Link to="/login" className="inline-flex min-h-11 items-center px-2 font-medium hover:underline sm:px-3">เข้าสู่ระบบ</Link>
-          <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:min-h-12 sm:px-5">ลงทะเบียน</Link>
+        // Three Thai labels do not fit one phone row: ลงทะเบียน sits beside the logo and the other two take the row below.
+        <nav aria-label="เมนูสาธารณะ" className="contents whitespace-nowrap sm:flex sm:items-center sm:gap-x-2">
+          <span aria-hidden="true" className="order-2 h-0 basis-full sm:hidden" />
+          <Link to="/verify" className="order-3 inline-flex min-h-11 items-center font-medium hover:underline sm:order-none sm:px-3">ตรวจสอบเกียรติบัตร</Link>
+          <Link to="/login" className="order-3 inline-flex min-h-11 items-center font-medium hover:underline sm:order-none sm:px-3">เข้าสู่ระบบ</Link>
+          <Link to="/register" className="order-1 inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:order-none sm:min-h-12 sm:px-5">ลงทะเบียน</Link>
         </nav>
       )}
     </header>

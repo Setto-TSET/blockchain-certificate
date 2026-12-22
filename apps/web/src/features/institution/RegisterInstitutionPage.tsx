@@ -40,7 +40,7 @@ export function RegisterInstitutionPage() {
         return true
       },
       render: ({ data }) => (
-        <dl className="grid gap-2 sm:grid-cols-[10rem_1fr]">
+        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr]">
           <dt className="font-medium">ชื่อสถาบัน</dt><dd>{data.name}</dd>
           <dt className="font-medium">ที่อยู่</dt><dd>{data.address}</dd>
           <dt className="font-medium">อีเมลติดต่อ</dt><dd>{data.contact_email}</dd>

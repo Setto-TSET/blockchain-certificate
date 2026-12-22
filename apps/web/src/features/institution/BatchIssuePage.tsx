@@ -146,7 +146,7 @@ function ActivityStep({ instId, data, setData }: { instId: string; data: Data; s
     <div className="flex flex-col gap-4" onBlur={() => setTouched(true)}>
       <TextField label="ชื่อกิจกรรม" value={data.activity.activity_name} maxLength={120} errorCode={show('activity_name')}
         onChange={(e) => set({ activity_name: e.target.value })} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CategorySelect value={data.activity.category} error={show('category') ?? undefined} onChange={(category) => set({ category })} />
         <TextField label="วันหมดอายุ (ไม่บังคับ)" type="date" value={data.activity.expires_at} errorCode={show('expires_at')}
           onChange={(e) => set({ expires_at: e.target.value })} />
@@ -333,7 +333,7 @@ function Review({ instId, data }: { instId: string; data: Data }) {
   ]
   return (
     <div className="flex flex-col gap-4">
-      <dl className="grid gap-x-6 gap-y-3 rounded-md bg-paper p-4 sm:grid-cols-[auto_1fr]">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-md bg-paper p-4 sm:grid-cols-[auto_1fr]">
         {items.map(([k, v]) => (
           <div key={k} className="contents"><dt className="text-ink-soft">{k}</dt><dd className="break-words font-medium">{v}</dd></div>
         ))}

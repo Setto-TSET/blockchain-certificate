@@ -1,3 +1,4 @@
+import { KeepWords } from '../ui/KeepWords'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../ui/Button'
 import { FormError } from '../ui/FormError'
@@ -151,7 +152,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   // Keyed by step so each step fades in when it replaces the previous one (index.css .animate-step).
   const body = (
     <div key={step.id} className="animate-step flex flex-col gap-4">
-      <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl">{step.title}</h2>
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl"><KeepWords>{step.title}</KeepWords></h2>
       <p className="text-ink-soft">{step.description}</p>
       {step.render(ctx)}
       <FormError code={error} />
