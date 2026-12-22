@@ -53,7 +53,7 @@ export function AuditPage() {
 
 export function AuditTable({ rows }: { rows: AuditRow[] }) {
   return (
-    <DataTable compact caption="ประวัติการทำรายการ" minWidth="40rem" rows={rows} rowKey={(r) => String(r.id)} columns={[
+    <DataTable compact stack caption="ประวัติการทำรายการ" minWidth="40rem" rows={rows} rowKey={(r) => String(r.id)} columns={[
       { head: 'เวลา', className: 'whitespace-nowrap tabular', cell: (r) => when(r.created_at) },
       { head: 'ผู้ทำรายการ', cell: (r) => r.actor_name },
       { head: 'การทำรายการ', cell: (r) => auditActionLabel(r.action) },
