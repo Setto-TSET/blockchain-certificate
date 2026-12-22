@@ -7,6 +7,7 @@ import { SectionLabel } from '../../components/ui/SectionLabel'
 import { thaiDate } from '../../lib/format'
 import { CertThumb } from '../../components/CertThumb'
 import { openSharedFile, type SharedBundle } from '../../services/shares'
+import { CertCodesPanel } from './CertCodesPanel'
 import { PublicShell } from './PublicShell'
 import { SkeletonPage } from '../../components/ui/Skeleton'
 
@@ -68,7 +69,7 @@ function BundleView({ b }: { b: SharedBundle }) {
       {b.certificates.length > 0 && (
         <section aria-labelledby="b-certs" className="flex flex-col gap-3">
           <h2 id="b-certs" className="font-display text-2xl">เกียรติบัตร</h2>
-          <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
+          <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] items-start gap-4">
             {b.certificates.map((c) => (
               <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
                 <CertThumb src={c.url} mime={c.mime_type} status={c.status} />
@@ -76,6 +77,7 @@ function BundleView({ b }: { b: SharedBundle }) {
                 <span className="text-ink-soft">{c.institution_name}</span>
                 {c.url && <a href={c.url} className="inline-flex min-h-11 items-center justify-center rounded-md bg-ink px-4 text-center font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">ดาวน์โหลดต้นฉบับ</a>}
                 <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center font-medium underline">ตรวจสอบเกียรติบัตร</Link>
+                {c.codes && <CertCodesPanel id={c.id} codes={c.codes} />}
               </li>
             ))}
           </ul>

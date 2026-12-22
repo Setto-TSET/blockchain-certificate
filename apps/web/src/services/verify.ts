@@ -6,16 +6,15 @@ import { callPublicApi, callPublicApiForm } from './api'
 export const MAX_VERIFY_BYTES = 4 * 1024 * 1024 // apps/api verify.ts MAX_VERIFY_FILE (Vercel body limit)
 
 // Shape of POST /api/verify-certificate (docs/api.md). The chain decides the status; `certificate` is null
-// when the database copy does not match the chain.
+// when the database copy does not match the chain. Codes (tx hash, ids, wallet) are not in it: only a share link shows them (D-081).
 export type VerifyCertificate = {
-  id: string; cert_uid: string; activity_name: string; recipient_name: string | null
+  activity_name: string; recipient_name: string | null
   institution: { name: string; logo_url: string | null }; issued_by_name: string | null
   issued_at: string | null; expires_at: string | null; ipfs_cid: string | null
-  tx_hash_issue: string | null; tx_hash_revoke: string | null
 }
 export type VerifyResult = {
   status: SealStatus
-  chain: { issuer: string; issued_at: string; revoked: boolean; contract_address: string; doc_hash: string } | null
+  chain: { issued_at: string; revoked: boolean; doc_hash: string } | null
   certificate: VerifyCertificate | null
 }
 export type VerifyBatchResult = { hashes: VerifyResult[]; ids: VerifyResult[] }

@@ -13,8 +13,8 @@ const REASON: Record<NonNullable<Outcome['reason']>, string> = {
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
 /**
- * The checked copy with the tiles that differ outlined (DESIGN_SYSTEM: shape + text, not colour alone). The original's
- * picture and text are never shown: a QR code alone is enough to get here, and only the owner shares the file (D-080).
+ * The checked copy with the tiles that differ outlined (DESIGN_SYSTEM: shape + text, not colour alone). The original
+ * appears only as the blurred preview in CertificateFacts, and its text not at all: a QR code is enough to get here (D-081).
  */
 function CompareView({ o }: { o: Outcome }) {
   if (!o.preview || !o.image) return null

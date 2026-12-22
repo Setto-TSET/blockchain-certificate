@@ -1,3 +1,4 @@
+import { codeAreas } from './template'
 import { describe, expect, it, vi } from 'vitest'
 import { zipSync } from 'fflate'
 import type { VerifyResult } from '../../../services/verify'
@@ -127,7 +128,7 @@ describe('image', () => {
 })
 
 describe('decide', () => {
-  const found: VerifyResult = { status: 'verified', chain: { issuer: '0x1', issued_at: '', revoked: false, contract_address: '', doc_hash: 'ab' }, certificate: null }
+  const found: VerifyResult = { status: 'verified', chain: { issued_at: '', revoked: false, doc_hash: 'ab' }, certificate: null }
   const none: VerifyResult = { status: 'unverified', chain: null, certificate: null }
   const img = (score: number, fieldsOk = true): ImageCompare => ({ score, tiles: [], regions: [{ name: 'ผู้รับ', ssim: fieldsOk ? 0.9 : 0.2, ok: fieldsOk }] })
 
@@ -149,6 +150,24 @@ describe('decide', () => {
   it('a copied QR on another certificate is a mismatch: a field differs, or the text differs', () => {
     expect(decide({ byHash: none, byId: found, image: img(0.95, false), text: null })).toBe('mismatch')
     expect(decide({ byHash: none, byId: found, image: img(0.99), text: { equal: false, missing: ['ธนกร ใจดี'] } })).toBe('mismatch')
+  })
+})
+
+describe('codeAreas (D-081)', () => {
+  // Pattern corners of the template's QR code (110 pt at x 692, y 445 on 842×595), at 2×.
+  const corners = [{ x: 1400, y: 906 }, { x: 1588, y: 906 }, { x: 1400, y: 1094 }]
+  const page = { width: 1684, height: 1190 }
+  it('covers the whole QR code, and the printed link and code only when the page has them', () => {
+    const [qr, lines] = codeAreas(corners, page, true)
+    expect(qr!.x0 * 1684).toBeLessThan(1400)
+    expect(qr!.x1 * 1684).toBeGreaterThan(1588)
+    expect(qr!.y1 * 1190).toBeGreaterThan(1094)
+    // baselines of the two lines (render.ts: 74 and 56 pt from the bottom), 10 pt type
+    for (const y of [74, 56]) {
+      expect(lines!.y0).toBeLessThan((595 - y - 10) / 595)
+      expect(lines!.y1).toBeGreaterThan((595 - y + 3) / 595)
+    }
+    expect(codeAreas(corners, page, false)).toHaveLength(1)
   })
 })
 

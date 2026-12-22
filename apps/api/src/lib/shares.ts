@@ -28,7 +28,8 @@ export type ShareRow = {
   id: string; token: string; item_id: string | null; owner_id: string; expires_at: string | null; revoked_at: string | null; view_count: number;
   item_ids?: string[]; cert_ids?: string[];
 };
-export type ShareCert = { id: string; student_id: string | null; activity_name: string; institution_name: string; status: string; file_url: string | null; file_deleted_at: string | null; mime_type: string | null };
+export type ShareCert = { id: string; student_id: string | null; activity_name: string; institution_name: string; status: string; file_url: string | null; file_deleted_at: string | null; mime_type: string | null;
+  cert_uid: string; ipfs_cid: string | null; tx_hash_issue: string | null; tx_hash_revoke: string | null; contract_address: string | null; issuer_wallet: string | null };
 type ListedRow = ShareRow & { created_at: string; last_viewed_at: string | null };
 export type SharesDb = {
   item(id: string): Promise<ShareItem | null>;
@@ -110,7 +111,7 @@ export async function openShare(input: z.infer<typeof openSchema>, d: { db: Shar
   };
 }
 
-/** Bundle preview (book fig 32): files and original certificates with short-lived URLs (never the IPFS CID, which cannot be taken back). Trashed files simply drop out. */
+/** Bundle preview (book fig 32): files and original certificates with short-lived URLs, plus the certificate's codes, which only a share link shows (D-081). Trashed files simply drop out. */
 async function openBundle(row: ShareRow, db: SharesDb, now: Date) {
   const [items, certs] = await Promise.all([db.items(row.item_ids ?? []), db.certs(row.cert_ids ?? [])]);
   const files = (await Promise.all(items.filter((i) => !i.deleted_at && i.student_id === row.owner_id).map(async (i) => {
@@ -120,6 +121,10 @@ async function openBundle(row: ShareRow, db: SharesDb, now: Date) {
   const docs = await Promise.all(certs.filter((x) => x.student_id === row.owner_id && (x.status === "verified" || x.status === "revoked")).map(async (x) => ({
     id: x.id, activity_name: x.activity_name, institution_name: x.institution_name, status: x.status, mime_type: x.mime_type,
     url: x.file_url && !x.file_deleted_at ? await db.signCertUrl(x.file_url, URL_TTL_SEC) : null,
+    codes: {
+      cert_uid: x.cert_uid, tx_hash_issue: x.tx_hash_issue, tx_hash_revoke: x.tx_hash_revoke, issuer_wallet: x.issuer_wallet,
+      contract_address: x.contract_address ?? process.env.CONTRACT_ADDRESS ?? null, ipfs_cid: x.file_deleted_at ? null : x.ipfs_cid,
+    },
   })));
   if (files.length + docs.length === 0) throw new ApiError(404, "share_unavailable");
   await db.countView(row.id, now.toISOString(), row.view_count).catch(() => undefined);
@@ -135,9 +140,9 @@ export function supabaseSharesDb(db: SupabaseClient): SharesDb {
     async items(ids) { return ids.length ? (must(await db.from("portfolio_items").select(ITEM).in("id", ids)) as ShareItem[]) : []; },
     async certs(ids) {
       if (!ids.length) return [];
-      const rows = must(await db.from("certificates").select("id,student_id,activity_name,status,file_url,file_deleted_at,mime_type,institutions(name)").in("id", ids)) as unknown as
-        (Omit<ShareCert, "institution_name"> & { institutions: { name: string } | null })[];
-      return rows.map(({ institutions, ...r }) => ({ ...r, institution_name: institutions?.name ?? "" }));
+      const rows = must(await db.from("certificates").select("id,student_id,activity_name,status,file_url,file_deleted_at,mime_type,cert_uid,ipfs_cid,tx_hash_issue,tx_hash_revoke,contract_address,institutions(name,wallet_address)").in("id", ids)) as unknown as
+        (Omit<ShareCert, "institution_name" | "issuer_wallet"> & { institutions: { name: string; wallet_address: string | null } | null })[];
+      return rows.map(({ institutions, ...r }) => ({ ...r, institution_name: institutions?.name ?? "", issuer_wallet: institutions?.wallet_address ?? null }));
     },
     async insert(row) { return must(await db.from("share_links").insert(row).select(ROW).single()) as ShareRow; },
     async byId(id) { return must(await db.from("share_links").select(ROW).eq("id", id).maybeSingle()) as ShareRow | null; },

@@ -23,7 +23,7 @@ export type Outcome = {
   text: TextCompare | null
   /** Why a copy could not be compared, when level is 'no_compare'. */
   reason: OriginalError | 'not_aligned' | null
-  /** Preview (data: URL) of the copy lined up on the original; the original itself is never shown (D-080). */
+  /** Preview (data: URL) of the copy lined up on the original; the original is only shown with its codes blurred (D-081). */
   preview: { copy: string } | null
 }
 
@@ -32,7 +32,7 @@ type Ask = (b: { doc_hashes: string[]; ids: string[] }) => Promise<Result<Verify
 
 const PREVIEW_WIDTH = 842
 
-function toDataUrl(img: Raster, w: number): string {
+export function toDataUrl(img: Raster, w: number): string {
   const r = resize(img, w)
   const c = document.createElement('canvas')
   c.width = r.width

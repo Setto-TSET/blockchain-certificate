@@ -9,12 +9,18 @@ export type VerifyStatus = "verified" | "unverified" | "revoked" | "expired";
 export type VerifyQuery = { id: string } | { cert_uid: string } | { file: Uint8Array } | { doc_hash: string };
 export type VerifyResult = {
   status: VerifyStatus;
-  // certificate.ipfs_cid is always null here (D-080): the original file is only given out through a share link.
-  // Only verifyBatch's `ids` answers keep it, for the browser to compare an uploaded copy with the original (D-035).
-  // doc_hash lets a client check an original it fetched from IPFS against the chain before comparing files to it.
-  chain: { issuer: string; issued_at: string; revoked: boolean; contract_address: string; doc_hash: string } | null;
-  certificate: PublicCert | null;
+  // D-081: no codes here (tx hash, certificate id, certUid, issuer wallet, contract); they come with the owner's share link.
+  // doc_hash lets a client check an original it fetched from IPFS against the chain before using it.
+  chain: { issued_at: string; revoked: boolean; doc_hash: string } | null;
+  // ipfs_cid is what the browser needs to draw the preview (codes blurred) and to compare a copy (D-035); never shown.
+  certificate: PublicFacts | null;
 };
+export type PublicFacts = Pick<PublicCert, "activity_name" | "recipient_name" | "institution" | "issued_by_name" | "issued_at" | "expires_at" | "ipfs_cid">;
+/** Built field by field (allow-list), so a new column cannot leak by accident. */
+const factsOf = (c: PublicCert): PublicFacts => ({
+  activity_name: c.activity_name, recipient_name: c.recipient_name, institution: c.institution, issued_by_name: c.issued_by_name,
+  issued_at: c.issued_at, expires_at: c.expires_at, ipfs_cid: c.ipfs_cid,
+});
 export const MAX_VERIFY_FILE = 4 * 1024 * 1024; // Vercel request body limit is 4.5 MB
 export const MAX_VERIFY_BATCH = 20; // one request for every file in a ZIP (one Turnstile token, one rate-limit hit)
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
@@ -32,11 +38,12 @@ export const verifySchema = z.union([
   }).strict().refine((b) => b.doc_hashes.length + b.ids.length > 0 && b.doc_hashes.length + b.ids.length <= MAX_VERIFY_BATCH),
 ]);
 
-type VerifyDeps = { store: Store; reg: Registry; now?: () => Date; contract?: string };
+type VerifyDeps = { store: Store; reg: Registry; now?: () => Date };
 
 export async function verifyCertificate(q: VerifyQuery, d: VerifyDeps): Promise<VerifyResult> {
   const r = await lookup(q, d);
-  return r.certificate ? { ...r, certificate: { ...r.certificate, ipfs_cid: null } } : r;
+  // The preview would show the name an owner has hidden, so there is none for those.
+  return r.certificate && !r.certificate.recipient_name ? { ...r, certificate: { ...r.certificate, ipfs_cid: null } } : r;
 }
 
 async function lookup(q: VerifyQuery, d: VerifyDeps): Promise<VerifyResult> {
@@ -67,11 +74,10 @@ async function lookup(q: VerifyQuery, d: VerifyDeps): Promise<VerifyResult> {
   return {
     status: v.status === 2 ? "revoked" : expired ? "expired" : "verified",
     chain: {
-      issuer: v.cert.issuer, issued_at: new Date(Number(v.cert.issuedAt) * 1000).toISOString(),
-      revoked: v.cert.revoked, contract_address: d.contract ?? process.env.CONTRACT_ADDRESS ?? "",
+      issued_at: new Date(Number(v.cert.issuedAt) * 1000).toISOString(), revoked: v.cert.revoked,
       doc_hash: v.cert.docHash.toLowerCase().replace(/^0x/, ""),
     },
-    certificate,
+    certificate: certificate && factsOf(certificate),
   };
 }
 

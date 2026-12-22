@@ -51,8 +51,9 @@ test('the signature is outlined as a difference and the files never leave the br
   await check(page, 'signed.jpg')
   await expect(result(page)).toHaveText(/ใกล้เคียงต้นฉบับ/, { timeout: 30_000 })
   await expect(page.getByText(/กรอบเส้นประ = จุดที่ต่างจากต้นฉบับ [1-9]\d* จุด/)).toBeVisible()
-  // D-080: the original's picture is not shown to someone who only has a copy or its QR code.
+  // D-081: the original appears only as a preview with its codes blurred.
   await expect(page.getByAltText('ไฟล์ที่ตรวจสอบ วางให้ตรงกับต้นฉบับ')).toBeVisible()
-  await expect(page.getByAltText('เกียรติบัตรต้นฉบับที่บันทึกบนบล็อกเชน')).toHaveCount(0)
+  await expect(page.getByAltText(/^ภาพตัวอย่างเกียรติบัตร/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('รายละเอียดทางเทคนิค')).toHaveCount(0)
   expect(sent.every((b) => b.length < 10_000)).toBe(true) // demo mode posts nothing; a real run posts only hashes and ids
 })

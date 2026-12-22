@@ -26,15 +26,17 @@ describe('SharedFilePage', () => {
     expect(screen.getByRole('link', { name: 'ดาวน์โหลด' })).toBeInTheDocument()
   })
 
-  it('a shared certificate offers the original file and the verify page (D-080)', async () => {
+  it('a shared certificate offers the original file, its codes and the verify page (D-080, D-081)', async () => {
     vi.mocked(openSharedFile).mockResolvedValue({ ok: true, data: { kind: 'bundle', owner_name: 'ธนกร', expires_at: null, files: [], certificates: [
-      { id: 'c1', activity_name: 'ค่ายวิทย์', institution_name: 'วิทยาลัยตัวอย่าง', status: 'verified', url: 'https://signed/c1.pdf', mime_type: 'application/pdf' },
-      { id: 'c2', activity_name: 'ใบที่ลบไฟล์แล้ว', institution_name: 'วิทยาลัยตัวอย่าง', status: 'revoked', url: null, mime_type: 'application/pdf' },
+      { id: 'c1', activity_name: 'ค่ายวิทย์', institution_name: 'วิทยาลัยตัวอย่าง', status: 'verified', url: 'https://signed/c1.pdf', mime_type: 'application/pdf', codes: { cert_uid: '0xuid', tx_hash_issue: '0xtxissue', tx_hash_revoke: null, issuer_wallet: '0xwallet', contract_address: '0xcontract', ipfs_cid: 'bafyexample' } },
+      { id: 'c2', activity_name: 'ใบที่ลบไฟล์แล้ว', institution_name: 'วิทยาลัยตัวอย่าง', status: 'revoked', url: null, mime_type: 'application/pdf', codes: { cert_uid: '0xuid', tx_hash_issue: '0xtxissue', tx_hash_revoke: null, issuer_wallet: '0xwallet', contract_address: '0xcontract', ipfs_cid: 'bafyexample' } },
     ] } })
     renderAt('C'.repeat(22))
     expect(await screen.findByText('ใบที่ลบไฟล์แล้ว')).toBeInTheDocument()
     const links = screen.getAllByRole('link', { name: 'ดาวน์โหลดต้นฉบับ' })
     expect(links).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: /0xtxissue/, hidden: true })[0]).toHaveAttribute('href', expect.stringContaining('/tx/0xtxissue'))
+    expect(screen.getAllByText('0xcontract')).toHaveLength(2)
     expect(links[0]).toHaveAttribute('href', 'https://signed/c1.pdf')
     expect(screen.getAllByRole('link', { name: 'ตรวจสอบเกียรติบัตร' }).some((a) => a.getAttribute('href') === '/verify/c1')).toBe(true)
   })
