@@ -526,11 +526,6 @@ isOneToOne: true
 "my_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
                            },
-"super_admin_log":
-{ Args: { "p_since"?: string,"p_source"?: string }; Returns: {
-              "action": string,"at": string,"id": string,"meta": Json,"source": string,"status": string,"target": string,"who": string
-            }[]
-                           },
 "otp_ok":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -545,6 +540,11 @@ isOneToOne: true
                            },
 "search_public_profiles":
 { Args: { "p_query": string }; Returns: Json
+                           },
+"super_admin_log":
+{ Args: { "p_since"?: string,"p_source"?: string }; Returns: {
+              "action": string,"at": string,"id": string,"meta": Json,"source": string,"status": string,"target": string,"who": string
+            }[]
                            },
 "touch_last_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined
