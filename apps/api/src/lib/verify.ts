@@ -9,7 +9,8 @@ export type VerifyStatus = "verified" | "unverified" | "revoked" | "expired";
 export type VerifyQuery = { id: string } | { cert_uid: string } | { file: Uint8Array } | { doc_hash: string };
 export type VerifyResult = {
   status: VerifyStatus;
-  // The CID is not on chain (D-033): read certificate.ipfs_cid; chain.docHash still proves the file.
+  // certificate.ipfs_cid is always null here (D-080): the original file is only given out through a share link.
+  // Only verifyBatch's `ids` answers keep it, for the browser to compare an uploaded copy with the original (D-035).
   // doc_hash lets a client check an original it fetched from IPFS against the chain before comparing files to it.
   chain: { issuer: string; issued_at: string; revoked: boolean; contract_address: string; doc_hash: string } | null;
   certificate: PublicCert | null;
@@ -31,7 +32,14 @@ export const verifySchema = z.union([
   }).strict().refine((b) => b.doc_hashes.length + b.ids.length > 0 && b.doc_hashes.length + b.ids.length <= MAX_VERIFY_BATCH),
 ]);
 
-export async function verifyCertificate(q: VerifyQuery, d: { store: Store; reg: Registry; now?: () => Date; contract?: string }): Promise<VerifyResult> {
+type VerifyDeps = { store: Store; reg: Registry; now?: () => Date; contract?: string };
+
+export async function verifyCertificate(q: VerifyQuery, d: VerifyDeps): Promise<VerifyResult> {
+  const r = await lookup(q, d);
+  return r.certificate ? { ...r, certificate: { ...r.certificate, ipfs_cid: null } } : r;
+}
+
+async function lookup(q: VerifyQuery, d: VerifyDeps): Promise<VerifyResult> {
   let v: Verdict;
   let by: { cert_uid: string } | { doc_hash: string };
   if ("file" in q) {
@@ -70,10 +78,10 @@ export async function verifyCertificate(q: VerifyQuery, d: { store: Store; reg: 
 export type VerifyBatch = { doc_hashes: string[]; ids: string[] };
 
 /** Browser-computed hashes and QR ids in one call; each answer list keeps its input order. */
-export async function verifyBatch(b: VerifyBatch, d: Parameters<typeof verifyCertificate>[1]): Promise<{ hashes: VerifyResult[]; ids: VerifyResult[] }> {
+export async function verifyBatch(b: VerifyBatch, d: VerifyDeps): Promise<{ hashes: VerifyResult[]; ids: VerifyResult[] }> {
   const [hashes, ids] = await Promise.all([
     Promise.all(b.doc_hashes.map((doc_hash) => verifyCertificate({ doc_hash }, d))),
-    Promise.all(b.ids.map((id) => verifyCertificate({ id }, d))),
+    Promise.all(b.ids.map((id) => lookup({ id }, d))),
   ]);
   return { hashes, ids };
 }

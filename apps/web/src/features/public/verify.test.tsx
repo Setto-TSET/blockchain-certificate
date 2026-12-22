@@ -66,8 +66,10 @@ describe('/verify', () => {
     expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' })).toBeInTheDocument()
     expect(screen.getByText('ค่ายพัฒนาทักษะการเขียนโปรแกรม')).toBeInTheDocument()
     expect(screen.getByText('วิทยาลัยตัวอย่าง')).toBeInTheDocument()
-    // D-033: the CID comes from the certificate row, not the chain
-    expect(screen.getByRole('link', { name: 'bafyexample' })).toHaveAttribute('href', expect.stringMatching(/\/bafyexample$/))
+    // D-080: the original file is never offered here, even if the API answer had its CID
+    expect(document.body.innerHTML).not.toContain('bafyexample')
+    expect(screen.queryByText(/ดาวน์โหลดต้นฉบับ/)).not.toBeInTheDocument()
+    expect(screen.getByText(/ขอลิงก์แชร์จากเจ้าของเกียรติบัตร/)).toBeInTheDocument()
   })
 
   it('refuses a malformed code without calling the API', async () => {

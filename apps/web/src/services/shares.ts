@@ -9,12 +9,18 @@ export type SharedFile = { kind?: 'file'; title: string; mime_type: string | nul
 export type SharedBundle = {
   kind: 'bundle'; owner_name: string; expires_at: string | null
   files: { id: string; title: string; mime_type: string | null; size_bytes: number; created_at: string | null; url: string }[]
-  certificates: { id: string; activity_name: string; institution_name: string; status: 'verified' | 'revoked'; ipfs_cid: string | null; mime_type: string | null }[]
+  certificates: { id: string; activity_name: string; institution_name: string; status: 'verified' | 'revoked'; url: string | null; mime_type: string | null }[]
 }
 
 export async function listShareLinks(item_id: string): Promise<ShareLink[]> {
   if (DEMO) return []
   const r = await callApi<{ links: ShareLink[] }>('share-link', { action: 'list', item_id })
+  if (!r.ok) throw new Error(r.code)
+  return r.data.links
+}
+export async function listCertShareLinks(cert_id: string): Promise<ShareLink[]> {
+  if (DEMO) return []
+  const r = await callApi<{ links: ShareLink[] }>('share-link', { action: 'list_cert', cert_id })
   if (!r.ok) throw new Error(r.code)
   return r.data.links
 }

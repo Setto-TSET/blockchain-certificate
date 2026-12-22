@@ -71,9 +71,10 @@ function BundleView({ b }: { b: SharedBundle }) {
           <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
             {b.certificates.map((c) => (
               <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
-                <CertThumb cid={c.ipfs_cid} mime={c.mime_type} status={c.status} />
+                <CertThumb src={c.url} mime={c.mime_type} status={c.status} />
                 <span className="font-medium leading-snug">{c.activity_name}</span>
                 <span className="text-ink-soft">{c.institution_name}</span>
+                {c.url && <a href={c.url} className="inline-flex min-h-11 items-center justify-center rounded-md bg-ink px-4 text-center font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">ดาวน์โหลดต้นฉบับ</a>}
                 <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center font-medium underline">ตรวจสอบเกียรติบัตร</Link>
               </li>
             ))}

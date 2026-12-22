@@ -14,15 +14,17 @@ function db(o: { item?: ShareItem | null; row?: ShareRow | null } = {}) {
   const d: SharesDb = {
     item: async () => (o.item === undefined ? item() : o.item),
     items: async (ids) => ids.map((id) => item({ id })),
-    certs: async (ids) => ids.map((id) => ({ id, student_id: "u1", activity_name: "ค่าย", institution_name: "ม.ทดสอบ", status: id.endsWith("9") ? "pending" : "verified", ipfs_cid: "bafy", mime_type: "application/pdf" })),
+    certs: async (ids) => ids.map((id) => ({ id, student_id: "u1", activity_name: "ค่าย", institution_name: "ม.ทดสอบ", status: id.endsWith("9") ? "pending" : "verified", file_url: `i1/${id}.pdf`, file_deleted_at: null, mime_type: "application/pdf" })),
     insert: async (r) => { calls.push(["insert", r]); return { ...r, id: LINK, view_count: 0, revoked_at: null }; },
     byId: async () => (o.row === undefined ? row() : o.row),
     byToken: async () => (o.row === undefined ? row() : o.row),
     revoke: async (...a) => { calls.push(["revoke", ...a]); },
     listFor: async () => [{ ...row(), created_at: "2026-11-20T00:00:00Z", last_viewed_at: null }],
+    listForCert: async () => [{ ...row({ item_id: null }), created_at: "2026-11-20T00:00:00Z", last_viewed_at: null }],
     countView: async (...a) => { calls.push(["view", ...a]); },
     ownerName: async () => "ธนกร",
     signUrl: async (p) => `https://signed/${p}`,
+    signCertUrl: async (p) => `https://signed-cert/${p}`,
     audit: async (e) => { calls.push(["audit", e.action]); },
   };
   return { d, calls };
@@ -98,6 +100,17 @@ describe("bundles (book figs 31–32)", () => {
   it("opens as a preview with signed file URLs and certificate ids", async () => {
     const { d } = db({ row: row({ item_id: null, item_ids: [ITEM], cert_ids: [CERT] }) });
     const r = await openShare({ token: TOKEN }, { db: d, now });
-    expect(r).toMatchObject({ kind: "bundle", owner_name: "ธนกร", files: [{ id: ITEM, url: "https://signed/u1/a.png" }], certificates: [{ id: CERT, status: "verified" }] });
+    expect(r).toMatchObject({ kind: "bundle", owner_name: "ธนกร", files: [{ id: ITEM, url: "https://signed/u1/a.png" }], certificates: [{ id: CERT, status: "verified", url: `https://signed-cert/i1/${CERT}.pdf` }] });
+  });
+  it("D-080: never gives out the IPFS CID, and a trashed certificate file has no download", async () => {
+    const { d } = db({ row: row({ item_id: null, item_ids: [], cert_ids: [CERT] }) });
+    expect(JSON.stringify(await openShare({ token: TOKEN }, { db: d, now }))).not.toContain("cid");
+    const certs = d.certs;
+    d.certs = async (ids) => (await certs(ids)).map((c) => ({ ...c, file_deleted_at: "2026-11-01T00:00:00Z" }));
+    await expect(openShare({ token: TOKEN }, { db: d, now })).resolves.toMatchObject({ certificates: [{ id: CERT, url: null }] });
+  });
+  it("lists the caller's links for one certificate", async () => {
+    const r = await manageShare(owner, shareSchema.parse({ action: "list_cert", cert_id: CERT }), { db: db().d, appUrl: "https://app" });
+    expect(r).toMatchObject({ links: [{ id: LINK, url: `https://app/s/${TOKEN}` }] });
   });
 });

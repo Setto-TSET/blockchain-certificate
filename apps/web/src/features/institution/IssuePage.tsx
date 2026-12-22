@@ -235,7 +235,7 @@ function IssueOutcome({ instId, result, activityName, onRetried }: { instId: str
         <Link to={`/institution/${instId}/issued`} className="inline-flex min-h-11 items-center underline">ดูเอกสารที่อัปโหลด</Link>
         <Link to={`/institution/${instId}/issue`} reloadDocument className="inline-flex min-h-11 items-center underline">อัปโหลดเกียรติบัตรใบใหม่</Link>
       </div>
-      <CertShareDialog cert={sharing ? { id: result.id, activity_name: activityName, ipfs_cid: result.cid } : null} onClose={() => setSharing(false)} />
+      <CertShareDialog cert={sharing ? { id: result.id, activity_name: activityName } : null} onClose={() => setSharing(false)} />
       {dialog}
     </div>
   )

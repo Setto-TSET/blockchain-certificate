@@ -123,7 +123,7 @@ PDF ตัวอย่างของแม่แบบเกียรติบ�
   - JSON: `{ id: uuid, turnstile }` หรือ `{ cert_uid: "0x…64 hex", turnstile }`
   - JSON แบบชุด (D-035, ที่เว็บใช้): `{ doc_hashes: ["64 hex", …], ids: [uuid, …], turnstile }` — SHA-256 ที่เบราว์เซอร์คำนวณเอง + รหัสที่อ่านจาก QR ของไฟล์ที่ hash ไม่อยู่บนเชน; รวมกัน 1–20 รายการ นับเป็น 1 request (rate limit + Turnstile)
   - `multipart/form-data`: ฟิลด์ `file` (PDF ≤ 4 MB ขึ้นต้น `%PDF-`) และ `turnstile` — เก็บไว้ให้ client เก่า เว็บไม่ส่งไฟล์แล้ว
-- Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issuer, issued_at, revoked, contract_address, doc_hash } | null, certificate: <ข้อมูลสาธารณะ รวม ipfs_cid> | null }` — CID มาจาก DB ไม่ใช่เชน (D-033); `chain.doc_hash` (64 hex) ให้เบราว์เซอร์ตรวจต้นฉบับที่ดึงจาก IPFS ก่อนใช้เทียบ
+- Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issuer, issued_at, revoked, contract_address, doc_hash } | null, certificate: <ข้อมูลสาธารณะ `ipfs_cid` เป็น `null`> | null }` — CID มาจาก DB ไม่ใช่เชน (D-033); `chain.doc_hash` (64 hex) ให้เบราว์เซอร์ตรวจต้นฉบับที่ดึงจาก IPFS ก่อนใช้เทียบ **D-080:** `ipfs_cid` มีค่าเฉพาะคำตอบ `ids` ของคำขอแบบชุด (ใช้เทียบไฟล์สำเนากับต้นฉบับในเบราว์เซอร์ D-035) และหน้าเว็บไม่แสดงลิงก์
   - แบบชุดตอบ `{ hashes: [<ผลข้างบน>…], ids: [<ผลข้างบน>…] }` เรียงตามลำดับที่ส่งมา
   - `unverified`: เชนไม่รู้จัก (`chain` และ `certificate` เป็น `null`)
   - `certificate` เป็น `null` ถ้า hash ใน DB ไม่ตรงกับเชน
@@ -262,9 +262,9 @@ $$);
 ## share-link / shared-file (D-041)
 - `share-link` (ต้องเข้าสู่ระบบ, เฉพาะเจ้าของผลงาน): `{ action: 'create', item_id, expires_in_days: 7|30|null }` → token สุ่ม 22 ตัว base62 → `{ id, token, url: APP_URL/s/<token>, expires_at }`; `{ action: 'list', item_id }` → ลิงก์ของตัวเอง (สถานะ, จำนวนครั้งที่เปิด); `{ action: 'revoke', id }`; ผลงานในถังขยะสร้างลิงก์ไม่ได้; audit `share.create` / `share.revoke`
 - `shared-file` (สาธารณะ): `{ token }` → `{ title, mime_type, size_bytes, created_at, owner_name, url (signed 10 นาที), expires_at }` + นับการเปิด; หมดอายุ / ยกเลิก / ไม่มี / ไฟล์อยู่ในถังขยะ ตอบเหมือนกันหมด `404 share_unavailable`; **ใช้ได้แม้แฟ้มตั้งเป็นเฉพาะฉัน** (ผู้ถือ token เห็นไฟล์เดียว)
-- **ลิงก์รวมหลายเอกสาร (D-042, เล่มรูปที่ 31–32):** `{ action: 'create_bundle', item_ids (≤20), cert_ids (≤20), expires_in_days }` → ต้องเป็นของผู้เรียกทั้งหมด (ผลงานไม่อยู่ในถังขยะ, เกียรติบัตร `verified|revoked`) ไม่งั้น `404 not_found`; `shared-file` ตอบ `{ kind: 'bundle', owner_name, expires_at, files[{ id, title, mime_type, size_bytes, created_at, url }], certificates[{ id, activity_name, institution_name, status, ipfs_cid, mime_type }] }` (ลิงก์เดี่ยวตอบ `kind: 'file'`) → audit `share.create_bundle`
+- **ลิงก์รวมหลายเอกสาร (D-042, เล่มรูปที่ 31–32):** `{ action: 'create_bundle', item_ids (≤20), cert_ids (≤20), expires_in_days }` → ต้องเป็นของผู้เรียกทั้งหมด (ผลงานไม่อยู่ในถังขยะ, เกียรติบัตร `verified|revoked`) ไม่งั้น `404 not_found`; `shared-file` ตอบ `{ kind: 'bundle', owner_name, expires_at, files[{ id, title, mime_type, size_bytes, created_at, url }], certificates[{ id, activity_name, institution_name, status, url, mime_type }] }` (ลิงก์เดี่ยวตอบ `kind: 'file'`); `url` ของเกียรติบัตร = signed 10 นาทีจาก bucket ส่วนตัว `certificates` (`null` ถ้าไฟล์อยู่ในถังขยะ) → audit `share.create_bundle`
 - ตาราง `share_links` (0013, 0017 เพิ่ม `item_ids`/`cert_ids` และ `item_id` เป็น null ได้): เจ้าของอ่านได้ทาง RLS, เขียนผ่าน API เท่านั้น, anon อ่านไม่ได้
-- ใบรับรองไม่มี token: แชร์เป็นลิงก์ `/verify/:id` + คิวอาร์โค้ด + ปุ่ม "ดาวน์โหลดต้นฉบับ (ตรวจสอบได้)" (IPFS gateway) — หน้า `/verify` มีปุ่มดาวน์โหลดเดียวกัน
+- **ไฟล์ต้นฉบับของเกียรติบัตร (D-080):** ดาวน์โหลดได้ทางลิงก์แชร์เท่านั้น เจ้าของสร้างด้วย `create_bundle` (`cert_ids` 1 ใบ) ตั้งอายุและยกเลิกได้; `{ action: 'list_cert', cert_id }` → ลิงก์ของตัวเองที่มีใบนี้; ลิงก์ `/verify/:id` และคิวอาร์โค้ดบนใบแสดงแค่ผลตรวจสอบ
 
 ## wallet-history (D-043)
 - staff (`platform_admin`, `super_admin`): `{ since? }` (ISO datetime) → `{ address, balance_eth, in_eth, out_eth, fees_eth, entries[{ hash, at, direction: 'in'|'out', counterparty, value_eth, fee_eth, ok, purpose }], source_ok }`

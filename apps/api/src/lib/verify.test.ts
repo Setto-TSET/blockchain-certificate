@@ -69,6 +69,19 @@ describe("verifyCertificate", () => {
   });
 });
 
+describe("original file (D-080)", () => {
+  it("a code, a link or a file hash never returns the IPFS CID", async () => {
+    for (const q of [{ id: ID }, { cert_uid: certUidOf(ID) }, { doc_hash: HASH }]) {
+      expect((await verifyCertificate(q, deps(onChain(1)))).certificate).toMatchObject({ activity_name: "ค่าย", ipfs_cid: null });
+    }
+  });
+  it("only the copy check (ids read from uploaded files) keeps it", async () => {
+    const r = await verifyBatch({ doc_hashes: [HASH], ids: [ID] }, deps(onChain(1)));
+    expect(r.hashes[0]!.certificate?.ipfs_cid).toBeNull();
+    expect(r.ids[0]!.certificate?.ipfs_cid).toBe("bafy");
+  });
+});
+
 describe("verifyBatch", () => {
   it("answers every hash and id in the order given", async () => {
     const other = "cd".repeat(32);
