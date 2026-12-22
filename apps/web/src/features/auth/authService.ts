@@ -1,6 +1,7 @@
 import { isAuthError, isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import { takeCaptcha } from '../../lib/captcha'
 import { DEMO, setDemoRole } from '../../lib/demo'
+import { markDataChanged } from '../../lib/freshness'
 import { supabase } from '../../lib/supabase'
 import { isTestAccount, type Membership, type Profile, type Result } from './session'
 
@@ -31,7 +32,11 @@ export async function getSession(): Promise<Session | null> {
 }
 
 export function onSessionChange(cb: (session: Session | null) => void): () => void {
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => cb(session))
+  const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    // Sign-in, sign-out and the emailed code change what the database lets this person see (RLS, 0028).
+    if (event !== 'INITIAL_SESSION' && event !== 'TOKEN_REFRESHED') markDataChanged()
+    cb(session)
+  })
   return () => data.subscription.unsubscribe()
 }
 

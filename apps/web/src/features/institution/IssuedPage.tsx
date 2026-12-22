@@ -55,7 +55,8 @@ export function IssuedPage() {
   const [busy, setBusy] = useState(false)
   const { ensure, dialog } = useReauth()
   const inst = useQuery({ queryKey: ['institution', instId], queryFn: () => getInstitution(instId) })
-  const list = useQuery({ queryKey: ['issued', instId, page, q], queryFn: () => listIssued(instId, page, { q }) })
+  // Always asks again: a certificate still waiting for the blockchain changes status by itself.
+  const list = useQuery({ queryKey: ['issued', instId, page, q], queryFn: () => listIssued(instId, page, { q }), staleTime: 0 })
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE))
 
   const retry = async (c: IssuedCert) => {

@@ -1,4 +1,5 @@
 import { DEMO, demo } from '../lib/demo'
+import { markDataChanged } from '../lib/freshness'
 import { supabase } from '../lib/supabase'
 import type { Profile, Result } from '../features/auth/session'
 
@@ -8,6 +9,7 @@ export type ProfilePatch = Partial<Pick<Profile,
 export async function updateProfile(userId: string, patch: ProfilePatch): Promise<Result> {
   if (DEMO) return demo.updateProfile(patch)
   const { data, error } = await supabase.from('profiles').update(patch).eq('id', userId).select('id')
+  markDataChanged()
   if (error) return { ok: false, code: error.code === '23505' ? 'conflict' : error.code === '23514' ? 'invalid_input' : 'internal_error' }
   return data.length === 1 ? { ok: true, data: undefined } : { ok: false, code: 'forbidden' }
 }
