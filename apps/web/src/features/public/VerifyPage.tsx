@@ -130,7 +130,7 @@ export function VerifyPage() {
       <header className="flex flex-col gap-4 md:flex-row md:items-center md:gap-10">
         <SectionLabel as="h1" className="shrink-0 text-[2.6875rem] md:text-[3.75rem]">ตรวจสอบเกียรติบัตร</SectionLabel>
         <p className="max-w-[46ch] text-lg">
-          ระบบเทียบลายนิ้วมือไฟล์กับบันทึกบนบล็อกเชน ซึ่งแก้ย้อนหลังไม่ได้ ไม่ต้องมีบัญชีก็ตรวจสอบได้
+          <KeepWords>ระบบเทียบลายนิ้วมือไฟล์กับบันทึกบนบล็อกเชน ซึ่งแก้ย้อนหลังไม่ได้ ไม่ต้องมีบัญชีก็ตรวจสอบได้</KeepWords>
         </p>
       </header>
 
@@ -169,7 +169,7 @@ export function VerifyPage() {
                       accept=".pdf,.png,.jpg,.jpeg,.webp,.zip,application/pdf,image/png,image/jpeg,image/webp,application/zip"
                       onChange={(e) => pick(Array.from(e.target.files ?? []))} />
                   </label>
-                  <p className="text-ink-soft">ไฟล์ต้นฉบับจะได้ผลตรวจสอบทันที ส่วนไฟล์ที่ถูกลดขนาด สแกน หรือถ่ายรูป ระบบจะอ่านคิวอาร์โค้ดแล้วเทียบกับต้นฉบับให้ ไฟล์ไม่ถูกส่งออกจากเครื่องของคุณ</p>
+                  <p className="text-ink-soft"><KeepWords>ไฟล์ต้นฉบับจะได้ผลตรวจสอบทันที ส่วนไฟล์ที่ถูกลดขนาด สแกน หรือถ่ายรูป ระบบจะอ่านคิวอาร์โค้ดแล้วเทียบกับต้นฉบับให้ ไฟล์ไม่ถูกส่งออกจากเครื่องของคุณ</KeepWords></p>
                 </>
               ) : (
                 <TextField label="รหัสตรวจสอบเกียรติบัตร" hint="รหัสหรือลิงก์ที่พิมพ์ใต้คิวอาร์โค้ดบนเกียรติบัตร" value={code} onChange={(e) => { setCode(e.target.value); setError(null) }} />

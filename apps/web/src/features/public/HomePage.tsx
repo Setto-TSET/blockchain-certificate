@@ -1,3 +1,4 @@
+import { KeepWords } from '../../components/ui/KeepWords'
 import { TimeoutNotice } from '../auth/idle'
 import { AuthContext } from '../auth/useAuth'
 import { useContext, useLayoutEffect, useRef, useState } from 'react'
@@ -38,7 +39,7 @@ function SectionHead({ id, title, lead, more }: { id: string; title: string; lea
   return (
     <div ref={ref} className="mb-10 flex flex-col gap-4 md:flex-row md:items-center md:gap-10">
       <SectionLabel id={id} className="shrink-0 text-[2.25rem] md:text-[2.5rem]">{title}</SectionLabel>
-      <p className="max-w-[48ch]">{lead}</p>
+      <p className="max-w-[48ch]"><KeepWords>{lead}</KeepWords></p>
       {more && <Link to={more} className="inline-flex min-h-11 shrink-0 items-center font-medium underline md:ml-auto">ดูทั้งหมด</Link>}
     </div>
   )
@@ -101,7 +102,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
             </span>
           </h1>
           <p data-fade className="max-w-[48ch] text-lg md:text-xl">
-            ดูแฟ้มสะสมผลงานที่เจ้าของเปิดให้ทุกคน และสถาบันที่เข้าร่วม เกียรติบัตรทุกใบบันทึกไว้บนบล็อกเชน ไม่ต้องมีบัญชีก็ดูได้
+            <KeepWords>ดูแฟ้มสะสมผลงานที่เจ้าของเปิดให้ทุกคน และสถาบันที่เข้าร่วม เกียรติบัตรทุกใบบันทึกไว้บนบล็อกเชน ไม่ต้องมีบัญชีก็ดูได้</KeepWords>
           </p>
           <div data-fade className="flex flex-wrap gap-3">
             <Link to="/verify" className="inline-flex min-h-14 items-center rounded-md bg-ink px-8 text-lg font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
@@ -136,7 +137,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
                 <h3 aria-label={`ขั้นที่ ${i + 1} ${s.title}`} className="text-[1.625rem] md:text-[1.75rem]">
                   {'keep' in s ? <>{s.title.slice(0, -s.keep.length)}<span className="whitespace-nowrap">{s.keep}</span></> : s.title}
                 </h3>
-                <p className="text-lg">{s.body}</p>
+                <p className="text-lg"><KeepWords>{s.body}</KeepWords></p>
               </div>
             </li>
           ))}
@@ -157,7 +158,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
 
       <section aria-labelledby="cta" className="my-12 flex flex-col items-start gap-6 rounded-lg bg-surface p-8 shadow-card md:my-16 md:p-14">
         <h2 id="cta" className="text-[2rem] md:text-[2.5rem]">มีเกียรติบัตรอยู่ในมือ?</h2>
-        <p className="max-w-[52ch] text-lg">อัปโหลดไฟล์ PDF หรือสแกนคิวอาร์โค้ดบนเกียรติบัตร แล้วรู้ผลในไม่กี่วินาที ไม่ต้องสมัครใช้งาน</p>
+        <p className="max-w-[52ch] text-lg"><KeepWords>อัปโหลดไฟล์ PDF หรือสแกนคิวอาร์โค้ดบนเกียรติบัตร แล้วรู้ผลในไม่กี่วินาที ไม่ต้องสมัครใช้งาน</KeepWords></p>
         <Link to="/verify" className="inline-flex min-h-14 items-center rounded-md bg-ink px-8 text-lg font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
           ตรวจสอบเกียรติบัตร
         </Link>

@@ -153,7 +153,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   const body = (
     <div key={step.id} className="animate-step flex flex-col gap-4">
       <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl"><KeepWords>{step.title}</KeepWords></h2>
-      <p className="text-ink-soft">{step.description}</p>
+      <p className="text-ink-soft"><KeepWords>{step.description}</KeepWords></p>
       {step.render(ctx)}
       <FormError code={error} />
       {showControls && (
