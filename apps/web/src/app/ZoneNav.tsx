@@ -1,7 +1,7 @@
 import { Fragment, useEffect } from 'react'
 import { Link, NavLink, useLocation, useParams } from 'react-router-dom'
 import { initialOf } from '../components/ProfileCover'
-import { BrandMark } from '../features/public/directory'
+import { BrandMark } from '../components/BrandMark'
 import { IdleCountdown } from '../features/auth/idle'
 import { useAuth } from '../features/auth/useAuth'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL } from '../lib/labels'

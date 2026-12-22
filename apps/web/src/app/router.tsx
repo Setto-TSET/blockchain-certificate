@@ -6,15 +6,19 @@ import { StatusPage } from '../components/StatusPage'
 import { RequireMemberRole, RequireRole, RequireSession } from '../features/auth/guards'
 const LoginOtpPage = lazy(() => import('../features/auth/LoginOtpPage').then((m) => ({ default: m.LoginOtpPage })))
 const ForgotPasswordPage = lazy(() => import('../features/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })))
-import { LoginPage } from '../features/auth/LoginPage'
+const LoginPage = lazy(() => import('../features/auth/LoginPage').then((m) => ({ default: m.LoginPage })))
 import type { MemberRole, UserRole } from '../features/auth/session'
 const RegisterPage = lazy(() => import('../features/auth/register/RegisterPage').then((m) => ({ default: m.RegisterPage })))
-import { HomePage } from '../features/public/HomePage'
-import { PublicInstitutionPage } from '../features/public/PublicInstitutionPage'
-import { PublicPortfolioPage } from '../features/public/PublicPortfolioPage'
-import { SearchPage } from '../features/public/SearchPage'
-import { SharedFilePage } from '../features/public/SharedFilePage'
-import { VerifyPage } from '../features/public/VerifyPage'
+// Public pages load on demand too, so /verify from a QR does not download the home page and its animations.
+const loadHome = () => import('../features/public/HomePage').then((m) => ({ default: m.HomePage }))
+const HomePage = lazy(loadHome)
+// Opened on the home page: start its download now instead of waiting for the first render (lazy() reports a failure).
+if (typeof window !== 'undefined' && window.location.pathname === '/' && import.meta.env.MODE !== 'test') void loadHome().catch(() => {})
+const PublicInstitutionPage = lazy(() => import('../features/public/PublicInstitutionPage').then((m) => ({ default: m.PublicInstitutionPage })))
+const PublicPortfolioPage = lazy(() => import('../features/public/PublicPortfolioPage').then((m) => ({ default: m.PublicPortfolioPage })))
+const SearchPage = lazy(() => import('../features/public/SearchPage').then((m) => ({ default: m.SearchPage })))
+const SharedFilePage = lazy(() => import('../features/public/SharedFilePage').then((m) => ({ default: m.SharedFilePage })))
+const VerifyPage = lazy(() => import('../features/public/VerifyPage').then((m) => ({ default: m.VerifyPage })))
 const JoinPage = lazy(() => import('../features/me/JoinPage').then((m) => ({ default: m.JoinPage })))
 const DocumentsPage = lazy(() => import('../features/me/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
 const ProfilePage = lazy(() => import('../features/me/ProfilePage').then((m) => ({ default: m.ProfilePage })))
@@ -97,21 +101,21 @@ function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => 
 }
 
 export const routes: RouteObject[] = [
-  { path: '/', element: <HomePage /> },
+  { path: '/', element: <Suspense fallback={<PageLoading />}><HomePage /></Suspense> },
   { path: '/privacy', element: <Suspense fallback={<PageLoading />}><PrivacyPage /></Suspense> },
   { path: '/terms', element: <Suspense fallback={<PageLoading />}><TermsPage /></Suspense> },
-  { path: '/verify', element: <VerifyPage /> },
-  { path: '/verify/:id', element: <VerifyPage /> },
-  { path: '/p/:slug', element: <PublicPortfolioPage /> },
-  { path: '/s/:token', element: <SharedFilePage /> },
-  { path: '/search', element: <SearchPage /> },
-  { path: '/org/:id', element: <PublicInstitutionPage /> },
+  { path: '/verify', element: <Suspense fallback={<PageLoading />}><VerifyPage /></Suspense> },
+  { path: '/verify/:id', element: <Suspense fallback={<PageLoading />}><VerifyPage /></Suspense> },
+  { path: '/p/:slug', element: <Suspense fallback={<PageLoading />}><PublicPortfolioPage /></Suspense> },
+  { path: '/s/:token', element: <Suspense fallback={<PageLoading />}><SharedFilePage /></Suspense> },
+  { path: '/search', element: <Suspense fallback={<PageLoading />}><SearchPage /></Suspense> },
+  { path: '/org/:id', element: <Suspense fallback={<PageLoading />}><PublicInstitutionPage /></Suspense> },
   { path: '/register', element: <Suspense fallback={<PageLoading />}><RegisterPage /></Suspense> },
   { path: '/join/:code', element: <Suspense fallback={<PageLoading />}><JoinPage /></Suspense> },
-  { path: '/login', element: <LoginPage /> },
+  { path: '/login', element: <Suspense fallback={<PageLoading />}><LoginPage /></Suspense> },
   { path: '/login/forgot', element: <Suspense fallback={<PageLoading />}><ForgotPasswordPage /></Suspense> },
   { path: '/login/otp', element: <RequireSession><Suspense fallback={<PageLoading />}><LoginOtpPage /></Suspense></RequireSession> },
-  { path: '/admin/login', element: <LoginPage variant="admin" /> },
+  { path: '/admin/login', element: <Suspense fallback={<PageLoading />}><LoginPage variant="admin" /></Suspense> },
   {
     path: '/me',
     element: <RequireRole roles={ME_ROLES}><ZoneLayout zone="me" /></RequireRole>,
