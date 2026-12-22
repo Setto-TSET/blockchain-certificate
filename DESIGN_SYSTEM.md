@@ -169,6 +169,8 @@ Dark mode: ทำทีหลังได้ (Phase 8+) โดยสลับค
 - LCP < 2.5s บน 4G, CLS < 0.1, Lighthouse ≥ 85 ทุกหน้า public
 - ฟอนต์: โหลดเฉพาะน้ำหนักที่ใช้จริง, `font-display: swap`, preload เฉพาะ body font; ไฟล์อยู่ใน `src/assets/fonts` (D-079)
 - ข้อความไทยห้ามใช้ `break-all` (คำขาดกลาง) — ถ้ามีชื่อไฟล์/อีเมลปนให้ใช้ `wrap-anywhere`; `break-all` ใช้กับ hash/ที่อยู่กระเป๋า/อีเมลล้วนเท่านั้น
+- หัวข้อไทยที่ไม่ได้ใช้ `SectionLabel`/`PageHeader` ให้ครอบด้วย `KeepWords` เพื่อไม่ให้คำเฉพาะขาดกลาง
+- `grid` ที่กำหนดคอลัมน์เฉพาะจอใหญ่ (`lg:grid-cols-…`) ต้องมี `grid-cols-1` ด้วย ไม่งั้นล้นจอมือถือเมื่อเนื้อหายาว
 - รูปใบรับรอง: แสดง thumbnail (WebP) ในรายการ, โหลดไฟล์เต็มเมื่อกดดู
 - โค้ดแยกตามโซน (`/me`, `/institution`, `/admin`) ด้วย lazy route
 
