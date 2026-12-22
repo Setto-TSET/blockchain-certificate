@@ -13,8 +13,6 @@ import { defaultStaleTime } from './lib/freshness'
 import { RouteError } from './app/RouteError'
 import { reloadForNewBuild } from './lib/chunkReload'
 
-// Web fonts load off the critical path (index.html); text shows in the system font first (font-display: swap).
-document.getElementById('webfonts')?.setAttribute('media', 'all')
 // A printed verify result is evidence: show the folded technical details on paper (DESIGN_SYSTEM §8).
 window.addEventListener('beforeprint', () => document.querySelectorAll('details').forEach((d) => { d.open = true }))
 
