@@ -23,8 +23,8 @@ export type Outcome = {
   text: TextCompare | null
   /** Why a copy could not be compared, when level is 'no_compare'. */
   reason: OriginalError | 'not_aligned' | null
-  /** Side-by-side previews (data: URLs): the original and the copy lined up on it. */
-  preview: { original: string; copy: string } | null
+  /** Preview (data: URL) of the copy lined up on the original; the original itself is never shown (D-080). */
+  preview: { copy: string } | null
 }
 
 export type Checked = { outcomes: Outcome[]; skipped: Skip[] }
@@ -136,7 +136,7 @@ export async function checkFiles(files: File[], ask: Ask, onStep: (s: string) =>
       chain: chainAnswer(e),
       image,
       text,
-      preview: { original: toDataUrl(o.page.image, PREVIEW_WIDTH), copy: toDataUrl(lined, PREVIEW_WIDTH) },
+      preview: { copy: toDataUrl(lined, PREVIEW_WIDTH) },
     })
   }
   return { ok: true, data: { outcomes, skipped } }

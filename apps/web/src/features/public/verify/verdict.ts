@@ -4,7 +4,7 @@ import type { TextCompare } from './text'
 
 /**
  * How close a file is to the certificate it claims to be (D-035, GLOSSARY). Only `original` (same bytes as the
- * hash on chain) may carry the ✅ seal; the others say how the copy compares and always show the original.
+ * hash on chain) may carry the ✅ seal; the others say how the copy compares.
  */
 export type Level = 'original' | 'content_match' | 'similar' | 'mismatch' | 'no_compare' | 'not_found'
 
