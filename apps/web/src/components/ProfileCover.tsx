@@ -20,8 +20,8 @@ export function ProfileCover({ name, image, tone = 'brand', fit = 'cover', label
   }
   if (small) {
     return (
-      <div aria-hidden="true" className={`grid h-full w-full place-items-center ${TONE[tone]}`}>
-        {fit === 'contain' ? <NavIcon zone="me" path="institutions" className="size-9" /> : <span className="font-display text-4xl leading-none">{initialOf(name)}</span>}
+      <div aria-hidden="true" className={`@container grid h-full w-full place-items-center ${TONE[tone]}`}>
+        {fit === 'contain' ? <NavIcon zone="me" path="institutions" className="size-9" /> : <span className="font-display text-[min(2.25rem,60cqw)] leading-none">{initialOf(name)}</span>}
       </div>
     )
   }

@@ -52,7 +52,7 @@ function LegalDocument({ title, intro, sections, other }: {
           <h2 id="toc-title" className="mb-3 text-lg font-semibold">สารบัญ</h2>
           <ol className="flex list-decimal flex-col gap-1 pl-6">
             {sections.map((s) => (
-              <li key={s.id}><a href={`#${s.id}`} className="inline-block py-1 hover:underline">{s.title}</a></li>
+              <li key={s.id}><a href={`#${s.id}`} className="block py-1 hover:underline">{s.title}</a></li>
             ))}
           </ol>
         </nav>

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 type Props = { value: string; onChange: (value: string) => void; disabled?: boolean; autoFocus?: boolean }
 
-/** Six boxes holding one contiguous code; focus always moves to the next empty box. */
+/** Six boxes holding one contiguous code; they shrink together so all six fit a phone popup; focus always moves to the next empty box. */
 export function OtpInput({ value, onChange, disabled, autoFocus }: Props) {
   const refs = useRef<(HTMLInputElement | null)[]>([])
   // focus() fires onFocus before the parent re-renders, so handlers read the latest code from here, not from props.
@@ -23,7 +23,7 @@ export function OtpInput({ value, onChange, disabled, autoFocus }: Props) {
   }
 
   return (
-    <div role="group" aria-label="รหัสยืนยัน 6 หลัก" className="flex gap-2">
+    <div role="group" aria-label="รหัสยืนยัน 6 หลัก" className="flex gap-1.5 sm:gap-2">
       {Array.from({ length: 6 }, (_, i) => (
         <input
           key={i}
@@ -35,7 +35,7 @@ export function OtpInput({ value, onChange, disabled, autoFocus }: Props) {
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           disabled={disabled}
           value={value[i] ?? ''}
-          className="h-12 w-11 rounded-md border border-ink bg-paper text-center font-mono text-xl"
+          className="h-12 w-11 min-w-0 rounded-md border border-ink bg-paper text-center font-mono text-xl"
           onFocus={() => {
             if (i > latest.current.length) focusAt(latest.current.length)
           }}

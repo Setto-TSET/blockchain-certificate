@@ -29,7 +29,7 @@ export function PersonDialog({ person, onClose }: { person: Person | null; onClo
       {person && (
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-start gap-5">
-            <span className="block size-28 shrink-0 overflow-hidden rounded-lg border border-ink"><ProfileCover name={person.name} image={person.avatar_url} /></span>
+            <span className="block size-28 shrink-0 overflow-hidden rounded-lg border border-ink"><ProfileCover small name={person.name} image={person.avatar_url} /></span>
             <dl className="grid min-w-0 flex-1 gap-1">
               <dt className="font-medium">มหาวิทยาลัย</dt><dd>{person.university || '—'}</dd>
               <dt className="font-medium">สถานะการยืนยัน</dt>

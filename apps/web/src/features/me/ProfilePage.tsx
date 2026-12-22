@@ -182,7 +182,7 @@ function PublicPreview({ profile, privacy }: { profile: Profile; privacy: Privac
   ].filter((v): v is string => typeof v === 'string' && v !== '')
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-ink p-5 text-on-dark">
-      <span className="block size-24 overflow-hidden rounded-full border-2 border-paper"><ProfileCover name={name} image={profile.avatar_url} /></span>
+      <span className="block size-24 overflow-hidden rounded-full border-2 border-paper"><ProfileCover small name={name} image={profile.avatar_url} /></span>
       <p className="font-display text-xl">{name}</p>
       {lines.map((l) => <p key={l}>{l}</p>)}
       <VerifiedStatus verified={Boolean(profile.verified_at)} by={profile.verified_by_label} at={profile.verified_at} tone="dark" />
