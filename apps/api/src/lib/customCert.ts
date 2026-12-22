@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { z } from "zod";
 import { need } from "./env";
 import { fetchPublicLogo, renderCertificate, type RenderMeta, type RenderOptions } from "./render";
+import { orderedImages } from "./pdfImages";
 import { SARABUN_BOLD } from "./fonts.generated";
 
 const W = 842;
@@ -68,7 +69,8 @@ export async function renderCustomCertificate(
   });
   doc.registerFont("thb", Buffer.from(SARABUN_BOLD, "base64"));
 
-  doc.image(Buffer.from(bg), 0, 0, { width: W, height: H });
+  const images = orderedImages(doc);
+  images.draw(bg, 0, 0, { width: W, height: H });
 
   // Centred on the chosen point; shrinks instead of running past the nearer page edge.
   const cx = W * layout.name_x;
@@ -83,6 +85,7 @@ export async function renderCustomCertificate(
   const url = `${appUrl.replace(/\/$/, "")}/verify/${certId}`;
   const qr = await QRCode.toBuffer(url, { type: "png", margin: 4, width: 240, errorCorrectionLevel: "H" });
   doc.rect(W - 154, H - 154, 118, 118).fill([255, 255, 255]);
+  await images.ready();
   doc.image(qr, W - 150, H - 150, { width: 110, height: 110 });
 
   if (opts.preview) {
