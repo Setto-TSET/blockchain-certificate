@@ -212,7 +212,7 @@ function RecipientStep({ instId, data, setData }: { instId: string; data: Data; 
               <label className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-surface">
                 <input type="checkbox" className="size-5 shrink-0 accent-ink" checked={picked.has(p.user_id)} onChange={() => toggle(p)}
                   disabled={!picked.has(p.user_id) && total >= BATCH_MAX_ROWS} aria-label={`เลือก ${p.name || p.email}`} />
-                <span className="size-10 shrink-0 overflow-hidden rounded-full border border-ink"><ProfileCover name={p.name || p.email} image={p.avatar_url} /></span>
+                <span className="size-10 shrink-0 overflow-hidden rounded-full border border-ink"><ProfileCover small name={p.name || p.email} image={p.avatar_url} /></span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="inline-flex items-center gap-2 font-medium">{p.name || '—'}{p.verified && <DocMarkBadge mark="ok" size="sm" />}</span>
                   <span className="wrap-anywhere text-ink-soft">{p.email} · {MEMBER_ROLE_LABEL[p.member_role]}</span>
