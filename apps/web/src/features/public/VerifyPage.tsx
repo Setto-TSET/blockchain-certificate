@@ -160,7 +160,7 @@ export function VerifyPage() {
                         <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3" />
                       </svg>
                     </span>
-                    <span className="text-lg font-medium break-all">
+                    <span className="max-w-full text-lg font-medium wrap-anywhere">
                       {files.length ? files.map((f) => f.name).join(', ') : <>เลือกไฟล์ <span className="whitespace-nowrap">หรือลากมาวางที่นี่</span></>}
                     </span>
                     <span id="verify-file-label" className="text-ink-soft">{FILE_LABEL}</span>
@@ -213,7 +213,7 @@ export function VerifyPage() {
         <div className="flex flex-col gap-6">
           {checked.outcomes.map((o, i) => (
             <div key={`${o.name}-${i}`} className="flex flex-col gap-2">
-              {checked.outcomes.length > 1 && <p className="break-all text-sm text-ink-soft">ไฟล์ {o.name}</p>}
+              {checked.outcomes.length > 1 && <p className="wrap-anywhere text-sm text-ink-soft">ไฟล์ {o.name}</p>}
               <CopyResult o={o} headingId={`verify-result-${i}`} />
             </div>
           ))}
@@ -221,7 +221,7 @@ export function VerifyPage() {
             <section aria-labelledby="verify-skipped" className="rounded-lg bg-surface-sunk p-4">
               <h2 id="verify-skipped" className="font-semibold">ไฟล์ที่ไม่ได้ตรวจสอบ</h2>
               <ul className="mt-2 list-disc pl-6">
-                {checked.skipped.map((k) => <li key={k.name} className="break-all">{k.name}: {SKIP_REASON[k.reason]}</li>)}
+                {checked.skipped.map((k) => <li key={k.name} className="wrap-anywhere">{k.name}: {SKIP_REASON[k.reason]}</li>)}
               </ul>
             </section>
           )}
