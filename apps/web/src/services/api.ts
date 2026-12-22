@@ -1,5 +1,9 @@
+import { markDataChanged } from '../lib/freshness'
 import { supabase } from '../lib/supabase'
 import type { Result } from '../features/auth/session'
+
+/** Signed-in routes that only read; every other one may have saved something, so cached pages must reload. */
+const READ_ONLY = new Set(['admin-files', 'record-export', 'system-status', 'wallet-history'])
 
 /** POST to an apps/api route with the current session token. Errors come back as message codes, never raw text. */
 export function callApi<T>(route: string, body: unknown): Promise<Result<T>> {
@@ -44,7 +48,10 @@ async function post<T>(route: string, body: BodyInit, headers: Record<string, st
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
   if (!token) return { ok: false, code: 'unauthorized' }
-  return send<T>(route, body, { ...headers, authorization: `Bearer ${token}` })
+  const r = await send<T>(route, body, { ...headers, authorization: `Bearer ${token}` })
+  // Also after an error: the server may have saved part of the work (or the answer was lost).
+  if (!READ_ONLY.has(route)) markDataChanged()
+  return r
 }
 
 async function send<T>(route: string, body: BodyInit, headers: Record<string, string>): Promise<Result<T>> {
@@ -72,6 +79,7 @@ export async function callApiFormProgress<T>(route: string, form: FormData, onPr
     xhr.open('POST', `${import.meta.env.VITE_API_URL ?? ''}/api/${route}`)
     xhr.setRequestHeader('authorization', `Bearer ${token}`)
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))) }
+    xhr.onloadend = markDataChanged
     xhr.onload = () => {
       let json: (T & { error?: string }) | null = null
       try { json = JSON.parse(xhr.responseText) as T & { error?: string } } catch { /* not JSON */ }

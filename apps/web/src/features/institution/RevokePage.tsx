@@ -39,7 +39,7 @@ export function RevokePage() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<DialogResult | null>(null)
-  const list = useQuery({ queryKey: ['issued', instId, 'live', q], queryFn: () => listIssued(instId, 0, { q, live: true, size: 60 }) })
+  const list = useQuery({ queryKey: ['issued', instId, 'live', q], queryFn: () => listIssued(instId, 0, { q, live: true, size: 60 }), staleTime: 0 })
   const reason = (choice === OTHER ? other : choice).trim()
 
   const toggle = (c: IssuedCert) => setPicked((m) => {

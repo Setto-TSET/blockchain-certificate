@@ -2,7 +2,7 @@ import { usePageTitle } from '../../lib/usePageTitle'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CaptchaWidget } from '../../components/Turnstile'
-import { BrandMark } from '../public/directory'
+import { BrandMark } from '../../components/BrandMark'
 
 // The page under the popup is decoration only; unit tests skip it (it needs live queries).
 const Backdrop = import.meta.env.MODE === 'test'

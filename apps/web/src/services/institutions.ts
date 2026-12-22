@@ -1,4 +1,5 @@
 import { DEMO, demo } from '../lib/demo'
+import { markDataChanged } from '../lib/freshness'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { Result } from '../features/auth/session'
@@ -46,6 +47,7 @@ export async function updateInstitutionContact(id: string, patch: InstitutionPro
     .update({ contact_email: patch.contact_email || null, website: patch.website || null, description: patch.description || null, facebook_url: patch.facebook_url || null })
     .eq('id', id)
     .select('id')
+  markDataChanged()
   if (error) return { ok: false, code: 'internal_error' }
   // RLS filters rows silently: zero rows means no permission, not success.
   return data.length === 1 ? { ok: true, data: undefined } : { ok: false, code: 'forbidden' }

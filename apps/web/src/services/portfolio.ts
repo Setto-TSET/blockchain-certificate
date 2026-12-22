@@ -1,4 +1,5 @@
 import { DEMO, demo } from '../lib/demo'
+import { markDataChanged } from '../lib/freshness'
 import { supabase } from '../lib/supabase'
 import type { Result } from '../features/auth/session'
 import { callApiForm, callApiFormProgress } from './api'
@@ -60,6 +61,7 @@ export async function signedUrl(path: string): Promise<Result<string>> {
 export async function setItemPublic(id: string, isPublic: boolean): Promise<Result> {
   if (DEMO) return demo.setItemPublic(id, isPublic)
   const { data, error } = await supabase.from('portfolio_items').update({ is_public: isPublic }).eq('id', id).select('id')
+  markDataChanged()
   if (error) return { ok: false, code: 'internal_error' }
   return data.length === 1 ? { ok: true, data: undefined } : { ok: false, code: 'forbidden' }
 }
@@ -70,5 +72,6 @@ export async function deletePortfolioItem(item: PortfolioItem): Promise<Result> 
   const file = await supabase.storage.from(BUCKET).remove([item.file_url])
   if (file.error) return { ok: false, code: 'internal_error' }
   const { error } = await supabase.from('portfolio_items').delete().eq('id', item.id)
+  markDataChanged()
   return error ? { ok: false, code: 'internal_error' } : { ok: true, data: undefined }
 }
