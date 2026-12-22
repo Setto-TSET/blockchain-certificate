@@ -1217,7 +1217,7 @@ alter table profiles
 - tab "สรุปภาพรวม" มี **รายงานประจำเดือนสำเร็จรูป**: ปุ่มเดียวได้ PDF สรุปเดือน (ตัวเลข + กราฟแท่งง่าย ๆ) — ใช้เดโมตอนสอบได้
 - ทุกการ export ถูกบันทึกลง `audit_logs` (action `export_report`, หมวด, ช่วงเวลา, จำนวนแถว) — เพราะไฟล์ export มีข้อมูลส่วนบุคคล
 - จำกัด: export สูงสุด 100,000 แถว/ครั้ง; เกินให้แบ่งช่วงเวลา
-- สิทธิ์: platform_admin เห็นทุกหมวด; **หมวด login ของ super_admin คนอื่นเห็นได้เฉพาะ super_admin**; institution_admin ไม่เห็นหน้านี้ (ใช้ `/institution/:id/audit` ของตัวเองซึ่งมี export CSV ได้เช่นกัน)
+- สิทธิ์ (แก้ตาม D-082): super_admin เห็นทุกหมวดรวมแท็บ "ทั้งหมด"; platform_admin เห็น 6 หมวดหลัก; **หมวด login ของ super_admin คนอื่นเห็นได้เฉพาะ super_admin**; institution_admin ไม่เห็นหน้านี้ (ใช้ `/institution/:id/audit` ของตัวเองซึ่งมี export CSV ได้เช่นกัน)
 
 ### 12.15 สิ่งที่ตัดออกจากขอบเขตนี้ (ระบุในเล่มว่าเป็นงานอนาคต)
 - ZKP / DID / zkEVM ตามข้อ 9 ของโครงร่าง, การเข้ารหัสไฟล์บน IPFS แบบ E2E, self-custody wallet (MetaMask), การออกใบข้ามสถาบัน (co-issue), ระบบ marketplace/ค้นหาคนจากนายจ้าง, mobile app

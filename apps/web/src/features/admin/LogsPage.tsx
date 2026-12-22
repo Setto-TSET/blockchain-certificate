@@ -12,14 +12,25 @@ import { downloadCsv, type CsvColumn } from '../../lib/csv'
 import { shortValue } from '../../lib/format'
 import { auditActionLabel, CERT_STATUS_LABEL } from '../../lib/labels'
 import { listAllAudit } from '../../services/audit'
-import { getSummary, getWalletHistory, listCertLog, listChainTxs, listLogins, recordExport, type ExportCategory } from '../../services/logs'
+import { getSummary, getWalletHistory, listCertLog, listChainTxs, listLogins, listSiteLog, recordExport, type ExportCategory, type SiteLogRow, type SiteLogSource } from '../../services/logs'
+import { useAuth } from '../auth/useAuth'
 import { AuditTable } from '../institution/AuditPage'
 import { SkeletonRows } from '../../components/ui/Skeleton'
 import { DataTable } from '../../components/ui/DataTable'
 
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
-type Tab = 'audit' | 'logins' | 'chain' | 'wallet' | 'certificates' | 'summary'
-const TABS: { id: Tab; label: string }[] = [
+type Tab = SiteLogSource | 'audit' | 'logins' | 'chain' | 'wallet' | 'certificates' | 'summary'
+/** D-082: the whole site's log, for the super admin only (the database returns nothing to anyone else). */
+const SITE_TABS: { id: SiteLogSource; label: string }[] = [
+  { id: 'all', label: 'ทั้งหมด' },
+  { id: 'notification', label: 'การแจ้งเตือน' },
+  { id: 'share', label: 'ลิงก์แชร์' },
+  { id: 'upload', label: 'การอัปโหลดผลงาน' },
+  { id: 'request', label: 'คำขอยืนยันสถาบัน' },
+  { id: 'job', label: 'งานออกเกียรติบัตรหลายใบ' },
+]
+const isSite = (t: Tab): t is SiteLogSource => SITE_TABS.some((s) => s.id === t)
+const BASE_TABS: { id: Tab; label: string }[] = [
   { id: 'audit', label: 'การกระทำในระบบ' },
   { id: 'logins', label: 'ประวัติการเข้าสู่ระบบ' },
   { id: 'chain', label: 'ธุรกรรมบล็อกเชน' },
@@ -28,22 +39,54 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'summary', label: 'สรุปภาพรวม' },
 ]
 const TX_KIND: Record<string, string> = { issue: 'ออกเกียรติบัตร', revoke: 'เพิกถอนเกียรติบัตร', approve_issuer: 'อนุมัติสถาบัน', revoke_issuer: 'ระงับสถาบัน' }
+const SOURCE_LABEL: Record<string, string> = { audit: 'การกระทำในระบบ', login: 'เข้าสู่ระบบ', chain: 'บล็อกเชน', ...Object.fromEntries(SITE_TABS.map((t) => [t.id, t.label])) }
+const SITE_STATUS: Record<string, string> = {
+  success: 'สำเร็จ', failed: 'ไม่สำเร็จ', pending: 'รอดำเนินการ', confirmed: 'ยืนยันแล้ว', email_sent: 'ส่งอีเมลแล้ว', in_app: 'แจ้งในเว็บเท่านั้น',
+  active: 'ใช้งานได้', expired: 'หมดอายุ', revoked: 'ยกเลิกแล้ว', trashed: 'อยู่ในถังขยะ', verified: 'ยืนยันแล้ว', rejected: 'ไม่ผ่าน',
+  approved: 'อนุมัติแล้ว', suspended: 'ระงับ', queued: 'รอคิว', running: 'กำลังทำ', done: 'เสร็จแล้ว', partial: 'เสร็จบางส่วน',
+}
 const PURPOSE: Record<string, string> = { ...TX_KIND, deposit: 'เติมเหรียญ', deploy: 'ติดตั้งสัญญาบนบล็อกเชน', admin: 'ตั้งค่าเจ้าของสัญญา', transfer: 'โอนออก' }
 const eth = (v: string, digits = 6) => Number(v).toLocaleString('th-TH', { maximumFractionDigits: digits })
 const TX_STATUS = { pending: 'รอยืนยัน', confirmed: 'ยืนยันแล้ว', failed: 'ไม่สำเร็จ' } as const
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
+/** What happened, in plain Thai. Notifications carry their own Thai title. */
+function siteAction(r: SiteLogRow): string {
+  if (r.source === 'chain') return TX_KIND[r.action] ?? r.action
+  if (r.source === 'notification') return r.action
+  if (r.source === 'upload') return 'อัปโหลดผลงาน'
+  if (r.source === 'request') return 'ขอยืนยันสถาบัน'
+  if (r.source === 'job') return 'ออกเกียรติบัตรหลายใบ'
+  return auditActionLabel(r.action)
+}
+const siteWho = (r: SiteLogRow) => r.who ?? (r.source === 'chain' || r.meta.system === true ? 'ระบบ' : 'ผู้ใช้ที่ลบบัญชีแล้ว')
+function siteDetail(r: SiteLogRow): string {
+  const m = r.meta
+  const str = (k: string) => (typeof m[k] === 'string' && m[k] !== '' ? (m[k] as string) : null)
+  const num = (k: string) => (typeof m[k] === 'number' ? (m[k] as number) : 0)
+  const parts: (string | null)[] = [r.target, str('reason') && `เหตุผล: ${str('reason')}`]
+  if (r.source === 'login') parts.push(str('ip') && `IP ${str('ip')}`, str('device'))
+  if (r.source === 'chain') parts.push(str('tx_hash'), str('error'))
+  if (r.source === 'share') parts.push(`เปิดดู ${num('views').toLocaleString('th-TH')} ครั้ง`, str('expires_at') ? `ใช้ได้ถึง ${when(str('expires_at'))}` : 'ไม่มีวันหมดอายุ')
+  if (r.source === 'upload') parts.push(str('mime'), `${Math.max(1, Math.round(num('bytes') / 1024)).toLocaleString('th-TH')} KB`)
+  if (r.source === 'job') parts.push(`สำเร็จ ${num('done')} จาก ${num('total')} ใบ`, num('failed') ? `ไม่สำเร็จ ${num('failed')} ใบ` : null)
+  return parts.filter(Boolean).join(' · ')
+}
+const siteStatus = (r: SiteLogRow) => (r.status ? SITE_STATUS[r.status] ?? r.status : '')
 const matches = (q: string, ...fields: (string | number | null | undefined)[]) => !q || fields.some((f) => f !== null && f !== undefined && String(f).toLowerCase().includes(q))
 
 function Table({ head, rows, minWidth = '44rem' }: { head: string[]; rows: ReactNode[][]; minWidth?: string }) {
   return (
-    <DataTable compact caption={head.join(' · ')} minWidth={minWidth} rows={rows} rowKey={(_, i) => String(i)}
+    <DataTable compact stack caption={head.join(' · ')} minWidth={minWidth} rows={rows} rowKey={(_, i) => String(i)}
       columns={head.map((h, j) => ({ head: h, cell: (r: ReactNode[]) => r[j] }))} />
   )
 }
 
 /** /admin/logs — the log & report center (PROJECT_PLAN §12.14): one tab per source, shared filters, CSV export. */
 export function LogsPage() {
-  const [tab, setTab] = useUrlState<Tab>('tab', 'audit', TABS.map((t) => t.id))
+  const { profile } = useAuth()
+  const isSuper = profile?.role === 'super_admin'
+  const TABS = isSuper ? [SITE_TABS[0]!, ...BASE_TABS, ...SITE_TABS.slice(1)] : BASE_TABS
+  const [tab, setTab] = useUrlState<Tab>('tab', isSuper ? 'all' : 'audit', TABS.map((t) => t.id))
   const [range, setRange] = useUrlState<Range>('range', '7d', Object.keys(RANGE_LABEL) as Range[])
   const [text, setText] = useState('')
   const since = rangeSince(range)
@@ -55,18 +98,20 @@ export function LogsPage() {
   const certs = useQuery({ queryKey: ['logs', 'certs', range], queryFn: () => listCertLog(since), enabled: tab === 'certificates' })
   const summary = useQuery({ queryKey: ['logs', 'summary', range], queryFn: () => getSummary(since), enabled: tab === 'summary' })
   const wallet = useQuery({ queryKey: ['logs', 'wallet', range], queryFn: () => getWalletHistory(since ?? null), enabled: tab === 'wallet' })
+  const site = useQuery({ queryKey: ['logs', 'site', tab, range], queryFn: () => listSiteLog(isSite(tab) ? tab : 'all', since), enabled: isSite(tab) })
   const [flow, setFlow] = useState<'' | 'in' | 'out'>('')
 
   const view = useMemo(() => ({
+    site: (site.data ?? []).filter((r) => matches(q, r.who, siteAction(r), siteDetail(r), siteStatus(r), SOURCE_LABEL[r.source])),
     audit: (audit.data ?? []).filter((r) => matches(q, r.actor_name, auditActionLabel(r.action), r.target_label)),
     logins: (logins.data ?? []).filter((r) => matches(q, r.email, r.ip)),
     chain: (chain.data ?? []).filter((r) => matches(q, r.tx_hash, TX_KIND[r.kind] ?? r.kind)),
     certs: (certs.data ?? []).filter((r) => matches(q, r.institution, r.issuer, r.activity_name)),
     wallet: (wallet.data?.entries ?? []).filter((r) => (!flow || r.direction === flow) && matches(q, r.hash, r.counterparty, r.purpose ? PURPOSE[r.purpose] : 'ไม่ทราบ')),
-  }), [audit.data, logins.data, chain.data, certs.data, wallet.data, flow, q])
+  }), [audit.data, logins.data, chain.data, certs.data, wallet.data, site.data, flow, q])
 
-  const active = { audit, logins, chain, wallet, certificates: certs, summary }[tab]
-  const exportable = tab === 'summary' ? Boolean(summary.data)
+  const active = isSite(tab) ? site : { audit, logins, chain, wallet, certificates: certs, summary }[tab]
+  const exportable = isSite(tab) ? view.site.length > 0 : tab === 'summary' ? Boolean(summary.data)
     : ({ audit: view.audit, logins: view.logins, chain: view.chain, wallet: view.wallet, certificates: view.certs }[tab]?.length ?? 0) > 0
   const onTabKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     const i = TABS.findIndex((t) => t.id === tab)
@@ -82,6 +127,10 @@ export function LogsPage() {
     void recordExport(category, rows.length, range)
   }
   const doExport = () => {
+    if (isSite(tab)) exportCsv(tab, view.site, [
+      { header: 'เวลา', value: (r) => r.at }, { header: 'หมวด', value: (r) => SOURCE_LABEL[r.source] ?? r.source }, { header: 'ผู้เกี่ยวข้อง', value: siteWho },
+      { header: 'รายการ', value: siteAction }, { header: 'รายละเอียด', value: siteDetail }, { header: 'สถานะ', value: siteStatus },
+    ])
     if (tab === 'audit') exportCsv('audit', view.audit, [
       { header: 'เวลา', value: (r) => r.created_at }, { header: 'ผู้ทำรายการ', value: (r) => r.actor_name },
       { header: 'การทำรายการ', value: (r) => auditActionLabel(r.action) }, { header: 'รายการที่เกี่ยวข้อง', value: (r) => r.target_label },
@@ -121,7 +170,13 @@ export function LogsPage() {
     <section className="flex flex-col gap-6">
       <PageHeader title="ประวัติการทำรายการและรายงาน" lead="รวมบันทึกทุกหมวดของระบบไว้ที่เดียว กรองตามช่วงเวลาและส่งออกเป็น CSV ได้" actions={<Button variant="secondary" onClick={doExport} disabled={!exportable}>ส่งออก CSV</Button>} />
 
-      <div role="tablist" aria-label="หมวดบันทึก" className="flex flex-wrap gap-2">
+      <label className="flex flex-col gap-1 md:hidden">
+        <span className="font-medium">หมวดบันทึก</span>
+        <select value={tab} onChange={(e) => setTab(e.target.value as Tab)} className="min-h-12 w-full rounded-md border border-ink bg-paper px-4 text-base">
+          {TABS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+        </select>
+      </label>
+      <div role="tablist" aria-label="หมวดบันทึก" className="hidden flex-wrap gap-2 md:flex">
         {TABS.map((t) => (
           <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="log-panel" tabIndex={tab === t.id ? 0 : -1}
             onClick={() => setTab(t.id)} onKeyDown={onTabKey}
@@ -145,6 +200,12 @@ export function LogsPage() {
         {active.isPending && <SkeletonRows />}
         {active.isError && <FormError code="network_error" />}
 
+        {isSite(tab) && site.data && (view.site.length ? (
+          <Table head={tab === 'all' ? ['เวลา', 'หมวด', 'ผู้เกี่ยวข้อง', 'รายการ', 'รายละเอียด', 'สถานะ'] : ['เวลา', 'ผู้เกี่ยวข้อง', 'รายการ', 'รายละเอียด', 'สถานะ']} minWidth="60rem" rows={view.site.map((r) => [
+            <span className="whitespace-nowrap text-sm tabular">{when(r.at)}</span>, ...(tab === 'all' ? [SOURCE_LABEL[r.source] ?? r.source] : []), siteWho(r), siteAction(r),
+            <span className="line-clamp-3 text-sm text-ink-soft">{siteDetail(r) || '—'}</span>, r.status === 'failed' ? <strong>{siteStatus(r)}</strong> : siteStatus(r) || '—',
+          ])} />
+        ) : empty)}
         {tab === 'audit' && audit.data && (view.audit.length ? <AuditTable rows={view.audit} /> : empty)}
         {tab === 'logins' && logins.data && (view.logins.length ? (
           <Table head={['เวลา', 'อีเมล', 'ผล', 'IP', 'อุปกรณ์']} minWidth="52rem" rows={view.logins.map((r) => [

@@ -46,6 +46,16 @@ export async function listCertLog(since?: string): Promise<CertLogRow[]> {
   }))
 }
 
+/** D-082: every log of the site for the super admin, through super_admin_log (0032). Others get no rows. */
+export type SiteLogSource = 'all' | 'notification' | 'share' | 'upload' | 'request' | 'job'
+export type SiteLogRow = { id: string; at: string | null; source: string; who: string | null; action: string; target: string | null; status: string | null; meta: Record<string, unknown> }
+export async function listSiteLog(source: SiteLogSource, since?: string): Promise<SiteLogRow[]> {
+  if (DEMO) return []
+  const { data, error } = await supabase.rpc('super_admin_log', since ? { p_source: source, p_since: since } : { p_source: source })
+  if (error) throw error
+  return data.map((r) => ({ ...r, meta: typeof r.meta === 'object' && r.meta !== null && !Array.isArray(r.meta) ? r.meta : {} }))
+}
+
 export type Summary = { newUsers: number; newInstitutions: number; issued: number; revoked: number; txConfirmed: number; txFailed: number; gasUsed: number }
 export async function getSummary(since?: string): Promise<Summary> {
   if (DEMO) return { newUsers: 0, newInstitutions: 0, issued: 0, revoked: 0, txConfirmed: 0, txFailed: 0, gasUsed: 0 }
@@ -72,7 +82,7 @@ export async function getSummary(since?: string): Promise<Summary> {
   }
 }
 
-export type ExportCategory = 'audit' | 'logins' | 'chain' | 'certificates' | 'summary' | 'institution_audit' | 'wallet'
+export type ExportCategory = 'audit' | 'logins' | 'chain' | 'certificates' | 'summary' | 'institution_audit' | 'wallet' | SiteLogSource
 /** §12.14: record each export in audit_logs (best effort — the file is already in the user's hands). */
 export function recordExport(category: ExportCategory, rows: number, range: Range, institution_id?: string): Promise<Result<{ ok: true }>> {
   if (DEMO) return Promise.resolve({ ok: true, data: { ok: true } })
