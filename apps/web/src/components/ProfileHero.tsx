@@ -57,7 +57,7 @@ export function ProfileHero({ name, avatarUrl, status, facts, skills, moreSkills
         </div>
         {stats.length > 0 && <dl className="grid grid-cols-3 gap-3 border-t border-ink/15 pt-4 lg:w-64 lg:shrink-0 lg:grid-cols-1 lg:content-center lg:gap-2 lg:border-t-0 lg:border-l lg:pt-5 lg:pl-8">
           {stats.map((s) => (
-            <div key={s.label} className="flex items-center gap-3">
+            <div key={s.label} className="flex items-center gap-3 max-sm:items-end">
               {/* Phone: three numbers side by side without icons, so the header stays short. */}
               <span className="hidden size-10 shrink-0 place-items-center rounded-full bg-surface sm:grid"><NavIcon zone={s.icon.zone} path={s.icon.path} className="size-5" /></span>
               <div className="flex min-w-0 flex-1 flex-col lg:flex-row lg:items-baseline lg:justify-between lg:gap-3">

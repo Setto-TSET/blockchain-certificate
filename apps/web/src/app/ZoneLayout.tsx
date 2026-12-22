@@ -48,8 +48,8 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
           <nav aria-label="ตำแหน่งหน้า" className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1">
             <BackButton fallback={home} />
             <ol className="flex flex-wrap items-center gap-2 text-ink-soft">
-              <li><Link to={home} className="inline-flex min-h-11 items-center hover:text-ink hover:underline">{title || 'หน้าหลัก'}</Link></li>
-              {current && current.path !== 'dashboard' && <li aria-current="page" className="before:mr-2 before:content-['/'] text-ink">{current.label}</li>}
+              <li className={current && current.path !== 'dashboard' ? "after:ml-2 after:content-['/']" : undefined}><Link to={home} className="inline-flex min-h-11 items-center hover:text-ink hover:underline">{title || 'หน้าหลัก'}</Link></li>
+              {current && current.path !== 'dashboard' && <li aria-current="page" className="text-ink">{current.label}</li>}
             </ol>
           </nav>
           <div key={pathname} className="animate-enter">
