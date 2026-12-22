@@ -58,7 +58,7 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
         <p className="text-ink-soft">ระบบใช้ ETH ทดสอบในกระเป๋านี้จ่ายค่าบันทึกเกียรติบัตรลงบล็อกเชน ไม่มีมูลค่าจริง แต่ faucet แจกจำกัดต่อวัน ควรตุนไว้ก่อนวันเดโม</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[auto_1fr]">
         <div className="flex flex-col items-center gap-3">
           {qr ? <img src={qr} alt="คิวอาร์โค้ดที่อยู่กระเป๋าระบบสำหรับโอน Sepolia ETH" className="size-44 rounded-md border border-ink" /> : <span className="size-44 rounded-md bg-surface" />}
           <p className="max-w-44 text-center text-ink-soft">สแกนด้วยแอปกระเป๋าบนมือถือเพื่อโอนเข้า</p>
@@ -75,7 +75,7 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
           <div className="flex flex-col gap-2">
             <span className="font-medium">1. รับฟรีจาก faucet</span>
             <p className="text-ink-soft">คัดลอกที่อยู่ด้านบน แล้ววางในหน้า faucet (เปิดในแท็บใหม่)</p>
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {FAUCETS.map((f) => (
                 <li key={f.name}>
                   <a href={f.url} target="_blank" rel="noreferrer noopener"

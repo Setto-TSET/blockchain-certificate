@@ -35,7 +35,7 @@ export function PublicInstitutionPage() {
       {q.isError && <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>}
       {inst && (
         <section className="animate-enter flex flex-col gap-6">
-          <header className="grid items-end gap-6 md:grid-cols-[14rem_1fr] md:gap-10">
+          <header className="grid grid-cols-1 items-end gap-6 md:grid-cols-[14rem_1fr] md:gap-10">
             <div className="aspect-square w-40 overflow-hidden rounded-lg shadow-card md:w-56">
               <ProfileCover name={inst.name} image={inst.logo_url} fit="contain" tone="grey" label="สถาบัน" />
             </div>
@@ -44,7 +44,7 @@ export function PublicInstitutionPage() {
               <p className="text-lg text-ink-soft">สถาบันที่เข้าร่วม · {INST_STATUS_LABEL.approved}</p>
             </div>
           </header>
-          <dl className="grid gap-4 rounded-lg bg-surface p-6 shadow-card sm:grid-cols-[10rem_1fr] md:p-8">
+          <dl className="grid grid-cols-1 gap-4 rounded-lg bg-surface p-6 shadow-card sm:grid-cols-[10rem_1fr] md:p-8">
             <dt className="text-ink-soft">ที่อยู่</dt>
             <dd>{inst.address}</dd>
             {inst.contact_email && <><dt className="text-ink-soft">อีเมลติดต่อ</dt><dd><a href={`mailto:${inst.contact_email}`} className="inline-flex min-h-11 items-center break-all underline">{inst.contact_email}</a></dd></>}

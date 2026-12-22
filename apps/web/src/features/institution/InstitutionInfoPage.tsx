@@ -94,7 +94,7 @@ function InfoForm({ inst }: { inst: Institution }) {
         stats={institutionStats(dash.data)} />
 
       {/* noValidate: a field may sit in a hidden tab, where the browser could not show its message; save() checks instead. */}
-      <form noValidate onSubmit={(e) => void save(e)} className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+      <form noValidate onSubmit={(e) => void save(e)} className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <PillTabs side label="ส่วนของข้อมูลสถาบัน" idPrefix="inst" tabs={tabs} value={tab} onChange={setTab} />
         <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
           <div {...panel('info')}>

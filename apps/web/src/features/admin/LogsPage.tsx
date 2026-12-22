@@ -164,7 +164,7 @@ export function LogsPage() {
         {tab === 'wallet' && wallet.data && (
           <>
             {!wallet.data.source_ok && <p role="alert" className="rounded-lg border-2 border-ink bg-paper p-4">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ) ยอดคงเหลือยังถูกต้อง ลองใหม่ภายหลัง</p>}
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard tone="brand" label="ยอดคงเหลือ" value={wallet.data.balance_eth !== null ? `${eth(wallet.data.balance_eth, 4)} ETH` : '—'} note="กระเป๋าระบบ (Sepolia)" />
               <StatCard label="เหรียญเข้า" value={`+${eth(wallet.data.in_eth, 4)}`} note="เติมจาก faucet หรือโอนเข้า ในช่วงที่เลือก" />
               <StatCard label="เหรียญออก" value={`−${formatGasAmount(wallet.data.out_eth)}`} note={`ค่าแก๊สรวม ${formatGasAmount(wallet.data.fees_eth)} — ค่าแก๊สบน Sepolia ตอนนี้ต่ำมาก ยอดคงเหลือจึงแทบไม่เปลี่ยน`} />
@@ -201,7 +201,7 @@ export function LogsPage() {
           ])} />
         ) : empty)}
         {tab === 'summary' && summary.data && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard tone="brand" label="ผู้ใช้ใหม่" value={summary.data.newUsers} />
             <StatCard label="สถาบันใหม่" value={summary.data.newInstitutions} />
             <StatCard label="เกียรติบัตรที่ออก" value={summary.data.issued} note={`เพิกถอน ${summary.data.revoked.toLocaleString('th-TH')} ใบ`} />

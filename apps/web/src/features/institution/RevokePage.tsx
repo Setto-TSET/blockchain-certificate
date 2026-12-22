@@ -81,7 +81,7 @@ export function RevokePage() {
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="เพิกถอนเกียรติบัตร" lead="เพิกถอนแล้วย้อนกลับไม่ได้ ใครตรวจสอบเกียรติบัตรที่เพิกถอนจะเห็นว่าถูกเพิกถอนพร้อมเหตุผล" />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
         <div className="flex flex-col gap-5 rounded-lg bg-surface p-6 shadow-card lg:self-start">
           <div className="flex flex-col gap-1">
             <span className="font-medium">ชื่อกิจกรรม</span>

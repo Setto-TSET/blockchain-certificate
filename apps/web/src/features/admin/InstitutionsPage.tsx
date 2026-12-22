@@ -125,13 +125,13 @@ function InstitutionDetail({ inst, onAct }: { inst: AdminInstitution; onAct: (a:
           สถาบันนี้ยังไม่ได้รับสิทธิ์ออกเกียรติบัตรบนบล็อกเชน จึงออกเกียรติบัตรไม่ได้ กด "ยืนยันสถานะ" เพื่อให้สิทธิ์
         </p>
       )}
-      <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <PillTabs side label="ส่วนของข้อมูลสถาบัน" idPrefix="inst-detail" value={tab} onChange={setTab}
           tabs={[{ key: 'info', label: 'ข้อมูลสถาบัน' }, { key: 'status', label: 'สถานะการยืนยัน' }]} />
         <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
           <div {...panel('info')}>
             <h2 className="font-display text-xl">ข้อมูลสถาบัน</h2>
-            <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">
+            <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">
               <dt className="font-medium">ID</dt><dd className="tabular">{shortId(inst.id)}</dd>
               <dt className="font-medium">ที่อยู่</dt><dd>{inst.address}</dd>
               <dt className="font-medium">อีเมล</dt><dd className="break-all">{inst.contact_email ?? '—'}</dd>

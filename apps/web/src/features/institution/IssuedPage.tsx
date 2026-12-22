@@ -107,7 +107,7 @@ export function IssuedPage() {
         {open && (
           <div className="flex flex-col gap-4">
             <CertThumb cid={open.ipfs_cid} mime={open.mime_type} status={open.status} />
-            <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[9rem_1fr]">
+            <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[9rem_1fr]">
               <dt className="font-medium">ชื่อ-นามสกุล</dt><dd>{open.recipient_name}{open.student_email && <span className="block text-ink-soft">{open.student_email}</span>}</dd>
               <dt className="font-medium">สถาบัน</dt><dd>{inst.data?.name ?? '—'}</dd>
               <dt className="font-medium">กิจกรรม</dt><dd>{open.activity_name}</dd>

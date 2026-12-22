@@ -134,7 +134,7 @@ export function VerifyPage() {
       </header>
 
       {!linkQuery && (
-        <div className="grid items-start gap-10 print:hidden lg:grid-cols-[1.35fr_1fr]">
+        <div className="grid grid-cols-1 items-start gap-10 print:hidden lg:grid-cols-[1.35fr_1fr]">
           <form onSubmit={submit} className="flex flex-col gap-5">
             <fieldset className="grid grid-cols-2 gap-1 rounded-md border border-ink bg-paper p-1">
               <legend className="sr-only">วิธีตรวจสอบ</legend>

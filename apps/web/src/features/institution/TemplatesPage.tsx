@@ -108,10 +108,10 @@ function TemplatesForm({ inst }: { inst: Institution }) {
         </div>
       )}
 
-      <div className="grid gap-6 rounded-lg bg-surface p-6 shadow-card lg:grid-cols-[1fr_minmax(0,22rem)]">
+      <div className="grid grid-cols-1 gap-6 rounded-lg bg-surface p-6 shadow-card lg:grid-cols-[1fr_minmax(0,22rem)]">
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-1 text-lg font-medium">ผู้ลงนาม</legend>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label="ชื่อผู้ลงนาม (ไม่บังคับ)" maxLength={80} value={value.signer_name} onChange={(e) => set({ signer_name: e.target.value })} />
             <TextField label="ตำแหน่งผู้ลงนาม (ไม่บังคับ)" maxLength={80} value={value.signer_title} disabled={!signer}
               hint={signer ? undefined : 'กรอกชื่อผู้ลงนามก่อน'} onChange={(e) => set({ signer_title: e.target.value })} />

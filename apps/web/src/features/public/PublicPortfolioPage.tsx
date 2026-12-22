@@ -99,7 +99,7 @@ export function PublicPortfolioPage() {
           { label: 'ทักษะ', value: p.skills.length, icon: STAT_ICON.skills },
         ]} />
 
-      <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <PillTabs side label="ส่วนของแฟ้มสะสมผลงาน" idPrefix="portfolio" tabs={tabs} value={tab} onChange={setTab} />
         <div className="min-w-0">
           <section {...panel('certs')}>
@@ -109,7 +109,7 @@ export function PublicPortfolioPage() {
             {certificates.length > 2
               ? <Carousel label="รายการเกียรติบัตร" items={certificates} itemKey={(c) => c.id} renderItem={(c) => <CertCard c={c} />} />
               : certificates.length > 0 && (
-                <ul ref={certGrid} className="grid gap-4 sm:grid-cols-2">
+                <ul ref={certGrid} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {certificates.map((c) => <li key={c.id}><CertCard c={c} /></li>)}
                 </ul>
               )}
@@ -119,7 +119,7 @@ export function PublicPortfolioPage() {
             <h2 className="font-display text-2xl">ผลงาน</h2>
             {items.length === 0 && <p className="text-ink-soft">ยังไม่มีผลงานที่แสดงในแฟ้มนี้</p>}
             {items.length > 0 && (
-              <ul ref={workGrid} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <ul ref={workGrid} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {items.map((i) => <li key={i.id}><ItemCard i={i} /></li>)}
               </ul>
             )}

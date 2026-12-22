@@ -89,7 +89,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
       <PublicHeader />
       {!still && <TimeoutNotice />}
 
-      <section className="grid items-center gap-12 py-10 md:py-16 lg:grid-cols-[1.05fr_1fr]">
+      <section className="grid grid-cols-1 items-center gap-12 py-10 md:py-16 lg:grid-cols-[1.05fr_1fr]">
         <div className="flex flex-col gap-7">
           <h1 className="text-[clamp(1.875rem,11vw,2.375rem)] leading-[1.35] sm:text-[2.6875rem] md:text-[3.75rem]">
             {/* The size follows very narrow screens (320px): these lines may not wrap, so they must fit.
@@ -128,7 +128,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
 
       <section aria-labelledby="how" className="py-12 md:py-16" data-steps>
         <SectionHead id="how" title="ทำงานอย่างไร" lead="จากสถาบันถึงผู้ตรวจสอบ เกียรติบัตรหนึ่งใบผ่านสามขั้นนี้ และทุกขั้นพิสูจน์ได้ด้วยบล็อกเชน" />
-        <ol className="grid gap-8 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-start">
+        <ol className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-start">
           {STEPS.map((s, i) => (
             <li key={s.title} data-step className={`flex min-h-[260px] flex-col justify-between gap-8 rounded-lg p-8 shadow-card md:p-10 ${STEP_RISE[i]} ${STEP_LOOK[s.tone].card}`}>
               <span aria-hidden="true" className="font-display text-[3.5rem] leading-none tabular">{String(i + 1).padStart(2, '0')}</span>
