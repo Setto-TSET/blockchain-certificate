@@ -158,7 +158,7 @@ function UserDetail({ user, canTouch, verifiable, onAct }: {
         actions={<>
           {verifiable && <Button onClick={() => onAct('verify')}>ยืนยันสถานะ</Button>}
           {canTouch && <Button variant="secondary" onClick={() => onAct('suspend')}>{user.is_active ? 'ระงับบัญชี' : 'คืนสถานะ'}</Button>}
-          {canTouch && <Button className="bg-void text-on-void hover:bg-void" onClick={() => onAct('delete')}>ลบบัญชี</Button>}
+          {canTouch && <Button variant="danger" onClick={() => onAct('delete')}>ลบบัญชี</Button>}
         </>}
         stats={[]} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">

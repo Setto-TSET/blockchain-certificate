@@ -115,7 +115,7 @@ function InstitutionDetail({ inst, onAct }: { inst: AdminInstitution; onAct: (a:
         actions={<>
           {needsChainApproval(inst) && <Button onClick={() => onAct('approve')}>ยืนยันสถานะ</Button>}
           {inst.status === 'approved'
-            ? <Button className="bg-void text-on-void hover:bg-void" onClick={() => onAct('suspend')}>ยกเลิกสถานะ</Button>
+            ? <Button variant="danger" onClick={() => onAct('suspend')}>ยกเลิกสถานะ</Button>
             : <Button onClick={() => onAct('approve')}>ยืนยันสถานะ</Button>}
         </>}
         stats={institutionStats(dash.data)} />

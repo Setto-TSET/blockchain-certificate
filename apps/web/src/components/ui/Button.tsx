@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type PointerEvent } from 'react'
 import { prefersReducedMotion } from '../../lib/motion'
 
-type Variant = 'primary' | 'secondary' | 'brand'
+type Variant = 'primary' | 'secondary' | 'brand' | 'danger'
 /** `pulse`: bump it after a successful save and the button sends out one green ring (D-078, "pulse to confirm"). */
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; pulse?: number }
 
@@ -12,6 +12,7 @@ const LOOK: Record<Variant, string> = {
   primary: 'bg-primary text-on-primary enabled:hover:bg-primary-hover',
   secondary: 'border border-field bg-paper text-ink enabled:hover:bg-surface',
   brand: 'bg-brand text-ink enabled:hover:brightness-95',
+  danger: 'bg-void text-on-void enabled:hover:brightness-95',
 }
 
 /** Ripple (D-066): a soft circle of the text colour spreads from the press point and removes itself. */

@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthContext, type AuthState } from '../auth/useAuth'
 import type { MemberRole } from '../auth/session'
-import { listAllIssued, retryCertificate, type IssuedCert } from '../../services/certificates'
+import { listAllIssued, retryCertificate, revokeCertificate, type IssuedCert } from '../../services/certificates'
 import { CertificatesPage } from './CertificatesPage'
 
 vi.mock('../../services/certificates', () => ({ listAllIssued: vi.fn(), retryCertificate: vi.fn(), revokeCertificate: vi.fn() }))
@@ -209,5 +209,109 @@ describe('retry and refetch', () => {
     const panel = within(await screen.findByRole('dialog', { name: 'สมหญิง ใจดี' }))
     expect(panel.queryByRole('button', { name: 'แชร์' })).toBeNull()
     expect(panel.queryByRole('button', { name: 'ลองอีกครั้ง' })).toBeNull()
+  })
+})
+
+describe('revoking', () => {
+  const many = (count: number, status: IssuedCert['status'] = 'verified') => Array.from({ length: count }, (_, i) => cert({ id: `m${i}`, recipient_name: `คน ${i}`, status }))
+  const done = { ok: true as const, data: { id: 'x', status: 'revoked' as const, tx_hash: '0x1' } }
+  const openDialog = async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: /^เพิกถอน/ }))
+
+  it('only live certificates can be ticked, ten at most', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue([...many(12), cert({ id: 'f', recipient_name: 'ไม่ผ่าน', status: 'failed' }), cert({ id: 'p', recipient_name: 'รอ', status: 'pending' })])
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    expect(await screen.findByRole('checkbox', { name: 'เลือก ไม่ผ่าน' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'เลือก รอ' })).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
+    expect(screen.getByText(/เลือกแล้ว 10 ใบ/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'ล้างที่เลือก' }))
+    expect(screen.queryByText(/เลือกแล้ว/)).toBeNull()
+  })
+
+  it('asks for a reason, names everyone, confirms identity once, then revokes', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue(many(2))
+    vi.mocked(revokeCertificate).mockResolvedValue(done)
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
+    await openDialog(user)
+    const box = await screen.findByRole('dialog', { name: 'เพิกถอนเกียรติบัตร 2 ใบ' })
+    expect(within(box).getByText('คน 0')).toBeInTheDocument()
+    expect(within(box).getByText(/ย้อนกลับไม่ได้/)).toBeInTheDocument()
+    await user.click(within(box).getByRole('radio', { name: 'อื่น ๆ' }))
+    await user.click(within(box).getByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    expect(await within(box).findByText('ยังไม่ได้ระบุเหตุผล')).toBeInTheDocument()
+    await user.type(within(box).getByLabelText('ระบุเหตุผล'), 'ผู้รับขอยกเลิก')
+    await user.click(within(box).getByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    expect(await screen.findByText('เพิกถอนเกียรติบัตรแล้ว')).toBeInTheDocument()
+    expect(ensure).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(revokeCertificate).mock.calls).toEqual([['m0', 'ผู้รับขอยกเลิก'], ['m1', 'ผู้รับขอยกเลิก']])
+  })
+
+  it('keeps the ones that failed ticked', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue(many(2))
+    vi.mocked(revokeCertificate).mockResolvedValueOnce(done).mockResolvedValueOnce({ ok: false, code: 'revoke_failed' })
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
+    await openDialog(user)
+    await user.click(await screen.findByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    expect(await screen.findByText(/สำเร็จ 1 ใบ ไม่สำเร็จ 1 ใบ/)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'เลือก คน 0' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'เลือก คน 1' })).toBeChecked()
+  })
+
+  it('sends nothing without identity confirmation, and stops when it runs out and is refused', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue(many(3))
+    ensure.mockReset().mockResolvedValueOnce(false).mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    vi.mocked(revokeCertificate).mockResolvedValueOnce(done).mockResolvedValueOnce({ ok: false, code: 'reauth_required' })
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
+    await openDialog(user)
+    await user.click(await screen.findByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    expect(await screen.findByText('กรุณายืนยันตัวตนอีกครั้ง', { exact: false })).toBeInTheDocument()
+    expect(revokeCertificate).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    expect(await screen.findByText(/สำเร็จ 1 ใบ ไม่สำเร็จ 2 ใบ/)).toBeInTheDocument()
+    expect(revokeCertificate).toHaveBeenCalledTimes(2)
+  })
+
+  const sendAll = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
+    await openDialog(user)
+    await user.click(await screen.findByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+  }
+
+  it('keeps the result when the status filter then finds nothing', async () => {
+    vi.mocked(listAllIssued).mockResolvedValueOnce(many(2)).mockResolvedValue(many(2, 'revoked'))
+    vi.mocked(revokeCertificate).mockResolvedValue(done)
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์&status=verified')
+    await sendAll(user)
+    expect(await screen.findByText('ไม่มีเกียรติบัตรในสถานะนี้')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตรแล้ว' })).toBeInTheDocument()
+    expect(screen.queryByText(/เลือกแล้ว/)).toBeNull()
+  })
+
+  it('keeps the result when the refetch after it fails', async () => {
+    vi.mocked(listAllIssued).mockResolvedValueOnce(many(2)).mockRejectedValue(new Error('down'))
+    vi.mocked(revokeCertificate).mockResolvedValue(done)
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await sendAll(user)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตรแล้ว' })).toBeInTheDocument()
+  })
+
+  it('cannot be confirmed again while the list is refreshing', async () => {
+    vi.mocked(listAllIssued).mockResolvedValueOnce(many(2)).mockReturnValue(new Promise(() => {}))
+    vi.mocked(revokeCertificate).mockResolvedValue(done)
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await sendAll(user)
+    expect(await screen.findByText('กำลังเพิกถอน 2/2…')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /ยืนยันการเพิกถอน/ })).toBeDisabled()
   })
 })
