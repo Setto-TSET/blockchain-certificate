@@ -325,7 +325,7 @@ export function Review({ instId, data, setData, back, submitting }: {
       setSample({ id: first.id, url: made })
     })
     return () => { live = false; if (made) URL.revokeObjectURL(made) }
-  }, [instId, data.design, first?.recipient_name, data.tpl.template, data.tpl.signer_title, data.activity.activity_name, signer, custom?.background_url, custom?.name_x, custom?.name_y, custom?.name_size, custom?.name_color]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [instId, data.design, first?.id, first?.recipient_name, data.tpl.template, data.tpl.signer_title, data.activity.activity_name, signer, custom?.background_url, custom?.name_x, custom?.name_y, custom?.name_size, custom?.name_color]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const inst = useQuery({ queryKey: ['institution', instId], queryFn: () => getInstitution(instId) })
   // Who already holds a certificate of this activity: a warning, never a block. An issuer is only given their own (RLS).
@@ -369,7 +369,7 @@ export function Review({ instId, data, setData, back, submitting }: {
           </div>
         ))}
       </dl>
-      {issued.isFetching ? <p role="status" className="text-ink-soft">ยังตรวจการออกซ้ำไม่เสร็จ กำลังโหลดรายการเกียรติบัตรที่ออกแล้ว</p>
+      {issued.isPending || issued.isFetching ? <p role="status" className="text-ink-soft">ยังตรวจการออกซ้ำไม่เสร็จ กำลังโหลดรายการเกียรติบัตรที่ออกแล้ว</p>
         : issued.isError && <p role="alert" className="rounded-md border border-field bg-surface-sunk p-3">ตรวจการออกซ้ำไม่สำเร็จ เพราะโหลดรายการเกียรติบัตรที่ออกแล้วไม่ได้ ให้ตรวจที่หน้าเกียรติบัตรก่อนออก</p>}
       {onlyOwn && <p className="text-ink-soft">ตรวจการออกซ้ำได้เฉพาะใบที่คุณออก ใบที่คนอื่นในสถาบันออกไม่ได้ตรวจ</p>}
       {again.length > 0 && (

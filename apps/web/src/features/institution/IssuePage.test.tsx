@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { thaiDate } from '../../lib/format'
 import { msgOf } from '../../lib/messages'
@@ -806,4 +806,37 @@ it('Enter in the member search does not move to the next step', async () => {
   await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
   await user.type(screen.getByLabelText('ค้นหาผู้รับ'), 'สม{Enter}')
   expect(screen.getByRole('heading', { name: 'เลือกผู้รับ' })).toBeInTheDocument()
+})
+
+describe('the review after a change under it', () => {
+  it('makes a new sample when the first person is removed and the next has the same name', async () => {
+    vi.mocked(listRecipients).mockResolvedValue([PEOPLE[0]!, { ...PEOPLE[1]!, name: PEOPLE[0]!.name }])
+    vi.mocked(listAllIssued).mockResolvedValue([{ id: 'x', student_email: 's@x.th', activity_name: 'x', status: 'verified' }] as never)
+    const user = userEvent.setup()
+    renderPage('?activity=x')
+    await screen.findByLabelText('ชื่อกิจกรรม')
+    await next(user)
+    for (const box of await screen.findAllByLabelText('เลือก สมหญิง ใจดี')) await user.click(box)
+    await next(user)
+    await screen.findByTitle('ตัวอย่างเกียรติบัตรใบแรก')
+    await user.click(screen.getByRole('button', { name: 'นำคนที่ได้แล้วออกจากรายชื่อ' }))
+    expect(await screen.findByTitle('ตัวอย่างเกียรติบัตรใบแรก')).toBeInTheDocument()
+  })
+
+  it('says the check is not finished while the list waits for a connection', async () => {
+    const user = userEvent.setup()
+    const qc = renderPage('?activity=x')
+    await screen.findByLabelText('ชื่อกิจกรรม')
+    await next(user)
+    await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+    onlineManager.setOnline(false)
+    try {
+      qc.removeQueries({ queryKey: ['issued'] })
+      await next(user)
+      await screen.findByRole('heading', { name: 'ตรวจทานและออก' })
+      expect(screen.getByText(/ยังตรวจการออกซ้ำไม่เสร็จ/)).toBeInTheDocument()
+    } finally {
+      onlineManager.setOnline(true)
+    }
+  })
 })
