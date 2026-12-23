@@ -5,6 +5,7 @@ import { BackButton } from '../../components/BackButton'
 import { BrandMark } from '../../components/BrandMark'
 import { ProfileMenu } from '../../components/ProfileMenu'
 import { MenuButton, ZoneNav } from '../../app/ZoneNav'
+import { NotificationBell } from '../notifications/NotificationBell'
 import { IdleWatcher } from '../auth/idle'
 import { isStaff } from '../auth/session'
 import { AuthContext } from '../auth/useAuth'
@@ -38,8 +39,9 @@ export function PublicHeader() {
         </Link>
       </div>
       {profile ? (
-        <nav aria-label="เมนูสาธารณะ" className="flex items-center gap-x-1 sm:gap-x-2">
+        <nav aria-label="เมนูสาธารณะ" className="relative flex items-center gap-x-2">
           <Link to="/verify" className="hidden min-h-11 items-center px-2 font-medium hover:underline sm:inline-flex sm:px-3">ตรวจสอบเกียรติบัตร</Link>
+          <NotificationBell />
           <ProfileMenu />
         </nav>
       ) : (

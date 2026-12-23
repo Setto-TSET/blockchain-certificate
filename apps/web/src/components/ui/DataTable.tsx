@@ -1,10 +1,25 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 
 export type Column<T> = {
   head: ReactNode
   cell: (row: T) => ReactNode
   /** Extra classes for this column's cells, e.g. 'whitespace-nowrap tabular' or 'text-right'. */
   className?: string
+  /** Makes the heading a sort button (string heads only). Sorts the rows given, so use it only when the page holds the whole list, not one page of it. */
+  sort?: (row: T) => string | number | null | undefined
+}
+/** Row checkboxes with one for every row shown. The page keeps the keys (`rowKey`), so a selection survives filtering. */
+export type Selection<T> = { picked: ReadonlySet<string>; onChange: (next: Set<string>) => void; label: (row: T) => string; disabled?: (row: T) => boolean }
+type Sort = { col: number; desc: boolean } | null
+
+export function sortRows<T>(rows: T[], by: Column<T>['sort'], desc: boolean): T[] {
+  if (!by) return rows
+  return [...rows].sort((a, b) => {
+    const x = by(a), y = by(b)
+    if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1 // empty values stay last both ways
+    const n = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'th')
+    return desc ? -n : n
+  })
 }
 
 /**
@@ -13,9 +28,30 @@ export type Column<T> = {
  * `stack` turns each row into a card of "head: value" lines below md, so nothing is cut off on a phone (string heads only).
  * Empty and loading states stay with the page (EmptyState / SkeletonRows) so each can say what to do next.
  */
-export function DataTable<T>({ caption, columns, rows, rowKey, minWidth = '44rem', compact = false, stack = false }: {
-  caption: string; columns: Column<T>[]; rows: T[]; rowKey: (row: T, i: number) => string; minWidth?: string; compact?: boolean; stack?: boolean
+export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, minWidth = '44rem', compact = false, stack = false, select }: {
+  caption: string; columns: Column<T>[]; rows: T[]; rowKey: (row: T, i: number) => string; minWidth?: string; compact?: boolean; stack?: boolean; select?: Selection<T>
 }) {
+  const [sort, setSort] = useState<Sort>(null)
+  const rows = sort ? sortRows(unsorted, given[sort.col]?.sort, sort.desc) : unsorted
+  const columns = select ? [selectColumn(select, rows, rowKey), ...given] : given
+  const heads = columns.map((c) => {
+    const col = given.indexOf(c)
+    if (!c.sort) return { head: c.head }
+    const dir: 'ascending' | 'descending' | 'none' = sort?.col !== col ? 'none' : sort.desc ? 'descending' : 'ascending'
+    return {
+      dir,
+      head: (
+        // First press sorts up, the second down, the third returns to the page's own order.
+        <button type="button" onClick={() => setSort(dir === 'none' ? { col, desc: false } : dir === 'ascending' ? { col, desc: true } : null)}
+          className="-my-2 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap hover:underline">
+          {c.head}
+          <svg aria-hidden="true" width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 7l4-4 4 4" className={dir === 'ascending' ? '' : 'opacity-35'} /><path d="M3 11l4 4 4-4" className={dir === 'descending' ? '' : 'opacity-35'} />
+          </svg>
+        </button>
+      ),
+    }
+  })
   const pad = compact ? 'px-4 py-3' : 'p-4'
   if (stack) {
     // Explicit roles: display: block/grid would otherwise drop the table semantics for screen readers.
@@ -24,7 +60,7 @@ export function DataTable<T>({ caption, columns, rows, rowKey, minWidth = '44rem
         <table role="table" className="w-full text-left max-md:block md:min-w-(--table-min)" style={{ '--table-min': minWidth } as CSSProperties}>
           <caption className="sr-only">{caption}</caption>
           <thead role="rowgroup" className="bg-surface max-md:sr-only">
-            <tr role="row">{columns.map((c, j) => <th key={j} role="columnheader" scope="col" className={`${pad} font-medium ${c.className ?? ''}`}>{c.head}</th>)}</tr>
+            <tr role="row">{columns.map((c, j) => <th key={j} role="columnheader" scope="col" aria-sort={heads[j].dir} className={`${pad} font-medium ${c.className ?? ''}`}>{heads[j].head}</th>)}</tr>
           </thead>
           <tbody role="rowgroup" className="max-md:block">
             {rows.map((r, i) => (
@@ -47,7 +83,7 @@ export function DataTable<T>({ caption, columns, rows, rowKey, minWidth = '44rem
       <table className="w-full text-left" style={{ minWidth }}>
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-surface">
-          <tr>{columns.map((c, j) => <th key={j} scope="col" className={`${pad} font-medium ${c.className ?? ''}`}>{c.head}</th>)}</tr>
+          <tr>{columns.map((c, j) => <th key={j} scope="col" aria-sort={heads[j].dir} className={`${pad} font-medium ${c.className ?? ''}`}>{heads[j].head}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
@@ -59,4 +95,28 @@ export function DataTable<T>({ caption, columns, rows, rowKey, minWidth = '44rem
       </table>
     </div>
   )
+}
+
+function selectColumn<T>({ picked, onChange, label, disabled }: Selection<T>, rows: T[], rowKey: (row: T, i: number) => string): Column<T> {
+  const keys = rows.flatMap((r, i) => (disabled?.(r) ? [] : [rowKey(r, i)]))
+  const on = keys.filter((k) => picked.has(k)).length
+  const all = keys.length > 0 && on === keys.length
+  const flip = (some: string[], add: boolean) => {
+    const next = new Set(picked)
+    for (const k of some) if (add) next.add(k); else next.delete(k)
+    onChange(next)
+  }
+  const box = (props: { checked: boolean; mixed?: boolean; off: boolean; name: string; flip: (add: boolean) => void }) => (
+    // The label fills a 44px target around the 20px box.
+    <label className="-my-2 -ml-3 grid size-11 cursor-pointer place-items-center has-disabled:cursor-not-allowed">
+      <input type="checkbox" className="size-5 accent-ink" aria-label={props.name} checked={props.checked} disabled={props.off}
+        ref={(el) => { if (el) el.indeterminate = Boolean(props.mixed) }} onChange={(e) => props.flip(e.target.checked)} />
+    </label>
+  )
+  return {
+    className: 'w-14',
+    head: box({ checked: all, mixed: on > 0 && !all, off: keys.length === 0, name: 'เลือกทั้งหมดที่แสดง', flip: (add) => flip(keys, add) }),
+    // rowKey may use the index, so read it from the same list the keys came from.
+    cell: (r) => { const k = rowKey(r, rows.indexOf(r)); return box({ checked: picked.has(k), off: Boolean(disabled?.(r)), name: `เลือก ${label(r)}`, flip: (add) => flip([k], add) }) },
+  }
 }

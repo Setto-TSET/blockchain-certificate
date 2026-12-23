@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CertStatusBadge } from '../../components/CertStatusBadge'
+import { CertTimeline } from '../../components/CertTimeline'
 import { CertThumb, DocMarkBadge, markOf, type DocMark } from '../../components/CertThumb'
 import { FileTypeTiles, ICON } from '../../components/FileTypeTiles'
 import { ShareBox } from '../../components/ShareBox'
@@ -36,6 +37,10 @@ type Doc = { kind: 'cert'; cert: ReceivedCert } | { kind: 'item'; item: Portfoli
 const docKey = (d: Doc) => (d.kind === 'cert' ? `c:${d.cert.id}` : `i:${d.item.id}`)
 const docTitle = (d: Doc) => (d.kind === 'cert' ? d.cert.activity_name : d.item.title)
 const docMark = (d: Doc): DocMark => (d.kind === 'cert' ? markOf(d.cert.status) : itemMark(d.item))
+const MAX_SHARE = 20 // share-link API limit
+const canShare = (d: Doc) => d.kind === 'item' || shareableCert(d.cert)
+const docDate = (d: Doc) => (d.kind === 'cert' ? d.cert.issued_at : d.item.created_at)
+const docSource = (d: Doc) => (d.kind === 'cert' ? d.cert.institution_name : 'อัปโหลดเอง')
 const shareableCert = (c: ReceivedCert) => c.status === 'verified' || c.status === 'revoked'
 
 /** Save a file under its own name; cross-origin URLs that refuse fetch fall back to opening in a tab. */
@@ -65,6 +70,9 @@ export function DocumentsPage() {
   const [filter, setFilter] = useState<'' | DocMark>('')
   const [layout, setLayout] = useState<'cards' | 'table'>('cards')
   const [picking, setPicking] = useState(false)
+  // One selection for the table and the share dialog.
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const pick = (next: Set<string>) => setPicked(new Set([...next].slice(0, MAX_SHARE)))
   const [deleting, setDeleting] = useState<PortfolioItem | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [sharingItem, setSharingItem] = useState<{ id: string; title: string } | null>(null)
@@ -79,6 +87,7 @@ export function DocumentsPage() {
   ]
 
   const shown = docs.filter((d) => !filter || docMark(d) === filter)
+  const chosenCount = docs.filter((d) => canShare(d) && picked.has(docKey(d))).length
   const countOf = (f: typeof filter) => docs.filter((d) => !f || docMark(d) === f).length
 
   const openItem = async (item: PortfolioItem) => {
@@ -155,13 +164,23 @@ export function DocumentsPage() {
       )}
 
       {shown.length > 0 && layout === 'table' && (
-        <DataTable caption="เอกสารของฉัน" rows={shown} rowKey={docKey} columns={[
-          { head: 'เอกสาร', className: 'font-medium', cell: docTitle },
-          { head: 'สถาบัน', cell: (d) => d.kind === 'cert' ? d.cert.institution_name : 'อัปโหลดเอง' },
-          { head: 'วันที่', className: 'whitespace-nowrap', cell: (d) => thaiDate(d.kind === 'cert' ? d.cert.issued_at : d.item.created_at) },
-          { head: 'สถานะเอกสาร', cell: (d) => <span className="inline-flex items-center gap-2"><DocMarkBadge mark={docMark(d)} />{statusText(d)}</span> },
+        <>
+        <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2">
+          <p aria-live="polite">{chosenCount > 0 ? `เลือกแล้ว ${chosenCount} รายการ (ครั้งละไม่เกิน ${MAX_SHARE} รายการ)` : 'ติ๊กเลือกเอกสารเพื่อแชร์หรือดาวน์โหลดพร้อมกัน'}</p>
+          {chosenCount > 0 && <>
+            <Button onClick={() => setPicking(true)}>แชร์หรือดาวน์โหลดที่เลือก</Button>
+            <button type="button" className="min-h-11 underline" onClick={() => pick(new Set())}>ล้างการเลือก</button>
+          </>}
+        </div>
+        <DataTable caption="เอกสารของฉัน" rows={shown} rowKey={docKey} minWidth="50rem"
+          select={{ picked, onChange: pick, label: docTitle, disabled: (d) => !canShare(d) }} columns={[
+          { head: 'เอกสาร', className: 'font-medium', cell: docTitle, sort: docTitle },
+          { head: 'สถาบัน', cell: docSource, sort: docSource },
+          { head: 'วันที่', className: 'whitespace-nowrap', cell: (d) => thaiDate(docDate(d)), sort: docDate },
+          { head: 'สถานะเอกสาร', sort: statusText, cell: (d) => <span className="inline-flex items-center gap-2"><DocMarkBadge mark={docMark(d)} />{statusText(d)}</span> },
           { head: 'การทำรายการ', className: 'text-right', cell: (d) => <Button variant="secondary" className="min-h-11 px-4" onClick={() => setOpen(d)}>ดูรายละเอียด</Button> },
         ]} />
+        </>
       )}
       {docs.length > 0 && shown.length === 0 && <EmptyState title="ไม่มีเอกสารในหมวดนี้" />}
 
@@ -210,6 +229,7 @@ export function DocumentsPage() {
                 </>
               )}
             </dl>
+            {open.kind === 'cert' && <CertTimeline cert={open.cert} />}
             {open.kind === 'item' && (
               <label className="flex min-h-11 items-center gap-2">
                 <input type="checkbox" className="h-5 w-5" checked={open.item.is_public} disabled={busy === open.item.id} onChange={() => void togglePublic(open.item)} />
@@ -246,7 +266,7 @@ export function DocumentsPage() {
         )}
       </Dialog>
 
-      <PickShareDialog open={picking} docs={docs} onClose={() => setPicking(false)} />
+      <PickShareDialog open={picking} docs={docs} picked={picked} onPick={pick} onClose={() => setPicking(false)} />
       <ItemShareDialog item={sharingItem} onClose={() => setSharingItem(null)} />
       <CertShareDialog owner cert={sharingCert} onClose={() => setSharingCert(null)} />
       <Dialog open={deleting !== null} title="ลบผลงาน" onClose={() => setDeleting(null)}>
@@ -261,17 +281,17 @@ export function DocumentsPage() {
 }
 
 /** Book fig 31: pick files, see the count per kind, then Download or Share (one link + QR, preview = fig 32). */
-function PickShareDialog({ open, docs, onClose }: { open: boolean; docs: Doc[]; onClose: () => void }) {
-  const [picked, setPicked] = useState<Set<string>>(new Set())
+function PickShareDialog({ open, docs, picked, onPick, onClose }: { open: boolean; docs: Doc[]; picked: Set<string>; onPick: (next: Set<string>) => void; onClose: () => void }) {
   const [days, setDays] = useState<7 | 30 | null>(7)
   const [busy, setBusy] = useState<'share' | 'download' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [link, setLink] = useState<string | null>(null)
-  const eligible = docs.filter((d) => d.kind === 'item' || shareableCert(d.cert))
+  const eligible = docs.filter(canShare)
   const chosen = eligible.filter((d) => picked.has(docKey(d)))
   const certCount = chosen.filter((d) => d.kind === 'cert').length
-  const toggle = (k: string) => setPicked((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else if (n.size < 20) n.add(k); return n })
-  const close = () => { setPicked(new Set()); setLink(null); setError(null); onClose() }
+  const toggle = (k: string) => { const n = new Set(picked); if (n.has(k)) n.delete(k); else n.add(k); onPick(n) }
+  // A shared selection is finished; a cancelled one stays ticked in the table.
+  const close = () => { if (link) onPick(new Set()); setLink(null); setError(null); onClose() }
 
   const share = async () => {
     if (chosen.length === 0) return setError('share_selection_required')

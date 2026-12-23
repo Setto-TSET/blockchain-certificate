@@ -1054,7 +1054,7 @@ ETHERSCAN_API_KEY=
 ## 11. ระบบแจ้งเตือน (Notifications)
 
 ### 11.1 ช่องทาง
-1. **In-app** — ตาราง `notifications` + ไอคอนกระดิ่งบน navbar (badge จำนวนที่ยังไม่อ่าน) + Supabase **Realtime** subscribe `postgres_changes` บน `notifications` where `user_id = eq.<uid>` เพื่ออัปเดตทันที
+1. **In-app** — ตาราง `notifications` + ไอคอนกระดิ่งบน navbar (badge จำนวนที่ยังไม่อ่าน) *(ทำจริง D-084: เช็กรายการใหม่ทุก 1 นาทีแทน Realtime)* + Supabase **Realtime** subscribe `postgres_changes` บน `notifications` where `user_id = eq.<uid>` เพื่ออัปเดตทันที
 2. **Email** — ส่งจาก API route ผ่าน **Resend** (`RESEND_API_KEY`) `ASK USER` ยืนยันเจ้าที่ใช้; template HTML ภาษาไทย ใส่ปุ่มลิงก์กลับเข้าแอป
 
 ### 11.2 เหตุการณ์ที่แจ้ง

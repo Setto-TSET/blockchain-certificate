@@ -3,6 +3,7 @@ import type { Membership, MemberRole, Profile, Result, UserRole } from '../featu
 import type { CertStatus, IssuedCert, IssueInput, IssueResult } from '../services/certificates'
 import type { Institution, MyInstitution, RegisterInput, TemplateDefaults } from '../services/institutions'
 import type { PortfolioItem, ReceivedCert } from '../services/portfolio'
+import type { AppNotification } from '../services/notifications'
 import type { ProfilePatch } from '../services/profile'
 import type { AdminInstitution, ApprovalResult } from '../services/admin'
 import type { PublicPortfolio } from '../services/publicPortfolio'
@@ -95,7 +96,19 @@ let issued: IssuedCert[] = [
   cert('c4', 'ธนกร ใจดี', 'learner@example.ac.th', 'อบรมความปลอดภัยไซเบอร์เบื้องต้น', 'failed', 1),
 ]
 function cert(id: string, name: string, email: string, activity: string, status: CertStatus, ago: number): IssuedCert {
-  return { id: `00000000-0000-4000-8000-0000000000${id}`, recipient_name: name, student_email: email, activity_name: activity, status, issued_at: status === 'failed' ? null : days(ago), created_at: days(ago) }
+  return { id: `00000000-0000-4000-8000-0000000000${id}`, recipient_name: name, student_email: email, activity_name: activity, status, issued_at: status === 'failed' ? null : days(ago), created_at: days(ago),
+    ...(status === 'revoked' ? { revoked_at: days(ago - 5), revoke_reason: 'ข้อมูลผู้รับไม่ถูกต้อง' } : {}) }
+}
+
+const note = (id: string, title: string, body: string, link: string, ago: number, is_read = false): AppNotification => ({ id, title, body, link, is_read, created_at: days(ago) })
+const notifications: Record<DemoRole, AppNotification[]> = {
+  learner: [
+    note('n1', 'ได้รับเกียรติบัตรใหม่', `${institution.name}: ค่ายพัฒนาทักษะการเขียนโปรแกรม รุ่นที่ 5`, '/me/documents', 12),
+    note('n2', 'คำขอเข้าร่วมสถาบันได้รับอนุมัติ', institution.name, '/me/institutions', 20, true),
+  ],
+  issuer: [],
+  institution_admin: [note('n3', 'มีคำขอเข้าร่วมสถาบันใหม่', institution.name, `/institution/${INST_ID}/requests`, 1)],
+  platform_admin: [note('n4', 'คำขออนุมัติสถาบันใหม่', 'ศูนย์ฝึกอบรมทักษะดิจิทัลตัวอย่าง', '/admin/requests', 1), note('n5', 'คำขออนุมัติสถาบันใหม่', 'โรงเรียนมัธยมตัวอย่างวิทยา', '/admin/requests', 2)],
 }
 
 let portfolio: PortfolioItem[] = [
@@ -218,8 +231,17 @@ export const demo = {
   },
   async revokeCertificate(id: string): Promise<Result<{ id: string; status: 'revoked'; tx_hash: string | null }>> {
     await wait(1000)
-    issued = issued.map((c) => (c.id === id ? { ...c, status: 'revoked' } : c))
+    issued = issued.map((c) => (c.id === id ? { ...c, status: 'revoked', revoked_at: now() } : c))
     return ok({ id, status: 'revoked', tx_hash: '0xdemo' })
+  },
+  async listNotifications(): Promise<AppNotification[]> {
+    const role = demoRole()
+    return role ? notifications[role].map((n) => ({ ...n })) : []
+  },
+  async markRead(id?: string): Promise<Result> {
+    const role = demoRole()
+    if (role) notifications[role] = notifications[role].map((n) => (!id || n.id === id ? { ...n, is_read: true } : n))
+    return ok(undefined)
   },
   async listPortfolio(): Promise<PortfolioItem[]> {
     return demoRole() === 'learner' ? portfolio.map((p) => ({ ...p })) : []
@@ -227,7 +249,7 @@ export const demo = {
   async listReceived(): Promise<ReceivedCert[]> {
     if (demoRole() !== 'learner') return []
     return issued.filter((c) => c.student_email === 'learner@example.ac.th' && c.status !== 'failed')
-      .map((c) => ({ id: c.id, activity_name: c.activity_name, status: c.status, issued_at: c.issued_at, institution_name: institution.name }))
+      .map((c) => ({ id: c.id, activity_name: c.activity_name, status: c.status, issued_at: c.issued_at, institution_name: institution.name, created_at: c.created_at, revoked_at: c.revoked_at, revoke_reason: c.revoke_reason }))
   },
   async uploadPortfolioFile(file: File, title: string, onProgress?: (pct: number) => void): Promise<Result<{ id: string; path: string }>> {
     for (const pct of [12, 30, 55, 78, 100]) { await wait(160); onProgress?.(pct) }

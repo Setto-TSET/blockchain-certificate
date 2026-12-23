@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { signOut } from '../features/auth/authService'
 import { IDLE_MS, mmss, useIdleLeft } from '../features/auth/idle'
 import { isStaff } from '../features/auth/session'
 import { useAuth } from '../features/auth/useAuth'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL, VISIBILITY_LABEL } from '../lib/labels'
+import { usePopup } from '../lib/usePopup'
 import { VerifiedStatus } from './VerifiedStatus'
 import { initialOf } from './ProfileCover'
 
@@ -36,23 +37,8 @@ function Avatar({ name, image, size }: { name: string; image: string | null | un
 export function ProfileMenu() {
   const { profile, memberships } = useAuth()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
-  const [open, setOpen] = useState(false)
+  const { open, setOpen, root, button, panelId } = usePopup()
   const [busy, setBusy] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
-  const panelId = useId()
-
-  useEffect(() => setOpen(false), [pathname])
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus() } }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-
   if (!profile) return null
   const name = `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() || profile.email
   const staffOf = memberships.filter((m) => m.member_role !== 'member')

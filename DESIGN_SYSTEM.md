@@ -125,11 +125,13 @@ Dark mode: ทำทีหลังได้ (Phase 8+) โดยสลับค
 | `<EmptyState />` | ไอคอนเส้น + ประโยคบอกว่าทำอะไรได้ + ปุ่มหลัก 1 ปุ่ม |
 | `<TechDetails />` | กล่องพับ "รายละเอียดทางเทคนิค" ปิดไว้เป็นค่าเริ่มต้น |
 
-**สร้างแล้ว (R1, D-061):** `DataTable` (`components/ui/DataTable.tsx` — caption สำหรับ screen reader, เลื่อนข้างในการ์ดบนมือถือ, `compact` สำหรับโซนสถาบัน/เจ้าหน้าที่; ยังไม่มี sort/แบ่งหน้า เพิ่มเมื่อหน้าไหนต้องใช้จริง), `EmptyState` (หัวข้อ + คำแนะนำ + ปุ่มเดียว), `HashText` + `shortHash` (ย่อ + คัดลอก + tooltip ค่าเต็ม), `SkeletonRows` / `SkeletonPage` (`components/ui/Skeleton.tsx`) — ห้ามเขียน `<table>` หรือข้อความ "กำลังโหลด…" เองในหน้าใหม่
+**สร้างแล้ว (R1, D-061):** `DataTable` (`components/ui/DataTable.tsx` — caption สำหรับ screen reader, เลื่อนข้างในการ์ดบนมือถือ, `compact` สำหรับโซนสถาบัน/เจ้าหน้าที่; เรียงด้วย `sort` ต่อคอลัมน์ และเลือกหลายแถวด้วย `select` (D-084) — `sort` ใช้เฉพาะตารางที่โหลดข้อมูลครบทุกแถว; ยังไม่มีแบ่งหน้า), `EmptyState` (หัวข้อ + คำแนะนำ + ปุ่มเดียว), `HashText` + `shortHash` (ย่อ + คัดลอก + tooltip ค่าเต็ม), `SkeletonRows` / `SkeletonPage` (`components/ui/Skeleton.tsx`) — ห้ามเขียน `<table>` หรือข้อความ "กำลังโหลด…" เองในหน้าใหม่
 
 **เพิ่มใน R3–R5 (D-061):** `StickyActions` (`components/ui/StickyActions.tsx` — ปุ่มหลักของหน้าติดล่างจอบนมือถือ เว้นที่ให้ปุ่ม "ย้อนกลับ"; จอ md ขึ้นไปอยู่ตามปกติ) และ `useUrlState` (`lib/useUrlState.ts` — เก็บตัวกรอง/แท็บไว้ใน URL ค่าที่ไม่รู้จักกลับเป็นค่าเริ่มต้น) — หน้าใหม่ที่มีตัวกรองต้องใช้ตัวนี้ ห้ามเก็บตัวกรองใน `useState` อย่างเดียว
 
 **เพิ่มใน Shoppe layout (D-064):** `Carousel` (`components/ui/Carousel.tsx` — scroll-snap, จุด+ลูกศร ≥ 44px, ←/→, ประกาศหน้า, ไม่เล่นเอง; ≤ 1 หน้าไม่มีปุ่ม), `AvatarRail` (แถวโลโก้วงกลม + ชื่อ), `PillTabs` (แท็บแคปซูล WAI-ARIA, ผู้เรียกเก็บค่าใน URL) — ในป๊อปอัป `AuthCard` ช่องกรอกและ `Button` เป็นแคปซูลอัตโนมัติผ่าน class `.auth-card` (`index.css`) ห้ามใส่ `auth-card` ให้ `Dialog` อื่น
+
+**เพิ่มใน D-084:** `NotificationBell` (`features/notifications/`), `CertTimeline` (`components/CertTimeline.tsx` — ใช้ในหน้าของเจ้าของและสถาบันเท่านั้น) และ `usePopup` (`lib/usePopup.ts` — แผงใต้ปุ่มบนแถบหัว ปิดด้วยคลิกข้างนอก, Esc, เปลี่ยนหน้า) — แผงใหม่บนแถบหัวต้องใช้ตัวนี้
 
 **เพิ่มใน D-068:** `ProfileHero` (`components/ProfileHero.tsx` — หัวโปรไฟล์ที่ `/me/profile` และ `/p/:slug` ใช้ร่วมกัน: แถบปก รูปวงกลม ชื่อ แคปซูล ปุ่ม แถวตัวเลข `STAT_ICON` ใช้ไอคอนจาก `NavIcon`) และ `PillTabs side` (แท็บแคปซูลเป็นคอลัมน์ซ้ายตั้งแต่ `lg`, ↑/↓ ใช้ได้) — แผงแท็บใช้ `hidden` ไม่ถอดออกจาก DOM เพื่อให้ค่าที่พิมพ์ในฟอร์มอยู่ครบ; `BrandMark` เป็น SVG ใช้ token (`favicon.svg` เป็นภาพเดียวกันแบบ hex)
 

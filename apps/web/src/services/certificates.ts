@@ -8,7 +8,7 @@ export type CertStatus = Database['public']['Enums']['cert_status']
 export type CertCategory = Database['public']['Enums']['cert_category']
 export type IssuedCert = {
   id: string; recipient_name: string; student_email: string | null; activity_name: string; status: CertStatus; issued_at: string | null; created_at: string | null
-  ipfs_cid?: string | null; mime_type?: string | null; revoke_reason?: string | null
+  ipfs_cid?: string | null; mime_type?: string | null; revoke_reason?: string | null; revoked_at?: string | null
 }
 export type IssueInput = {
   institution_id: string; recipient_name: string; activity_name: string; description?: string
@@ -36,7 +36,7 @@ export async function listIssued(
   const from = page * size
   let query = supabase
     .from('certificates')
-    .select('id, student_email, activity_name, status, issued_at, created_at, metadata, ipfs_cid, mime_type, revoke_reason', { count: 'exact' })
+    .select('id, student_email, activity_name, status, issued_at, created_at, metadata, ipfs_cid, mime_type, revoke_reason, revoked_at', { count: 'exact' })
     .eq('institution_id', institutionId)
   // Search by activity or recipient (book figs 20, 22). PostgREST filter syntax: strip characters that would break it.
   const q = (opts.q ?? '').replace(/[,()*%\\]/g, ' ').trim()

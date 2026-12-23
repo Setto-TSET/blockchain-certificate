@@ -48,6 +48,7 @@ const FilesPage = lazy(() => import('../features/admin/FilesPage').then((m) => (
 const LogsPage = lazy(() => import('../features/admin/LogsPage').then((m) => ({ default: m.LogsPage })))
 const SystemPage = lazy(() => import('../features/admin/SystemPage').then((m) => ({ default: m.SystemPage })))
 const UsersPage = lazy(() => import('../features/admin/UsersPage').then((m) => ({ default: m.UsersPage })))
+const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
 const PrivacyPage = lazy(() => import('../features/public/LegalPage').then((m) => ({ default: m.PrivacyPage })))
 const TermsPage = lazy(() => import('../features/public/LegalPage').then((m) => ({ default: m.TermsPage })))
 
@@ -141,6 +142,7 @@ export const routes: RouteObject[] = [
       item.platformRoles ? <RequireRole roles={item.platformRoles}>{page}</RequireRole> : page,
     ADMIN_PAGES),
   },
+  { path: '/notifications', element: <RequireRole roles={[...ME_ROLES, ...STAFF]}><Suspense fallback={<PageLoading />}><NotificationsPage /></Suspense></RequireRole> },
   { path: '/403', element: <StatusPage code="403" /> },
   { path: '*', element: <StatusPage code="404" /> },
 ]

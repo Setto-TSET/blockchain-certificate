@@ -4,6 +4,7 @@ import { Suspense, useCallback, useState, type FormEvent } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BackButton } from '../components/BackButton'
 import { ProfileMenu } from '../components/ProfileMenu'
+import { NotificationBell } from '../features/notifications/NotificationBell'
 import { IdleWatcher } from '../features/auth/idle'
 import { useAuth } from '../features/auth/useAuth'
 import { MenuButton, useZone, ZoneNav, type Zone } from './ZoneNav'
@@ -41,7 +42,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
             <input id="zone-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาแฟ้มสะสมผลงาน สถาบัน…"
               className="min-h-11 w-full rounded-full border border-ink/25 bg-surface pl-11 pr-4 text-base focus:border-ink" />
           </form>
-          <div className="ml-auto"><ProfileMenu /></div>
+          <div className="relative ml-auto flex items-center gap-2"><NotificationBell /><ProfileMenu /></div>
         </header>
 
         <main id="main" className="min-w-0 flex-1 p-4 pb-24 md:p-8 md:pb-24">

@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Button } from './Button'
@@ -74,6 +75,35 @@ describe('ui primitives', () => {
     expect(screen.getAllByRole('columnheader')).toHaveLength(2)
     expect(screen.getAllByRole('row')).toHaveLength(3)
     expect(screen.getByRole('cell', { name: 'ข' })).toBeInTheDocument()
+  })
+  it('DataTable sorts by a heading: up, down, then back to the given order, with empty values last', async () => {
+    const user = userEvent.setup()
+    render(<DataTable caption="ใบ" rows={[{ id: 'ข', n: 2 }, { id: 'ค', n: null }, { id: 'ก', n: 10 }]} rowKey={(r) => r.id}
+      columns={[{ head: 'ชื่อ', cell: (r) => r.id, sort: (r) => r.id }, { head: 'จำนวน', cell: (r) => r.n ?? '—', sort: (r) => r.n }]} />)
+    const order = () => screen.getAllByRole('row').slice(1).map((r) => r.firstChild?.textContent).join('')
+    const press = (name: string) => user.click(screen.getByRole('button', { name }))
+    await press('จำนวน')
+    expect(order()).toBe('ขกค')
+    expect(screen.getByRole('columnheader', { name: 'จำนวน' })).toHaveAttribute('aria-sort', 'ascending')
+    await press('จำนวน')
+    expect(order()).toBe('กขค')
+    await press('จำนวน')
+    expect(order()).toBe('ขคก')
+    await press('ชื่อ')
+    expect(order()).toBe('กขค')
+  })
+  it('DataTable selects all rows shown, skips disabled ones and keeps keys that are not shown', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<DataTable caption="ใบ" rows={[{ id: 'a' }, { id: 'b' }, { id: 'c' }]} rowKey={(r) => r.id} columns={[{ head: 'ชื่อ', cell: (r) => r.id }]}
+      select={{ picked: new Set(['a', 'hidden']), onChange, label: (r) => r.id, disabled: (r) => r.id === 'c' }} />)
+    const all = screen.getByRole<HTMLInputElement>('checkbox', { name: 'เลือกทั้งหมดที่แสดง' })
+    expect(all.indeterminate).toBe(true)
+    await user.click(all)
+    expect([...onChange.mock.calls[0][0]].sort()).toEqual(['a', 'b', 'hidden'])
+    expect(screen.getByRole('checkbox', { name: 'เลือก c' })).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: 'เลือก a' }))
+    expect([...onChange.mock.calls[1][0]]).toEqual(['hidden'])
   })
   it('EmptyState shows the title, the hint and its one action', () => {
     render(<EmptyState title="ยังไม่มีเอกสาร" action={<Button>อัปโหลด</Button>}>อัปโหลดไฟล์แรกได้เลย</EmptyState>)

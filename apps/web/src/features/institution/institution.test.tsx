@@ -59,7 +59,7 @@ describe('IssuedPage', () => {
     expect(within(dlg).getByRole('button', { name: 'แชร์' })).toBeInTheDocument()
     await user.click(within(dlg).getByRole('button', { name: 'ปิด' }))
     await user.click(cards[1]!)
-    expect(await screen.findByText('ออกซ้ำ')).toBeInTheDocument()
+    expect(await screen.findByText('เหตุผล: ออกซ้ำ')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'แชร์' })).toBeNull()
   })
 

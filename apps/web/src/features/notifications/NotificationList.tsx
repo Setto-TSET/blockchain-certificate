@@ -1,0 +1,36 @@
+import { Link } from 'react-router-dom'
+import { thaiDateTime } from '../../lib/format'
+import type { AppNotification } from '../../services/notifications'
+import { useNotificationLink } from './useNotifications'
+
+const row = 'flex w-full gap-3 px-5 py-4 text-left transition-colors duration-150 hover:bg-surface focus-visible:-outline-offset-3'
+
+/** The same rows in the bell panel and on /notifications. Unread = lime dot and heavier title, and said in words for screen readers. */
+export function NotificationList({ items, onOpen }: { items: AppNotification[]; onOpen: (n: AppNotification) => void }) {
+  const linkOf = useNotificationLink()
+  return (
+    <ul className="divide-y divide-ink/15">
+      {items.map((n) => {
+        const link = linkOf(n.link)
+        const open = () => { if (!n.is_read) onOpen(n) }
+        const content = (
+          <>
+            <span aria-hidden="true" className={`mt-2 size-3 shrink-0 rounded-full ${n.is_read ? '' : 'border border-ink bg-brand'}`} />
+            <span className="flex min-w-0 flex-col">
+              <span className={n.is_read ? '' : 'font-semibold'}>{!n.is_read && <span className="sr-only">ยังไม่อ่าน: </span>}{n.title}</span>
+              {n.body && <span className="wrap-anywhere text-ink-soft">{n.body}</span>}
+              <span className="tabular text-ink-soft">{thaiDateTime(n.created_at)}</span>
+            </span>
+          </>
+        )
+        return (
+          <li key={n.id}>
+            {link ? <Link to={link} onClick={open} className={row}>{content}</Link>
+              : n.is_read ? <div className="flex gap-3 px-5 py-4">{content}</div>
+                : <button type="button" onClick={open} className={row}>{content}</button>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

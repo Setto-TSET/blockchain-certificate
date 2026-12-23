@@ -34,6 +34,7 @@ select is((select status::text from public.certificates where cert_uid = '0xf2')
 select is((select status::text from public.certificates where cert_uid = '0xf3'), 'pending', 'pending stays pending');
 select isnt((select claimed_at from public.certificates where cert_uid = '0xf1'), null, 'claimed_at set');
 select is((select count(*)::int from public.notifications where user_id = '00000000-0000-0000-0000-0000000000f2' and type = 'cert_issued'), 1, 'one notification per claim');
+select is((select title from public.notifications where user_id = '00000000-0000-0000-0000-0000000000f2'), 'มีเกียรติบัตรที่ออกให้คุณไว้แล้ว', 'claim notification uses the glossary word (0034)');
 select is((select count(*)::int from public.certificates where cert_uid = '0xf4' and student_id is null), 1, 'other addresses untouched');
 
 -- a later update of the same confirmed account does not claim again

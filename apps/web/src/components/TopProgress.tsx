@@ -12,9 +12,9 @@ export function LoadingBar({ phase }: { phase: 'run' | 'done' }) {
   )
 }
 
-/** App-wide: shows the bar whenever React Query is fetching or saving anything. */
+/** App-wide: shows the bar whenever React Query is fetching or saving anything, except background polls (`meta: { quiet: true }`). */
 export function TopProgress() {
-  const busy = useIsFetching() + useIsMutating() > 0
+  const busy = useIsFetching({ predicate: (q) => !q.meta?.quiet }) + useIsMutating() > 0
   return <DelayedBar busy={busy} />
 }
 
