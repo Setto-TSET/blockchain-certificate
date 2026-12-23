@@ -82,7 +82,8 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
     // Also after a pause: some certificates may exist already.
     void qc.invalidateQueries({ queryKey: ['issued', instId] })
     void qc.invalidateQueries({ queryKey: ['inst-dashboard', instId] })
-    if (left.current) return reportLeft()
+    // With nothing left over, leaving lost nothing: fall through to the normal end message.
+    if (left.current && Object.values(outRef.current).some((o) => o.status === 'waiting' || o.status === 'unknown' || o.status === 'failed')) return reportLeft()
     if (end.kind === 'paused') {
       setPauseCode(end.code)
       return setPhase('paused')
@@ -129,7 +130,8 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
 
   return (
     <div className="flex flex-col gap-5 rounded-lg bg-paper p-6 shadow-card">
-      {busy && <LeaveGuard canLeave />}
+      {/* A paused run still holds the idempotency keys of the rows left: leaving loses them. */}
+      {(busy || (phase === 'paused' && resume.length > 0)) && <LeaveGuard canLeave paused={!busy} />}
       <h2 ref={heading} tabIndex={-1} className="text-2xl">ความคืบหน้า</h2>
       <p className="text-ink-soft">อย่าปิดหรือออกจากหน้านี้จนกว่าจะเสร็จ ใบที่ออกแล้วจะไม่ถูกออกซ้ำ</p>
       <div className="flex flex-col gap-2">

@@ -385,7 +385,7 @@ describe('while sending', () => {
     await act(async () => { first.resolve(ok('c1')) })
     expect(await screen.findByRole('button', { name: 'ดำเนินการต่อ (เหลือ 1 ใบ)' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'ความคืบหน้า' })).toHaveFocus()
-    expect(leaving()).toBe(false)
+    expect(leaving()).toBe(true) // stopped with a row left: still guarded
     expect(issueCertificate).toHaveBeenCalledTimes(1)
   })
 
@@ -526,6 +526,50 @@ describe('leaving while sending', () => {
     await go('/before')
     await user.click(screen.getByRole('button', { name: 'ออกจากหน้านี้' }))
     await vi.waitFor(() => expect(toasts.at(-1)?.detail).toBe('ออกแล้ว 0 ใบ · ยังไม่ทราบผล 0 ใบ · ยังไม่ได้ส่ง 2 ใบ'))
+  })
+
+  it('leaving during the last certificate, with nothing left over, is reported as a normal end', async () => {
+    const last = deferred<ReturnType<typeof ok>>()
+    vi.mocked(issueCertificate).mockResolvedValueOnce(ok('c1')).mockReturnValueOnce(last.promise)
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    await vi.waitFor(() => expect(issueCertificate).toHaveBeenCalledTimes(2))
+    await go('/before')
+    await user.click(screen.getByRole('button', { name: 'ออกจากหน้านี้' }))
+    await act(async () => { last.resolve(ok('c2')) })
+    await vi.waitFor(() => expect(toasts.at(-1)).toMatchObject({ kind: 'success', title: 'ออกเกียรติบัตรแล้ว 2 ใบ' }))
+  })
+
+  it('a paused run with rows left also asks, and lets go once nothing remains', async () => {
+    vi.mocked(issueCertificate).mockResolvedValueOnce({ ok: false, code: 'network_error' }).mockResolvedValue(ok('c1'))
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    const resume = await screen.findByRole('button', { name: /^ดำเนินการต่อ/ })
+    expect(leaving()).toBe(true)
+    await go('/before')
+    expect(path()).toBe('/institution/i1/certificates/issue')
+    const box = screen.getByRole('dialog', { name: 'ยังออกเกียรติบัตรไม่ครบ' })
+    expect(box).toHaveTextContent('ตอนนี้ไม่ได้ส่งอะไรอยู่')
+    expect(box).toHaveTextContent('ให้ตรวจที่หน้าเกียรติบัตรก่อน')
+    await user.click(within(box).getByRole('button', { name: 'อยู่หน้านี้ต่อ' }))
+    await user.click(resume)
+    await screen.findByText('สรุปผล')
+    expect(leaving()).toBe(false)
+    await act(() => router.navigate('/before'))
+    expect(path()).toBe('/before')
+  })
+
+  it('a paused run can still be left', async () => {
+    vi.mocked(issueCertificate).mockResolvedValue({ ok: false, code: 'network_error' })
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    await screen.findByRole('button', { name: /^ดำเนินการต่อ/ })
+    await go('/before')
+    await user.click(screen.getByRole('button', { name: 'ออกจากหน้านี้' }))
+    await vi.waitFor(() => expect(path()).toBe('/before'))
   })
 
   it('moves freely once the run is over', async () => {
