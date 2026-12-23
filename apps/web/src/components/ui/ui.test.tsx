@@ -5,6 +5,7 @@ import { Button } from './Button'
 import { FormError } from './FormError'
 import { TextField } from './TextField'
 import { DataTable } from './DataTable'
+import { Dialog } from './Dialog'
 import { EmptyState } from './EmptyState'
 import { HashText, shortHash } from './HashText'
 import { SkeletonDashboard, SkeletonForm, SkeletonProfile } from './Skeleton'
@@ -104,6 +105,36 @@ describe('ui primitives', () => {
     expect(screen.getByRole('checkbox', { name: 'เลือก c' })).toBeDisabled()
     await user.click(screen.getByRole('checkbox', { name: 'เลือก a' }))
     expect([...onChange.mock.calls[1][0]]).toEqual(['hidden'])
+  })
+  it('DataTable pages after sorting and stays on a real page when rows disappear', async () => {
+    const user = userEvent.setup()
+    const table = (n: number) => <DataTable caption="ใบ" pageSize={2} rows={Array.from({ length: n }, (_, i) => ({ id: `r${i + 1}`, n: i }))} rowKey={(r) => r.id}
+      columns={[{ head: 'ชื่อ', cell: (r) => r.id, sort: (r) => -r.n }]} />
+    const { rerender } = render(table(5))
+    const cells = () => screen.getAllByRole('cell').map((c) => c.textContent)
+    expect(cells()).toEqual(['r1', 'r2'])
+    await user.click(screen.getByRole('button', { name: 'ถัดไป' }))
+    await user.click(screen.getByRole('button', { name: 'ถัดไป' }))
+    expect(cells()).toEqual(['r5'])
+    expect(screen.getByRole('button', { name: 'ถัดไป' })).toBeDisabled()
+    rerender(table(3))
+    expect(cells()).toEqual(['r3'])
+    await user.click(screen.getByRole('button', { name: 'ชื่อ' })) // sorting goes back to page 1
+    expect(cells()).toEqual(['r3', 'r2'])
+    rerender(table(2))
+    expect(screen.queryByRole('button', { name: 'ถัดไป' })).toBeNull()
+  })
+  it('DataTable marks ticked rows', () => {
+    render(<DataTable caption="ใบ" rows={[{ id: 'a' }, { id: 'b' }]} rowKey={(r) => r.id} columns={[{ head: 'ชื่อ', cell: (r) => r.id }]}
+      select={{ picked: new Set(['a']), onChange: () => {}, label: (r) => r.id }} />)
+    const [, a, b] = screen.getAllByRole('row')
+    expect(a).toHaveAttribute('data-picked')
+    expect(b).not.toHaveAttribute('data-picked')
+  })
+  it('two open dialogs keep their own names', () => {
+    render(<><Dialog open title="แผง" side onClose={() => {}}>x</Dialog><Dialog open title="ยืนยัน" onClose={() => {}}>y</Dialog></>)
+    expect(screen.getByRole('dialog', { name: 'แผง' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'ยืนยัน' })).toBeInTheDocument()
   })
   it('EmptyState shows the title, the hint and its one action', () => {
     render(<EmptyState title="ยังไม่มีเอกสาร" action={<Button>อัปโหลด</Button>}>อัปโหลดไฟล์แรกได้เลย</EmptyState>)

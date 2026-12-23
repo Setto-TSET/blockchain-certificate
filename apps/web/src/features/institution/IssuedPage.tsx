@@ -1,6 +1,6 @@
 import { CertCode } from '../../components/CertCode'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { CertTimeline } from '../../components/CertTimeline'
@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { SearchForm } from '../../components/ui/SearchForm'
 import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialog'
 import { CERT_STATUS_LABEL } from '../../lib/labels'
 import { thaiDate } from '../../lib/format'
@@ -20,20 +21,6 @@ import { SkeletonCards } from '../../components/ui/Skeleton'
 import { EmptyState } from '../../components/ui/EmptyState'
 
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
-
-/** Search box used by the book's institution pages (figs 15, 20, 22). */
-export function SearchForm({ label, placeholder, onSearch, initial = '' }: { label: string; placeholder: string; onSearch: (q: string) => void; initial?: string }) {
-  const [text, setText] = useState(initial)
-  const submit = (e: FormEvent) => { e.preventDefault(); onSearch(text.trim()) }
-  return (
-    <form role="search" onSubmit={submit} className="flex w-full max-w-xl gap-2">
-      <label htmlFor="page-q" className="sr-only">{label}</label>
-      <input id="page-q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder}
-        className="min-h-12 min-w-0 flex-1 rounded-md border border-field bg-paper px-4 text-base" />
-      <Button type="submit">ค้นหา</Button>
-    </form>
-  )
-}
 
 /** /institution/:id/issued — book figs 20–21: every uploaded certificate as a thumbnail; open one for details and sharing. */
 export function IssuedPage() {

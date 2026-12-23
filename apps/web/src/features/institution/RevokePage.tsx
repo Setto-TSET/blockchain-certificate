@@ -11,7 +11,7 @@ import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialo
 import { thaiDate } from '../../lib/format'
 import { listIssued, revokeCertificate, type IssuedCert } from '../../services/certificates'
 import { useReauth } from '../auth/useReauth'
-import { SearchForm } from './IssuedPage'
+import { SearchForm } from '../../components/ui/SearchForm'
 import { CertCode } from '../../components/CertCode'
 import { EmptyState } from '../../components/ui/EmptyState'
 
