@@ -649,6 +649,14 @@ describe('the review names who gets it', () => {
     expect(summary('วันหมดอายุ')).toHaveTextContent(thaiDate('2027-03-31T23:59:59+07:00'))
   })
 
+  it('one number for the time when both ends round to the same minute, a range otherwise', async () => {
+    const user = userEvent.setup()
+    renderPage('?activity=x')
+    await screen.findByLabelText('ชื่อกิจกรรม')
+    await review(user, 'สมหญิง ใจดี')
+    expect(summary('เวลาโดยประมาณ')).toHaveTextContent(/^1 นาที$/)
+  })
+
   it('several: the list is open, and no expiry line without a date', async () => {
     const user = userEvent.setup()
     renderPage('?activity=x')
@@ -657,6 +665,7 @@ describe('the review names who gets it', () => {
     const list = screen.getByText('รายชื่อผู้รับ (2 คน)').closest('details')!
     expect(list).toHaveAttribute('open')
     expect(list).toHaveTextContent('สมชาย ดีมาก b@x.th')
+    expect(summary('เวลาโดยประมาณ')).toHaveTextContent(/^1–2 นาที$/)
     expect(screen.queryByText('วันหมดอายุ', { selector: 'dt' })).toBeNull()
   })
 })

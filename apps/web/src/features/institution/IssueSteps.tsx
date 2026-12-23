@@ -307,6 +307,8 @@ export function Review({ instId, data }: { instId: string; data: IssueData }) {
   }, [instId, data.design, first?.recipient_name, data.tpl.template, data.tpl.signer_title, data.activity.activity_name, signer, custom?.background_url, custom?.name_x, custom?.name_y, custom?.name_size, custom?.name_color]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const inst = useQuery({ queryKey: ['institution', instId], queryFn: () => getInstitution(instId) })
+  // 15–40 seconds for each certificate.
+  const [fast, slow] = [15, 40].map((sec) => Math.max(1, Math.ceil((n * sec) / 60)))
   const items: [string, string][] = [
     // Issuing cannot be undone, and one person can belong to several institutions. No row rather than a blank one.
     ...(inst.data?.name ? [['สถาบัน', inst.data.name] as [string, string]] : []),
@@ -318,7 +320,7 @@ export function Review({ instId, data }: { instId: string; data: IssueData }) {
     ...(data.design === 'template' ? [['ผู้ลงนาม', signer ? [signer, data.tpl.signer_title.trim()].filter(Boolean).join(' · ') : 'ไม่ระบุ'] as [string, string]] : []),
     ...(data.activity.expires_at ? [['วันหมดอายุ', thaiDate(`${data.activity.expires_at}T23:59:59+07:00`)] as [string, string]] : []),
     ...(n === 1 && first ? [['ผู้รับ', `${first.recipient_name} · ${first.student_email}`] as [string, string]] : []),
-    ['เวลาโดยประมาณ', `${Math.max(1, Math.ceil((n * 15) / 60))}–${Math.max(1, Math.ceil((n * 40) / 60))} นาที`],
+    ['เวลาโดยประมาณ', `${fast === slow ? fast : `${fast}–${slow}`} นาที`],
   ]
   return (
     <div className="flex flex-col gap-4">

@@ -148,8 +148,9 @@ html {
 @media (max-width: 767px) { :root:has([data-bottom-bar]) { --bar-h: calc(4rem + env(safe-area-inset-bottom)); scroll-padding-bottom: var(--bar-h); } }
 p, li { text-wrap: pretty; }
 .on-dark :focus-visible { outline-color: var(--mint); box-shadow: 0 0 0 3px var(--deep); }
-/* Headings that receive focus programmatically (wizard steps, route changes) are not controls. */
-[tabindex="-1"]:focus { outline: none; }
+/* Headings that receive focus programmatically (wizard steps, route changes) are not controls: no ring, neither outline
+   nor gap. A control with tabindex -1 (a tab that is not selected) keeps both. Outranks .on-dark :focus-visible above. */
+[tabindex="-1"]:not(a, button, input, select, textarea):focus { outline: none; box-shadow: none; }
 ::selection { background: var(--brand); color: var(--ink); }
 body { font-size: 1rem; }
 @media (min-width: 768px) { body { font-size: 1.125rem; } }

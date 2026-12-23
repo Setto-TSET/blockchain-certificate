@@ -82,6 +82,34 @@ describe('albums', () => {
   })
 })
 
+describe('keyboard focus between the list and an album', () => {
+  const heading = (name: string) => screen.getByRole('heading', { level: 1, name })
+
+  it('goes to the heading on opening an album and on the way back, not on first load', async () => {
+    const user = userEvent.setup()
+    renderAt()
+    await user.click(await screen.findByRole('link', { name: /ค่ายวิทย์/ }))
+    expect(heading('ค่ายวิทย์')).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'กิจกรรมทั้งหมด' }))
+    expect(heading('เกียรติบัตร')).toHaveFocus()
+  })
+
+  it('is left alone on first load of an album', async () => {
+    renderAt('?activity=ค่ายวิทย์')
+    await screen.findByRole('table')
+    expect(document.body).toHaveFocus()
+  })
+
+  it('stays in a field that is still there', async () => {
+    renderAt()
+    const search = await screen.findByLabelText('ค้นหาเกียรติบัตร')
+    act(() => search.focus())
+    await act(() => router.navigate(`/institution/i1/certificates?activity=${encodeURIComponent('ค่ายวิทย์')}`))
+    expect(heading('ค่ายวิทย์')).toBeInTheDocument()
+    expect(search).toHaveFocus()
+  })
+})
+
 describe('when there is nothing to show', () => {
   it('a failed load offers another try and shows no count', async () => {
     vi.mocked(listAllIssued).mockRejectedValueOnce(new Error('down'))

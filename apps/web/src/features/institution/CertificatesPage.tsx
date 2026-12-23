@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -29,6 +30,14 @@ export function CertificatesPage() {
   // Always asks again: a certificate still waiting for the blockchain changes status by itself.
   const list = useQuery({ queryKey: ['issued', instId], queryFn: () => listAllIssued(instId), staleTime: 0 })
   const base = `/institution/${instId}/certificates`
+  // Opening an album or going back changes only the address, and the link that was pressed goes away with the old view:
+  // hand its focus to the heading. A field or anything else that is still there keeps it.
+  const was = useRef(activity)
+  useEffect(() => {
+    if (was.current === activity) return
+    was.current = activity
+    if (document.activeElement === document.body) document.getElementById('page-heading')?.focus()
+  }, [activity])
 
   const onlyOwn = memberships.find((m) => m.institution_id === instId)?.member_role === 'issuer'
   const inActivity = (list.data ?? []).filter((c) => activity === null || activityKey(c.activity_name) === activityKey(activity))

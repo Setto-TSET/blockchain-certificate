@@ -110,7 +110,7 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
           {profile.avatar_url
             ? <img src={profile.avatar_url} alt="" className="size-10 shrink-0 rounded-full border border-on-dark/40 object-cover" />
             : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-brand font-display text-ink">{initialOf(name)}</span>}
-          <span className="min-w-0"><span className="block truncate font-medium">{name}</span><span className="block truncate text-on-dark/60">{roleLabel}</span></span>
+          <span className="min-w-0"><span className="block truncate font-medium">{name}</span><span className="block truncate text-on-dark/70">{roleLabel}</span></span>
         </div>
       </aside>
     </>
