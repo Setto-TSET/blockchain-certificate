@@ -12,7 +12,7 @@ export function ResultDialog({ result, onClose, retry, closeLabel = 'ปิด' 
       {result?.ok ? result.detail && <p>{result.detail}</p> : m && (
         <>
           <p>{m.detail}</p>
-          {result && !result.ok && result.detail && <p>{result.detail}</p>}
+          {result && !result.ok && result.detail && <p className="whitespace-pre-line wrap-anywhere">{result.detail}</p>}
           {m.action && <p className="text-ink-soft">{m.action}</p>}
         </>
       )}

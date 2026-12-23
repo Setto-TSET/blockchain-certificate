@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -7,6 +7,7 @@ import { AuthContext, type AuthState } from '../auth/useAuth'
 import type { MemberRole } from '../auth/session'
 import { listAllIssued, retryCertificate, revokeCertificate, type IssuedCert } from '../../services/certificates'
 import { CertificatesPage } from './CertificatesPage'
+import { msgOf } from '../../lib/messages'
 
 vi.mock('../../services/certificates', () => ({ listAllIssued: vi.fn(), retryCertificate: vi.fn(), revokeCertificate: vi.fn() }))
 vi.mock('../../services/institutions', () => ({ getInstitution: vi.fn().mockResolvedValue({ id: 'i1', name: 'สถาบัน', status: 'approved' }) }))
@@ -240,10 +241,10 @@ describe('revoking', () => {
     expect(within(box).getByText('คน 0')).toBeInTheDocument()
     expect(within(box).getByText(/ย้อนกลับไม่ได้/)).toBeInTheDocument()
     await user.click(within(box).getByRole('radio', { name: 'อื่น ๆ' }))
-    await user.click(within(box).getByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    await user.click(within(box).getByRole('button', { name: 'เพิกถอนเกียรติบัตร' }))
     expect(await within(box).findByText('ยังไม่ได้ระบุเหตุผล')).toBeInTheDocument()
     await user.type(within(box).getByLabelText('ระบุเหตุผล'), 'ผู้รับขอยกเลิก')
-    await user.click(within(box).getByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    await user.click(within(box).getByRole('button', { name: 'เพิกถอนเกียรติบัตร' }))
     expect(await screen.findByText('เพิกถอนเกียรติบัตรแล้ว')).toBeInTheDocument()
     expect(ensure).toHaveBeenCalledTimes(1)
     expect(vi.mocked(revokeCertificate).mock.calls).toEqual([['m0', 'ผู้รับขอยกเลิก'], ['m1', 'ผู้รับขอยกเลิก']])
@@ -256,7 +257,7 @@ describe('revoking', () => {
     renderAt('?activity=ค่ายวิทย์')
     await user.click(await screen.findByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
     await openDialog(user)
-    await user.click(await screen.findByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    await user.click(await screen.findByRole('button', { name: 'เพิกถอนเกียรติบัตร' }))
     expect(await screen.findByText(/สำเร็จ 1 ใบ ไม่สำเร็จ 1 ใบ/)).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'เลือก คน 0' })).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'เลือก คน 1' })).toBeChecked()
@@ -270,10 +271,10 @@ describe('revoking', () => {
     renderAt('?activity=ค่ายวิทย์')
     await user.click(await screen.findByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
     await openDialog(user)
-    await user.click(await screen.findByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    await user.click(await screen.findByRole('button', { name: 'เพิกถอนเกียรติบัตร' }))
     expect(await screen.findByText('กรุณายืนยันตัวตนอีกครั้ง', { exact: false })).toBeInTheDocument()
     expect(revokeCertificate).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    await user.click(screen.getByRole('button', { name: 'เพิกถอนเกียรติบัตร' }))
     expect(await screen.findByText(/สำเร็จ 1 ใบ ไม่สำเร็จ 2 ใบ/)).toBeInTheDocument()
     expect(revokeCertificate).toHaveBeenCalledTimes(2)
   })
@@ -281,7 +282,7 @@ describe('revoking', () => {
   const sendAll = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(await screen.findByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
     await openDialog(user)
-    await user.click(await screen.findByRole('button', { name: 'ยืนยันการเพิกถอน' }))
+    await user.click(await screen.findByRole('button', { name: 'เพิกถอนเกียรติบัตร' }))
   }
 
   it('keeps the result when the status filter then finds nothing', async () => {
@@ -303,15 +304,113 @@ describe('revoking', () => {
     await sendAll(user)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตรแล้ว' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'เลือก คน 0' })).toBeDisabled()
   })
 
-  it('cannot be confirmed again while the list is refreshing', async () => {
+  it('shows the result without waiting for the refresh, and what was revoked cannot be ticked again', async () => {
     vi.mocked(listAllIssued).mockResolvedValueOnce(many(2)).mockReturnValue(new Promise(() => {}))
     vi.mocked(revokeCertificate).mockResolvedValue(done)
     const user = userEvent.setup()
     renderAt('?activity=ค่ายวิทย์')
     await sendAll(user)
-    expect(await screen.findByText('กำลังเพิกถอน 2/2…')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /ยืนยันการเพิกถอน/ })).toBeDisabled()
+    expect(await screen.findByRole('dialog', { name: 'เพิกถอนเกียรติบัตรแล้ว' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'เลือก คน 0' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /^เพิกถอน/ })).toBeNull()
+  })
+
+  const deferred = <T,>() => { let resolve!: (v: T) => void; const promise = new Promise<T>((r) => { resolve = r }); return { promise, resolve } }
+  const leaving = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+  it('cannot be closed or left unnoticed during a run, and keeps showing what it is sending', async () => {
+    const first = deferred<typeof done>(), second = deferred<typeof done>()
+    vi.mocked(listAllIssued).mockResolvedValueOnce(many(2)).mockResolvedValue([cert({ id: 'm0', recipient_name: 'คน 0', status: 'revoked' }), ...many(2).slice(1)])
+    vi.mocked(revokeCertificate).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    const user = userEvent.setup()
+    const qc = renderAt('?activity=ค่ายวิทย์')
+    expect(leaving()).toBe(false)
+    await sendAll(user)
+    const box = screen.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตร 2 ใบ' })
+    expect(leaving()).toBe(true)
+    expect(fireEvent(box, new Event('cancel', { cancelable: true }))).toBe(false)
+    box.removeAttribute('open') // Chrome closes anyway on a second Esc
+    fireEvent(box, new Event('close'))
+    expect(box).toHaveAttribute('open')
+    await act(async () => { first.resolve(done) })
+    await act(() => qc.invalidateQueries())
+    expect(screen.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตร 2 ใบ' })).toBe(box)
+    expect(within(box).getByText('คน 0')).toBeInTheDocument()
+    await act(async () => { second.resolve(done) })
+    expect(await screen.findByText(/เพิกถอน 2 ใบ ใครตรวจสอบ/)).toBeInTheDocument()
+    expect(revokeCertificate).toHaveBeenCalledTimes(2)
+    expect(leaving()).toBe(false)
+  })
+
+  it('a double press starts one run', async () => {
+    const identity = deferred<boolean>()
+    ensure.mockReset().mockReturnValue(identity.promise)
+    vi.mocked(listAllIssued).mockResolvedValue(many(2))
+    vi.mocked(revokeCertificate).mockResolvedValue(done)
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await sendAll(user)
+    await user.click(screen.getByRole('button', { name: /เพิกถอนเกียรติบัตร$/ }))
+    await act(async () => { identity.resolve(true) })
+    expect(await screen.findByRole('dialog', { name: 'เพิกถอนเกียรติบัตรแล้ว' })).toBeInTheDocument()
+    expect(ensure).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(revokeCertificate).mock.calls.map((c) => c[0])).toEqual(['m0', 'm1'])
+  })
+
+  it.each(['chain_pending', 'network_error', 'internal_error'])('%s is an unknown outcome: not called still valid, not left ticked', async (code) => {
+    vi.mocked(listAllIssued).mockResolvedValue(many(1))
+    vi.mocked(revokeCertificate).mockResolvedValue({ ok: false, code })
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await sendAll(user)
+    const box = await screen.findByRole('dialog', { name: 'ยังไม่ทราบผลการเพิกถอนบางใบ' })
+    expect(box).toHaveTextContent('ยังไม่ทราบผล 1 ใบ: คน 0')
+    expect(box).toHaveTextContent('ตรวจสอบสถานะอีกครั้ง')
+    expect(box).not.toHaveTextContent('ยังมีผลอยู่')
+    expect(screen.queryByText(/เลือกแล้ว/)).toBeNull()
+  })
+
+  it('separates success, known failure and unknown', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue(many(3))
+    vi.mocked(revokeCertificate).mockResolvedValueOnce(done).mockResolvedValueOnce({ ok: false, code: 'not_revocable' }).mockResolvedValueOnce({ ok: false, code: 'chain_pending' })
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await sendAll(user)
+    const box = await screen.findByRole('dialog', { name: 'ยังไม่ทราบผลการเพิกถอนบางใบ' })
+    expect(box).toHaveTextContent('สำเร็จ 1 ใบ ไม่สำเร็จ 1 ใบ')
+    expect(box).toHaveTextContent(`${msgOf('not_revocable').title}: คน 1`)
+    expect(box).toHaveTextContent('ยังไม่ทราบผล 1 ใบ: คน 2')
+    expect(screen.getByRole('checkbox', { name: 'เลือก คน 1' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'เลือก คน 2' })).not.toBeChecked()
+  })
+
+  it('confirms again when identity runs out mid-run, resends that one once and carries on', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue(many(3))
+    vi.mocked(revokeCertificate).mockResolvedValueOnce(done).mockResolvedValueOnce({ ok: false, code: 'reauth_required' }).mockResolvedValue(done)
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await sendAll(user)
+    expect(await screen.findByText(/เพิกถอน 3 ใบ ใครตรวจสอบ/)).toBeInTheDocument()
+    expect(ensure).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(revokeCertificate).mock.calls.map((c) => c[0])).toEqual(['m0', 'm1', 'm1', 'm2'])
+  })
+
+  it('moves focus to the activity heading when the ticked bar goes away', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue(many(2))
+    vi.mocked(revokeCertificate).mockResolvedValue(done)
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
+    await user.click(screen.getByRole('button', { name: 'ล้างที่เลือก' }))
+    const heading = screen.getByRole('heading', { level: 1, name: 'ค่ายวิทย์' })
+    expect(heading).toHaveFocus()
+    await sendAll(user)
+    const box = await screen.findByRole('dialog', { name: 'เพิกถอนเกียรติบัตรแล้ว' })
+    await user.click(within(box).getByRole('button', { name: 'ปิด' }))
+    expect(heading).toHaveFocus()
   })
 })

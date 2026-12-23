@@ -49,7 +49,7 @@ export function CertificatesPage() {
       {activity !== null && <Link to={albumLink(null)} className="inline-flex min-h-11 w-fit items-center underline">กิจกรรมทั้งหมด</Link>}
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-brand px-5 py-5 md:px-8">
         <div className="min-w-0">
-          <h1 className="wrap-anywhere text-[1.75rem] md:text-[2.25rem]">{activity === null ? 'เกียรติบัตร' : activityKey(activity)}</h1>
+          <h1 id="page-heading" tabIndex={-1} className="wrap-anywhere text-[1.75rem] md:text-[2.25rem]">{activity === null ? 'เกียรติบัตร' : activityKey(activity)}</h1>
           {list.data && <p><span className="font-serif text-4xl italic tabular">{n(found.length)}</span> ใบ</p>}
           {onlyOwn && <p>เฉพาะใบที่คุณออก</p>}
         </div>

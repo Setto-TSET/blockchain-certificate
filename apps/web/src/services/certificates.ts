@@ -9,6 +9,8 @@ export type CertCategory = Database['public']['Enums']['cert_category']
 export type IssuedCert = {
   id: string; recipient_name: string; student_email: string | null; activity_name: string; status: CertStatus; issued_at: string | null; created_at: string | null
   ipfs_cid?: string | null; mime_type?: string | null; revoke_reason?: string | null; revoked_at?: string | null
+  /** Set only in the query cache: a revocation was sent and its outcome is not known yet. */
+  unconfirmed?: boolean
 }
 export type IssueInput = {
   institution_id: string; recipient_name: string; activity_name: string; description?: string

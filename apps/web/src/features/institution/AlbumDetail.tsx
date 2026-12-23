@@ -15,7 +15,7 @@ export function AlbumDetail({ instId, name, certs, all, view }: { instId: string
   const [openId, setOpenId] = useState<string | null>(null)
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const [revoking, setRevoking] = useState(false)
-  const revocable = (c: IssuedCert) => c.status === 'verified' || c.status === 'unclaimed'
+  const revocable = (c: IssuedCert) => !c.unconfirmed && (c.status === 'verified' || c.status === 'unclaimed')
   // Only what is on screen: a search or a changed status takes a certificate out of the run.
   const items = certs.filter((c) => picked.has(c.id) && revocable(c))
   return (
@@ -24,7 +24,7 @@ export function AlbumDetail({ instId, name, certs, all, view }: { instId: string
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-picked px-4 py-3">
           <p aria-live="polite" className="font-medium">เลือกแล้ว {items.length} ใบ (ครั้งละไม่เกิน {MAX_REVOKE} ใบ)</p>
           <Button variant="danger" onClick={() => setRevoking(true)}>เพิกถอน ({items.length})</Button>
-          <Button variant="secondary" onClick={() => setPicked(new Set())}>ล้างที่เลือก</Button>
+          <Button variant="secondary" onClick={() => { setPicked(new Set()); document.getElementById('page-heading')?.focus() }}>ล้างที่เลือก</Button>
         </div>
       )}
       {certs.length > 0 && <DataTable key={view} stack compact caption={`เกียรติบัตรของ ${name}`} minWidth="36rem" pageSize={20} rows={certs} rowKey={(c) => c.id}
