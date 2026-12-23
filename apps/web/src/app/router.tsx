@@ -29,7 +29,7 @@ import { ADMIN_NAV, INSTITUTION_NAV, ISSUERS, ME_NAV, type NavItem } from './nav
 import { ZoneLayout } from './ZoneLayout'
 
 // Institution and staff screens load on demand: a verifier opening /verify from a QR never downloads them.
-const InstitutionInfoPage = lazy(() => import('../features/institution/InstitutionInfoPage').then((m) => ({ default: m.InstitutionInfoPage })))
+const InstitutionSettingsPage = lazy(() => import('../features/institution/TabbedPages').then((m) => ({ default: m.InstitutionSettingsPage })))
 const TemplatesPage = lazy(() => import('../features/institution/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
 const IssuePage = lazy(() => import('../features/institution/IssuePage').then((m) => ({ default: m.IssuePage })))
 const CertificatesPage = lazy(() => import('../features/institution/CertificatesPage').then((m) => ({ default: m.CertificatesPage })))
@@ -40,7 +40,7 @@ const RequestsPage = lazy(() => import('../features/admin/RequestsPage').then((m
 const RevokePage = lazy(() => import('../features/institution/RevokePage').then((m) => ({ default: m.RevokePage })))
 const AuditPage = lazy(() => import('../features/institution/AuditPage').then((m) => ({ default: m.AuditPage })))
 const JoinRequestsPage = lazy(() => import('../features/institution/JoinRequestsPage').then((m) => ({ default: m.JoinRequestsPage })))
-const MembersPage = lazy(() => import('../features/institution/MembersPage').then((m) => ({ default: m.MembersPage })))
+const PeoplePage = lazy(() => import('../features/institution/TabbedPages').then((m) => ({ default: m.PeoplePage })))
 const InstitutionDashboardPage = lazy(() => import('../features/institution/InstitutionDashboardPage').then((m) => ({ default: m.InstitutionDashboardPage })))
 const AdminDashboardPage = lazy(() => import('../features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })))
 const AdminsPage = lazy(() => import('../features/admin/AdminsPage').then((m) => ({ default: m.AdminsPage })))
@@ -69,11 +69,11 @@ const ME_PAGES: Pages = {
 const INSTITUTION_PAGES: Pages = {
   dashboard: <InstitutionDashboardPage />,
   audit: <AuditPage />,
-  members: <MembersPage />,
+  members: <PeoplePage />, // D-085: join requests are its second tab
   requests: <JoinRequestsPage />, // D-051
   jobs: <IssuePage />, // D-085: one issuing flow; this menu entry goes with the old pages
   templates: <TemplatesPage />, // D-054: 4 ready-made templates + institution defaults (0024)
-  info: <InstitutionInfoPage />,
+  info: <InstitutionSettingsPage />, // D-085: templates are its second tab
   issue: <IssuePage />,
   issued: <IssuedPage />,
   revoke: <RevokePage />, // D-042: book fig 22, several at once (one chain tx each)

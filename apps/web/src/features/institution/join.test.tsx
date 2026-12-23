@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { listJoinRequests, listMemberCertificates, listMembers, manageMember, myMembershipStatus, requestJoin, type JoinRequest } from '../../services/members'
 import { MembersPage } from './MembersPage'
@@ -52,6 +52,18 @@ describe('คำขอเข้าร่วมสถาบัน (D-051)', () =>
     const dialog = screen.getByRole('dialog', { name: 'ปฏิเสธคำขอเข้าร่วมหรือไม่' })
     await user.click(within(dialog).getByRole('button', { name: 'ปฏิเสธ' }))
     expect(vi.mocked(manageMember).mock.calls.map((c) => [c[0].user_id, c[0].action])).toEqual([['p1', 'reject'], ['p2', 'reject']])
+  })
+})
+
+describe('คำขอเข้าร่วมสถาบัน ในแท็บ', () => {
+  it('searching keeps the tab in the address (D-085)', async () => {
+    vi.mocked(listJoinRequests).mockResolvedValue([req({})])
+    let at = ''
+    function Where() { at = useLocation().search; return null }
+    const user = userEvent.setup()
+    renderAt('/institution/i1/members?tab=requests', '/institution/:instId/members', <><Where /><JoinRequestsPage /></>)
+    await user.type(await screen.findByLabelText('ค้นหาคำขอ'), 'a')
+    expect(at).toBe('?tab=requests&q=a')
   })
 })
 

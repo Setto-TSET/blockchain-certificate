@@ -34,23 +34,23 @@ export function InstitutionDashboardPage() {
         title="ภาพรวม"
         lead={d.name}
         actions={canIssue && d.status === 'approved' ? (
-          <Link to="../issue" relative="path" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">อัปโหลดเกียรติบัตร</Link>
+          <Link to="../certificates/issue" relative="path" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">ออกเกียรติบัตร</Link>
         ) : undefined}
       />
 
       {d.status !== 'approved' && (
         <div role="status" className="rounded-lg border-2 border-dashed border-amber bg-paper p-5">
           <p className="font-medium">{d.status === 'pending' ? 'สถาบันนี้รอการยืนยันสถานะ' : 'สถาบันนี้ถูกยกเลิกสถานะ'}</p>
-          <p className="text-ink-soft">{d.status === 'pending' ? 'ยังอัปโหลดเกียรติบัตรไม่ได้จนกว่าเจ้าหน้าที่ระบบจะยืนยันสถานะ' : 'อัปโหลดเกียรติบัตรไม่ได้ในระหว่างนี้ ติดต่อเจ้าหน้าที่ระบบเพื่อสอบถามเหตุผล'}</p>
+          <p className="text-ink-soft">{d.status === 'pending' ? 'ยังออกเกียรติบัตรไม่ได้จนกว่าเจ้าหน้าที่ระบบจะยืนยันสถานะ' : 'ออกเกียรติบัตรไม่ได้ในระหว่างนี้ ติดต่อเจ้าหน้าที่ระบบเพื่อสอบถามเหตุผล'}</p>
         </div>
       )}
 
       {/* Counts first: a failed upload is the thing staff must act on (D-061 R4). */}
       <section aria-label="สรุปเกียรติบัตร" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard tone="brand" label="เกียรติบัตรที่มีผล" value={d.certs.verified} note={canIssue && !isAdmin ? 'เฉพาะที่คุณอัปโหลด' : undefined} />
+        <StatCard tone="brand" label="เกียรติบัตรที่มีผล" value={d.certs.verified} note={canIssue && !isAdmin ? 'เฉพาะใบที่คุณออก' : undefined} />
         <StatCard label="ถูกเพิกถอน" value={d.certs.revoked} />
         <StatCard label="กำลังบันทึกลงบล็อกเชน" value={d.certs.pending} />
-        <StatCard tone="dark" label="บันทึกไม่สำเร็จ" value={d.certs.failed} note={d.certs.failed > 0 ? 'ลองบันทึกอีกครั้งได้ที่หน้าเอกสารที่อัปโหลด' : undefined} />
+        <StatCard tone="dark" label="บันทึกไม่สำเร็จ" value={d.certs.failed} note={d.certs.failed > 0 && canIssue ? <Link to="../certificates?status=failed" relative="path" className="underline">ดูใบที่บันทึกไม่สำเร็จ</Link> : undefined} />
       </section>
 
       {canIssue && (
@@ -63,7 +63,7 @@ export function InstitutionDashboardPage() {
           {people.isError && <FormError code="network_error" />}
           {people.data && (() => {
             const shown = (people.data ?? []).filter((p) => !search || p.name.includes(search) || (p.university ?? '').includes(search))
-            if (shown.length === 0) return <EmptyState title={search ? `ไม่พบนักเรียนที่ตรงกับ “${search}”` : 'ยังไม่มีนักเรียนในสถาบันนี้ เมื่ออัปโหลดเกียรติบัตรให้นักเรียนหรือมีสมาชิกเข้าร่วม จะแสดงที่นี่'} />
+            if (shown.length === 0) return <EmptyState title={search ? `ไม่พบนักเรียนที่ตรงกับ “${search}”` : 'ยังไม่มีนักเรียนในสถาบันนี้ เมื่อออกเกียรติบัตรให้นักเรียนหรือมีสมาชิกเข้าร่วม จะแสดงที่นี่'} />
             return (
               <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
                 {shown.map((p) => <li key={p.user_id}><PersonCard person={p} caption={p.university ?? `${p.docs.length} เอกสาร`} onOpen={() => setOpen(p)} /></li>)}
