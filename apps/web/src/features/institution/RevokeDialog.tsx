@@ -54,41 +54,47 @@ export function RevokeDialog({ instId, open, items, onClose, onDone }: {
     if (items.length === 0) return setError('revoke_selection_required')
     setError(null)
     setRunning({ items, done: 0 })
-    if (!(await ensure())) { setRunning(null); return setError('reauth_required') }
-    let failed: { cert: IssuedCert; code: string }[] = []
-    for (const [i, c] of items.entries()) {
-      let r = await revokeCertificate(c.id, reason)
-      if (!r.ok && r.code === 'reauth_required') {
-        // A long run can outlive the reauth window: confirm again and carry on, or stop here with the rest still ticked.
-        if (!(await ensure())) { failed = [...failed, ...items.slice(i).map((cert) => ({ cert, code: 'reauth_required' }))]; break }
-        r = await revokeCertificate(c.id, reason)
+    try {
+      // A throw must not leave the locked dialog locked: a refused identity check sends nothing, a lost send has an unknown outcome.
+      const confirm = () => ensure().catch(() => false)
+      const send = (id: string) => revokeCertificate(id, reason).catch(() => ({ ok: false as const, code: 'internal_error' }))
+      if (!(await confirm())) return setError('reauth_required')
+      let failed: { cert: IssuedCert; code: string }[] = []
+      for (const [i, c] of items.entries()) {
+        let r = await send(c.id)
+        if (!r.ok && r.code === 'reauth_required') {
+          // A long run can outlive the reauth window: confirm again and carry on, or stop here with the rest still ticked.
+          if (!(await confirm())) { failed = [...failed, ...items.slice(i).map((cert) => ({ cert, code: 'reauth_required' }))]; break }
+          r = await send(c.id)
+        }
+        if (!r.ok) failed = [...failed, { cert: c, code: r.code }]
+        setRunning({ items, done: i + 1 })
       }
-      if (!r.ok) failed = [...failed, { cert: c, code: r.code }]
-      setRunning({ items, done: i + 1 })
+      const known = failed.filter((f) => !UNKNOWN.has(f.code))
+      const unknown = failed.filter((f) => UNKNOWN.has(f.code)).map((f) => f.cert)
+      const revoked = new Set(items.filter((c) => !failed.some((f) => f.cert.id === c.id)).map((c) => c.id))
+
+      // Mark what was sent before refreshing, so it cannot be ticked again while the list is old. The next fetch replaces these rows.
+      await qc.cancelQueries({ queryKey: ['issued', instId] })
+      qc.setQueryData<IssuedCert[]>(['issued', instId], (rows) => rows?.map((c) =>
+        revoked.has(c.id) ? { ...c, status: 'revoked' } : unknown.some((u) => u.id === c.id) ? { ...c, unconfirmed: true } : c))
+      // Not awaited: the result must not wait for the network.
+      void qc.invalidateQueries({ queryKey: ['issued', instId] })
+      void qc.invalidateQueries({ queryKey: ['inst-dashboard', instId] })
+
+      onDone(known.map((f) => f.cert.id))
+      onClose()
+      refocus.current = known.length === 0
+      if (failed.length === 0) return setResult({ ok: true, title: 'เพิกถอนเกียรติบัตรแล้ว', detail: `เพิกถอน ${revoked.size} ใบ ใครตรวจสอบจะเห็นสถานะ ถูกเพิกถอน` })
+      const reasons = [...new Set(known.map((f) => msgOf(f.code).title))]
+      setResult({ ok: false, code: unknown.length > 0 ? 'revoke_unknown' : 'revoke_partial', detail: [
+        `สำเร็จ ${revoked.size} ใบ ไม่สำเร็จ ${known.length} ใบ`,
+        ...reasons.map((t) => `${t}: ${names(known.filter((f) => msgOf(f.code).title === t).map((f) => f.cert))}`),
+        ...(unknown.length > 0 ? [`ยังไม่ทราบผล ${unknown.length} ใบ: ${names(unknown)}`] : []),
+      ].join('\n') })
+    } finally {
+      setRunning(null)
     }
-    const known = failed.filter((f) => !UNKNOWN.has(f.code))
-    const unknown = failed.filter((f) => UNKNOWN.has(f.code)).map((f) => f.cert)
-    const revoked = new Set(items.filter((c) => !failed.some((f) => f.cert.id === c.id)).map((c) => c.id))
-
-    // Mark what was sent before refreshing, so it cannot be ticked again while the list is old. The next fetch replaces these rows.
-    await qc.cancelQueries({ queryKey: ['issued', instId] })
-    qc.setQueryData<IssuedCert[]>(['issued', instId], (rows) => rows?.map((c) =>
-      revoked.has(c.id) ? { ...c, status: 'revoked' } : unknown.some((u) => u.id === c.id) ? { ...c, unconfirmed: true } : c))
-    // Not awaited: the result must not wait for the network.
-    void qc.invalidateQueries({ queryKey: ['issued', instId] })
-    void qc.invalidateQueries({ queryKey: ['inst-dashboard', instId] })
-
-    setRunning(null)
-    onDone(known.map((f) => f.cert.id))
-    onClose()
-    refocus.current = known.length === 0
-    if (failed.length === 0) return setResult({ ok: true, title: 'เพิกถอนเกียรติบัตรแล้ว', detail: `เพิกถอน ${revoked.size} ใบ ใครตรวจสอบจะเห็นสถานะ ถูกเพิกถอน` })
-    const reasons = [...new Set(known.map((f) => msgOf(f.code).title))]
-    setResult({ ok: false, code: unknown.length > 0 ? 'revoke_unknown' : 'revoke_partial', detail: [
-      `สำเร็จ ${revoked.size} ใบ ไม่สำเร็จ ${known.length} ใบ`,
-      ...reasons.map((t) => `${t}: ${names(known.filter((f) => msgOf(f.code).title === t).map((f) => f.cert))}`),
-      ...(unknown.length > 0 ? [`ยังไม่ทราบผล ${unknown.length} ใบ: ${names(unknown)}`] : []),
-    ].join('\n') })
   }
 
   return (

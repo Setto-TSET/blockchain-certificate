@@ -399,6 +399,41 @@ describe('revoking', () => {
     expect(vi.mocked(revokeCertificate).mock.calls.map((c) => c[0])).toEqual(['m0', 'm1', 'm1', 'm2'])
   })
 
+  it('unlocks after a send that throws: that one is unknown and earlier results are kept', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue(many(3))
+    vi.mocked(revokeCertificate).mockResolvedValueOnce(done).mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce(done)
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await sendAll(user)
+    const box = await screen.findByRole('dialog', { name: 'ยังไม่ทราบผลการเพิกถอนบางใบ' })
+    expect(box).toHaveTextContent('สำเร็จ 2 ใบ ไม่สำเร็จ 0 ใบ')
+    expect(box).toHaveTextContent('ยังไม่ทราบผล 1 ใบ: คน 1')
+    expect(leaving()).toBe(false)
+  })
+
+  it('unlocks when confirming identity throws, having sent nothing', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue(many(1))
+    ensure.mockReset().mockRejectedValue(new Error('boom'))
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await sendAll(user)
+    expect(await screen.findByText('กรุณายืนยันตัวตนอีกครั้ง', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ยกเลิก' })).toBeEnabled()
+    expect(revokeCertificate).not.toHaveBeenCalled()
+    expect(leaving()).toBe(false)
+  })
+
+  it('one with an unknown outcome cannot be ticked while the list is still old', async () => {
+    vi.mocked(listAllIssued).mockResolvedValueOnce(many(2)).mockReturnValue(new Promise(() => {}))
+    vi.mocked(revokeCertificate).mockResolvedValueOnce({ ok: false, code: 'chain_pending' }).mockResolvedValueOnce(done)
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await sendAll(user)
+    await screen.findByRole('dialog', { name: 'ยังไม่ทราบผลการเพิกถอนบางใบ' })
+    expect(screen.getByRole('checkbox', { name: 'เลือก คน 0' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' })).toBeDisabled()
+  })
+
   it('moves focus to the activity heading when the ticked bar goes away', async () => {
     vi.mocked(listAllIssued).mockResolvedValue(many(2))
     vi.mocked(revokeCertificate).mockResolvedValue(done)
