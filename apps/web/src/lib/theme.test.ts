@@ -47,6 +47,12 @@ describe('theme', () => {
     expect(shown()).toBe('light')
     expect(getTheme()).toBe('system')
   })
+  it('follows a choice made in another tab', () => {
+    runScript()
+    localStorage.setItem('certchain-theme', 'dark')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'certchain-theme' }))
+    expect(shown()).toBe('dark')
+  })
   // Last: the choice stays in the module's memory when storage is blocked.
   it('still switches for this visit when storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
