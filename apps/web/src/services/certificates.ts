@@ -36,7 +36,7 @@ export async function listIssued(
   const from = page * size
   let query = supabase
     .from('certificates')
-    .select('id, student_email, activity_name, status, issued_at, created_at, metadata, ipfs_cid, mime_type, revoke_reason, revoked_at', { count: 'exact' })
+    .select(ISSUED_FIELDS, { count: 'exact' })
     .eq('institution_id', institutionId)
   // Search by activity or recipient (book figs 20, 22). PostgREST filter syntax: strip characters that would break it.
   const q = (opts.q ?? '').replace(/[,()*%\\]/g, ' ').trim()
@@ -44,12 +44,33 @@ export async function listIssued(
   if (opts.live) query = query.in('status', ['verified', 'unclaimed'])
   const { data, error, count } = await query.order('created_at', { ascending: false }).range(from, from + size - 1)
   if (error) throw error
-  return {
-    total: count ?? 0,
-    rows: data.map(({ metadata, ...r }) => ({
-      ...r,
-      recipient_name: typeof metadata === 'object' && metadata && !Array.isArray(metadata) && typeof metadata.recipient_name === 'string' ? metadata.recipient_name : '',
-    })),
+  return { total: count ?? 0, rows: data.map(toIssued) }
+}
+
+const ISSUED_FIELDS = 'id, student_email, activity_name, status, issued_at, created_at, metadata, ipfs_cid, mime_type, revoke_reason, revoked_at'
+function toIssued({ metadata, ...r }: Omit<IssuedCert, 'recipient_name'> & { metadata: unknown }): IssuedCert {
+  const name = (metadata as { recipient_name?: unknown } | null)?.recipient_name
+  return { ...r, recipient_name: typeof name === 'string' ? name : '' }
+}
+
+/** PostgREST returns at most 1,000 rows a call (supabase/config.toml max_rows). */
+const READ_ROWS = 1000
+
+/**
+ * Every certificate of the institution this person may see (RLS: issuers only their own), newest first.
+ * Reads oldest first so a certificate issued meanwhile lands at the end and shifts no page. Throws rather than return part of the list.
+ * ponytail: fine for a few thousand per institution; group in the database beyond that (spec §5.1).
+ */
+export async function listAllIssued(institutionId: string): Promise<IssuedCert[]> {
+  if (DEMO) return demo.listAllIssued()
+  const rows: IssuedCert[] = []
+  for (;;) {
+    const { data, error, count } = await supabase.from('certificates').select(ISSUED_FIELDS, { count: 'exact' }).eq('institution_id', institutionId)
+      .order('created_at', { ascending: true }).order('id', { ascending: true }).range(rows.length, rows.length + READ_ROWS - 1)
+    if (error) throw error
+    rows.push(...data.map(toIssued))
+    if (count !== null && rows.length >= count) return rows.reverse()
+    if (count === null || data.length === 0) throw new Error('issued list incomplete')
   }
 }
 

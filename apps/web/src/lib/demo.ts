@@ -94,6 +94,8 @@ let issued: IssuedCert[] = [
   cert('c2', 'ณัฐธิดา พรหมมา', 'nattida@example.com', 'อบรมการใช้ปัญญาประดิษฐ์เพื่อการศึกษา', 'unclaimed', 9),
   cert('c3', 'กิตติพงษ์ บุญมี', 'kittipong@example.com', 'การแข่งขันตอบปัญหาวิทยาศาสตร์ ระดับภาค', 'revoked', 30),
   cert('c4', 'ธนกร ใจดี', 'learner@example.ac.th', 'อบรมความปลอดภัยไซเบอร์เบื้องต้น', 'failed', 1),
+  ...['ปวีณา สุขสม', 'ภูมิพัฒน์ แก้วใส', 'ศิริพร ทองดี', 'อนุชา พึ่งธรรม', 'กมลชนก วงษ์ทอง', 'ธีรภัทร จันทร์เพ็ญ'].map((name, i) =>
+    cert(`d${i + 1}`, name, `student${i + 1}@example.com`, 'ค่ายพัฒนาทักษะการเขียนโปรแกรม รุ่นที่ 5', i === 4 ? 'unclaimed' : 'verified', 12)),
 ]
 function cert(id: string, name: string, email: string, activity: string, status: CertStatus, ago: number): IssuedCert {
   return { id: `00000000-0000-4000-8000-0000000000${id}`, recipient_name: name, student_email: email, activity_name: activity, status, issued_at: status === 'failed' ? null : days(ago), created_at: days(ago),
@@ -216,6 +218,10 @@ export const demo = {
       .filter((c) => !q || c.activity_name.includes(q) || c.recipient_name.includes(q))
       .filter((c) => !opts.live || c.status === 'verified' || c.status === 'unclaimed')
     return { rows: rows.slice(page * size, page * size + size), total: rows.length }
+  },
+  /** Issuers see only their own (RLS in the real app); in the demo the issuer "issued" every other one. */
+  async listAllIssued(): Promise<IssuedCert[]> {
+    return issued.filter((_, i) => demoRole() !== 'issuer' || i % 2 === 0).map((c) => ({ ...c }))
   },
   async issueCertificate(input: IssueInput): Promise<Result<IssueResult>> {
     await wait(1500)
