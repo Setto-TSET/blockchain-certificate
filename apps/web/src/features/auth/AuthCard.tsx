@@ -58,7 +58,7 @@ export function AuthCard({ title, lead, aside, children }: { title: string; lead
         </svg>
         <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--ink)_transparent]">
           <div className="auth-stagger flex flex-col gap-5 p-6 pb-8 sm:p-10">
-            <p className="inline-flex items-center gap-2 font-display text-2xl font-bold">
+            <p className="inline-flex items-center gap-2 font-serif text-3xl italic">
               <BrandMark />CertChain
             </p>
             <div className="flex flex-col gap-2">

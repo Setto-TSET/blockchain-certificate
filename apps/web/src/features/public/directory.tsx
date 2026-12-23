@@ -34,7 +34,7 @@ export function PublicHeader() {
     <header className="flex min-h-20 print:hidden flex-wrap items-center justify-between gap-x-3 gap-y-2 py-4 sm:gap-x-6">
       <div className="flex items-center gap-3">
         {profile && <MenuButton open={drawer} onClick={() => setDrawer((v) => !v)} />}
-        <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
+        <Link to="/" className="inline-flex items-center gap-2 font-serif text-3xl italic">
           <BrandMark />CertChain
         </Link>
       </div>
@@ -66,7 +66,7 @@ export function PublicFooter() {
   return (
     <footer className="on-dark mt-16 print:hidden rounded-t-lg bg-deep px-6 pb-24 pt-10 text-on-dark md:px-14 md:pt-14">
       <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-        <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold">
+        <Link to="/" className="inline-flex items-center gap-2 font-serif text-3xl italic">
           <BrandMark />CertChain
         </Link>
         <nav aria-label="เมนูท้ายหน้า" className="flex flex-wrap gap-x-6 gap-y-2">
