@@ -30,3 +30,10 @@ describe('issue flow data', () => {
     expect(rowsOf(data({ keys: { 'p0@x.th': 'key-0' } }))[0]).toMatchObject({ id: 'key-0', row: 1, recipient_name: 'คน 0', activity_name: 'ค่าย' })
   })
 })
+
+it('a picked member with no name is refused, never issued under the email (D-085)', () => {
+  const nameless = { user_id: 'u', name: ' ', email: 'n@x.th', avatar_url: null, member_role: 'member' as const, verified: false }
+  const d = data({ extra: [], picked: [nameless] })
+  expect(checkRecipients(d)).toBe('recipient_name_required')
+  expect(rowsOf(d)[0]!.recipient_name).not.toBe('n@x.th')
+})

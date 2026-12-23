@@ -45,6 +45,8 @@ export function checkRecipients(d: IssueData): true | string {
   if (d.draft?.name.trim() || d.draft?.email.trim()) return 'recipient_not_added'
   const n = peopleCount(d)
   if (n === 0) return 'batch_no_recipients'
+  // The name is printed for good and shown publicly, so an email never stands in for it.
+  if (d.picked.some((p) => !p.name.trim())) return 'recipient_name_required'
   if (n > maxRecipients(d)) return d.design === 'file' ? 'file_one_recipient' : 'batch_too_many_rows'
   return new Set(emailsOf(d)).size === n ? true : 'batch_duplicate'
 }
@@ -52,7 +54,7 @@ export function checkRecipients(d: IssueData): true | string {
 /** One BatchRow per person; the id is that person's idempotency key, fixed when they were picked. */
 export function rowsOf(d: IssueData): BatchRow[] {
   const people = [
-    ...d.picked.map((p) => ({ name: p.name || p.email, email: p.email })),
+    ...d.picked.map((p) => ({ name: p.name, email: p.email })),
     ...d.extra.map((x) => ({ name: x.recipient_name, email: x.student_email })),
   ]
   return people.map((p, i) => ({

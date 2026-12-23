@@ -61,7 +61,7 @@ function IssueFlow({ instId, defaults, activity, onAgain }: { instId: string; de
     },
     {
       id: 'review', title: 'ตรวจทานและออก', description: 'ออกแล้วแก้ไขไม่ได้ ทำได้เพียงเพิกถอน',
-      render: ({ data }) => <Review instId={instId} data={data} />, nextLabel: 'ออกเกียรติบัตร',
+      render: (ctx) => <Review instId={instId} {...ctx} />, nextLabel: 'ออกเกียรติบัตร',
       validate: async (d) => {
         if (!(await ensure())) return 'reauth_required'
         setRunning(d)

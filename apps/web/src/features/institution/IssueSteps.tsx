@@ -12,9 +12,10 @@ import { downloadCsvText } from '../../lib/csv'
 import { thaiDate } from '../../lib/format'
 import { MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { msgOf } from '../../lib/messages'
-import { listAllIssued, previewCertificate, type CertCategory, type CertTemplate } from '../../services/certificates'
+import { listAllIssued, previewCertificate, type CertCategory, type CertStatus, type CertTemplate } from '../../services/certificates'
 import { getInstitution } from '../../services/institutions'
 import { uploadImage } from '../../services/images'
+import { useAuth } from '../auth/useAuth'
 import { listRecipients, type Recipient } from '../../services/members'
 import { activityKey } from './albums'
 import { CATEGORY_LABEL, checkBatchFile, decodeBatch, parseBatch, rowErrors, sampleCsv, type RowErrors } from './batchCsv'
@@ -33,6 +34,11 @@ const DESIGNS: [Design, string][] = [['template', 'แม่แบบสำเ�
 /** Buttons that vanish or switch off when pressed hand their focus to this line. */
 const COUNT_ID = 'recipient-count'
 const focusCount = () => document.getElementById(COUNT_ID)?.focus()
+
+/** A certificate in one of these states is one the person already has (or is about to). */
+const HELD: CertStatus[] = ['verified', 'unclaimed', 'pending']
+/** Focused after people are removed at the review. */
+const AMOUNT_ID = 'review-amount'
 
 /* ① กิจกรรมและแบบ */
 
@@ -135,13 +141,19 @@ export function RecipientStep({ instId, data, setData }: { instId: string; data:
   const shown = (people.data ?? []).filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.email.toLowerCase().includes(needle))
   const total = peopleCount(data)
   const max = maxRecipients(data)
+  // Members with no name, just refused: the name is printed for good and shown publicly, so the email never stands in.
+  const [nameless, setNameless] = useState<string[]>([])
 
   const toggle = (p: Recipient) => {
     if (picked.has(p.user_id)) return setData({ picked: data.picked.filter((x) => x.user_id !== p.user_id) })
+    if (!p.name.trim()) return setNameless([p.email])
+    setNameless([])
     setData({ picked: [...data.picked, p], keys: withKeys(data.keys, [p.email]) })
   }
   const pickAll = () => {
-    const add = shown.filter((p) => !picked.has(p.user_id)).slice(0, Math.max(0, max - total))
+    const free = shown.filter((p) => !picked.has(p.user_id))
+    setNameless(free.filter((p) => !p.name.trim()).map((p) => p.email))
+    const add = free.filter((p) => p.name.trim()).slice(0, Math.max(0, max - total))
     setData({ picked: [...data.picked, ...add], keys: withKeys(data.keys, add.map((p) => p.email)) })
     if (total + add.length >= max) focusCount() // this button switches off
   }
@@ -150,12 +162,18 @@ export function RecipientStep({ instId, data, setData }: { instId: string; data:
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-64">
-          <TextField label="ค้นหาผู้รับ" type="search" placeholder="ชื่อ หรืออีเมล" value={q} onChange={(e) => setQ(e.target.value)} />
+          <TextField label="ค้นหาผู้รับ" type="search" placeholder="ชื่อ หรืออีเมล" value={q} onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} />
         </div>
         <Button type="button" variant="secondary" onClick={pickAll} disabled={shown.length === 0 || total >= max}>เลือกทั้งหมดที่แสดง</Button>
         <Button type="button" variant="secondary" onClick={() => { setData({ picked: [] }); focusCount() }} disabled={data.picked.length === 0}>ล้างที่เลือก</Button>
       </div>
       <p id={COUNT_ID} tabIndex={-1} aria-live="polite" className="font-medium">เลือกแล้ว <span className="tabular">{total.toLocaleString('th-TH')}/{max}</span> คน</p>
+      {nameless.length > 0 && (
+        <p role="alert" className="wrap-anywhere rounded-md border border-field bg-surface-sunk p-3">
+          ยังเลือกไม่ได้เพราะไม่มีชื่อในระบบ: <span className="font-semibold">{nameless.join(', ')}</span> ให้พิมพ์ชื่อและอีเมลในกล่อง “เพิ่มผู้รับที่ไม่ใช่สมาชิก” ด้านล่าง แล้วกด “เพิ่มผู้รับ”
+        </p>
+      )}
       {people.isPending && <SkeletonCards gridClass="grid gap-2" aspect="hidden" lines={2} count={4} framed />}
       {people.isError && <FormError code="network_error" />}
       {people.data?.length === 0 && <EmptyState title="สถาบันนี้ยังไม่มีสมาชิก">ให้คนส่งคำขอเข้าร่วมสถาบัน หรือนำเข้ารายชื่อจากไฟล์ CSV ด้านล่าง</EmptyState>}
@@ -166,10 +184,10 @@ export function RecipientStep({ instId, data, setData }: { instId: string; data:
             <li key={p.user_id} className="border-b border-rule last:border-b-0">
               <label className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-surface">
                 <input type="checkbox" className="size-5 shrink-0 accent-ink" checked={picked.has(p.user_id)} onChange={() => toggle(p)}
-                  disabled={!picked.has(p.user_id) && total >= max} aria-label={`เลือก ${p.name || p.email}`} />
-                <span className="size-10 shrink-0 overflow-hidden rounded-full border border-field"><ProfileCover small name={p.name || p.email} image={p.avatar_url} /></span>
+                  disabled={!picked.has(p.user_id) && total >= max} aria-label={`เลือก ${p.name.trim() || p.email}`} />
+                <span className="size-10 shrink-0 overflow-hidden rounded-full border border-field"><ProfileCover small name={p.name.trim() || p.email} image={p.avatar_url} /></span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="inline-flex items-center gap-2 font-medium">{p.name || '—'}{p.verified && <DocMarkBadge mark="ok" size="sm" />}</span>
+                  <span className="inline-flex items-center gap-2 font-medium">{p.name.trim() || '—'}{p.verified && <DocMarkBadge mark="ok" size="sm" />}</span>
                   <span className="wrap-anywhere text-ink-soft">{p.email} · {MEMBER_ROLE_LABEL[p.member_role]}</span>
                 </span>
               </label>
@@ -280,14 +298,17 @@ function CategorySelect({ value, error, onChange }: { value: string; error: stri
 
 /* ③ ตรวจทานและออก */
 
-export function Review({ instId, data }: { instId: string; data: IssueData }) {
+export function Review({ instId, data, setData, back, submitting }: {
+  instId: string; data: IssueData; setData: (p: Partial<IssueData>) => void; back: () => void; submitting: boolean
+}) {
   const rows = rowsOf(data)
   const n = rows.length
   const signer = data.tpl.signer_name.trim()
   const custom = data.design === 'custom' ? data.custom : null
-  const [url, setUrl] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const first = rows[0]
+  // Kept with the person it was made for: the first may change here, and the old sample must not stay under the new name.
+  const [sample, setSample] = useState<{ id: string; url?: string; error?: string }>()
+  const { url, error } = (sample && sample.id === first?.id ? sample : {}) as { url?: string; error?: string }
   // The sample is the real renderer with the first person's name (watermarked, nothing saved).
   useEffect(() => {
     if (!first || data.design === 'file') return
@@ -299,14 +320,30 @@ export function Review({ instId, data }: { instId: string; data: IssueData }) {
       ...(custom ? { custom } : {}),
     }).then((r) => {
       if (!live) return
-      if (!r.ok) return setError(r.code === 'internal_error' ? 'preview_failed' : r.code)
+      if (!r.ok) return setSample({ id: first.id, error: r.code === 'internal_error' ? 'preview_failed' : r.code })
       made = URL.createObjectURL(r.data)
-      setUrl(made)
+      setSample({ id: first.id, url: made })
     })
     return () => { live = false; if (made) URL.revokeObjectURL(made) }
   }, [instId, data.design, first?.recipient_name, data.tpl.template, data.tpl.signer_title, data.activity.activity_name, signer, custom?.background_url, custom?.name_x, custom?.name_y, custom?.name_size, custom?.name_color]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const inst = useQuery({ queryKey: ['institution', instId], queryFn: () => getInstitution(instId) })
+  // Who already holds a certificate of this activity: a warning, never a block. An issuer is only given their own (RLS).
+  const issued = useQuery({ queryKey: ['issued', instId], queryFn: () => listAllIssued(instId) })
+  const onlyOwn = useAuth().memberships.find((m) => m.institution_id === instId)?.member_role === 'issuer'
+  const activity = activityKey(data.activity.activity_name)
+  const held = new Set((issued.data ?? [])
+    .filter((c) => HELD.includes(c.status) && activityKey(c.activity_name) === activity)
+    .map((c) => emailKey(c.student_email ?? '')))
+  const again = rows.filter((r) => held.has(emailKey(r.student_email)))
+  const removeHeld = () => {
+    const picked = data.picked.filter((p) => !held.has(emailKey(p.email)))
+    const extra = data.extra.filter((x) => !held.has(emailKey(x.student_email)))
+    setData({ picked, extra })
+    // Nobody left to send to: back to the recipients (the step heading takes the focus).
+    if (picked.length + extra.length === 0) back()
+    else document.getElementById(AMOUNT_ID)?.focus() // this button goes away
+  }
   // 15–40 seconds for each certificate.
   const [fast, slow] = [15, 40].map((sec) => Math.max(1, Math.ceil((n * sec) / 60)))
   const items: [string, string][] = [
@@ -326,9 +363,25 @@ export function Review({ instId, data }: { instId: string; data: IssueData }) {
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-md bg-surface p-4 sm:grid-cols-[auto_1fr]">
         {items.map(([k, v]) => (
-          <div key={k} className="contents"><dt className="text-ink-soft">{k}</dt><dd className="break-words font-medium">{v}</dd></div>
+          <div key={k} className="contents">
+            <dt className="text-ink-soft">{k}</dt>
+            <dd {...(k === 'จำนวนเกียรติบัตร' ? { id: AMOUNT_ID, tabIndex: -1 } : {})} className="break-words font-medium">{v}</dd>
+          </div>
         ))}
       </dl>
+      {issued.isFetching ? <p role="status" className="text-ink-soft">ยังตรวจการออกซ้ำไม่เสร็จ กำลังโหลดรายการเกียรติบัตรที่ออกแล้ว</p>
+        : issued.isError && <p role="alert" className="rounded-md border border-field bg-surface-sunk p-3">ตรวจการออกซ้ำไม่สำเร็จ เพราะโหลดรายการเกียรติบัตรที่ออกแล้วไม่ได้ ให้ตรวจที่หน้าเกียรติบัตรก่อนออก</p>}
+      {onlyOwn && <p className="text-ink-soft">ตรวจการออกซ้ำได้เฉพาะใบที่คุณออก ใบที่คนอื่นในสถาบันออกไม่ได้ตรวจ</p>}
+      {again.length > 0 && (
+        <div role="group" aria-labelledby="held-title" className="flex flex-col gap-2 rounded-md border border-field bg-surface-sunk p-4">
+          <p id="held-title" className="font-semibold">มีคนได้เกียรติบัตรของกิจกรรมนี้แล้ว</p>
+          <p>ถ้าออกอีก คนต่อไปนี้จะได้เกียรติบัตรของกิจกรรมนี้ใบที่ 2</p>
+          <ul className="flex list-disc flex-col gap-1 pl-6">
+            {again.map((r) => <li key={r.id} className="wrap-anywhere">{r.recipient_name} <span>{r.student_email}</span></li>)}
+          </ul>
+          <Button type="button" variant="secondary" className="w-fit" disabled={submitting} onClick={removeHeld}>นำคนที่ได้แล้วออกจากรายชื่อ</Button>
+        </div>
+      )}
       {n > 1 && <details open className="rounded-md border border-rule p-4">
         <summary className="cursor-pointer font-medium">รายชื่อผู้รับ ({n.toLocaleString('th-TH')} คน)</summary>
         <ol className="mt-3 flex list-decimal flex-col gap-1 pl-6">

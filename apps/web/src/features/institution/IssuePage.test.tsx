@@ -13,6 +13,8 @@ import { getInstitution } from '../../services/institutions'
 import { IssuePage } from './IssuePage'
 import { INSTITUTION_NAV } from '../../app/nav'
 import { ZoneTabs } from '../../app/ZoneTabs'
+import { AuthContext, type AuthState } from '../auth/useAuth'
+import type { MemberRole } from '../auth/session'
 
 vi.mock('../../services/certificates', () => ({
   issueCertificate: vi.fn(),
@@ -29,13 +31,14 @@ vi.mock('../../services/institutions', () => ({
 const ensure = vi.fn()
 vi.mock('../auth/useReauth', () => ({ useReauth: () => ({ ensure, dialog: null }) }))
 
-function renderPage(search = '', menu = false) {
+function renderPage(search = '', menu = false, role: MemberRole = 'owner') {
+  const auth = { memberships: [{ institution_id: 'i1', member_role: role, institution_name: 'สถาบัน' }] } as unknown as AuthState
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   router = createMemoryRouter(
     [{ path: '/institution/:instId/certificates/issue', element: <>{menu && <ZoneTabs items={INSTITUTION_NAV} hrefOf={(i) => `/institution/i1/${i.path}`} place="top" />}<IssuePage /></> }, { path: '*', element: <p>หน้าอื่น</p> }],
     { initialEntries: ['/before', `/institution/i1/certificates/issue${search}`], initialIndex: 1 },
   )
-  render(<QueryClientProvider client={qc}><RouterProvider router={router} /></QueryClientProvider>)
+  render(<QueryClientProvider client={qc}><AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider></QueryClientProvider>)
   return qc
 }
 let router: ReturnType<typeof createMemoryRouter>
@@ -697,4 +700,110 @@ describe('what was typed or dropped is not lost in silence', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(msgOf('file_type_not_allowed').title)
     expect(screen.queryByText('a.txt')).toBeNull()
   })
+})
+
+describe('a recipient who already has this activity', () => {
+  const had = (student_email: string, status: string, activity_name = ' ค่าย   วิทย์ ') =>
+    ({ id: `${student_email}-${status}`, recipient_name: 'x', student_email, activity_name, status, issued_at: null, created_at: null })
+  const toReviewWith = async (user: User, ...names: string[]) => {
+    await screen.findByLabelText('ชื่อกิจกรรม')
+    await next(user)
+    for (const n of names) await user.click(await screen.findByLabelText(`เลือก ${n}`))
+    await next(user)
+    await screen.findByRole('heading', { name: 'ตรวจทานและออก' })
+  }
+  const open = (role: MemberRole = 'owner') => renderPage(`?activity=${encodeURIComponent('ค่าย วิทย์')}`, false, role)
+  const remove = () => screen.getByRole('button', { name: 'นำคนที่ได้แล้วออกจากรายชื่อ' })
+  const warning = () => screen.getByRole('group', { name: 'มีคนได้เกียรติบัตรของกิจกรรมนี้แล้ว' })
+
+  it('is named at the review, issuing stays possible, and removing keeps the focus in the step', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue([
+      had('s@x.TH ', 'unclaimed'), had('b@x.th', 'revoked'), had('b@x.th', 'failed'), had('mana@x.th', 'verified', 'อบรม'),
+    ] as never)
+    const user = userEvent.setup()
+    open()
+    await toReviewWith(user, 'สมหญิง ใจดี', 'สมชาย ดีมาก', 'อ.มานะ')
+    expect(warning()).toHaveTextContent('สมหญิง ใจดี')
+    expect(warning()).not.toHaveTextContent('สมชาย')
+    expect(warning()).not.toHaveTextContent('มานะ')
+    expect(warning()).toHaveTextContent('ใบที่ 2')
+    expect(screen.getByRole('button', { name: 'ออกเกียรติบัตร' })).toBeEnabled()
+    await user.click(remove())
+    expect(screen.queryByRole('button', { name: 'นำคนที่ได้แล้วออกจากรายชื่อ' })).toBeNull()
+    expect(screen.getByText('2 ใบ (1 คน 1 ใบ)')).toHaveFocus()
+    expect(screen.getByText('รายชื่อผู้รับ (2 คน)').closest('details')).not.toHaveTextContent('สมหญิง')
+  })
+
+  it.each(['verified', 'pending'])('removing everyone (%s) goes back to the recipients', async (status) => {
+    vi.mocked(listAllIssued).mockResolvedValue([had('s@x.th', status)] as never)
+    const user = userEvent.setup()
+    open()
+    await toReviewWith(user, 'สมหญิง ใจดี')
+    await user.click(remove())
+    expect(screen.getByRole('heading', { name: 'เลือกผู้รับ' })).toHaveFocus()
+    expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('0/50')
+  })
+
+  it('says so when the check could not be done, and does not block', async () => {
+    vi.mocked(listAllIssued).mockRejectedValue(new Error('down'))
+    const user = userEvent.setup()
+    open()
+    await toReviewWith(user, 'สมหญิง ใจดี')
+    expect(await screen.findByText(/ตรวจการออกซ้ำไม่สำเร็จ/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ออกเกียรติบัตร' })).toBeEnabled()
+  })
+
+  it('says so while the list is still loading', async () => {
+    vi.mocked(listAllIssued).mockReturnValue(new Promise(() => {}))
+    const user = userEvent.setup()
+    open()
+    await toReviewWith(user, 'สมหญิง ใจดี')
+    expect(screen.getByText(/ยังตรวจการออกซ้ำไม่เสร็จ/)).toBeInTheDocument()
+  })
+
+  it('does not promise an issuer a complete check', async () => {
+    const user = userEvent.setup()
+    open('issuer')
+    await toReviewWith(user, 'สมหญิง ใจดี')
+    expect(screen.getByText(/ตรวจการออกซ้ำได้เฉพาะใบที่คุณออก/)).toBeInTheDocument()
+  })
+})
+
+describe('a member with no name', () => {
+  const NAMELESS = { user_id: 'p9', name: ' ', email: 'noname@x.th', avatar_url: null, member_role: 'member' as const, verified: false }
+  const toRecipients = async (user: User) => {
+    vi.mocked(listRecipients).mockResolvedValue([...PEOPLE, NAMELESS])
+    renderPage('?activity=x')
+    await screen.findByLabelText('ชื่อกิจกรรม')
+    await next(user)
+    await screen.findByLabelText('เลือก noname@x.th')
+  }
+
+  it('is refused with a message that names the email', async () => {
+    const user = userEvent.setup()
+    await toRecipients(user)
+    await user.click(screen.getByLabelText('เลือก noname@x.th'))
+    expect(screen.getByLabelText('เลือก noname@x.th')).not.toBeChecked()
+    expect(screen.getByRole('alert')).toHaveTextContent('noname@x.th')
+    expect(screen.getByRole('alert')).toHaveTextContent('เพิ่มผู้รับ')
+    expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('0/50')
+  })
+
+  it('is left out by "select all shown", which says who', async () => {
+    const user = userEvent.setup()
+    await toRecipients(user)
+    await user.click(screen.getByRole('button', { name: 'เลือกทั้งหมดที่แสดง' }))
+    expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('3/50')
+    expect(screen.getByRole('alert')).toHaveTextContent('noname@x.th')
+  })
+})
+
+it('Enter in the member search does not move to the next step', async () => {
+  const user = userEvent.setup()
+  renderPage('?activity=x')
+  await screen.findByLabelText('ชื่อกิจกรรม')
+  await next(user)
+  await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+  await user.type(screen.getByLabelText('ค้นหาผู้รับ'), 'สม{Enter}')
+  expect(screen.getByRole('heading', { name: 'เลือกผู้รับ' })).toBeInTheDocument()
 })
