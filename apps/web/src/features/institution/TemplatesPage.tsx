@@ -78,13 +78,13 @@ function TemplatesForm({ inst }: { inst: Institution }) {
     <form onSubmit={(e) => void save(e)} className="flex flex-col gap-6">
       <div role="radiogroup" aria-label="แม่แบบเกียรติบัตร" className={GRID}>
         {CERT_TEMPLATES.map((t) => (
-          <div key={t} className="flex flex-col gap-3 rounded-lg bg-surface p-3 shadow-card">
+          <div key={t} className="flex flex-col gap-3 rounded-lg bg-paper p-3 shadow-card">
             <button type="button" role="radio" aria-checked={value.template === t} onClick={() => set({ template: t })}
               className="flex flex-col gap-2 rounded-md border border-rule bg-paper p-2 text-left transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-ink aria-checked:shadow-[0_0_0_2px_var(--color-brand)]">
               <TemplateThumb t={t} />
               <span className="flex flex-wrap items-center gap-2 font-medium leading-snug">
                 {TEMPLATE_LABEL[t].title}
-                {saved === t && <span className="rounded-sm bg-ink px-2 text-on-dark">ค่าเริ่มต้น</span>}
+                {saved === t && <span className="rounded-sm bg-primary px-2 text-on-primary">ค่าเริ่มต้น</span>}
               </span>
               <span className="leading-relaxed text-ink-soft">{TEMPLATE_LABEL[t].desc}</span>
             </button>
@@ -98,7 +98,7 @@ function TemplatesForm({ inst }: { inst: Institution }) {
 
       <FormError code={previewErr} />
       {preview && (
-        <div className="flex flex-col gap-3 rounded-lg bg-surface p-4 shadow-card">
+        <div className="flex flex-col gap-3 rounded-lg bg-paper p-4 shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-medium">ตัวอย่างแบบ{TEMPLATE_LABEL[preview.t].title}</h2>
             <Button type="button" variant="secondary" onClick={() => setPreview(null)}>ปิดตัวอย่าง</Button>
@@ -108,7 +108,7 @@ function TemplatesForm({ inst }: { inst: Institution }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 rounded-lg bg-surface p-6 shadow-card lg:grid-cols-[1fr_minmax(0,22rem)]">
+      <div className="grid grid-cols-1 gap-6 rounded-lg bg-paper p-6 shadow-card lg:grid-cols-[1fr_minmax(0,22rem)]">
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-1 text-lg font-medium">ผู้ลงนาม</legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

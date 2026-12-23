@@ -70,7 +70,7 @@ export function CustomTemplateField({ value, onChange, sampleName, upload }: {
             <label className="flex flex-col gap-1">
               <span className="font-medium">สีตัวอักษร</span>
               <input type="color" value={value.name_color} onChange={(e) => set({ name_color: e.target.value })}
-                className="h-12 w-24 rounded-md border border-ink bg-paper" />
+                className="h-12 w-24 rounded-md border border-field bg-paper" />
             </label>
           </div>
         </>

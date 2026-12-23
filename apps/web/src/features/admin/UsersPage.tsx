@@ -24,7 +24,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 type Role = AdminUser['role']
 type Act = 'delete' | 'suspend' | 'verify'
 const ROLES = Object.keys(USER_ROLE_LABEL) as Role[]
-const selectClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
+const selectClass = 'min-h-12 rounded-md border border-field bg-paper px-4 text-base'
 const ASK: Record<Act, string> = { delete: 'ต้องการลบบัญชีหรือไม่', suspend: 'ต้องการระงับบัญชีหรือไม่', verify: 'ต้องการยืนยันสถานะสมาชิกหรือไม่' }
 const DONE: Record<Act, string> = { delete: 'ทำการลบบัญชีเรียบร้อย', suspend: 'ทำการเปลี่ยนสถานะเรียบร้อย', verify: 'ทำการยืนยันสถานะเรียบร้อย' }
 const online = (u: AdminUser) => u.last_seen_at !== null && Date.now() - new Date(u.last_seen_at).getTime() < ONLINE_WINDOW_MS
@@ -94,8 +94,8 @@ export function UsersPage() {
           {q.data.map((u, n) => (
             <li key={u.id}>
               <button type="button" onClick={() => { setOpen(u); setError(null) }} aria-label={`ดูข้อมูล ${u.name}`}
-                className="flex w-full flex-col overflow-hidden rounded-lg bg-surface text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
-                <span className="relative block aspect-square border-b border-ink">
+                className="flex w-full flex-col overflow-hidden rounded-lg bg-paper text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
+                <span className="relative block aspect-square border-b border-rule">
                   <ProfileCover name={u.name} image={u.avatar_url} tone={(['brand', 'dark', 'grey'] as const)[n % 3]} />
                   {u.verified_at && <span className="absolute right-2 top-2"><DocMarkBadge mark="ok" /></span>}
                 </span>
@@ -103,7 +103,7 @@ export function UsersPage() {
                   <span className="truncate font-medium leading-snug">{u.name}</span>
                   <span className="text-ink-soft tabular">ID : {shortId(u.id)}</span>
                   <span className="inline-flex items-center gap-2 text-ink-soft">
-                    {u.is_active ? <><span aria-hidden="true" className={`size-2.5 rounded-full border border-ink ${online(u) ? 'bg-brand' : 'bg-paper'}`} />{online(u) ? 'ออนไลน์' : USER_ROLE_LABEL[u.role]}</> : <strong className="text-ink">ถูกระงับ</strong>}
+                    {u.is_active ? <><span aria-hidden="true" className={`size-2.5 rounded-full border border-field ${online(u) ? 'bg-brand' : 'bg-paper'}`} />{online(u) ? 'ออนไลน์' : USER_ROLE_LABEL[u.role]}</> : <strong className="text-ink">ถูกระงับ</strong>}
                   </span>
                 </span>
               </button>
@@ -158,13 +158,13 @@ function UserDetail({ user, canTouch, verifiable, onAct }: {
         actions={<>
           {verifiable && <Button onClick={() => onAct('verify')}>ยืนยันสถานะ</Button>}
           {canTouch && <Button variant="secondary" onClick={() => onAct('suspend')}>{user.is_active ? 'ระงับบัญชี' : 'คืนสถานะ'}</Button>}
-          {canTouch && <Button className="bg-void text-on-dark hover:bg-void" onClick={() => onAct('delete')}>ลบบัญชี</Button>}
+          {canTouch && <Button className="bg-void text-on-void hover:bg-void" onClick={() => onAct('delete')}>ลบบัญชี</Button>}
         </>}
         stats={[]} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <PillTabs side label="ส่วนของข้อมูลสมาชิก" idPrefix="user-detail" value={tab} onChange={setTab}
           tabs={[{ key: 'personal', label: 'ข้อมูลส่วนตัว' }, { key: 'account', label: 'สถานะบัญชี' }]} />
-        <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
+        <div className="flex flex-col gap-6 rounded-lg bg-paper p-4 shadow-card sm:p-6">
           <div {...panel('personal')}>
             <h2 className="font-display text-xl">ข้อมูลส่วนตัว</h2>
             <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">

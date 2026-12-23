@@ -58,7 +58,7 @@ export function InstitutionsPage() {
       <div role="group" aria-label="กรองตามสถานะ" className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-            className="min-h-11 rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">
+            className="min-h-11 rounded-md border border-field px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-primary aria-pressed:text-on-primary">
             {f === 'all' ? 'ทั้งหมด' : INST_STATUS_LABEL[f]}
           </button>
         ))}
@@ -72,8 +72,8 @@ export function InstitutionsPage() {
             <li key={i.id}>
               {/* Compact row (D-077): a small logo beside the name, so a phone shows several institutions per screen. */}
               <button type="button" onClick={() => setOpen(i)} aria-label={`ดูข้อมูล ${i.name}`}
-                className="flex w-full items-center gap-4 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
-                <span className="relative block size-20 shrink-0 overflow-hidden rounded-md border border-ink">
+                className="flex w-full items-center gap-4 rounded-lg bg-paper p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
+                <span className="relative block size-20 shrink-0 overflow-hidden rounded-md border border-field">
                   <ProfileCover small name={i.name} image={i.logo_url} fit="contain" tone="dark" />
                 </span>
                 <span className="flex min-w-0 flex-col gap-0.5">
@@ -115,20 +115,20 @@ function InstitutionDetail({ inst, onAct }: { inst: AdminInstitution; onAct: (a:
         actions={<>
           {needsChainApproval(inst) && <Button onClick={() => onAct('approve')}>ยืนยันสถานะ</Button>}
           {inst.status === 'approved'
-            ? <Button className="bg-void text-on-dark hover:bg-void" onClick={() => onAct('suspend')}>ยกเลิกสถานะ</Button>
+            ? <Button className="bg-void text-on-void hover:bg-void" onClick={() => onAct('suspend')}>ยกเลิกสถานะ</Button>
             : <Button onClick={() => onAct('approve')}>ยืนยันสถานะ</Button>}
         </>}
         stats={institutionStats(dash.data)} />
       {/* Blocks issuing, so it stays in view whichever tab is open. */}
       {needsChainApproval(inst) && (
-        <p role="status" className="rounded-md border border-ink bg-paper px-4 py-3 leading-relaxed">
+        <p role="status" className="rounded-md border border-field bg-paper px-4 py-3 leading-relaxed">
           สถาบันนี้ยังไม่ได้รับสิทธิ์ออกเกียรติบัตรบนบล็อกเชน จึงออกเกียรติบัตรไม่ได้ กด "ยืนยันสถานะ" เพื่อให้สิทธิ์
         </p>
       )}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <PillTabs side label="ส่วนของข้อมูลสถาบัน" idPrefix="inst-detail" value={tab} onChange={setTab}
           tabs={[{ key: 'info', label: 'ข้อมูลสถาบัน' }, { key: 'status', label: 'สถานะการยืนยัน' }]} />
-        <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
+        <div className="flex flex-col gap-6 rounded-lg bg-paper p-4 shadow-card sm:p-6">
           <div {...panel('info')}>
             <h2 className="font-display text-xl">ข้อมูลสถาบัน</h2>
             <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">

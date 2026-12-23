@@ -9,7 +9,7 @@ export function CertPreview({ cid, docHash, name }: { cid: string; docHash: stri
     retry: false, staleTime: Infinity,
   })
   return (
-    <div className="border-t border-ink p-6 md:px-10">
+    <div className="border-t border-rule p-6 md:px-10">
       {q.isPending && (
         <div aria-busy="true" aria-label="กำลังโหลดภาพตัวอย่าง" className="skeleton max-w-3xl">
           <div className="skel-block aspect-[842/595] w-full rounded-md" />

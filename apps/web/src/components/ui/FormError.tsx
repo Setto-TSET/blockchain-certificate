@@ -13,8 +13,8 @@ export function FormError({ code }: { code: string | null | undefined }) {
   if (!code) return null
   const m = msgOf(code)
   return (
-    <div ref={box} role="alert" className="animate-shake flex items-start gap-3 rounded-md border border-ink bg-surface-sunk p-3">
-      <span aria-hidden="true" className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-ink bg-paper text-void"><CrossIcon size={14} /></span>
+    <div ref={box} role="alert" className="animate-shake flex items-start gap-3 rounded-md border border-field bg-surface-sunk p-3">
+      <span aria-hidden="true" className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-field bg-paper text-void"><CrossIcon size={14} /></span>
       <div className="min-w-0">
         <p className="font-semibold">{m.title}</p>
         <p>{m.detail}</p>

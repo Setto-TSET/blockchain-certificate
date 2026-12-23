@@ -16,7 +16,7 @@ export function NotificationBell() {
         className="relative grid size-11 place-items-center rounded-full transition-colors duration-150 hover:bg-surface-sunk aria-expanded:bg-surface-sunk">
         <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7" /><path d="M10 20h4" /></svg>
         {unread > 0 && (
-          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 grid h-6 min-w-6 place-items-center rounded-full border border-ink bg-brand px-1 text-sm font-semibold leading-none tabular">{unread > 9 ? '9+' : unread}</span>
+          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 grid h-6 min-w-6 place-items-center rounded-full border border-field bg-brand px-1 text-sm font-semibold leading-none tabular">{unread > 9 ? '9+' : unread}</span>
         )}
       </button>
       {open && (

@@ -15,7 +15,7 @@ import { twoFactorForced, type Membership, type Profile } from '../auth/session'
 import { useAuth } from '../auth/useAuth'
 import { useReauth } from '../auth/useReauth'
 
-const card = 'flex flex-col gap-4 rounded-lg bg-surface p-5 shadow-card md:p-6'
+const card = 'flex flex-col gap-4 rounded-lg bg-paper p-5 shadow-card md:p-6'
 
 /** Accessible on/off switch: a real button with role="switch", visible focus from the global outline rule. */
 function Switch({ checked, disabled, busy, label, describedBy, onToggle }: {
@@ -24,8 +24,8 @@ function Switch({ checked, disabled, busy, label, describedBy, onToggle }: {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-describedby={describedBy}
       aria-busy={busy || undefined} disabled={disabled || busy} onClick={onToggle}
-      className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border border-ink after:absolute after:-inset-2 after:content-[""] transition-colors duration-150 disabled:opacity-60 ${checked ? 'bg-ink' : 'bg-paper'}`}>
-      <span aria-hidden="true" className={`inline-block size-6 rounded-full border border-ink transition-transform duration-150 motion-reduce:transition-none ${checked ? 'translate-x-7 bg-brand' : 'translate-x-0.5 bg-surface-sunk'}`} />
+      className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border border-field after:absolute after:-inset-2 after:content-[""] transition-colors duration-150 disabled:opacity-60 ${checked ? 'bg-ink' : 'bg-paper'}`}>
+      <span aria-hidden="true" className={`inline-block size-6 rounded-full border border-field transition-transform duration-150 motion-reduce:transition-none ${checked ? 'translate-x-7 bg-brand' : 'translate-x-0.5 bg-surface-sunk'}`} />
     </button>
   )
 }
@@ -157,7 +157,7 @@ export function SettingsPage() {
             การเปิดหรือปิดต้องยืนยันตัวตนอีกครั้ง
           </p>
           <p className="font-medium">{tfaOn ? 'เปิดอยู่' : 'ปิดอยู่'}</p>
-          {forced && <p id={ids.tfaWhy} className="max-w-[60ch] rounded-md border border-ink bg-paper p-3">{forcedReason(profile, memberships)}</p>}
+          {forced && <p id={ids.tfaWhy} className="max-w-[60ch] rounded-md border border-field bg-paper p-3">{forcedReason(profile, memberships)}</p>}
         </Row>
       </div>
 

@@ -23,7 +23,7 @@ type PortfolioTab = 'certs' | 'works' | 'about'
 
 /** Max 6 skills keeps the header to two rows on a phone (D-064). */
 const MAX_SKILLS = 6
-const CARD = 'flex h-full flex-col gap-2 rounded-lg bg-surface p-5 shadow-card'
+const CARD = 'flex h-full flex-col gap-2 rounded-lg bg-paper p-5 shadow-card'
 
 function CertCard({ c }: { c: Cert }) {
   return (

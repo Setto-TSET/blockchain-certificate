@@ -90,7 +90,7 @@ export function UploadPage() {
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`flex flex-col items-center gap-3 rounded-lg border-2 border-dashed p-8 text-center ${dragging ? 'border-ink bg-surface-sunk' : 'border-rule bg-surface'}`}
+        className={`flex flex-col items-center gap-3 rounded-lg border-2 border-dashed p-8 text-center ${dragging ? 'border-field bg-surface-sunk' : 'border-rule bg-surface'}`}
       >
         <p>ลากไฟล์มาวางที่นี่ หรือ</p>
         <Button type="button" variant="secondary" onClick={() => input.current?.click()} disabled={running}>เลือกไฟล์</Button>
@@ -106,10 +106,10 @@ export function UploadPage() {
         <ul className="flex flex-col gap-2" aria-live="polite">
           {rows.map((r) => (
             <li key={r.key}
-              className={`flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface p-3 shadow-card transition-[box-shadow] duration-150 ${current?.key === r.key ? 'ring-2 ring-ink' : ''}`}>
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-md bg-paper p-3 shadow-card transition-[box-shadow] duration-150 ${current?.key === r.key ? 'ring-2 ring-ink' : ''}`}>
               <button type="button" onClick={() => setSelected(r.key)} aria-pressed={current?.key === r.key}
                 className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border border-ink bg-paper">
+                <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border border-field bg-paper">
                   {r.file.type.startsWith('image/') ? <img src={r.url} alt="" className="size-full object-cover" /> : <span className="font-display text-sm">PDF</span>}
                 </span>
                 <span className="min-w-0 truncate text-ink-soft">{r.file.name} ({formatBytes(r.file.size)})</span>
@@ -118,7 +118,7 @@ export function UploadPage() {
                 <label className="flex w-full flex-col gap-1">
                   <span className="font-medium">ชื่อที่จะแสดง</span>
                   <input value={r.title} maxLength={200} onFocus={() => setSelected(r.key)} onChange={(e) => patch(r.key, { title: e.target.value })}
-                    className="min-h-11 rounded-md border border-ink bg-paper px-3 text-base" />
+                    className="min-h-11 rounded-md border border-field bg-paper px-3 text-base" />
                 </label>
               ) : <span className="w-full font-medium">{r.title}</span>}
               <span className={`inline-flex items-center gap-2 tabular ${r.state === 'failed' ? 'text-void' : ''}`}>
@@ -146,7 +146,7 @@ export function UploadPage() {
       {running && (
         <div className="flex flex-col gap-1" aria-live="polite">
           <div className="flex justify-between"><span className="font-medium">ความคืบหน้ารวม</span><span className="font-display tabular">{overall}%</span></div>
-          <div role="progressbar" aria-label="ความคืบหน้ารวม" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overall} className="h-3 overflow-hidden rounded-full border border-ink bg-paper">
+          <div role="progressbar" aria-label="ความคืบหน้ารวม" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overall} className="h-3 overflow-hidden rounded-full border border-field bg-paper">
             <div className="h-full rounded-full bg-brand transition-[width] duration-300 ease-[var(--ease-out)]" style={{ width: `${overall}%` }} />
           </div>
         </div>
@@ -162,7 +162,7 @@ export function UploadPage() {
       <h2 className="font-display text-xl">ตัวอย่าง</h2>
       {current ? (
         <>
-          <div key={current.key} className="animate-enter grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-ink bg-surface-sunk">
+          <div key={current.key} className="animate-enter grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-field bg-surface-sunk">
             {current.file.type.startsWith('image/')
               ? <img src={current.url} alt={`ตัวอย่าง ${current.title}`} className="size-full object-contain" />
               : current.file.type === 'application/pdf'

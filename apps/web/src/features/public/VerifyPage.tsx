@@ -137,11 +137,11 @@ export function VerifyPage() {
       {!linkQuery && (
         <div className="grid grid-cols-1 items-start gap-10 print:hidden lg:grid-cols-[1.35fr_1fr]">
           <form onSubmit={submit} className="flex flex-col gap-5">
-            <fieldset className="grid grid-cols-2 gap-1 rounded-md border border-ink bg-paper p-1">
+            <fieldset className="grid grid-cols-2 gap-1 rounded-md border border-field bg-paper p-1">
               <legend className="sr-only">วิธีตรวจสอบ</legend>
               {([['file', 'อัปโหลดไฟล์'], ['code', 'กรอกรหัสตรวจสอบเกียรติบัตร']] as const).map(([m, label]) => (
                 <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setError(null) }}
-                  className="min-h-12 rounded-[calc(var(--r-md)-4px)] px-3 text-center font-medium leading-snug transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">
+                  className="min-h-12 rounded-[calc(var(--r-md)-4px)] px-3 text-center font-medium leading-snug transition-colors duration-150 hover:bg-surface aria-pressed:bg-primary aria-pressed:text-on-primary">
                   <KeepWords>{label}</KeepWords>
                 </button>
               ))}
@@ -155,8 +155,8 @@ export function VerifyPage() {
                     onDragLeave={() => setDragging(false)}
                     onDrop={drop}
                     data-dragging={dragging || undefined}
-                    className="flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed border-ink bg-paper px-6 py-10 text-center transition-colors duration-150 hover:bg-brand/30 data-[dragging]:bg-brand/40">
-                    <span aria-hidden="true" className="grid size-14 place-items-center rounded-full border border-ink bg-brand">
+                    className="flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed border-field bg-paper px-6 py-10 text-center transition-colors duration-150 hover:bg-brand/30 data-[dragging]:bg-brand/40">
+                    <span aria-hidden="true" className="grid size-14 place-items-center rounded-full border border-field bg-brand">
                       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3" />
                       </svg>
@@ -186,7 +186,7 @@ export function VerifyPage() {
             <h2 id="legend" className="text-[1.625rem] md:text-[1.875rem]">ผลการตรวจสอบมี 4 แบบ</h2>
             <ul className="flex flex-col">
               {LEGEND.map((st) => (
-                <li key={st} className="flex items-center gap-4 border-t border-ink py-4 last:border-b">
+                <li key={st} className="flex items-center gap-4 border-t border-rule py-4 last:border-b">
                   <StatusSeal status={st} size={52} stamp={false} />
                   <span className="flex flex-col">
                     <span className="font-medium">{SEAL_STATUS[st].label}</span>

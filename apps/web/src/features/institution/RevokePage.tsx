@@ -21,7 +21,7 @@ export const REVOKE_REASONS = ['ข้อมูลในเกียรติบ
 const OTHER = 'อื่น ๆ'
 /** Each revoke is its own blockchain transaction (15–40 s); keep a batch short enough to finish inside the reauth window. */
 export const MAX_BATCH = 10
-const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 py-2 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-field bg-paper px-4 py-2 text-base'
 
 /** /institution/:id/revoke — book figs 21–22: search by activity, pick a reason, tick several certificates, เพิกถอน (D-042). */
 export function RevokePage() {
@@ -82,7 +82,7 @@ export function RevokePage() {
     <section className="flex flex-col gap-6">
       <PageHeader title="เพิกถอนเกียรติบัตร" lead="เพิกถอนแล้วย้อนกลับไม่ได้ ใครตรวจสอบเกียรติบัตรที่เพิกถอนจะเห็นว่าถูกเพิกถอนพร้อมเหตุผล" />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
-        <div className="flex flex-col gap-5 rounded-lg bg-surface p-6 shadow-card lg:self-start">
+        <div className="flex flex-col gap-5 rounded-lg bg-paper p-6 shadow-card lg:self-start">
           <div className="flex flex-col gap-1">
             <span className="font-medium">ชื่อกิจกรรม</span>
             <SearchForm label="ค้นหาจากชื่อกิจกรรม" placeholder="ชื่อกิจกรรม หรือชื่อผู้รับ" initial={q} onSearch={setQ} />
@@ -121,7 +121,7 @@ export function RevokePage() {
                 const on = picked.has(c.id)
                 const full = !on && picked.size >= MAX_BATCH
                 return (
-                  <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
+                  <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-paper p-3 shadow-card">
                     <label className={`flex flex-1 cursor-pointer flex-col gap-2 rounded-md has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${on ? 'ring-2 ring-ink' : ''} ${full ? 'opacity-60' : ''}`}>
                       <span className="relative">
                         <CertThumb cid={c.ipfs_cid} mime={c.mime_type} status={c.status} />
@@ -164,7 +164,7 @@ export function RevokePage() {
             <CertCode id={viewing.id} />
             <div className="flex flex-wrap gap-2">
               <a href={`${gateway}/${viewing.ipfs_cid}`} target="_blank" rel="noreferrer"
-                className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">เปิดในแท็บใหม่</a>
+                className="inline-flex min-h-12 items-center rounded-full border border-field px-6 font-medium transition-colors duration-150 hover:bg-surface">เปิดในแท็บใหม่</a>
               <Button variant="secondary" onClick={() => setViewing(null)}>ปิด</Button>
             </div>
           </div>

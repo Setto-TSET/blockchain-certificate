@@ -29,8 +29,8 @@ function IdleBar() {
 function Avatar({ name, image, size }: { name: string; image: string | null | undefined; size: 'sm' | 'lg' }) {
   const box = size === 'sm' ? 'size-11 text-lg' : 'size-14 text-2xl'
   return image
-    ? <img src={image} alt="" className={`${box} shrink-0 rounded-full border border-ink object-cover`} />
-    : <span aria-hidden="true" className={`${box} grid shrink-0 place-items-center rounded-full border border-ink bg-ink font-display text-on-dark`}>{initialOf(name)}</span>
+    ? <img src={image} alt="" className={`${box} shrink-0 rounded-full border border-field object-cover`} />
+    : <span aria-hidden="true" className={`${box} grid shrink-0 place-items-center rounded-full border border-field bg-primary font-display text-on-primary`}>{initialOf(name)}</span>
 }
 
 /** Top-right account button: a quick profile card with roles, verification, the idle sign-out countdown and sign-out. */
@@ -97,7 +97,7 @@ export function ProfileMenu() {
             <Link to={isStaff(profile.role) ? '/admin/profile' : '/me/profile'} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูและแก้ไขโปรไฟล์</Link>
             {shareLink && <Link to={shareLink} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูหน้าที่ผู้อื่นเห็น</Link>}
             <button type="button" disabled={busy} onClick={() => void logout()}
-              className="flex min-h-12 items-center justify-center rounded-md border border-void font-medium text-void transition-colors duration-150 hover:bg-void hover:text-on-dark disabled:opacity-60">
+              className="flex min-h-12 items-center justify-center rounded-md border border-void font-medium text-void transition-colors duration-150 hover:bg-void hover:text-on-void disabled:opacity-60">
               {busy ? 'กำลังออกจากระบบ…' : 'ออกจากระบบ'}
             </button>
           </div>

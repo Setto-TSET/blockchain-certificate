@@ -13,7 +13,7 @@ export function markOf(status: CertStatus | null | undefined): DocMark {
 const MARK_LABEL: Record<DocMark, string> = { ok: 'ผ่านการยืนยัน', unknown: 'ยังไม่พบข้อมูลบนบล็อกเชน', revoked: 'ถูกเพิกถอน' }
 
 export function DocMarkBadge({ mark, size = 'md' }: { mark: DocMark; size?: 'sm' | 'md' }) {
-  const cls = mark === 'ok' ? 'bg-seal text-on-dark' : mark === 'revoked' ? 'bg-void text-on-dark' : 'bg-ink text-on-dark'
+  const cls = mark === 'ok' ? 'bg-seal text-on-primary' : mark === 'revoked' ? 'bg-void text-on-void' : 'bg-primary text-on-primary'
   return (
     <span role="img" aria-label={MARK_LABEL[mark]} title={MARK_LABEL[mark]} className={`grid ${size === 'sm' ? 'size-6' : 'size-8'} shrink-0 place-items-center rounded-full border-2 border-paper ${cls}`}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -43,7 +43,7 @@ export function CertThumb({ cid, src, mime, status, mark, className = '' }: { ci
   const url = src ?? (cid ? `${gateway}/${cid}` : null)
   const image = url !== null && !!mime && mime.startsWith('image/')
   return (
-    <div className={`relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-ink bg-surface-sunk ${className}`}>
+    <div className={`relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-field bg-surface-sunk ${className}`}>
       {image ? <Img src={url} alt="" width={400} height={300} className="size-full object-cover" /> : <CertGlyph />}
       <span className="absolute right-2 top-2"><DocMarkBadge mark={mark ?? markOf(status)} /></span>
     </div>

@@ -30,7 +30,7 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
     // EIP-681 payment link: mobile wallets that scan it open a transfer to this address on Sepolia (chain 11155111).
     let alive = true
     const css = getComputedStyle(document.documentElement)
-    void QRCode.toDataURL(`ethereum:${address}@11155111`, { margin: 2, width: 320, color: { dark: css.getPropertyValue('--ink').trim() || '#000000', light: css.getPropertyValue('--paper').trim() || '#ffffff' } })
+    void QRCode.toDataURL(`ethereum:${address}@11155111`, { margin: 2, width: 320, color: { dark: css.getPropertyValue('--deep').trim() || 'black', light: css.getPropertyValue('--on-dark').trim() || 'white' } })
       .then((d) => { if (alive) setQr(d) }, () => undefined)
     return () => { alive = false }
   }, [address])
@@ -60,7 +60,7 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[auto_1fr]">
         <div className="flex flex-col items-center gap-3">
-          {qr ? <img src={qr} alt="คิวอาร์โค้ดที่อยู่กระเป๋าระบบสำหรับโอน Sepolia ETH" className="size-44 rounded-md border border-ink" /> : <span className="size-44 rounded-md bg-surface" />}
+          {qr ? <img src={qr} alt="คิวอาร์โค้ดที่อยู่กระเป๋าระบบสำหรับโอน Sepolia ETH" className="size-44 rounded-md border border-field" /> : <span className="size-44 rounded-md bg-surface" />}
           <p className="max-w-44 text-center text-ink-soft">สแกนด้วยแอปกระเป๋าบนมือถือเพื่อโอนเข้า</p>
         </div>
         <div className="flex min-w-0 flex-col gap-5">
@@ -79,7 +79,7 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
               {FAUCETS.map((f) => (
                 <li key={f.name}>
                   <a href={f.url} target="_blank" rel="noreferrer noopener"
-                    className="flex min-h-12 flex-col justify-center rounded-md border border-ink px-4 py-2 transition-colors duration-150 hover:bg-brand">
+                    className="flex min-h-12 flex-col justify-center rounded-md border border-field px-4 py-2 transition-colors duration-150 hover:bg-brand">
                     <span className="font-medium">{f.name} ↗</span>
                     <span className="text-ink-soft">{f.note}</span>
                   </a>

@@ -68,7 +68,7 @@ export function CopyResult({ o, headingId }: { o: Outcome; headingId: string }) 
   // The chain still decides: a revoked or expired certificate shows its seal however close the copy is.
   const chainBad = o.chain.status === 'revoked' || o.chain.status === 'expired'
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-5 rounded-lg border border-rule bg-surface p-6 shadow-card">
+    <section aria-labelledby={headingId} className="flex flex-col gap-5 rounded-lg border border-rule bg-paper p-6 shadow-card">
       <div className="flex flex-wrap items-center gap-5" aria-live="polite">
         {chainBad && <StatusSeal key={o.chain.status} status={o.chain.status} size={112} />}
         <div className="flex flex-col gap-1">

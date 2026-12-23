@@ -46,7 +46,7 @@ export function VerifyResultCard({ result, headingId = 'verify-result' }: { resu
       {/* D-080/D-081: the original file and its codes are only given out through the owner's share link (/s/:token). */}
       <div className="flex flex-col items-start gap-4 p-6 print:hidden md:px-10">
         {c && <p className="text-ink-soft">ถ้าต้องการไฟล์ต้นฉบับหรือรหัสบนบล็อกเชน ให้ขอลิงก์แชร์จากเจ้าของเกียรติบัตร</p>}
-        <button type="button" onClick={() => window.print()} className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">
+        <button type="button" onClick={() => window.print()} className="inline-flex min-h-12 items-center rounded-full border border-field px-6 font-medium transition-colors duration-150 hover:bg-surface">
           พิมพ์ผลการตรวจสอบ
         </button>
       </div>
@@ -75,7 +75,7 @@ export function CertificateFacts({ result }: { result: VerifyResult }) {
   return (
     <>
       {c && (
-        <dl className="grid grid-cols-1 gap-x-10 gap-y-5 border-t border-ink p-6 sm:grid-cols-2 md:px-10">
+        <dl className="grid grid-cols-1 gap-x-10 gap-y-5 border-t border-rule p-6 sm:grid-cols-2 md:px-10">
           <Fact label="ชื่อกิจกรรม/หลักสูตร" value={c.activity_name} />
           <Fact label="ผู้รับ" value={c.recipient_name} />
           <Fact label="สถาบันผู้ออก" value={c.institution.name} />
@@ -85,7 +85,7 @@ export function CertificateFacts({ result }: { result: VerifyResult }) {
         </dl>
       )}
       {result.chain && !c && (
-        <p className="border-t border-ink p-6 text-ink-soft md:px-10">
+        <p className="border-t border-rule p-6 text-ink-soft md:px-10">
           พบบันทึกบนบล็อกเชน วันที่ {thaiDate(result.chain.issued_at)} แต่ไม่พบรายละเอียดเกียรติบัตรที่ตรงกันในระบบ
         </p>
       )}

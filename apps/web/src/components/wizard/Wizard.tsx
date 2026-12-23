@@ -120,7 +120,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
 
   if (pendingDraft) {
     return (
-      <section className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card">
+      <section className="flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-card">
         <h2 className="font-display text-xl">มีข้อมูลที่กรอกค้างไว้</h2>
         <p>ต้องการทำต่อจากเดิม หรือเริ่มกรอกใหม่</p>
         <div className="flex flex-wrap gap-3">
@@ -174,7 +174,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
           {steps.map((s, i) => {
             const label = `ขั้นที่ ${i + 1}: ${s.title}`
             if (bare) {
-              const dot = `block h-2.5 rounded-full border border-ink transition-[width,background-color] duration-200 ease-out ${i === index ? 'w-8 bg-ink' : i < index ? 'w-2.5 bg-ink' : 'w-2.5 bg-paper'}`
+              const dot = `block h-2.5 rounded-full border border-field transition-[width,background-color] duration-200 ease-out ${i === index ? 'w-8 bg-ink' : i < index ? 'w-2.5 bg-ink' : 'w-2.5 bg-paper'}`
               return (
                 <li key={s.id}>
                   {reachable(i) ? (
@@ -189,8 +189,8 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
                 </li>
               )
             }
-            const look = i === index ? 'bg-brand text-ink' : i < index ? 'bg-ink text-on-dark' : 'bg-paper text-ink-soft'
-            const chip = `inline-flex size-9 shrink-0 items-center sm:size-10 justify-center rounded-full border border-ink font-medium tabular ${look}`
+            const look = i === index ? 'bg-brand text-ink' : i < index ? 'bg-primary text-on-primary' : 'bg-paper text-ink-soft'
+            const chip = `inline-flex size-9 shrink-0 items-center sm:size-10 justify-center rounded-full border border-field font-medium tabular ${look}`
             return (
               <li key={s.id} className="flex items-center gap-1.5">
                 {i > 0 && <span aria-hidden="true" className={`h-px w-3 sm:w-5 ${i <= index ? 'bg-ink' : 'bg-muted'}`} />}
@@ -210,7 +210,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
       </nav>
       {showControls ? (
         <form
-          className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card'}
+          className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-card'}
           onSubmit={(e: FormEvent) => {
             e.preventDefault()
             void next()
@@ -219,7 +219,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
           {body}
         </form>
       ) : (
-        <div className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card'}>{body}</div>
+        <div className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-card'}>{body}</div>
       )}
     </div>
   )

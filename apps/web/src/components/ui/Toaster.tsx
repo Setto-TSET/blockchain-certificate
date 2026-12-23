@@ -9,8 +9,8 @@ export function Toaster() {
     <div aria-live="polite" className="fixed inset-x-4 bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+4rem)] z-50 flex flex-col gap-2 sm:left-auto sm:w-96 md:right-8">
       {items.map((t) => (
         <div key={t.id} role={t.kind === 'error' ? 'alert' : 'status'}
-          className="animate-toast flex items-start gap-3 rounded-md bg-surface p-3 shadow-card">
-          <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-ink ${t.kind === 'success' ? 'bg-brand text-ink' : 'bg-paper text-void'}`}>
+          className="animate-toast flex items-start gap-3 rounded-md bg-paper p-3 shadow-card">
+          <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-field ${t.kind === 'success' ? 'bg-brand text-ink' : 'bg-paper text-void'}`}>
             {t.kind === 'success' ? <CheckIcon size={16} /> : <CrossIcon size={16} />}
           </span>
           <div className="flex-1">

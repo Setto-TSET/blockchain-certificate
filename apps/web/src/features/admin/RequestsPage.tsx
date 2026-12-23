@@ -22,7 +22,7 @@ type Tab = 'all' | Req['kind']
 const keyOf = (r: Req) => (r.kind === 'member' ? `m:${r.user.id}` : r.kind === 'inst' ? `i:${r.inst.id}` : `d:${r.doc.id}`)
 const nameOf = (r: Req) => (r.kind === 'member' ? r.user.name : r.kind === 'inst' ? r.inst.name : r.doc.title || 'ไฟล์ไม่มีชื่อ')
 const KIND_LABEL: Record<Req['kind'], string> = { member: 'สมาชิก', inst: 'สถาบัน', doc: 'เอกสาร' }
-const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 py-2 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-field bg-paper px-4 py-2 text-base'
 
 /** /admin/requests — book figs 45–48: members and institutions waiting for verification; one by one or เลือกหลายรายการ. */
 export function RequestsPage() {
@@ -147,7 +147,7 @@ export function RequestsPage() {
       <div role="tablist" aria-label="ประเภทคำขอ" className="flex flex-wrap gap-2">
         {(['all', 'member', 'inst', 'doc'] as Tab[]).map((t) => (
           <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => { setTab(t); setPicked(new Set()) }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-surface aria-selected:bg-ink aria-selected:text-on-dark">
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-field px-4 font-medium transition-colors duration-150 hover:bg-surface aria-selected:bg-primary aria-selected:text-on-primary">
             {t === 'all' ? 'ทั้งหมด' : KIND_LABEL[t]}
             <span className={`rounded-sm px-1.5 tabular ${countOf(t) > 0 ? 'bg-brand text-ink' : 'bg-surface-sunk text-ink-soft'}`}>{countOf(t)}</span>
           </button>
@@ -162,8 +162,8 @@ export function RequestsPage() {
             const on = picked.has(k)
             return (
               // Compact row (D-077): thumbnail beside the facts and actions, so a phone shows more than one request per screen.
-              <li key={k} className={`relative flex gap-4 rounded-lg bg-surface p-3 shadow-card ${on ? 'ring-2 ring-ink' : ''}`}>
-                <span className="relative block size-20 shrink-0 sm:size-24 overflow-hidden rounded-md border border-ink">
+              <li key={k} className={`relative flex gap-4 rounded-lg bg-paper p-3 shadow-card ${on ? 'ring-2 ring-ink' : ''}`}>
+                <span className="relative block size-20 shrink-0 sm:size-24 overflow-hidden rounded-md border border-field">
                   {r.kind === 'member'
                     ? <ProfileCover small name={r.user.name} image={r.user.avatar_url} tone={(['brand', 'grey'] as const)[n % 2]} />
                     : r.kind === 'inst'
@@ -181,7 +181,7 @@ export function RequestsPage() {
                   )}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="w-fit rounded-sm border border-ink px-2 font-medium">{KIND_LABEL[r.kind]}</span>
+                  <span className="w-fit rounded-sm border border-field px-2 font-medium">{KIND_LABEL[r.kind]}</span>
                   <span className="font-medium leading-snug">{nameOf(r)}</span>
                   <span className="text-ink-soft">{r.kind === 'member' ? (r.user.university || r.user.email) : r.kind === 'inst' ? r.inst.address : `อัปโหลดโดย ${r.doc.owner_name}`}</span>
                   <span className="text-ink-soft">ส่งเมื่อ {thaiDate(r.kind === 'member' ? r.user.created_at : r.kind === 'inst' ? (r.inst.request?.created_at ?? r.inst.created_at) : r.doc.created_at)}</span>
@@ -239,7 +239,7 @@ export function RequestsPage() {
       <Dialog open={preview !== null} title={preview?.title || 'ไฟล์'} onClose={() => setPreview(null)}>
         {preview && (
           <div className="flex flex-col gap-4">
-            <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-ink bg-surface-sunk">
+            <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-field bg-surface-sunk">
               {!preview.url ? <p className="p-6 text-ink-soft">เปิดไฟล์ไม่ได้ ไฟล์อาจถูกลบไปแล้ว</p>
                 : preview.mime_type?.startsWith('image/') ? <img src={preview.url} alt={preview.title ?? ''} className="size-full object-contain" />
                   : <iframe src={preview.url} title={preview.title ?? 'ไฟล์'} className="size-full bg-paper" />}

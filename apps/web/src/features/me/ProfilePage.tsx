@@ -21,7 +21,7 @@ import { useAuth } from '../auth/useAuth'
 import { parseSkills } from './skills'
 import { SkeletonForm } from '../../components/ui/Skeleton'
 
-const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-field bg-paper px-4 text-base'
 type Visibility = Profile['visibility']
 type ProfileTab = 'personal' | 'work' | 'privacy' | 'files'
 
@@ -98,7 +98,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       {/* noValidate: a required field may sit in a hidden tab, where the browser could not show its message; save() checks instead. */}
       <form noValidate onSubmit={(e) => void save(e)} className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <PillTabs side label="ส่วนของข้อมูลส่วนตัว" idPrefix="profile" tabs={tabs} value={tab} onChange={setTab} />
-        <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
+        <div className="flex flex-col gap-6 rounded-lg bg-paper p-4 shadow-card sm:p-6">
           <div {...panel('personal')}>
             <h2 className="font-display text-xl">ข้อมูลส่วนตัว</h2>
             {/* D-040: photo shown on the home cards and the public portfolio */}
@@ -139,7 +139,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
           <div {...panel('privacy')}>
             <h2 className="font-display text-xl">ความเป็นส่วนตัว</h2>
             <button type="button" onClick={() => setPrivacyOpen(true)}
-              className="group flex min-h-12 items-center justify-between gap-3 rounded-md border border-ink bg-paper px-4 text-left font-medium transition-colors duration-150 hover:bg-brand">
+              className="group flex min-h-12 items-center justify-between gap-3 rounded-md border border-field bg-paper px-4 text-left font-medium transition-colors duration-150 hover:bg-brand">
               <span>ระดับการเปิดเผยโปรไฟล์: {VISIBILITY_LABEL[profile.visibility]}</span>
               <span aria-hidden="true" className="transition-transform duration-200 ease-out group-hover:translate-x-1">→</span>
             </button>
@@ -181,7 +181,7 @@ function PublicPreview({ profile, privacy }: { profile: Profile; privacy: Privac
     privacy.email && profile.email,
   ].filter((v): v is string => typeof v === 'string' && v !== '')
   return (
-    <div className="flex flex-col gap-3 rounded-lg bg-ink p-5 text-on-dark">
+    <div className="flex flex-col gap-3 on-dark rounded-lg bg-deep p-5 text-on-dark">
       <span className="block size-24 overflow-hidden rounded-full border-2 border-paper"><ProfileCover small name={name} image={profile.avatar_url} /></span>
       <p className="font-display text-xl">{name}</p>
       {lines.map((l) => <p key={l}>{l}</p>)}

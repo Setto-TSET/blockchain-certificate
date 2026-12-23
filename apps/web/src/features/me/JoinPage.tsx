@@ -35,11 +35,11 @@ export function JoinPage() {
         </div>
       )}
       {q.data?.ok && (
-        <div className="flex max-w-2xl flex-col gap-4 rounded-lg bg-surface p-6 shadow-card md:p-8">
+        <div className="flex max-w-2xl flex-col gap-4 rounded-lg bg-paper p-6 shadow-card md:p-8">
           <p className="text-2xl font-medium">{q.data.data.already ? 'คุณเป็นสมาชิกของสถาบันนี้อยู่แล้ว' : 'เข้าร่วมสถาบันแล้ว'}</p>
           <p className="text-lg">{q.data.data.institution_name} · บทบาท {MEMBER_ROLE_LABEL[q.data.data.member_role]}</p>
           {/* Memberships load with the session; a full load picks up the new institution in the menu. */}
-          <a href={`/institution/${q.data.data.institution_id}/dashboard`} className="inline-flex min-h-12 items-center self-start rounded-md bg-ink px-6 font-medium text-on-dark">ไปที่สถาบัน</a>
+          <a href={`/institution/${q.data.data.institution_id}/dashboard`} className="inline-flex min-h-12 items-center self-start rounded-full bg-primary px-6 font-medium text-on-primary">ไปที่สถาบัน</a>
         </div>
       )}
     </PublicShell>

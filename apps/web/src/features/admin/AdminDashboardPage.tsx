@@ -19,10 +19,10 @@ function MonthChart({ bars }: { bars: MonthBar[] }) {
   }
   return (
     <figure className="flex flex-col gap-4">
-      <div aria-hidden="true" className="flex h-48 items-end gap-2 border-b border-ink">
+      <div aria-hidden="true" className="flex h-48 items-end gap-2 border-b border-rule">
         {bars.map((b) => (
           <div key={b.month} className="flex h-full flex-1 items-end justify-center gap-1">
-            {b.issued > 0 && <span className="w-1/2 max-w-5 rounded-t-sm border border-ink bg-brand" style={{ height: `${(b.issued / max) * 100}%` }} title={`${b.issued}`} />}
+            {b.issued > 0 && <span className="w-1/2 max-w-5 rounded-t-sm border border-field bg-brand" style={{ height: `${(b.issued / max) * 100}%` }} title={`${b.issued}`} />}
             {b.revoked > 0 && <span className="w-1/2 max-w-5 rounded-t-sm bg-ink" style={{ height: `${(b.revoked / max) * 100}%` }} title={`${b.revoked}`} />}
           </div>
         ))}
@@ -31,7 +31,7 @@ function MonthChart({ bars }: { bars: MonthBar[] }) {
         {bars.map((b) => <span key={b.month} className="min-w-0 flex-1 overflow-visible whitespace-nowrap">{MONTH(b.month)}</span>)}
       </div>
       <figcaption className="flex flex-wrap gap-5 text-sm">
-        <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-sm border border-ink bg-brand" />ออกเกียรติบัตร</span>
+        <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-sm border border-field bg-brand" />ออกเกียรติบัตร</span>
         <span className="inline-flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-sm bg-ink" />เพิกถอน</span>
       </figcaption>
       <table className="sr-only">
@@ -61,7 +61,7 @@ export function AdminDashboardPage() {
       <PageHeader title="ภาพรวม" lead="ภาพรวมการใช้งานทั้งระบบ อัปเดตทุก 1 นาที" />
 
       {/* Book fig 36: everyone registered by type, and who is using the system right now */}
-      <div className="grid grid-cols-1 gap-6 rounded-lg bg-surface p-6 shadow-card md:p-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 rounded-lg bg-paper p-6 shadow-card md:p-8 lg:grid-cols-2">
         <Donut title="สมาชิกทั้งหมด" slices={[
           { label: 'ผู้ดูแลระบบ', value: d.users.platform_admin + d.users.super_admin, tone: 'ink' },
           { label: 'สถาบัน', value: instTotal, tone: 'grey' },
@@ -73,12 +73,12 @@ export function AdminDashboardPage() {
         ]} />
       </div>
       {lowGas && (
-        <p role="alert" className="rounded-lg border-2 border-ink bg-brand p-4 font-medium">
+        <p role="alert" className="rounded-lg border-2 border-field bg-brand p-4 font-medium">
           ค่าแก๊สในกระเป๋าระบบเหลือพอออกเกียรติบัตรอีกประมาณ {sys.data?.issues_left} ใบ <Link to="../system#gas" relative="path" className="underline">เติมค่าแก๊ส</Link>
         </p>
       )}
       {d.institutions.pending > 0 && (
-        <p role="status" className="rounded-lg border-2 border-dashed border-ink bg-paper p-4">
+        <p role="status" className="rounded-lg border-2 border-dashed border-field bg-paper p-4">
           มีคำขอยืนยันสถานะสถาบันรอ {d.institutions.pending} แห่ง <Link to="../requests" relative="path" className="font-medium underline">ไปที่คำขอยืนยันสถานะ</Link>
         </p>
       )}
@@ -88,11 +88,11 @@ export function AdminDashboardPage() {
           <h2 id="monthly" className="text-[1.625rem]">เกียรติบัตรรายเดือน</h2>
           <MonthChart bars={d.months} />
         </section>
-        <section aria-labelledby="by-role" className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card md:p-8">
+        <section aria-labelledby="by-role" className="flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-card md:p-8">
           <h2 id="by-role" className="text-[1.625rem]">ผู้ใช้แยกตามบทบาท</h2>
           <dl className="flex flex-col">
             {(Object.keys(d.users) as (keyof typeof d.users)[]).map((r) => (
-              <div key={r} className="flex justify-between gap-4 border-t border-ink py-2.5 last:border-b">
+              <div key={r} className="flex justify-between gap-4 border-t border-rule py-2.5 last:border-b">
                 <dt>{USER_ROLE_LABEL[r]}</dt><dd className="font-medium tabular">{d.users[r].toLocaleString('th-TH')}</dd>
               </div>
             ))}

@@ -3,7 +3,7 @@ import type { CertTemplate } from '../../services/certificates'
 /** A small drawing of each layout so the choice is visible before asking the server for a preview. */
 export function TemplateThumb({ t }: { t: CertTemplate }) {
   return (
-    <span aria-hidden="true" className="relative block aspect-[842/595] w-full overflow-hidden rounded-sm bg-paper">
+    <span aria-hidden="true" data-theme="light" className="relative block aspect-[842/595] w-full overflow-hidden rounded-sm bg-paper">
       {t === 'classic' && <span className="absolute inset-1.5 border-2 border-double border-ink" />}
       {t === 'modern' && <span className="absolute inset-y-0 left-0 w-1/4 border-r-2 border-ink bg-brand" />}
       {t === 'award' && <span className="absolute inset-1 border-4 border-seal" />}

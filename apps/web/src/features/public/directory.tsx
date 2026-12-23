@@ -50,7 +50,7 @@ export function PublicHeader() {
           <span aria-hidden="true" className="order-2 h-0 basis-full sm:hidden" />
           <Link to="/verify" className="order-3 inline-flex min-h-11 items-center font-medium hover:underline sm:order-none sm:px-3">ตรวจสอบเกียรติบัตร</Link>
           <Link to="/login" className="order-3 inline-flex min-h-11 items-center font-medium hover:underline sm:order-none sm:px-3">เข้าสู่ระบบ</Link>
-          <Link to="/register" className="order-1 inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand sm:order-none sm:min-h-12 sm:px-5">ลงทะเบียน</Link>
+          <Link to="/register" className="order-1 inline-flex min-h-11 items-center rounded-full border border-field px-4 font-medium transition-colors duration-150 hover:bg-brand sm:order-none sm:min-h-12 sm:px-5">ลงทะเบียน</Link>
         </nav>
       )}
     </header>
@@ -64,7 +64,7 @@ export function PublicHeader() {
 export function PublicFooter() {
   const signedIn = Boolean(useContext(AuthContext)?.profile)
   return (
-    <footer className="on-dark mt-16 print:hidden rounded-t-lg bg-ink px-6 pb-24 pt-10 text-on-dark md:px-14 md:pt-14">
+    <footer className="on-dark mt-16 print:hidden rounded-t-lg bg-deep px-6 pb-24 pt-10 text-on-dark md:px-14 md:pt-14">
       <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
         <Link to="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold">
           <BrandMark />CertChain
@@ -112,9 +112,9 @@ export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultVal
       <div className="flex gap-2">
         <input
           ref={field} id="q" name="q" type="search" defaultValue={defaultValue} placeholder="ชื่อ-นามสกุล หรือชื่อสถาบัน"
-          className="min-h-12 min-w-0 flex-1 rounded-md border border-ink bg-paper px-4 text-base"
+          className="min-h-12 min-w-0 flex-1 rounded-md border border-field bg-paper px-4 text-base"
         />
-        <button type="submit" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
+        <button type="submit" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-medium text-on-primary transition-[background-color,transform] duration-150 ease-out hover:bg-primary-hover active:translate-y-px">
           ค้นหา
         </button>
       </div>
@@ -122,8 +122,8 @@ export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultVal
   )
 }
 
-/** Portrait card (D-040): photo or generated cover on top, facts below; lifts onto its block shadow on hover. */
-const card = 'group flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--ink),0_9px_0_1px_var(--ink)]'
+/** Portrait card (D-040): photo or generated cover on top, facts below; lifts on hover. */
+const card = 'group flex h-full flex-col overflow-hidden rounded-lg bg-paper shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-1'
 
 export function LoadError() {
   return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
@@ -146,7 +146,7 @@ export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
   return (
     <li>
       <Link to={`/org/${inst.id}`} className={`${card} tilt`} {...tilt}>
-        <span className="grid aspect-square place-items-center overflow-hidden border-b border-ink bg-surface">
+        <span className="grid aspect-square place-items-center overflow-hidden border-b border-rule bg-surface">
           {inst.logo_url
             ? <Img src={inst.logo_url} alt="" width={240} height={240} className="size-full object-contain p-6" />
             : <NavIcon zone="me" path="institutions" className="size-12" />}
@@ -165,13 +165,13 @@ export function PersonCardLink({ person, index = 0 }: { person: PublicPerson; in
   const where = person.position ?? [person.education_level && EDUCATION_LEVEL_LABEL[person.education_level], person.university].filter(Boolean).join(' · ')
   return (
     <Link to={`/p/${person.slug}`} className={`${card} tilt`} {...tilt}>
-      <div className="relative aspect-[4/5] overflow-hidden border-b border-ink">
+      <div className="relative aspect-[4/5] overflow-hidden border-b border-rule">
         <ProfileCover name={name} image={person.avatar_url} tone={toneAt(index)} label="แฟ้มสะสมผลงาน" />
         {person.verified && (
           <span className="absolute right-3 top-3" title={person.verified_by_label ? `ผ่านการยืนยันโดย ${person.verified_by_label}` : 'ผ่านการยืนยัน'}><DocMarkBadge mark="ok" /></span>
         )}
         {person.cert_count > 0 && (
-          <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-ink bg-paper px-2 py-0.5 font-medium text-ink">
+          <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-field bg-paper px-2 py-0.5 font-medium text-ink">
             <StatusSeal status="verified" size={18} stamp={false} /><span aria-hidden="true"><CountUp to={person.cert_count} /> ใบ</span><span className="sr-only">{`เกียรติบัตรที่ตรวจสอบได้ ${person.cert_count} ใบ`}</span>
           </span>
         )}

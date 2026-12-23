@@ -4,7 +4,7 @@ import { KeepWords } from './ui/KeepWords'
 export type Tile<T extends string> = { id: T; label: string; count: number; icon: ReactNode; tone: 'brand' | 'ink' | 'grey' | 'paper'; note?: string }
 const TONE = {
   brand: 'bg-brand text-ink',
-  ink: 'bg-ink text-on-dark',
+  ink: 'bg-deep text-on-dark',
   grey: 'bg-surface text-ink',
   paper: 'bg-paper text-ink',
 } as const
@@ -15,7 +15,7 @@ export function FileTypeTiles<T extends string>({ label, tiles, value, onChange 
     <div role="group" aria-label={label} className="stagger grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
       {tiles.map((t) => (
         <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)}
-          className={`flex flex-col items-start gap-3 rounded-lg border border-ink p-4 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 aria-pressed:shadow-card ${TONE[t.tone]}`}>
+          className={`flex flex-col items-start gap-3 rounded-lg border border-field p-4 text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 aria-pressed:shadow-card ${TONE[t.tone]}`}>
           <span className="grid size-12 place-items-center rounded-full border border-current bg-paper/20" aria-hidden="true">{t.icon}</span>
           <span className="flex w-full items-baseline justify-between gap-2">
             <span className="font-medium leading-snug"><KeepWords>{t.label}</KeepWords></span>

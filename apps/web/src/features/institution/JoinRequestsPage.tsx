@@ -84,8 +84,8 @@ export function JoinRequestsPage() {
       {shown.length > 0 && (
         <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
           {shown.map((r) => (
-            <li key={r.user_id} className="flex flex-col overflow-hidden rounded-lg bg-surface shadow-card">
-              <label className="relative block aspect-square w-full cursor-pointer overflow-hidden border-b border-ink">
+            <li key={r.user_id} className="flex flex-col overflow-hidden rounded-lg bg-paper shadow-card">
+              <label className="relative block aspect-square w-full cursor-pointer overflow-hidden border-b border-rule">
                 <ProfileCover name={r.name} image={r.avatar_url} />
                 <input type="checkbox" checked={picked.has(r.user_id)} onChange={() => toggle(r.user_id)} aria-label={`เลือก ${r.name}`}
                   className="absolute left-3 top-3 size-6 accent-ink" />

@@ -9,7 +9,7 @@ import { notifyResult } from '../../lib/notify'
 import { createBundleShare, createShareLink, listCertShareLinks, listShareLinks, revokeShareLink, type ShareLink } from '../../services/shares'
 
 const EXPIRY: { v: 7 | 30 | null; label: string }[] = [{ v: 7, label: '7 วัน' }, { v: 30, label: '30 วัน' }, { v: null, label: 'ไม่หมดอายุ' }]
-const selectClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
+const selectClass = 'min-h-12 rounded-md border border-field bg-paper px-4 text-base'
 
 function linkState(l: ShareLink): { label: string; live: boolean } {
   if (l.revoked_at) return { label: 'ยกเลิกแล้ว', live: false }
@@ -70,7 +70,7 @@ function LinkMaker({ linksKey, title, load, make }: {
             {links.data.map((l) => {
               const st = linkState(l)
               return (
-                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-ink py-3 last:border-b">
+                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-rule py-3 last:border-b">
                   <span className="flex flex-col">
                     <span className={st.live ? 'font-medium' : 'text-ink-soft line-through'}>{st.label}</span>
                     <span className="text-ink-soft">เปิดดูแล้ว {l.view_count} ครั้ง · สร้างเมื่อ {thaiDate(l.created_at)}</span>

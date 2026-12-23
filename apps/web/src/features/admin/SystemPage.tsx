@@ -10,11 +10,11 @@ const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.ethersc
 
 function Health({ label, ok, ms }: { label: string; ok: boolean; ms: number }) {
   return (
-    <li className="flex items-center justify-between gap-4 border-t border-ink py-4 last:border-b">
+    <li className="flex items-center justify-between gap-4 border-t border-rule py-4 last:border-b">
       <span className="font-medium">{label}</span>
       <span className="inline-flex items-center gap-2">
         {/* Shape and word as well as colour: a filled lime dot with a tick vs. an empty ring with a cross. */}
-        <span aria-hidden="true" className={`grid size-6 place-items-center rounded-full border border-ink ${ok ? 'bg-brand' : 'bg-paper'}`}>
+        <span aria-hidden="true" className={`grid size-6 place-items-center rounded-full border border-field ${ok ? 'bg-brand' : 'bg-paper'}`}>
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             {ok ? <path d="M2.5 6.5l2.2 2.2L9.5 3.5" /> : <path d="M3 3l6 6M9 3L3 9" />}
           </svg>
@@ -57,7 +57,7 @@ export function SystemPage() {
             <Health label="บล็อกเชน (Sepolia ผ่าน RPC)" ok={s.chain.ok} ms={s.chain.ms} />
             <Health label="ที่จัดเก็บไฟล์แบบกระจาย (IPFS gateway)" ok={s.ipfs.ok} ms={s.ipfs.ms} />
           </ul>
-          <dl className="grid max-w-3xl gap-4 rounded-lg bg-surface p-6 font-mono text-sm shadow-card md:p-8">
+          <dl className="grid max-w-3xl gap-4 rounded-lg bg-paper p-6 font-mono text-sm shadow-card md:p-8">
             <div><dt className="font-sans text-ink-soft">โปรแกรมบนบล็อกเชน (contract)</dt><dd><a href={`${explorer}/address/${s.contract_address}`} target="_blank" rel="noreferrer" className="break-all underline">{s.contract_address}</a></dd></div>
             <div><dt className="font-sans text-ink-soft">กระเป๋าระบบ (system wallet)</dt><dd><a href={`${explorer}/address/${s.wallet_address}`} target="_blank" rel="noreferrer" className="break-all underline">{s.wallet_address}</a></dd></div>
           </dl>

@@ -21,7 +21,7 @@ import { SkeletonPage } from '../../components/ui/Skeleton'
 const CATEGORY_LABEL: Record<IssueFormData['category'], string> = {
   activity: 'กิจกรรม', academic: 'วิชาการ', training: 'การอบรม', skill: 'ทักษะ', award: 'รางวัล', other: 'อื่น ๆ',
 }
-const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-field bg-paper px-4 text-base'
 
 export function IssuePage() {
   const { instId = '' } = useParams()
@@ -100,7 +100,7 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
     return (
       <section className="flex max-w-3xl flex-col gap-6">
         <PageHeader title="อัปโหลดเกียรติบัตร" />
-        <div className="rounded-lg bg-surface p-6 shadow-card"><IssueOutcome instId={instId} result={result} activityName={data.activity_name.trim()} onRetried={setResult} /></div>
+        <div className="rounded-lg bg-paper p-6 shadow-card"><IssueOutcome instId={instId} result={result} activityName={data.activity_name.trim()} onRetried={setResult} /></div>
       </section>
     )
   }
@@ -109,16 +109,16 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
     <section className="flex flex-col gap-6">
       <PageHeader title="อัปโหลดเกียรติบัตร" lead="ระบบจะบันทึกลายนิ้วมือของไฟล์ลงบล็อกเชน ใช้เวลาประมาณ 15–40 วินาที กรุณาอย่าปิดหน้านี้" />
       <div className={`grid items-start gap-8 ${mode === 'upload' ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'max-w-3xl'}`}>
-      <form onSubmit={(e) => void submit(e)} className="flex min-w-0 flex-col gap-5 rounded-lg bg-surface p-6 shadow-card">
+      <form onSubmit={(e) => void submit(e)} className="flex min-w-0 flex-col gap-5 rounded-lg bg-paper p-6 shadow-card">
         <TextField label="ชื่อสถาบัน" value={instName} readOnly />
         <TextField label="ชื่อกิจกรรม" value={data.activity_name} onChange={(e) => setData({ activity_name: e.target.value })} required maxLength={120} />
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-medium">ไฟล์เกียรติบัตร</legend>
-          <div role="radiogroup" aria-label="วิธีสร้างไฟล์" className="inline-flex flex-wrap gap-1 self-start rounded-md border border-ink bg-paper p-1">
+          <div role="radiogroup" aria-label="วิธีสร้างไฟล์" className="inline-flex flex-wrap gap-1 self-start rounded-md border border-field bg-paper p-1">
             {([['upload', 'อัปโหลดไฟล์ของสถาบัน'], ['generate', 'ให้ระบบสร้างเกียรติบัตร']] as const).map(([m, label]) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => { setMode(m); setError(null) }}
-                className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-checked:bg-ink aria-checked:text-on-dark">
+                className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-checked:bg-primary aria-checked:text-on-primary">
                 {label}
               </button>
             ))}
@@ -128,7 +128,7 @@ function IssueForm({ instId, instName, defaults }: { instId: string; instName: s
               onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
               onDragLeave={() => setDragging(false)}
               onDrop={(e: DragEvent) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files[0]) }}
-              className={`flex flex-col items-center gap-3 rounded-lg border-2 border-dashed p-8 text-center ${dragging ? 'border-ink bg-surface-sunk' : 'border-rule bg-paper'}`}
+              className={`flex flex-col items-center gap-3 rounded-lg border-2 border-dashed p-8 text-center ${dragging ? 'border-field bg-surface-sunk' : 'border-rule bg-paper'}`}
             >
               {file
                 ? <p className="font-medium">{file.name} <span className="font-normal text-ink-soft">({Math.max(1, Math.round(file.size / 1024))} KB)</span></p>
@@ -183,7 +183,7 @@ function FilePreview({ file, url }: { file: File | null; url: string | null }) {
   return (
     <aside aria-label="ตัวอย่างไฟล์" className="flex min-w-0 flex-col gap-3 rounded-lg bg-paper p-4 shadow-card lg:sticky lg:top-24">
       <h2 className="font-display text-xl">ตัวอย่าง</h2>
-      <div className="grid aspect-[3/4] place-items-center overflow-hidden rounded-md border border-ink bg-surface-sunk lg:aspect-[4/5]">
+      <div className="grid aspect-[3/4] place-items-center overflow-hidden rounded-md border border-field bg-surface-sunk lg:aspect-[4/5]">
         {file && url
           ? file.type.startsWith('image/')
             ? <img src={url} alt={`ตัวอย่าง ${file.name}`} className="size-full object-contain" />

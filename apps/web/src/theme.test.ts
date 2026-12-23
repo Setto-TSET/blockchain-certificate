@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import css from './index.css?raw'
+
+const sources = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true })
+
+/** `--name: value` pairs of one theme block. */
+function tokens(selector: string): Record<string, string> {
+  const start = css.indexOf(selector)
+  expect(start, `${selector} is in index.css`).toBeGreaterThan(-1)
+  const open = css.indexOf('{', start)
+  const body = css.slice(open, css.indexOf('}', open))
+  return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1]!, m[2]!]))
+}
+const channel = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+const lum = (hex: string) => [1, 3, 5].reduce((sum, i, n) => sum + [0.2126, 0.7152, 0.0722][n]! * channel(parseInt(hex.slice(i, i + 2), 16) / 255), 0)
+const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05) }
+
+const fixed = tokens('/* The same in both themes. */')
+const light = { ...fixed, ...tokens(':root, [data-theme="light"]') }
+const themes = { light, dark: { ...light, ...tokens('[data-theme="dark"] {') } } as Record<string, Record<string, string>>
+
+/** [text, background] pairs the site uses. ink-soft and the status colours are not used on brand or picked. */
+const TEXT: [string, string][] = [
+  ...['paper', 'surface', 'surface-sunk'].flatMap((bg) => ['ink', 'ink-soft', 'muted', 'seal', 'amber', 'void'].map((t): [string, string] => [t, bg])),
+  ['ink', 'brand'], ['ink', 'picked'],
+  ['on-primary', 'primary'], ['on-primary', 'primary-hover'], ['on-primary', 'seal'], ['on-void', 'void'],
+  ['on-dark', 'deep'], ['mint', 'deep'],
+  ['album-1-ink', 'album-1'], ['album-2-ink', 'album-2'], ['album-3-ink', 'album-3'], ['album-4-ink', 'album-4'],
+]
+
+describe.each(Object.keys(themes))('%s theme', (name) => {
+  const t = themes[name]!
+  it.each(TEXT)('%s on %s is at least 4.5:1', (fg, bg) => {
+    expect(ratio(t[fg]!, t[bg]!)).toBeGreaterThanOrEqual(4.5)
+  })
+  it.each(['paper', 'surface', 'surface-sunk'])('input borders and the focus ring are at least 3:1 on %s', (bg) => {
+    expect(ratio(t.field!, t[bg]!)).toBeGreaterThanOrEqual(3)
+    expect(ratio(t.focus!, t[bg]!)).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('source rules', () => {
+  const lines = Object.entries(sources).filter(([f]) => !f.includes('.test.')).flatMap(([f, s]) => s.split('\n').map((l, i) => ({ at: `${f}:${i + 1}`, l })))
+  const bad = (re: RegExp) => lines.filter(({ l }) => re.test(l)).map(({ at }) => at)
+  it('themes switch by token, never by a dark: class', () => expect(bad(/["'`\s]dark:[a-z[]/)).toEqual([]))
+  it('ink is not a background under white text', () => expect(bad(/(?<![\w/-])bg-ink(?![\w/-])[^"'`]*text-on-dark/)).toEqual([]))
+  it('no solid block shadows', () => expect(bad(/shadow-\[[^\]]*var\(--ink\)/)).toEqual([]))
+})

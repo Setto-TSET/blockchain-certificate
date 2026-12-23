@@ -23,7 +23,7 @@ function layout(el: HTMLElement) {
 
 /** About 1.15 cards on a phone (the next card peeks in), 2.5 on a tablet, 3.5 on a desktop (spec §2.1). */
 const SLIDE = 'w-[85%] sm:w-[45%] md:w-[38%] lg:w-[27%] xl:w-[22%] 2xl:w-[18%]'
-const ARROW = 'grid size-11 place-items-center rounded-full border border-ink bg-paper transition-colors duration-150 ease-out hover:bg-brand disabled:opacity-40 disabled:hover:bg-paper'
+const ARROW = 'grid size-11 place-items-center rounded-full border border-field bg-paper transition-colors duration-150 ease-out hover:bg-brand disabled:opacity-40 disabled:hover:bg-paper'
 
 /** Shoppe "Story + Dots" (D-064): a native scroll-snap row with dots and arrows. No autoplay. */
 export function Carousel<T>({ label, items, itemKey, renderItem, slideClass = SLIDE }: {
@@ -103,11 +103,11 @@ export function Carousel<T>({ label, items, itemKey, renderItem, slideClass = SL
             {Array.from({ length: pages }, (_, i) => (
               <button key={i} type="button" onClick={() => goTo(i)} aria-label={`ไปหน้า ${i + 1}`} aria-current={i === page ? 'true' : undefined}
                 className="grid min-h-11 min-w-11 place-items-center">
-                <span aria-hidden="true" className="block h-2.5 w-2.5 rounded-full border border-ink bg-paper" />
+                <span aria-hidden="true" className="block h-2.5 w-2.5 rounded-full border border-field bg-paper" />
               </button>
             ))}
             {/* Current dot is longer, not only darker: the state does not rely on colour. Slots are 44px (min-w-11). */}
-            <span aria-hidden="true" data-worm className="pointer-events-none absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full border border-ink bg-ink"
+            <span aria-hidden="true" data-worm className="pointer-events-none absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full border border-field bg-ink"
               style={{
                 left: page * 44 + 6, right: (pages - 1 - page) * 44 + 6,
                 transition: worm.forward

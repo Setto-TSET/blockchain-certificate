@@ -29,7 +29,7 @@ export function SearchForm({ label, placeholder, onSearch, initial = '' }: { lab
     <form role="search" onSubmit={submit} className="flex w-full max-w-xl gap-2">
       <label htmlFor="page-q" className="sr-only">{label}</label>
       <input id="page-q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder}
-        className="min-h-12 min-w-0 flex-1 rounded-md border border-ink bg-paper px-4 text-base" />
+        className="min-h-12 min-w-0 flex-1 rounded-md border border-field bg-paper px-4 text-base" />
       <Button type="submit">ค้นหา</Button>
     </form>
   )
@@ -82,7 +82,7 @@ export function IssuedPage() {
           {list.data.rows.map((c) => (
             <li key={c.id}>
               <button type="button" onClick={() => setOpen(c)}
-                className="flex h-full w-full flex-col gap-2 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
+                className="flex h-full w-full flex-col gap-2 rounded-lg bg-paper p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
                 <CertThumb cid={c.ipfs_cid} mime={c.mime_type} status={c.status} />
                 <span className="font-medium leading-snug">{c.activity_name}</span>
                 <span className="text-ink-soft">{c.recipient_name}</span>
@@ -120,7 +120,7 @@ export function IssuedPage() {
               {(open.status === 'verified' || open.status === 'unclaimed') && <Button onClick={() => { setSharing(open); setOpen(null) }}>แชร์</Button>}
               {open.ipfs_cid && (
                 <a href={`${gateway}/${open.ipfs_cid}`} target="_blank" rel="noreferrer"
-                  className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">เปิดไฟล์</a>
+                  className="inline-flex min-h-12 items-center rounded-full border border-field px-6 font-medium transition-colors duration-150 hover:bg-surface">เปิดไฟล์</a>
               )}
               {open.status === 'failed' && <Button variant="secondary" loading={busy} onClick={() => void retry(open)}>ลองอีกครั้ง</Button>}
               <Button variant="secondary" onClick={() => setOpen(null)}>ปิด</Button>

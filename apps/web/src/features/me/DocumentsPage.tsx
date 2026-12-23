@@ -127,7 +127,7 @@ export function DocumentsPage() {
       {(certs.isPending || items.isPending) && <SkeletonCards framed aspect="aspect-[4/3]" gridClass="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4" />}
       {(certs.isError || items.isError) && <FormError code="network_error" />}
       {certs.data && items.data && docs.length === 0 && (
-        <EmptyState title="ยังไม่มีเอกสาร" action={<Link to="../upload" relative="path" className="inline-flex min-h-11 items-center rounded-md bg-ink px-5 font-medium text-on-dark">อัปโหลดไฟล์จากภายนอก</Link>}>
+        <EmptyState title="ยังไม่มีเอกสาร" action={<Link to="../upload" relative="path" className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 font-medium text-on-primary">อัปโหลดไฟล์จากภายนอก</Link>}>
           เกียรติบัตรที่สถาบันอัปโหลดให้อีเมลของคุณจะแสดงที่นี่
         </EmptyState>
       )}
@@ -139,10 +139,10 @@ export function DocumentsPage() {
             { id: 'unknown', label: 'รอตรวจสอบ', count: countOf('unknown'), icon: ICON.upload, tone: 'grey', note: 'ไฟล์ที่อัปโหลดเอง' },
             { id: 'revoked', label: 'ไม่ผ่าน / ถูกเพิกถอน', count: countOf('revoked'), icon: ICON.revoked, tone: 'paper' },
           ]} />
-          <div role="group" aria-label="รูปแบบการแสดง" className="inline-flex gap-1 self-start rounded-md border border-ink bg-paper p-1">
+          <div role="group" aria-label="รูปแบบการแสดง" className="inline-flex gap-1 self-start rounded-md border border-field bg-paper p-1">
             {([['cards', 'การ์ด'], ['table', 'ตาราง']] as const).map(([v, l]) => (
               <button key={v} type="button" aria-pressed={layout === v} onClick={() => setLayout(v)}
-                className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">{l}</button>
+                className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-primary aria-pressed:text-on-primary">{l}</button>
             ))}
           </div>
         </>
@@ -151,7 +151,7 @@ export function DocumentsPage() {
         <ul className="stagger grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-4">
           {shown.map((d) => (
             <li key={docKey(d)}>
-              <button type="button" onClick={() => setOpen(d)} className="flex w-full flex-col gap-2 rounded-lg bg-surface p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
+              <button type="button" onClick={() => setOpen(d)} className="flex w-full flex-col gap-2 rounded-lg bg-paper p-3 text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
                 {d.kind === 'cert'
                   ? <CertThumb cid={d.cert.ipfs_cid} mime={d.cert.mime_type} status={d.cert.status} />
                   : <CertThumb cid={d.item.certificate?.ipfs_cid} mime={d.item.mime_type} status={null} mark={itemMark(d.item)} />}
@@ -322,7 +322,7 @@ function PickShareDialog({ open, docs, picked, onPick, onClose }: { open: boolea
           <p className="text-ink-soft">ส่งลิงก์หรือคิวอาร์โค้ดนี้ให้ผู้อื่น เขาจะเห็นเอกสาร {chosen.length} รายการที่คุณเลือก ไม่ต้องมีบัญชี</p>
           <ShareBox url={link} title="เอกสารที่แชร์" />
           <div className="flex flex-wrap gap-2">
-            <a href={link} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">ดูตัวอย่างที่ผู้อื่นจะเห็น</a>
+            <a href={link} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-full border border-field px-6 font-medium transition-colors duration-150 hover:bg-surface">ดูตัวอย่างที่ผู้อื่นจะเห็น</a>
             <Button variant="secondary" onClick={close}>ปิด</Button>
           </div>
         </>
@@ -347,7 +347,7 @@ function PickShareDialog({ open, docs, picked, onPick, onClose }: { open: boolea
           </div>
           <label className="flex flex-col gap-1">
             <span className="font-medium">ลิงก์ใช้ได้</span>
-            <select className="min-h-12 rounded-md border border-ink bg-paper px-4 text-base" value={days ?? ''} onChange={(e) => setDays(e.target.value === '' ? null : (Number(e.target.value) as 7 | 30))}>
+            <select className="min-h-12 rounded-md border border-field bg-paper px-4 text-base" value={days ?? ''} onChange={(e) => setDays(e.target.value === '' ? null : (Number(e.target.value) as 7 | 30))}>
               <option value="7">7 วัน</option><option value="30">30 วัน</option><option value="">ไม่มีวันหมดอายุ</option>
             </select>
           </label>

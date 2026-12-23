@@ -7,7 +7,7 @@ const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.clo
 
 function Row({ label, value, href }: { label: string; value: string | null; href?: string }) {
   if (!value) return null
-  const text: ReactNode = href ? <a href={href} target="_blank" rel="noreferrer" title={value} className="text-brand underline">{shortValue(value, 10, 8)}</a> : value
+  const text: ReactNode = href ? <a href={href} target="_blank" rel="noreferrer" title={value} className="text-mint underline">{shortValue(value, 10, 8)}</a> : value
   return (
     <div>
       <dt className="font-sans text-on-dark/70">{label}</dt>
@@ -19,7 +19,7 @@ function Row({ label, value, href }: { label: string; value: string | null; href
 /** The certificate's codes, for whoever holds the owner's share link (D-081). /verify never shows them. */
 export function CertCodesPanel({ id, codes: k }: { id: string; codes: CertCodes }) {
   return (
-    <details className="on-dark group overflow-hidden rounded-md bg-ink text-on-dark">
+    <details className="on-dark group overflow-hidden rounded-md bg-deep text-on-dark">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 font-medium [&::-webkit-details-marker]:hidden">
         รายละเอียดทางเทคนิค
         <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-ink transition-transform duration-200 group-open:rotate-45">

@@ -15,7 +15,7 @@ export function NotificationList({ items, onOpen }: { items: AppNotification[]; 
         const open = () => { if (!n.is_read) onOpen(n) }
         const content = (
           <>
-            <span aria-hidden="true" className={`mt-2 size-3 shrink-0 rounded-full ${n.is_read ? '' : 'border border-ink bg-brand'}`} />
+            <span aria-hidden="true" className={`mt-2 size-3 shrink-0 rounded-full ${n.is_read ? '' : 'border border-field bg-brand'}`} />
             <span className="flex min-w-0 flex-col">
               <span className={n.is_read ? '' : 'font-semibold'}>{!n.is_read && <span className="sr-only">ยังไม่อ่าน: </span>}{n.title}</span>
               {n.body && <span className="wrap-anywhere text-ink-soft">{n.body}</span>}

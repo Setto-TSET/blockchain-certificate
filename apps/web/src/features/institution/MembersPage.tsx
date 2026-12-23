@@ -25,7 +25,7 @@ import { DataTable } from '../../components/ui/DataTable'
 
 const GRANTABLE: GrantableRole[] = ['member', 'issuer', 'admin']
 const EXPIRY = [{ h: 24, label: '1 วัน' }, { h: 24 * 7, label: '7 วัน' }, { h: 24 * 30, label: '30 วัน' }] as const
-const selectClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 text-base'
+const selectClass = 'min-h-12 rounded-md border border-field bg-paper px-4 text-base'
 
 function InviteDialog({ instId, open, onClose }: { instId: string; open: boolean; onClose: () => void }) {
   const qc = useQueryClient()
@@ -60,7 +60,7 @@ function InviteDialog({ instId, open, onClose }: { instId: string; open: boolean
       {made ? (
         <div className="flex flex-col gap-4">
           <p>ส่งรหัสหรือลิงก์เชิญนี้ให้คนที่ต้องการเชิญ ใช้ได้ถึง {thaiDate(made.expires_at)} ในบทบาท {MEMBER_ROLE_LABEL[made.member_role]}</p>
-          <p className="rounded-md border border-ink bg-brand px-4 py-3 text-center font-mono text-3xl tracking-[0.2em]">{made.code}</p>
+          <p className="rounded-md border border-field bg-brand px-4 py-3 text-center font-mono text-3xl tracking-[0.2em]">{made.code}</p>
           <p className="break-all text-sm text-ink-soft">{made.link}</p>
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => void copy()}>คัดลอกลิงก์</Button>
@@ -182,7 +182,7 @@ export function MembersPage() {
             <p className="text-ink-soft">เกียรติบัตรที่สถาบันนี้ออกให้ ใช้รหัสเกียรติบัตรตรวจสอบได้ที่หน้าตรวจสอบเกียรติบัตร</p>
             <ul className="flex flex-col">
               {(certs.data?.[viewing.user_id] ?? []).map((c) => (
-                <li key={c.id} className="flex flex-col gap-2 border-t border-ink py-3 last:border-b">
+                <li key={c.id} className="flex flex-col gap-2 border-t border-rule py-3 last:border-b">
                   <span className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{c.activity_name}</span>
                     <CertStatusBadge status={c.status} />
@@ -212,7 +212,7 @@ export function MembersPage() {
               const expired = i.expires_at !== null && new Date(i.expires_at) <= new Date()
               const usedUp = i.max_uses !== null && i.used_count >= i.max_uses
               return (
-                <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-ink py-3 last:border-b">
+                <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-rule py-3 last:border-b">
                   <span className="font-mono text-lg tracking-widest">{i.code}</span>
                   <span className="min-w-0 wrap-anywhere">{MEMBER_ROLE_LABEL[i.member_role]}{i.email ? ` · ${i.email}` : ''}</span>
                   <span className="text-sm text-ink-soft">ใช้แล้ว {i.used_count}/{i.max_uses ?? '∞'} · {expired ? 'หมดอายุแล้ว' : usedUp ? 'ใช้ครบแล้ว' : `ใช้ได้ถึง ${thaiDate(i.expires_at)}`}</span>

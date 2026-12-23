@@ -7,11 +7,11 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; load
 
 /** On phones a label too long for its space wraps between Thai words; the ripple needs overflow-hidden, which would cut it off.
  * In a table it stays on one line, because the table scrolls sideways.
- * Positivus buttons: 14px corners, ink border; pressing sinks the button into its block shadow. */
+ * Capsule buttons; a press nudges the button down 1px. */
 const LOOK: Record<Variant, string> = {
-  primary: 'bg-ink text-on-dark enabled:hover:bg-ink-soft',
-  secondary: 'border border-ink bg-paper text-ink enabled:hover:bg-surface',
-  brand: 'bg-brand text-ink shadow-[0_0_0_1px_var(--ink),0_4px_0_1px_var(--ink)] enabled:hover:-translate-y-px enabled:active:translate-y-1 enabled:active:shadow-[0_0_0_1px_var(--ink)]',
+  primary: 'bg-primary text-on-primary enabled:hover:bg-primary-hover',
+  secondary: 'border border-field bg-paper text-ink enabled:hover:bg-surface',
+  brand: 'bg-brand text-ink enabled:hover:brightness-95',
 }
 
 /** Ripple (D-066): a soft circle of the text colour spreads from the press point and removes itself. */
@@ -48,7 +48,7 @@ export function Button({ variant = 'primary', loading = false, pulse = 0, disabl
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       onPointerDown={(e) => { ripple(e); onPointerDown?.(e) }}
-      className={`relative isolate overflow-hidden inline-flex min-h-12 min-w-min max-w-full items-center justify-center gap-2 rounded-md px-6 py-2 text-center text-base text-balance sm:whitespace-nowrap [td_&]:whitespace-nowrap font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none ${LOOK[variant]} ${className}`}
+      className={`relative isolate overflow-hidden inline-flex min-h-12 min-w-min max-w-full items-center justify-center gap-2 rounded-full px-6 py-2 text-center text-base text-balance sm:whitespace-nowrap [td_&]:whitespace-nowrap font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none ${LOOK[variant]} ${className}`}
     >
       {/* D-067: the label stays (no width jump); a small ring spins before it and screen readers hear the busy state. */}
       {loading && <><span aria-hidden="true" className="spinner" /><span className="sr-only">กำลังดำเนินการ</span></>}

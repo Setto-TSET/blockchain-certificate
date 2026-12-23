@@ -5,7 +5,7 @@ import { Img } from './ui/Img'
 
 export type HeroStat = { label: string; value: ReactNode; icon: { zone: string; path: string } }
 
-const CHIP = 'max-w-full break-words rounded-full border border-ink px-4 py-1'
+const CHIP = 'max-w-full break-words rounded-full border border-field px-4 py-1'
 
 /** D-068 profile header shared by /me/profile and /p/:slug, so the owner sees what visitors see:
  * a dark cover band, the round photo over its edge, name + status, short facts, skills, actions and three counts.
@@ -18,8 +18,8 @@ export function ProfileHero({ name, avatarUrl, status, facts, skills, moreSkills
 }) {
   return (
     <header className="overflow-hidden rounded-lg bg-paper shadow-card">
-      <div aria-hidden="true" className="relative h-14 bg-ink md:h-20">
-        <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(var(--brand) 1.2px, transparent 1.6px)', backgroundSize: '18px 18px' }} />
+      <div aria-hidden="true" className="relative h-14 bg-deep md:h-20">
+        <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(var(--mint) 1.2px, transparent 1.6px)', backgroundSize: '18px 18px' }} />
       </div>
       {/* Compact (audit 2026-12-18): photo sits beside the name at every width, and from lg the counts move to a right-hand
           column, so the tabs below start inside the first screen. */}

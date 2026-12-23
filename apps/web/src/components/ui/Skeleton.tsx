@@ -8,7 +8,7 @@ export function SkeletonRows({ rows = 5, label = 'กำลังโหลด' }
     <div aria-busy="true" aria-label={label} className="skeleton flex flex-col overflow-hidden rounded-lg bg-paper shadow-card">
       <div aria-hidden="true" className="skel-block h-12 w-full rounded-none" />
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} aria-hidden="true" className="flex items-center gap-4 border-t border-ink p-4">
+        <div key={i} aria-hidden="true" className="flex items-center gap-4 border-t border-rule p-4">
           <div className="skel-block h-4 w-1/3 rounded-sm" />
           <div className="skel-block h-4 w-1/4 rounded-sm" />
           <div className="skel-block ml-auto h-4 w-16 rounded-sm" />
@@ -66,7 +66,7 @@ export function SkeletonForm({ fields = 6 }: { fields?: number }) {
   return (
     <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton flex flex-col gap-6">
       <div aria-hidden="true" className="skel-block h-12 w-56 max-w-full rounded-sm" />
-      <div aria-hidden="true" className="grid grid-cols-1 gap-5 rounded-lg bg-surface p-6 shadow-card md:grid-cols-2 md:p-8">
+      <div aria-hidden="true" className="grid grid-cols-1 gap-5 rounded-lg bg-paper p-6 shadow-card md:grid-cols-2 md:p-8">
         {Array.from({ length: fields }, (_, i) => (
           <div key={i} className="flex flex-col gap-2">
             <div className="skel-block h-4 w-24 rounded-sm" />
@@ -95,7 +95,7 @@ export function SkeletonCards({ count = 4, aspect = 'aspect-[4/5]', lines = 2, g
   return (
     <ul aria-busy="true" aria-label="กำลังโหลด" className={`skeleton ${gridClass}`}>
       {Array.from({ length: count }, (_, i) => (
-        <li key={i} aria-hidden="true" className={`flex flex-col gap-2 ${framed ? 'rounded-lg bg-surface p-3 shadow-card' : ''}`}>
+        <li key={i} aria-hidden="true" className={`flex flex-col gap-2 ${framed ? 'rounded-lg bg-paper p-3 shadow-card' : ''}`}>
           <div className={`skel-block ${aspect} w-full rounded-md`} />
           <div className="skel-block h-4 w-3/4 rounded-sm" />
           {lines === 2 && <div className="skel-block h-4 w-1/2 rounded-sm" />}

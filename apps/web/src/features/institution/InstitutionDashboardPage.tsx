@@ -34,7 +34,7 @@ export function InstitutionDashboardPage() {
         title="ภาพรวม"
         lead={d.name}
         actions={canIssue && d.status === 'approved' ? (
-          <Link to="../issue" relative="path" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">อัปโหลดเกียรติบัตร</Link>
+          <Link to="../issue" relative="path" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">อัปโหลดเกียรติบัตร</Link>
         ) : undefined}
       />
 

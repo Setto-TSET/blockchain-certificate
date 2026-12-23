@@ -24,10 +24,10 @@ const DAY = 86_400_000
 
 function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 self-start rounded-md border border-ink bg-paper p-1">
+    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 self-start rounded-md border border-field bg-paper p-1">
       {options.map((o) => (
         <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}
-          className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">
+          className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-primary aria-pressed:text-on-primary">
           {o.label}
         </button>
       ))}
@@ -38,7 +38,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
 /** File-type mark drawn in the world's line weight: a page with a fold, PDF or picture inside. */
 function KindMark({ kind }: { kind: FileKind }) {
   return (
-    <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-md border border-ink ${kind === 'pdf' ? 'bg-brand' : kind === 'image' ? 'bg-surface' : 'bg-paper'}`}>
+    <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-md border border-field ${kind === 'pdf' ? 'bg-brand' : kind === 'image' ? 'bg-surface' : 'bg-paper'}`}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         {kind === 'image'
           ? <><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M20.5 16l-5-5-8 8.5" /></>
@@ -138,7 +138,7 @@ export function FilesPage() {
           {(['active', 'trash'] as View[]).map((v) => (
             <button key={v} role="tab" id={`files-tab-${v}`} aria-selected={view === v} aria-controls="files-panel" tabIndex={view === v ? 0 : -1}
               onClick={() => setView(v)} onKeyDown={onTabKey}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-surface aria-selected:bg-ink aria-selected:text-on-dark">
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-field px-4 font-medium transition-colors duration-150 hover:bg-surface aria-selected:bg-primary aria-selected:text-on-primary">
               {v === 'active' ? 'ไฟล์ทั้งหมด' : 'ถังขยะ'}
               {v === 'trash' && (trashCount.data ?? 0) > 0 && <span className="rounded-sm bg-brand px-1.5 text-ink tabular">{trashCount.data}</span>}
             </button>
@@ -148,7 +148,7 @@ export function FilesPage() {
         <form role="search" className="flex min-w-[16rem] flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); setQ(text.trim()) }}>
           <label htmlFor="file-q" className="sr-only">ค้นหาไฟล์</label>
           <input id="file-q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="ชื่อไฟล์ เจ้าของ หรือสถาบัน"
-            className="min-h-12 min-w-0 flex-1 rounded-md border border-ink bg-paper px-4 text-base" />
+            className="min-h-12 min-w-0 flex-1 rounded-md border border-field bg-paper px-4 text-base" />
           <Button type="submit">ค้นหา</Button>
         </form>
       </div>
@@ -167,7 +167,7 @@ export function FilesPage() {
             <h2 id="files-recent" className="font-display text-xl">ไฟล์ล่าสุด</h2>
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {recent.map((f) => (
-                <li key={`r:${f.source}:${f.id}`} className="flex flex-col gap-3 rounded-lg bg-surface p-4 shadow-card">
+                <li key={`r:${f.source}:${f.id}`} className="flex flex-col gap-3 rounded-lg bg-paper p-4 shadow-card">
                   <div className="flex items-start gap-3">
                     <KindMark kind={f.kind} />
                     <div className="min-w-0">

@@ -16,7 +16,7 @@ import { getInstitution, updateInstitutionContact, type Institution } from '../.
 import { validEmail, validFacebook, validWebsite } from './validation'
 import { SkeletonPage } from '../../components/ui/Skeleton'
 
-const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 py-2 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-field bg-paper px-4 py-2 text-base'
 type InfoTab = 'info' | 'contact' | 'status'
 
 /** /institution/:id/info — book fig 17 (layout D-075, as /me/profile D-068): header card + side tabs for the institution's
@@ -90,13 +90,13 @@ function InfoForm({ inst }: { inst: Institution }) {
     <section className="flex flex-col gap-6">
       <ProfileHero logo name={inst.name} avatarUrl={inst.logo_url} status={<InstStatusLine status={inst.status} />}
         facts={[inst.address]} skills={[]}
-        actions={inst.status === 'approved' ? <Link to={`/org/${inst.id}`} className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand">ดูหน้าที่ผู้อื่นเห็น</Link> : undefined}
+        actions={inst.status === 'approved' ? <Link to={`/org/${inst.id}`} className="inline-flex min-h-11 items-center rounded-full border border-field px-4 font-medium transition-colors duration-150 hover:bg-brand">ดูหน้าที่ผู้อื่นเห็น</Link> : undefined}
         stats={institutionStats(dash.data)} />
 
       {/* noValidate: a field may sit in a hidden tab, where the browser could not show its message; save() checks instead. */}
       <form noValidate onSubmit={(e) => void save(e)} className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <PillTabs side label="ส่วนของข้อมูลสถาบัน" idPrefix="inst" tabs={tabs} value={tab} onChange={setTab} />
-        <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
+        <div className="flex flex-col gap-6 rounded-lg bg-paper p-4 shadow-card sm:p-6">
           <div {...panel('info')}>
             <h2 className="font-display text-xl">ข้อมูลสถาบัน</h2>
             <ImageUploadField target={{ kind: 'institution_logo', institution_id: inst.id }} current={inst.logo_url} name={inst.name}

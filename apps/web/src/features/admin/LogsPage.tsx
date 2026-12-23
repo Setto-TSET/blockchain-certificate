@@ -182,7 +182,7 @@ export function LogsPage() {
 
       <label className="flex flex-col gap-1 md:hidden">
         <span className="font-medium">หมวดบันทึก</span>
-        <select value={tab} onChange={(e) => setTab(e.target.value as Tab)} className="min-h-12 w-full rounded-md border border-ink bg-paper px-4 text-base">
+        <select value={tab} onChange={(e) => setTab(e.target.value as Tab)} className="min-h-12 w-full rounded-md border border-field bg-paper px-4 text-base">
           {TABS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
       </label>
@@ -190,7 +190,7 @@ export function LogsPage() {
         {TABS.map((t) => (
           <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="log-panel" tabIndex={tab === t.id ? 0 : -1}
             onClick={() => setTab(t.id)} onKeyDown={onTabKey}
-            className="min-h-11 rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-surface aria-selected:bg-ink aria-selected:text-on-dark">
+            className="min-h-11 rounded-md border border-field px-4 font-medium transition-colors duration-150 hover:bg-surface aria-selected:bg-primary aria-selected:text-on-primary">
             {t.label}
           </button>
         ))}
@@ -201,7 +201,7 @@ export function LogsPage() {
         {tab !== 'summary' && (
           <label className="flex min-w-[16rem] flex-1 flex-col gap-1">
             <span className="font-medium">ค้นหาในตาราง</span>
-            <input type="search" value={text} onChange={(e) => setText(e.target.value)} className="min-h-12 rounded-md border border-ink bg-paper px-4 text-base" placeholder="ชื่อ อีเมล หรือคำในตาราง" />
+            <input type="search" value={text} onChange={(e) => setText(e.target.value)} className="min-h-12 rounded-md border border-field bg-paper px-4 text-base" placeholder="ชื่อ อีเมล หรือคำในตาราง" />
           </label>
         )}
       </div>
@@ -234,24 +234,24 @@ export function LogsPage() {
         ) : empty)}
         {tab === 'wallet' && wallet.data && (
           <>
-            {!wallet.data.source_ok && <p role="alert" className="rounded-lg border-2 border-ink bg-paper p-4">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ) ยอดคงเหลือยังถูกต้อง ลองใหม่ภายหลัง</p>}
+            {!wallet.data.source_ok && <p role="alert" className="rounded-lg border-2 border-field bg-paper p-4">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ) ยอดคงเหลือยังถูกต้อง ลองใหม่ภายหลัง</p>}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard tone="brand" label="ยอดคงเหลือ" value={wallet.data.balance_eth !== null ? `${eth(wallet.data.balance_eth, 4)} ETH` : '—'} note="กระเป๋าระบบ (Sepolia)" />
               <StatCard label="เหรียญเข้า" value={`+${eth(wallet.data.in_eth, 4)}`} note="เติมจาก faucet หรือโอนเข้า ในช่วงที่เลือก" />
               <StatCard label="เหรียญออก" value={`−${formatGasAmount(wallet.data.out_eth)}`} note={`ค่าแก๊สรวม ${formatGasAmount(wallet.data.fees_eth)} — ค่าแก๊สบน Sepolia ตอนนี้ต่ำมาก ยอดคงเหลือจึงแทบไม่เปลี่ยน`} />
               <StatCard tone="dark" label="จำนวนรายการ" value={wallet.data.entries.length} note={<a href={`${explorer}/address/${wallet.data.address}`} target="_blank" rel="noreferrer" className="underline">ดูกระเป๋าบน Etherscan</a>} />
             </div>
-            <div role="group" aria-label="ทิศทาง" className="inline-flex gap-1 self-start rounded-md border border-ink bg-paper p-1">
+            <div role="group" aria-label="ทิศทาง" className="inline-flex gap-1 self-start rounded-md border border-field bg-paper p-1">
               {([['', 'ทั้งหมด'], ['in', 'เข้า'], ['out', 'ออก']] as const).map(([v, l]) => (
                 <button key={v} type="button" aria-pressed={flow === v} onClick={() => setFlow(v)}
-                  className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-ink aria-pressed:text-on-dark">{l}</button>
+                  className="min-h-11 rounded-[calc(var(--r-md)-4px)] px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-primary aria-pressed:text-on-primary">{l}</button>
               ))}
             </div>
             {view.wallet.length ? (
               <Table head={['เวลา', 'รายการ', 'คู่ธุรกรรม', 'จำนวน (ETH)', 'ค่าแก๊ส', 'tx hash']} minWidth="56rem" rows={view.wallet.map((r) => [
                 <span className="whitespace-nowrap text-sm tabular">{when(r.at)}</span>,
                 <span className="inline-flex items-center gap-2">
-                  <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border border-ink ${r.direction === 'in' ? 'bg-brand' : 'bg-paper'}`}>
+                  <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border border-field ${r.direction === 'in' ? 'bg-brand' : 'bg-paper'}`}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                       {r.direction === 'in' ? <path d="M12 5v14M6 13l6 6 6-6" /> : <path d="M12 19V5M6 11l6-6 6 6" />}
                     </svg>

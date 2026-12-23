@@ -64,7 +64,7 @@ export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, 
           </thead>
           <tbody role="rowgroup" className="max-md:block">
             {rows.map((r, i) => (
-              <tr key={rowKey(r, i)} role="row" className="border-t border-ink max-md:block max-md:px-4 max-md:py-3 max-md:first:border-t-0">
+              <tr key={rowKey(r, i)} role="row" className="border-t border-rule max-md:block max-md:px-4 max-md:py-3 max-md:first:border-t-0">
                 {columns.map((c, j) => (
                   <td key={j} role="cell" data-label={typeof c.head === 'string' ? c.head : undefined}
                     className={`${compact ? 'md:px-4 md:py-3' : 'md:p-4'} align-top max-md:grid max-md:grid-cols-[6rem_minmax(0,1fr)] max-md:gap-3 max-md:py-1 max-md:before:text-ink-soft max-md:before:content-[attr(data-label)] ${c.className ?? ''}`}>
@@ -87,7 +87,7 @@ export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, 
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={rowKey(r, i)} className="border-t border-ink">
+            <tr key={rowKey(r, i)} className="border-t border-rule">
               {columns.map((c, j) => <td key={j} className={`${pad} align-top ${c.className ?? ''}`}>{c.cell(r)}</td>)}
             </tr>
           ))}

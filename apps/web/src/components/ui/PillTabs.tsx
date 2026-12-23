@@ -2,7 +2,7 @@ import { useRef, type KeyboardEvent } from 'react'
 
 export type PillTab<K extends string> = { key: K; label: string; count?: number | null }
 
-const PILL = 'relative isolate inline-flex min-h-11 items-center rounded-full border border-ink px-5 font-medium transition-colors duration-150 ease-out'
+const PILL = 'relative isolate inline-flex min-h-11 items-center rounded-full border border-field px-5 font-medium transition-colors duration-150 ease-out'
 
 /** Shoppe-style capsule switch (D-064). WAI-ARIA tabs with automatic activation: arrows, Home and End move focus and
  * select; only the selected tab is in the Tab order. Controlled: the caller keeps the value (e.g. in the URL). */

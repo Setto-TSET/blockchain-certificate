@@ -25,7 +25,7 @@ const STEPS = [
 const STEP_LOOK = {
   grey: { card: 'bg-surface text-ink' },
   brand: { card: 'bg-brand text-ink' },
-  dark: { card: 'on-dark bg-ink text-on-dark' },
+  dark: { card: 'on-dark bg-deep text-on-dark' },
 } as const
 /** Each step sits a little lower on wide screens, so the three read as a sequence rather than three equal tiles. */
 const STEP_RISE = ['', 'md:mt-12', 'md:mt-24'] as const
@@ -105,7 +105,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
             <KeepWords>ดูแฟ้มสะสมผลงานที่เจ้าของเปิดให้ทุกคน และสถาบันที่เข้าร่วม เกียรติบัตรทุกใบบันทึกไว้บนบล็อกเชน ไม่ต้องมีบัญชีก็ดูได้</KeepWords>
           </p>
           <div data-fade className="flex flex-wrap gap-3">
-            <Link to="/verify" className="inline-flex min-h-14 items-center rounded-md bg-ink px-8 text-lg font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
+            <Link to="/verify" className="inline-flex min-h-14 items-center rounded-full bg-primary px-8 text-lg font-medium text-on-primary transition-[background-color,transform] duration-150 ease-out hover:bg-primary-hover active:translate-y-px">
               {/* Text roll (D-072); the copy that rolls in is hidden from screen readers so the name is read once. */}
               <span className="roll"><span>ตรวจสอบเกียรติบัตร</span><span aria-hidden="true">ตรวจสอบเกียรติบัตร →</span></span>
             </Link>
@@ -156,10 +156,10 @@ export function HomePage({ still = false }: { still?: boolean }) {
       </section>
 
 
-      <section aria-labelledby="cta" className="my-12 flex flex-col items-start gap-6 rounded-lg bg-surface p-8 shadow-card md:my-16 md:p-14">
+      <section aria-labelledby="cta" className="my-12 flex flex-col items-start gap-6 rounded-lg bg-paper p-8 shadow-card md:my-16 md:p-14">
         <h2 id="cta" className="text-[2rem] md:text-[2.5rem]">มีเกียรติบัตรอยู่ในมือ?</h2>
         <p className="max-w-[52ch] text-lg"><KeepWords>อัปโหลดไฟล์ PDF หรือสแกนคิวอาร์โค้ดบนเกียรติบัตร แล้วรู้ผลในไม่กี่วินาที ไม่ต้องสมัครใช้งาน</KeepWords></p>
-        <Link to="/verify" className="inline-flex min-h-14 items-center rounded-md bg-ink px-8 text-lg font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">
+        <Link to="/verify" className="inline-flex min-h-14 items-center rounded-full bg-primary px-8 text-lg font-medium text-on-primary transition-[background-color,transform] duration-150 ease-out hover:bg-primary-hover active:translate-y-px">
           ตรวจสอบเกียรติบัตร
         </Link>
       </section>

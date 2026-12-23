@@ -2,14 +2,14 @@ import type { ElementType, ReactNode } from 'react'
 import { KeepWords } from './KeepWords'
 
 /**
- * Positivus heading label: the heading itself sits on a lime (or grey/dark) slab with 7px corners.
+ * Heading label: the heading itself sits on a brand (or grey/dark) slab with 7px corners.
  * It IS the heading (h1/h2/h3), never a kicker above one. Only the page title (h1) gets the slab by default, so the
  * highlight keeps its weight; section headings are plain unless a tone is passed (design audit, D-061).
  */
 const TONE = {
   brand: 'bg-brand text-ink',
-  grey: 'bg-surface text-ink',
-  dark: 'bg-ink text-on-dark',
+  grey: 'bg-surface-sunk text-ink',
+  dark: 'bg-primary text-on-primary',
   plain: '!px-0 font-semibold',
 } as const
 

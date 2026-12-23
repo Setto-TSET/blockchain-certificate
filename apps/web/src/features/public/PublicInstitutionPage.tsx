@@ -44,7 +44,7 @@ export function PublicInstitutionPage() {
               <p className="text-lg text-ink-soft">สถาบันที่เข้าร่วม · {INST_STATUS_LABEL.approved}</p>
             </div>
           </header>
-          <dl className="grid grid-cols-1 gap-4 rounded-lg bg-surface p-6 shadow-card sm:grid-cols-[10rem_1fr] md:p-8">
+          <dl className="grid grid-cols-1 gap-4 rounded-lg bg-paper p-6 shadow-card sm:grid-cols-[10rem_1fr] md:p-8">
             <dt className="text-ink-soft">ที่อยู่</dt>
             <dd>{inst.address}</dd>
             {inst.contact_email && <><dt className="text-ink-soft">อีเมลติดต่อ</dt><dd><a href={`mailto:${inst.contact_email}`} className="inline-flex min-h-11 items-center break-all underline">{inst.contact_email}</a></dd></>}
@@ -53,9 +53,9 @@ export function PublicInstitutionPage() {
             <dd>{thaiDate(inst.approved_at)}</dd>
           </dl>
           {/* The one thing a visitor comes here to do gets a real button, not a link inside a sentence (review #13). */}
-          <div className="flex flex-col gap-4 rounded-lg border border-ink bg-brand/30 p-6 md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="flex flex-col gap-4 rounded-lg border border-field bg-brand/30 p-6 md:flex-row md:items-center md:justify-between md:p-8">
             <p className="max-w-[52ch] text-lg">เกียรติบัตรที่สถาบันนี้ออกบันทึกไว้บนบล็อกเชน หากได้รับไฟล์เกียรติบัตรจากสถาบันนี้ ตรวจสอบได้ด้วยตัวเองโดยไม่ต้องมีบัญชี</p>
-            <Link to="/verify" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-md bg-ink px-6 font-medium text-on-dark transition-[background-color,transform] duration-150 ease-out hover:bg-ink-soft active:translate-y-px">ตรวจสอบเกียรติบัตร</Link>
+            <Link to="/verify" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-primary px-6 font-medium text-on-primary transition-[background-color,transform] duration-150 ease-out hover:bg-primary-hover active:translate-y-px">ตรวจสอบเกียรติบัตร</Link>
           </div>
           <Link to="/search" className="inline-flex min-h-11 items-center self-start underline">ดูสถาบันอื่นที่เข้าร่วม</Link>
         </section>

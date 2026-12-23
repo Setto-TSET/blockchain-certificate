@@ -22,7 +22,7 @@ export function RouteError() {
       </p>
       <div className="flex flex-wrap gap-3">
         <Button type="button" onClick={() => window.location.reload()}>โหลดหน้าใหม่</Button>
-        <Link to="/" reloadDocument className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium">กลับหน้าหลัก</Link>
+        <Link to="/" reloadDocument className="inline-flex min-h-12 items-center rounded-full border border-field px-6 font-medium">กลับหน้าหลัก</Link>
       </div>
     </main>
   )

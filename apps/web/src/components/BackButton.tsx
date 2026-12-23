@@ -22,7 +22,7 @@ export function BackButton({ fallback = '/' }: { fallback?: string }) {
     <button
       type="button"
       onClick={goBack}
-      className="inline-flex min-h-11 items-center gap-2 self-start rounded-md pr-2 font-medium text-ink-soft transition-colors duration-150 hover:text-ink hover:underline print:hidden"
+      className="inline-flex min-h-11 items-center gap-2 self-start rounded-full pr-2 font-medium text-ink-soft transition-colors duration-150 hover:text-ink hover:underline print:hidden"
     >
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M16 10H4M9 5l-5 5 5 5" />

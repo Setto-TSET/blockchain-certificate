@@ -39,7 +39,7 @@ export function AdminsPage() {
       <PageHeader title="เจ้าหน้าที่ระบบ" lead="เจ้าหน้าที่ระบบอนุมัติสถาบัน ดูแลผู้ใช้ และดูประวัติการทำรายการได้" />
 
       <form
-        className="flex max-w-2xl flex-col gap-4 rounded-lg bg-surface p-6 shadow-card md:p-8"
+        className="flex max-w-2xl flex-col gap-4 rounded-lg bg-paper p-6 shadow-card md:p-8"
         onSubmit={(e) => { e.preventDefault(); void run('add', email.trim()) }}
       >
         <h2 className="text-[1.625rem]">เพิ่มเจ้าหน้าที่ระบบ</h2>
@@ -53,7 +53,7 @@ export function AdminsPage() {
       {q.data && (
         <ul className="flex flex-col">
           {q.data.map((u: AdminUser) => (
-            <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-ink py-4 last:border-b">
+            <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-rule py-4 last:border-b">
               <span className="flex flex-col">
                 <span className="font-medium">{u.name}</span>
                 <span className="text-sm text-ink-soft">{u.email} · {USER_ROLE_LABEL[u.role]} · ตั้งแต่ {thaiDate(u.created_at)}</span>

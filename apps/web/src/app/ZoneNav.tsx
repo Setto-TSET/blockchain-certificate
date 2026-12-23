@@ -50,10 +50,10 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
 
   return (
     <>
-      {open && <button type="button" aria-label="ปิดเมนู" className="animate-veil fixed inset-0 z-30 bg-ink/50" onClick={onClose} />}
+      {open && <button type="button" aria-label="ปิดเมนู" className="animate-veil fixed inset-0 z-30 bg-veil" onClick={onClose} />}
       {/* inert while closed: off-screen links must not take keyboard focus. */}
       <aside id="zone-nav" aria-label="แถบเมนู" inert={!open}
-        className={`on-dark fixed inset-y-0 left-0 z-40 flex w-[19.5rem] max-w-[85vw] flex-col gap-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-r-[2rem] bg-ink p-4 text-on-dark transition-transform duration-300 ease-[var(--ease-out)] ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        className={`on-dark fixed inset-y-0 left-0 z-40 flex w-[19.5rem] max-w-[85vw] flex-col gap-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-r-[2rem] bg-deep p-4 text-on-dark transition-transform duration-300 ease-[var(--ease-out)] ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <Link to="/" className="flex min-h-12 items-center gap-2 px-2 font-display text-xl font-bold" aria-label="CertChain หน้าแรก">
           <BrandMark className="size-8 shrink-0" /><span>CertChain</span>
         </Link>
@@ -122,7 +122,7 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
 export function MenuButton({ open, onClick }: { open: boolean; onClick: () => void }) {
   return (
     <button type="button" aria-controls="zone-nav" aria-expanded={open} aria-label={open ? 'ปิดเมนู' : 'เปิดเมนู'} onClick={onClick}
-      className="grid size-11 shrink-0 place-items-center rounded-full border border-ink transition-colors duration-150 hover:bg-brand">
+      className="grid size-11 shrink-0 place-items-center rounded-full border border-field transition-colors duration-150 hover:bg-brand">
       <svg aria-hidden="true" className="burger" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
       </svg>

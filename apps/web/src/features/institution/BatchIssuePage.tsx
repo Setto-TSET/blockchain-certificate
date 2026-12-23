@@ -42,7 +42,7 @@ type Data = { activity: Activity; tpl: TemplateChoice; useCustom: boolean; custo
 const customOf = (d: Data) => (d.useCustom ? d.custom : null)
 /** GLOSSARY §7 (D-050), same names as the TemplatePicker cards. */
 const TEMPLATE_TITLE: Record<CertTemplate, string> = { classic: 'ทางการ', modern: 'ทันสมัย', minimal: 'มินิมอล', award: 'รางวัล' }
-const fieldClass = 'min-h-12 w-full rounded-md border border-ink bg-paper px-4 text-base'
+const fieldClass = 'min-h-12 w-full rounded-md border border-field bg-paper px-4 text-base'
 
 export function BatchIssuePage() {
   const { instId = '' } = useParams()
@@ -206,13 +206,13 @@ function RecipientStep({ instId, data, setData }: { instId: string; data: Data; 
       {people.data?.length === 0 && <EmptyState title="สถาบันนี้ยังไม่มีสมาชิก">ให้คนส่งคำขอเข้าร่วมสถาบัน หรือนำเข้ารายชื่อจากไฟล์ CSV ด้านล่าง</EmptyState>}
       {people.data && people.data.length > 0 && shown.length === 0 && <EmptyState title={<>ไม่พบผู้รับที่ตรงกับ “{q}”</>} />}
       {shown.length > 0 && (
-        <ul className="flex max-h-[28rem] flex-col overflow-y-auto rounded-md border border-ink bg-paper">
+        <ul className="flex max-h-[28rem] flex-col overflow-y-auto rounded-md border border-field bg-paper">
           {shown.map((p) => (
             <li key={p.user_id} className="border-b border-rule last:border-b-0">
               <label className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-surface">
                 <input type="checkbox" className="size-5 shrink-0 accent-ink" checked={picked.has(p.user_id)} onChange={() => toggle(p)}
                   disabled={!picked.has(p.user_id) && total >= BATCH_MAX_ROWS} aria-label={`เลือก ${p.name || p.email}`} />
-                <span className="size-10 shrink-0 overflow-hidden rounded-full border border-ink"><ProfileCover small name={p.name || p.email} image={p.avatar_url} /></span>
+                <span className="size-10 shrink-0 overflow-hidden rounded-full border border-field"><ProfileCover small name={p.name || p.email} image={p.avatar_url} /></span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="inline-flex items-center gap-2 font-medium">{p.name || '—'}{p.verified && <DocMarkBadge mark="ok" size="sm" />}</span>
                   <span className="wrap-anywhere text-ink-soft">{p.email} · {MEMBER_ROLE_LABEL[p.member_role]}</span>
@@ -507,7 +507,7 @@ function BatchRun({ instId, rows, tpl, custom, ensure }: { instId: string; rows:
           {phase === 'done' && ' · เสร็จสิ้น'}
         </p>
         <div role="progressbar" aria-label="ความคืบหน้าการออกเกียรติบัตร" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={finished}
-          aria-valuetext={`${finished} จาก ${rows.length} ใบ`} className="h-4 overflow-hidden rounded-full border border-ink bg-paper">
+          aria-valuetext={`${finished} จาก ${rows.length} ใบ`} className="h-4 overflow-hidden rounded-full border border-field bg-paper">
           <div className="h-full bg-brand transition-[width] duration-300 ease-out" style={{ width: `${pct}%` }} />
         </div>
         {busy && countdown > 0 && (

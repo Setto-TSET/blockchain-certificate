@@ -25,7 +25,7 @@ function Bullets({ children }: { children: ReactNode }) {
 /** One labelled group inside a section (data categories, processors, rights). */
 function Item({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 border-l-2 border-ink pl-4">
+    <div className="flex flex-col gap-1 border-l-2 border-rule pl-4">
       <h3 className="text-lg font-semibold">{term}</h3>
       <div className="flex flex-col gap-2">{children}</div>
     </div>
@@ -66,7 +66,7 @@ function LegalDocument({ title, intro, sections, other, revised = LEGAL_UPDATED 
               {s.body}
             </section>
           ))}
-          <p className="border-t border-ink pt-6">
+          <p className="border-t border-rule pt-6">
             ดูเพิ่มเติม: <Link to={other.to} className="font-medium underline">{other.label}</Link>
           </p>
         </article>

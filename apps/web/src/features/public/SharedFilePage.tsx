@@ -41,17 +41,17 @@ export function SharedFilePage() {
         <p className="text-lg text-ink-soft">แชร์โดย {f.owner_name} · {thaiDate(f.created_at)} · {size(f.size_bytes)}{f.expires_at ? ` · ลิงก์ใช้ได้ถึง ${thaiDate(f.expires_at)}` : ''}</p>
       </header>
       {image ? (
-        <figure className="overflow-hidden rounded-lg bg-surface shadow-card">
+        <figure className="overflow-hidden rounded-lg bg-paper shadow-card">
           <img src={f.url} alt={f.title} className="mx-auto max-h-[75dvh] w-auto object-contain" />
         </figure>
       ) : (
-        <div className="flex flex-col items-start gap-4 rounded-lg bg-surface p-6 shadow-card md:p-10">
+        <div className="flex flex-col items-start gap-4 rounded-lg bg-paper p-6 shadow-card md:p-10">
           <p className="text-lg">ไฟล์นี้เป็นเอกสาร PDF เปิดดูหรือดาวน์โหลดได้จากปุ่มด้านล่าง</p>
         </div>
       )}
       <div className="flex flex-wrap gap-3">
-        <a href={f.url} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">เปิดไฟล์</a>
-        <a href={f.url} download className="inline-flex min-h-12 items-center rounded-md border border-ink px-6 font-medium transition-colors duration-150 hover:bg-surface">ดาวน์โหลด</a>
+        <a href={f.url} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">เปิดไฟล์</a>
+        <a href={f.url} download className="inline-flex min-h-12 items-center rounded-full border border-field px-6 font-medium transition-colors duration-150 hover:bg-surface">ดาวน์โหลด</a>
       </div>
       <p className="text-ink-soft">ผลงานนี้อัปโหลดโดยเจ้าของ ไม่ได้บันทึกบนบล็อกเชน ถ้าต้องการตรวจสอบเกียรติบัตร ไปที่ <Link to="/verify" className="underline">ตรวจสอบเกียรติบัตร</Link></p>
     </PublicShell>
@@ -71,11 +71,11 @@ function BundleView({ b }: { b: SharedBundle }) {
           <h2 id="b-certs" className="font-display text-2xl">เกียรติบัตร</h2>
           <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] items-start gap-4">
             {b.certificates.map((c) => (
-              <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
+              <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-paper p-3 shadow-card">
                 <CertThumb src={c.url} mime={c.mime_type} status={c.status} />
                 <span className="font-medium leading-snug">{c.activity_name}</span>
                 <span className="text-ink-soft">{c.institution_name}</span>
-                {c.url && <a href={c.url} className="inline-flex min-h-11 items-center justify-center rounded-md bg-ink px-4 text-center font-medium text-on-dark transition-colors duration-150 hover:bg-ink-soft">ดาวน์โหลดต้นฉบับ</a>}
+                {c.url && <a href={c.url} className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-4 text-center font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">ดาวน์โหลดต้นฉบับ</a>}
                 <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center font-medium underline">ตรวจสอบเกียรติบัตร</Link>
                 {c.codes && <CertCodesPanel id={c.id} codes={c.codes} />}
               </li>
@@ -88,9 +88,9 @@ function BundleView({ b }: { b: SharedBundle }) {
           <h2 id="b-files" className="font-display text-2xl">ผลงานและ CV</h2>
           <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
             {b.files.map((f) => (
-              <li key={f.id} className="flex flex-col gap-2 rounded-lg bg-surface p-3 shadow-card">
+              <li key={f.id} className="flex flex-col gap-2 rounded-lg bg-paper p-3 shadow-card">
                 {f.mime_type?.startsWith('image/')
-                  ? <Img src={f.url} alt={f.title} width={400} height={300} className="aspect-[4/3] w-full rounded-md border border-ink bg-surface-sunk object-cover" />
+                  ? <Img src={f.url} alt={f.title} width={400} height={300} className="aspect-[4/3] w-full rounded-md border border-field bg-surface-sunk object-cover" />
                   : <CertThumb mime={f.mime_type} status={null} />}
                 <span className="font-medium leading-snug">{f.title}</span>
                 <span className="text-ink-soft">{size(f.size_bytes)}</span>

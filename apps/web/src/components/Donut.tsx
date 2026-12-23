@@ -56,7 +56,7 @@ export function Donut({ title, slices, center }: { title: string; slices: Slice[
           {slices.map((s, i) => (
             <li key={s.label} className={`flex items-center gap-3 rounded-md px-2 py-1 ${hover === i ? 'bg-surface' : ''}`}
               onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-              <span aria-hidden="true" className={`size-4 rounded-sm border border-ink ${SWATCH[s.tone]}`} />
+              <span aria-hidden="true" className={`size-4 rounded-sm border border-field ${SWATCH[s.tone]}`} />
               <span>{s.label}</span>
               <span className="ml-auto pl-4 font-medium tabular">{s.value.toLocaleString('th-TH')}</span>
               <span className="w-12 text-right text-ink-soft tabular">{total ? Math.round((s.value / total) * 100) : 0}%</span>

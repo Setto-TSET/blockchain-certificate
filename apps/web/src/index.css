@@ -15,24 +15,69 @@
 @font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("./assets/fonts/space-grotesk-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
-/* DESIGN_SYSTEM.md §2 — the only place colour values live (Positivus world, D-037) */
+/* DESIGN_SYSTEM.md §2: the only place colour values live (Teal Mint, D-085). theme.test.ts checks every pair. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --surface: #F0FDFA;       /* page ground */
+  --paper: #FFFFFF;         /* cards, tables, inputs */
+  --surface-sunk: #DDF3EE;
+  --ink: #0B3D3B;
+  --ink-soft: #3A6663;      /* not on brand or picked: 4.35:1 there */
+  --muted: #3A6663;
+  --rule: #C5E8E3;          /* dividers */
+  --field: #2F827B;         /* input and control borders */
+  --primary: #115E59;
+  --primary-hover: #0B3D3B;
+  --on-primary: #FFFFFF;
+  --brand: #5EEAD4;         /* heading bands, selected tab */
+  --picked: #CFFAFE;        /* ticked rows */
+  --seal: #115E59;          /* verified */
+  --amber: #8A5300;
+  --void: #A3182C;
+  --on-void: #FFFFFF;
+  --focus: #0B3D3B;
+  --focus-gap: #FFFFFF;
+  --shadow-soft: 0 1px 2px rgb(11 61 59 / 0.06), 0 8px 24px rgb(11 61 59 / 0.07);
+}
+/* Screen only, so a page printed from the dark theme comes out light. */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #062423;
+    --paper: #0B3D3B;
+    --surface-sunk: #0F4A47;
+    --ink: #F0FDFA;
+    --ink-soft: #A5CFCA;
+    --muted: #A5CFCA;
+    --rule: #1F5B57;
+    --field: #5AA39B;
+    --primary: #5EEAD4;
+    --primary-hover: #99F6E4;
+    --on-primary: #0B3D3B;
+    --brand: #115E59;
+    --picked: #115E59;
+    --seal: #5EEAD4;
+    --amber: #F5C669;
+    --void: #FFA3A3;
+    --on-void: #3D0710;
+    --focus: #F0FDFA;
+    --focus-gap: #062423;
+    --shadow-soft: 0 8px 24px rgb(0 0 0 / 0.28);
+  }
+}
+/* The same in both themes. */
 :root {
-  --paper: #FFFFFF;        /* page ground */
-  --surface: #F3F3F3;      /* Positivus Grey: cards, panels */
-  --surface-sunk: #E7E7E7; /* dropzones, zebra rows */
-  --ink: #191A23;          /* Positivus Dark: text, borders, block shadow, primary button */
-  --ink-soft: #3A3B45;
-  --muted: #6B6C76;        /* >= 4.5:1 on white and on Grey */
-  --rule: #191A23;         /* borders are ink in this world */
-  --brand: #B9FF66;        /* Positivus Green: heading labels, highlights, feature fields. Never text on white. */
+  --deep: #0B3D3B;          /* large dark areas: drawer, footer, cover band */
   --on-dark: #FFFFFF;
-  --seal: #1B6B3A;         /* verified only; deep green so it never reads as the brand lime */
-  --void: #8C1D2E;
-  --amber: #A66A15;
-  --focus: #191A23;
-  --r-sm: 7px;             /* labels, tags */
-  --r-md: 14px;            /* buttons, inputs */
-  --r-lg: clamp(24px, 3.2vw, 45px); /* cards */
+  --mint: #5EEAD4;          /* accent on deep */
+  --veil: rgb(4 26 25 / 0.55);
+  --album-1: #5EEAD4; --album-1-ink: #0B3D3B;
+  --album-2: #CFFAFE; --album-2-ink: #0B3D3B;
+  --album-3: #14B8A6; --album-3-ink: #0B3D3B;
+  --album-4: #115E59; --album-4-ink: #FFFFFF;
+  --r-sm: 8px;
+  --r-md: 12px;             /* inputs; buttons are capsules */
+  --r-lg: 18px;             /* cards */
 }
 
 @theme inline {
@@ -49,6 +94,16 @@
   --color-focus: var(--focus);
   --color-brand: var(--brand);
   --color-on-dark: var(--on-dark);
+  --color-field: var(--field);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-picked: var(--picked);
+  --color-on-void: var(--on-void);
+  --color-deep: var(--deep);
+  --color-mint: var(--mint);
+  --color-veil: var(--veil);
+  --shadow-card: 0 0 0 1px var(--rule), var(--shadow-soft);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
@@ -71,13 +126,10 @@
   /* DESIGN_SYSTEM §3: heading line-height (D-065). Noto Sans Thai ink reaches 1.02em above the baseline (tone mark on an
      upper vowel) and up to 0.44em below it (ฎู/ฏู), so 1.5 is the smallest pitch where two heading lines never touch. */
   --leading-heading: 1.5;
-  /* Positivus card: 1px ink border drawn as a ring + solid block shadow 5px down */
-  --shadow-card: 0 0 0 1px var(--ink), 0 5px 0 1px var(--ink);
-  --shadow-press: 0 0 0 1px var(--ink), 0 2px 0 1px var(--ink);
 }
 
 html {
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -86,11 +138,11 @@ html {
   overflow-wrap: break-word;
   line-break: normal;
 }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus-gap); }
 :root { --demo-h: 0px; }
 @media (min-width: 768px) { :root:has([data-demo-banner]) { --demo-h: 3rem; } }
 p, li { text-wrap: pretty; }
-.on-dark :focus-visible { outline-color: var(--brand); }
+.on-dark :focus-visible { outline-color: var(--mint); box-shadow: 0 0 0 3px var(--deep); }
 /* Headings that receive focus programmatically (wizard steps, route changes) are not controls. */
 [tabindex="-1"]:focus { outline: none; }
 ::selection { background: var(--brand); color: var(--ink); }
@@ -102,10 +154,10 @@ body { font-size: 1rem; }
   h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
 }
 a { text-underline-offset: 4px; }
-html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
+html { caret-color: var(--ink); scrollbar-color: var(--field) var(--surface); }
 ::-webkit-scrollbar { width: 12px; height: 12px; }
-::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper); border-radius: 999px; }
-::-webkit-scrollbar-track { background: var(--paper); }
+::-webkit-scrollbar-thumb { background: var(--field); border: 3px solid var(--surface); border-radius: 999px; }
+::-webkit-scrollbar-track { background: var(--surface); }
 .tabular, td, dd { font-variant-numeric: tabular-nums; }
 ::placeholder { color: var(--ink-soft); opacity: 1; }
 input { text-overflow: ellipsis; } /* a placeholder too long for a phone ends in … instead of half a letter */
@@ -166,22 +218,20 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 @keyframes pulse-ok { from { box-shadow: 0 0 0 0 color-mix(in oklab, var(--seal) 55%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
 .pulse-ok { animation: pulse-ok 600ms var(--ease-out); }
 
-/* Sidebar: the lime "you are here" pill glides between menu items (View Transitions; the page itself uses .animate-enter). */
+/* Sidebar: the brand "you are here" pill glides between menu items (View Transitions; the page itself uses .animate-enter). */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-group(nav-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
 ::view-transition-old(nav-pill) { animation: none; opacity: 0; }
 ::view-transition-new(nav-pill) { animation: none; }
-/* PillTabs (D-066): the lime fill glides between tabs with the same curve as the sidebar pill. */
+/* PillTabs (D-066): the brand fill glides between tabs with the same curve as the sidebar pill. */
 .tab-pill { view-transition-class: tab-pill; }
 ::view-transition-group(*.tab-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
 
-/* Home demo (D-072). 3D press: a chip stands on a 3px block shadow and the chosen one sits pressed into it;
-   segment slide: one lime block (.seal-mark) glides to the chosen chip; .seal-timer runs out before the next status. */
-.chip-press { box-shadow: 0 0 0 1px var(--ink), 0 3px 0 1px var(--ink); background: var(--paper);
-  transition: translate 180ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color 150ms ease-out; }
+/* Home demo (D-072). Chips have a 1px ring and the chosen one shows the gliding block behind it;
+   segment slide: one brand block (.seal-mark) glides to the chosen chip; .seal-timer runs out before the next status. */
+.chip-press { box-shadow: 0 0 0 1px var(--field); background: var(--paper); transition: background-color 150ms ease-out; }
 @media (hover: hover) { .chip-press:hover:not([aria-pressed="true"]) { background: var(--surface); } }
-.chip-press:active { translate: 0 2px; box-shadow: 0 0 0 1px var(--ink), 0 1px 0 1px var(--ink); }
-.chip-press[aria-pressed="true"] { translate: 0 3px; box-shadow: 0 0 0 1px var(--ink); background: transparent; }
+.chip-press[aria-pressed="true"] { background: transparent; }
 .seal-mark { transition: transform 420ms var(--ease-out), width 420ms var(--ease-out); }
 @keyframes seal-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .seal-timer { opacity: 0.35; animation-name: seal-timer; animation-timing-function: linear; animation-fill-mode: forwards; }
@@ -239,7 +289,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .skel-block { position: relative; overflow: hidden; background: var(--surface-sunk); }
 .skel-block::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--paper) 55%, transparent), transparent);
   animation: skel-sweep 1.4s ease-in-out infinite;
 }
 
@@ -284,7 +334,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 @media print {
   @page { margin: 16mm; }
   html, body { background: var(--paper); color: var(--ink); }
-  .shadow-card { box-shadow: none; border: 1px solid var(--ink); }
+  .shadow-card { box-shadow: none; border: 1px solid var(--rule); }
   .on-dark { background: var(--paper) !important; color: var(--ink) !important; }
   .on-dark *, .on-dark a { color: var(--ink) !important; }
   .animate-enter, .skeleton { animation: none !important; opacity: 1 !important; }

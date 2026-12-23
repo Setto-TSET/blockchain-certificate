@@ -49,7 +49,7 @@ export function MyInstitutionsPage() {
         {mine.data?.length === 0 && <p>คุณยังไม่ได้อยู่ในสถาบันใด ค้นหาสถาบันด้านล่างแล้วส่งคำขอเข้าร่วม</p>}
         <ul className="flex flex-col gap-3">
           {mine.data?.map((i) => (
-            <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4 shadow-card">
+            <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper p-4 shadow-card">
               <div>
                 <p className="font-semibold">{i.name}</p>
                 <p className="text-ink-soft">{MEMBER_ROLE_LABEL[i.member_role]} · {INST_STATUS_LABEL[i.status]}</p>
@@ -59,7 +59,7 @@ export function MyInstitutionsPage() {
           ))}
         </ul>
         {!ownsActive && mine.isSuccess && (
-          <Link to="/institution/register" className="inline-flex min-h-11 w-fit items-center rounded-md bg-ink px-4 text-on-dark">ลงทะเบียนสถาบัน</Link>
+          <Link to="/institution/register" className="inline-flex min-h-11 w-fit items-center rounded-full bg-primary px-4 text-on-primary">ลงทะเบียนสถาบัน</Link>
         )}
       </div>
 
@@ -78,8 +78,8 @@ export function MyInstitutionsPage() {
               {found.data.map((i, n) => {
                 const st = status.data?.[i.id]
                 return (
-                  <li key={i.id} className="flex flex-col overflow-hidden rounded-lg bg-surface shadow-card">
-                    <div className="relative aspect-[4/3] overflow-hidden border-b border-ink">
+                  <li key={i.id} className="flex flex-col overflow-hidden rounded-lg bg-paper shadow-card">
+                    <div className="relative aspect-[4/3] overflow-hidden border-b border-rule">
                       <ProfileCover name={i.name} image={i.logo_url} fit="contain" tone={toneAt(n + 1)} />
                       <span className="absolute right-2 top-2"><DocMarkBadge mark="ok" /></span>
                     </div>
