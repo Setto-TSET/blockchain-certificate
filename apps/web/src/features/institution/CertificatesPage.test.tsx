@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -20,8 +20,9 @@ let where = ''
 function Where() { const l = useLocation(); where = l.pathname + decodeURIComponent(l.search); return null }
 function renderAt(search = '', role: MemberRole = 'owner') {
   const auth = { memberships: [{ institution_id: 'i1', member_role: role, institution_name: 'สถาบัน' }] } as unknown as AuthState
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={qc}>
       <AuthContext.Provider value={auth}>
         <MemoryRouter initialEntries={[`/institution/i1/certificates${search}`]}>
           <Where /><Routes><Route path="/institution/:instId/certificates" element={<CertificatesPage />} /></Routes>
@@ -29,6 +30,7 @@ function renderAt(search = '', role: MemberRole = 'owner') {
       </AuthContext.Provider>
     </QueryClientProvider>,
   )
+  return qc
 }
 
 beforeEach(() => { vi.clearAllMocks(); ensure.mockResolvedValue(true); vi.mocked(listAllIssued).mockResolvedValue(CERTS) })
@@ -54,6 +56,7 @@ describe('albums', () => {
     await user.click(screen.getByRole('button', { name: 'ค้นหา' }))
     const camp = await screen.findByRole('link', { name: /ค่ายวิทย์/ })
     expect(camp).toHaveTextContent('1 ใบ')
+    expect(screen.getByRole('button', { name: 'ค้นหา' })).toHaveFocus()
     await user.click(camp)
     expect(await screen.findByRole('button', { name: 'สมชาย ดีมาก' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'สมหญิง ใจดี' })).toBeNull()
@@ -63,6 +66,11 @@ describe('albums', () => {
     renderAt('?status=failed')
     expect(await screen.findByRole('link', { name: /ค่ายวิทย์/ })).toHaveTextContent('1 ใบ')
     expect(screen.getByLabelText('สถานะ')).toHaveValue('failed')
+  })
+  it('does not tell an owner that the list is partial', async () => {
+    renderAt()
+    await screen.findByRole('list', { name: 'กิจกรรม' })
+    expect(screen.queryByText('เฉพาะใบที่คุณออก')).toBeNull()
   })
   it('tells issuers they see only their own', async () => {
     renderAt('', 'issuer')
@@ -93,6 +101,7 @@ describe('when there is nothing to show', () => {
     await user.click(screen.getByRole('button', { name: 'ล้างการค้นหา' }))
     expect(await screen.findByRole('link', { name: /ค่ายวิทย์/ })).toBeInTheDocument()
     expect(screen.getByLabelText('ค้นหาเกียรติบัตร')).toHaveValue('')
+    expect(screen.getByLabelText('ค้นหาเกียรติบัตร')).toHaveFocus()
   })
   it('an activity that is not there: links back', async () => {
     renderAt('?activity=เก่า')
@@ -152,5 +161,53 @@ describe('across a change of the list', () => {
     await user.click(await screen.findByRole('button', { name: 'ลองอีกครั้ง' }))
     expect(await screen.findByText('ไม่มีเกียรติบัตรในสถานะนี้')).toBeInTheDocument()
     expect(screen.getByText('ส่งบันทึกลงบล็อกเชนอีกครั้งแล้ว')).toBeInTheDocument()
+  })
+})
+
+describe('retry and refetch', () => {
+  const openFailed = async (search = '?activity=ค่ายวิทย์') => {
+    const user = userEvent.setup()
+    const qc = renderAt(search)
+    await user.click(await screen.findByRole('button', { name: 'สมชาย ดีมาก' }))
+    return { user, qc }
+  }
+  it('asks nothing of the server when confirming who you are is refused', async () => {
+    ensure.mockResolvedValue(false)
+    const { user } = await openFailed()
+    await user.click(await screen.findByRole('button', { name: 'ลองอีกครั้ง' }))
+    expect(await screen.findByText('กรุณายืนยันตัวตนอีกครั้ง')).toBeInTheDocument()
+    expect(retryCertificate).not.toHaveBeenCalled()
+  })
+  it('reports an error from trying again', async () => {
+    vi.mocked(retryCertificate).mockResolvedValue({ ok: false, code: 'network_error' })
+    const { user } = await openFailed()
+    await user.click(await screen.findByRole('button', { name: 'ลองอีกครั้ง' }))
+    expect(await screen.findByRole('dialog', { name: 'เชื่อมต่อไม่สำเร็จ' })).toBeInTheDocument()
+  })
+  it('keeps the list and the success message when the refetch after it fails', async () => {
+    vi.mocked(listAllIssued).mockResolvedValueOnce(CERTS).mockRejectedValue(new Error('down'))
+    vi.mocked(retryCertificate).mockResolvedValue({ ok: true, data: { id: 'c2', cert_uid: '0x', status: 'verified', tx_hash: '0x1', cid: 'b' } })
+    const { user } = await openFailed()
+    await user.click(await screen.findByRole('button', { name: 'ลองอีกครั้ง' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByText('ส่งบันทึกลงบล็อกเชนอีกครั้งแล้ว')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'สมชาย ดีมาก' })).toBeInTheDocument()
+    expect(screen.getByText('2')).toBeInTheDocument()
+  })
+  it('keeps the panel open when the status changes under a filter', async () => {
+    vi.mocked(listAllIssued).mockResolvedValueOnce(CERTS).mockResolvedValue(CERTS.map((c) => ({ ...c, status: 'verified' as const })))
+    const { qc } = await openFailed('?activity=ค่ายวิทย์&status=failed')
+    await act(() => qc.invalidateQueries())
+    expect(await screen.findByText('ไม่มีเกียรติบัตรในสถานะนี้')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'สมชาย ดีมาก' })).toBeInTheDocument()
+  })
+  it('offers neither share nor retry while the certificate is pending', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue([cert({ status: 'pending' })])
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('button', { name: 'สมหญิง ใจดี' }))
+    const panel = within(await screen.findByRole('dialog', { name: 'สมหญิง ใจดี' }))
+    expect(panel.queryByRole('button', { name: 'แชร์' })).toBeNull()
+    expect(panel.queryByRole('button', { name: 'ลองอีกครั้ง' })).toBeNull()
   })
 })

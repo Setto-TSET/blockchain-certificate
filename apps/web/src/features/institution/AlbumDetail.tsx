@@ -7,8 +7,9 @@ import type { IssuedCert } from '../../services/certificates'
 import { CertPanel } from './CertPanel'
 
 /** The certificates of one activity (already searched and filtered by the page). `view` changes with the search or status: the table then starts at page 1.
+ *  The panel looks its certificate up in `all` (unfiltered), so a status change under a filter does not close it.
  *  Stays mounted when nothing matches, so the panel's result message is not lost when a retried certificate leaves the list. */
-export function AlbumDetail({ instId, name, certs, view }: { instId: string; name: string; certs: IssuedCert[]; view: string }) {
+export function AlbumDetail({ instId, name, certs, all, view }: { instId: string; name: string; certs: IssuedCert[]; all: IssuedCert[]; view: string }) {
   const [openId, setOpenId] = useState<string | null>(null)
   return (
     <>
@@ -22,7 +23,7 @@ export function AlbumDetail({ instId, name, certs, view }: { instId: string; nam
         { head: 'วันที่ออก', className: 'whitespace-nowrap tabular', sort: (c) => c.created_at, cell: (c) => thaiDate(c.created_at) },
         { head: 'สถานะ', sort: (c) => CERT_STATUS_LABEL[c.status], cell: (c) => <CertStatusBadge status={c.status} /> },
       ]} />}
-      <CertPanel instId={instId} cert={certs.find((c) => c.id === openId) ?? null} onClose={() => setOpenId(null)} />
+      <CertPanel instId={instId} cert={all.find((c) => c.id === openId) ?? null} onClose={() => setOpenId(null)} />
     </>
   )
 }

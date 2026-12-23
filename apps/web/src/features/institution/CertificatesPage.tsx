@@ -33,7 +33,11 @@ export function CertificatesPage() {
   const onlyOwn = memberships.find((m) => m.institution_id === instId)?.member_role === 'issuer'
   const inActivity = (list.data ?? []).filter((c) => activity === null || activityKey(c.activity_name) === activityKey(activity))
   const found = filterCerts(inActivity, { q, status })
-  const clear = () => setParams(activity === null ? {} : { activity }, { replace: true })
+  const clear = () => {
+    // The button pressed disappears with the search, so hand focus to the search box.
+    document.getElementById('page-q')?.focus()
+    setParams(activity === null ? {} : { activity }, { replace: true })
+  }
   const albumLink = (name: string | null) => {
     const next = new URLSearchParams(params)
     if (name === null) next.delete('activity'); else next.set('activity', name)
@@ -46,7 +50,7 @@ export function CertificatesPage() {
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-brand px-5 py-5 md:px-8">
         <div className="min-w-0">
           <h1 className="wrap-anywhere text-[1.75rem] md:text-[2.25rem]">{activity === null ? 'เกียรติบัตร' : activityKey(activity)}</h1>
-          {list.isSuccess && <p><span className="font-serif text-4xl italic tabular">{n(found.length)}</span> ใบ</p>}
+          {list.data && <p><span className="font-serif text-4xl italic tabular">{n(found.length)}</span> ใบ</p>}
           {onlyOwn && <p>เฉพาะใบที่คุณออก</p>}
         </div>
         <Link to={`${base}/issue${activity === null ? '' : `?${new URLSearchParams({ activity: activityKey(activity) }).toString().replaceAll('+', '%20')}`}`} className={primaryLink}>
@@ -56,14 +60,14 @@ export function CertificatesPage() {
 
       {list.isPending && <SkeletonCards framed aspect="aspect-[1.4]" gridClass={GRID} />}
       {list.isError && <><FormError code="network_error" /><Button className="w-fit" onClick={() => void list.refetch()}>ลองอีกครั้ง</Button></>}
-      {list.isSuccess && (inActivity.length === 0
+      {list.data && (inActivity.length === 0
         ? activity === null
           ? <EmptyState title="ยังไม่ได้ออกเกียรติบัตร" action={<Link to={`${base}/issue`} className={primaryLink}>ออกเกียรติบัตร</Link>}>เกียรติบัตรที่ออกแล้วจะรวมเป็นกลุ่มตามกิจกรรมที่หน้านี้</EmptyState>
           : <EmptyState title="ไม่พบกิจกรรมนี้">อาจพิมพ์ลิงก์ไม่ครบ หรือคุณไม่มีสิทธิ์เห็นเกียรติบัตรของกิจกรรมนี้ กด "กิจกรรมทั้งหมด" เพื่อกลับไปเลือกใหม่</EmptyState>
         : (
           <>
             <div className="flex flex-wrap items-end gap-3">
-              <SearchForm key={q} label="ค้นหาเกียรติบัตร" placeholder="ชื่อกิจกรรม หรือชื่อผู้รับ" initial={q} onSearch={setQ} />
+              <SearchForm label="ค้นหาเกียรติบัตร" placeholder="ชื่อกิจกรรม หรือชื่อผู้รับ" initial={q} onSearch={setQ} />
               <label className="flex items-center gap-2 font-medium">สถานะ
                 <select value={status} onChange={(e) => setStatus(e.target.value as '' | CertStatus)} className="min-h-12 rounded-md border border-field bg-paper px-4 text-base">
                   {STATUSES.map((s) => <option key={s} value={s}>{s === '' ? 'ทั้งหมด' : CERT_STATUS_LABEL[s]}</option>)}
@@ -72,7 +76,7 @@ export function CertificatesPage() {
             </div>
             {found.length === 0 && <EmptyState title={q ? `ไม่พบเกียรติบัตรที่ตรงกับ “${q}”` : 'ไม่มีเกียรติบัตรในสถานะนี้'} action={<Button variant="secondary" onClick={clear}>ล้างการค้นหา</Button>} />}
             {activity !== null
-              ? <AlbumDetail key={activity} instId={instId} name={activityKey(activity)} certs={found} view={JSON.stringify([q, status])} />
+              ? <AlbumDetail key={activity} instId={instId} name={activityKey(activity)} certs={found} all={inActivity} view={JSON.stringify([q, status])} />
               : found.length > 0 && <ul aria-label="กิจกรรม" className={`stagger ${GRID} pt-4`}>{albumsOf(found).map((a) => <li key={a.name}><AlbumCard album={a} to={albumLink(a.name)} /></li>)}</ul>}
           </>
         ))}
