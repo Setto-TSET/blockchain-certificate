@@ -25,7 +25,7 @@ const ProfilePage = lazy(() => import('../features/me/ProfilePage').then((m) => 
 const SettingsPage = lazy(() => import('../features/me/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const UploadPage = lazy(() => import('../features/me/UploadPage').then((m) => ({ default: m.UploadPage })))
 const MyInstitutionsPage = lazy(() => import('../features/institution/MyInstitutionsPage').then((m) => ({ default: m.MyInstitutionsPage })))
-import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, type NavItem } from './nav'
+import { ADMIN_NAV, INSTITUTION_NAV, ISSUERS, ME_NAV, type NavItem } from './nav'
 import { ZoneLayout } from './ZoneLayout'
 
 // Institution and staff screens load on demand: a verifier opening /verify from a QR never downloads them.
@@ -33,6 +33,7 @@ const InstitutionInfoPage = lazy(() => import('../features/institution/Instituti
 const TemplatesPage = lazy(() => import('../features/institution/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
 const IssuePage = lazy(() => import('../features/institution/IssuePage').then((m) => ({ default: m.IssuePage })))
 const BatchIssuePage = lazy(() => import('../features/institution/BatchIssuePage').then((m) => ({ default: m.BatchIssuePage })))
+const CertificatesPage = lazy(() => import('../features/institution/CertificatesPage').then((m) => ({ default: m.CertificatesPage })))
 const IssuedPage = lazy(() => import('../features/institution/IssuedPage').then((m) => ({ default: m.IssuedPage })))
 const RegisterInstitutionPage = lazy(() => import('../features/institution/RegisterInstitutionPage').then((m) => ({ default: m.RegisterInstitutionPage })))
 const InstitutionsPage = lazy(() => import('../features/admin/InstitutionsPage').then((m) => ({ default: m.InstitutionsPage })))
@@ -131,9 +132,12 @@ export const routes: RouteObject[] = [
         <RequireMemberRole roles={ANY_MEMBER}><ZoneLayout zone="institution" /></RequireMemberRole>
       </RequireRole>
     ),
-    children: zoneChildren(INSTITUTION_NAV, (item, page) =>
-      item.memberRoles ? <RequireMemberRole roles={item.memberRoles}>{page}</RequireMemberRole> : page,
-    INSTITUTION_PAGES),
+    children: [
+      ...zoneChildren(INSTITUTION_NAV, (item, page) =>
+        item.memberRoles ? <RequireMemberRole roles={item.memberRoles}>{page}</RequireMemberRole> : page,
+      INSTITUTION_PAGES),
+      { path: 'certificates', element: <RequireMemberRole roles={ISSUERS}><CertificatesPage /></RequireMemberRole> },
+    ],
   },
   {
     path: '/admin',

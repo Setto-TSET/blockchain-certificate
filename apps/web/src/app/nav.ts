@@ -4,7 +4,7 @@ import type { MemberRole, UserRole } from '../features/auth/session'
 export type NavItem = { path: string; label: string; href?: string; memberRoles?: MemberRole[]; platformRoles?: UserRole[]; extra?: boolean }
 
 const INST_ADMINS: MemberRole[] = ['owner', 'admin']
-const ISSUERS: MemberRole[] = ['owner', 'admin', 'issuer']
+export const ISSUERS: MemberRole[] = ['owner', 'admin', 'issuer']
 
 // Main menus follow the thesis book (บทที่ 2, รูปที่ 15, 24, 36) word for word; `extra` items sit under "เมนูเพิ่มเติม" (D-042).
 // D-074: หน้าหลัก is the public home page in every zone; the institution/staff overview moved to ภาพรวม.
