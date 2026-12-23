@@ -56,7 +56,6 @@ export function CertPanel({ cert, instId, onClose }: { cert: IssuedCert | null; 
                   className="inline-flex min-h-12 items-center rounded-full border border-field px-6 font-medium transition-colors duration-150 hover:bg-surface">เปิดไฟล์</a>
               )}
               {cert.status === 'failed' && <Button loading={busy} onClick={() => void retry(cert)}>ลองอีกครั้ง</Button>}
-              <Button variant="secondary" onClick={onClose}>ปิด</Button>
             </div>
           </div>
         )}

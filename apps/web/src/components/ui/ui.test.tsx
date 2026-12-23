@@ -160,6 +160,15 @@ describe('ui primitives', () => {
     expect(screen.getByRole('dialog', { name: 'แผง' })).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'ยืนยัน' })).toBeInTheDocument()
   })
+  it('a side panel can be closed from the top, an ordinary dialog adds no button', async () => {
+    const onClose = vi.fn()
+    const user = userEvent.setup()
+    const { rerender } = render(<Dialog open title="แผง" side onClose={onClose}>x</Dialog>)
+    await user.click(screen.getByRole('button', { name: 'ปิด' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    rerender(<Dialog open title="ยืนยัน" onClose={onClose}>y</Dialog>)
+    expect(screen.queryByRole('button', { name: 'ปิด' })).toBeNull()
+  })
   it('EmptyState shows the title, the hint and its one action', () => {
     render(<EmptyState title="ยังไม่มีเอกสาร" action={<Button>อัปโหลด</Button>}>อัปโหลดไฟล์แรกได้เลย</EmptyState>)
     expect(screen.getByRole('status')).toHaveTextContent('ยังไม่มีเอกสาร')

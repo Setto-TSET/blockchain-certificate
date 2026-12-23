@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 /** Native <dialog>: focus trap, Esc to close and focus return come from the browser (DESIGN_SYSTEM a11y rules).
- *  `side`: a panel on the right, full screen on a phone (certificate details). */
+ *  `side`: a panel on the right, full screen on a phone (certificate details), so it has a close button at the top. */
 export function Dialog({ open, title, onClose, children, side = false }: { open: boolean; title: string; onClose: () => void; children: ReactNode; side?: boolean }) {
   const titleId = useId()
   const ref = useRef<HTMLDialogElement>(null)
@@ -25,7 +25,15 @@ export function Dialog({ open, title, onClose, children, side = false }: { open:
         : 'm-auto max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100%-2rem))] rounded-lg'}`}>
       {open && (
         <div className="flex flex-col gap-4">
-          <h2 id={titleId} className="font-display text-2xl">{title}</h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 id={titleId} className="min-w-0 wrap-anywhere font-display text-2xl">{title}</h2>
+            {side && (
+              <button type="button" onClick={onClose} aria-label="ปิด"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-field bg-paper transition-colors duration-150 hover:bg-brand">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l10 10M14 4L4 14" /></svg>
+              </button>
+            )}
+          </div>
           {children}
         </div>
       )}
