@@ -96,4 +96,3 @@ function InstitutionShell({ items, hrefOf, title, issuing }: Pick<ReturnType<typ
     </div>
   )
 }
-

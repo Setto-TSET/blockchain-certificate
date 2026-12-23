@@ -27,7 +27,7 @@ const DRAWN: Record<string, ReactNode> = {
 /** Menu path → icon, per zone (paths repeat across zones with different meanings). */
 const BY_PATH: Record<string, Record<string, string>> = {
   me: { dashboard: 'home', profile: 'person', upload: 'upload', documents: 'docCheck', institutions: 'building', settings: 'settings' },
-  institution: { dashboard: 'dashboard', certificates: 'docCheck', members: 'people', audit: 'history', info: 'building', revoke: 'revoke' },
+  institution: { dashboard: 'dashboard', certificates: 'docCheck', members: 'people', audit: 'history', info: 'building', revoke: 'revoke', jobs: 'stack' }, // jobs: the skills tile of ProfileHero
   admin: { home: 'home', profile: 'person', upload: 'upload', documents: 'docCheck', dashboard: 'dashboard', institutions: 'building', users: 'people', requests: 'eventAvailable', logs: 'history', files: 'folder', admins: 'shield', system: 'settings' },
 }
 
