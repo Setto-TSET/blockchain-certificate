@@ -5,6 +5,7 @@ import { IDLE_MS, mmss, useIdleLeft } from '../features/auth/idle'
 import { isStaff } from '../features/auth/session'
 import { useAuth } from '../features/auth/useAuth'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL, VISIBILITY_LABEL } from '../lib/labels'
+import { getTheme, setTheme, type Theme } from '../lib/theme'
 import { usePopup } from '../lib/usePopup'
 import { VerifiedStatus } from './VerifiedStatus'
 import { initialOf } from './ProfileCover'
@@ -23,6 +24,25 @@ function IdleBar() {
       </div>
       <p className="text-ink-soft">ถ้าไม่มีการใช้งานครบ 15 นาที ระบบจะออกจากระบบและกลับไปหน้าหลัก ขยับเมาส์ เลื่อนหน้า หรือกดแป้นพิมพ์เพื่อเริ่มนับใหม่</p>
     </div>
+  )
+}
+
+const THEMES: [Theme, string][] = [['light', 'สว่าง'], ['dark', 'มืด'], ['system', 'ตามเครื่อง']]
+
+function ThemePicker() {
+  const [theme, setChoice] = useState(getTheme)
+  return (
+    <fieldset className="border-t border-rule px-5 py-4">
+      <legend className="float-left mb-2 w-full text-ink-soft">ธีม</legend>
+      <div className="clear-both grid grid-cols-3 gap-1 rounded-full border border-field p-1">
+        {THEMES.map(([value, label]) => (
+          <label key={value} className="grid min-h-11 cursor-pointer place-items-center rounded-full font-medium transition-colors duration-150 hover:bg-surface has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+            <input type="radio" name="theme" className="sr-only" checked={theme === value} onChange={() => { setTheme(value); setChoice(value) }} />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 
@@ -85,6 +105,8 @@ export function ProfileMenu() {
             </div>
             <div className="flex justify-between gap-4"><dt className="text-ink-soft">การเปิดเผยโปรไฟล์</dt><dd className="text-right font-medium">{VISIBILITY_LABEL[profile.visibility]}</dd></div>
           </dl>
+
+          <ThemePicker />
 
           <IdleBar />
 
