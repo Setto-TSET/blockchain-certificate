@@ -19,6 +19,7 @@ const FIX = join(import.meta.dirname, 'fixtures', 'verify')
 const INST = '00000000-0000-4000-8000-0000000000d1'
 const CERT = '00000000-0000-4000-8000-0000000000c1'
 const REVOKED = '00000000-0000-4000-8000-0000000000c3'
+const ALBUM = `/institution/${INST}/certificates?activity=${encodeURIComponent('ค่ายพัฒนาทักษะการเขียนโปรแกรม รุ่นที่ 5')}`
 const DESKTOP = { width: 1366, height: 900 }
 const PHONE = { width: 390, height: 844 }
 
@@ -98,27 +99,30 @@ test('screenshots', async ({ page }) => {
 
   // ผู้มีสิทธิ์ออกเกียรติบัตร
   await asRole(page, 'ผู้มีสิทธิ์ออกเกียรติบัตร')
-  await visit(page, `/institution/${INST}/issue`, '30-issuer-issue', true)
-  // One-page issue form since D-050 (no wizard steps).
+  await visit(page, `/institution/${INST}/certificates/issue`, '30-issuer-issue', true)
+  // Three steps since D-085: fill them and shoot the review step, which shows everything that was filled in.
   await page.setViewportSize(DESKTOP)
   await page.getByLabel('ชื่อกิจกรรม', { exact: true }).fill('อบรมการพัฒนาเว็บแอปพลิเคชันด้วย React')
+  await page.getByRole('button', { name: 'ถัดไป' }).click()
   await page.getByLabel('ชื่อ-นามสกุลผู้รับ').fill('ณัฐธิดา พรหมมา')
   await page.getByLabel('อีเมลผู้รับ').fill('nattida@example.com')
+  await page.getByRole('button', { name: 'เพิ่มผู้รับ' }).click()
+  await page.getByRole('button', { name: 'ถัดไป' }).click()
   await shot(page, '31-issuer-issue-filled')
-  await visit(page, `/institution/${INST}/jobs`, '32-issuer-jobs')
-  await visit(page, `/institution/${INST}/issued`, '33-issuer-issued', true)
+  await visit(page, ALBUM, '32-issuer-album')
+  await visit(page, `/institution/${INST}/certificates`, '33-issuer-issued', true)
 
   // ผู้ดูแลสถาบัน
   await asRole(page, 'ผู้ดูแลสถาบัน')
   await visit(page, `/institution/${INST}/info`, '40-inst-admin-info')
-  await visit(page, `/institution/${INST}/issued`, '41-inst-admin-issued')
+  await visit(page, `/institution/${INST}/certificates`, '41-inst-admin-issued')
   await visit(page, `/institution/${INST}/dashboard`, '42-inst-admin-dashboard')
-  await visit(page, `/institution/${INST}/revoke`, '43-inst-admin-revoke')
-  await visit(page, `/institution/${INST}/requests`, '44-inst-admin-requests')
+  await visit(page, ALBUM, '43-inst-admin-album')
+  await visit(page, `/institution/${INST}/members?tab=requests`, '44-inst-admin-requests')
   await visit(page, `/institution/${INST}/members`, '45-inst-admin-members')
   await visit(page, `/institution/${INST}/audit`, '46-inst-admin-audit')
-  await visit(page, `/institution/${INST}/jobs`, '47-inst-admin-jobs')
-  await visit(page, `/institution/${INST}/templates`, '48-inst-admin-templates')
+  await visit(page, `/institution/${INST}/certificates/issue`, '47-inst-admin-issue')
+  await visit(page, `/institution/${INST}/info?tab=templates`, '48-inst-admin-templates')
 
   // เจ้าหน้าที่ระบบ
   await asRole(page, 'เจ้าหน้าที่ระบบ', '/admin/login')

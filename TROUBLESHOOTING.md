@@ -112,3 +112,8 @@
 ## ยืนยัน/ออกเกียรติบัตรแล้ว แต่ประวัติเหรียญไม่ลด (2026-11-29)
 - ไม่ใช่บั๊กการหักเงิน: ธุรกรรมขึ้น Blockscout ครบ แต่ Sepolia ช่วงนี้ gasPrice ต่ำมาก (เช่น 17 wei/gas → ทั้งรายการ ≈ 0.000000000008 ETH) หน้าเดิมปัดทศนิยม 8 ตำแหน่งเลยเห็นเป็น 0
 - แก้การแสดงผล: `formatGasAmount` (`lib/wallet.ts`) สลับหน่วย ETH → Gwei → wei ให้ค่าที่ไม่ใช่ 0 มองเห็นเสมอ; เช็กเองที่ `https://eth-sepolia.blockscout.com/api?module=account&action=txlist&address=<system wallet>`
+
+## vitest ของเว็บขึ้น timeout หลายข้อ ทั้งที่โค้ดไม่ได้พัง (2026-12-23)
+- อาการ: เทสต์ `apps/web` หมดเวลาแบบสุ่มคนละข้อในแต่ละรอบ รันไฟล์เดียวซ้ำแล้วผ่าน
+- สาเหตุ: รัน vitest สองชุดพร้อมกัน (หรือรันคู่กับงานหนักอื่น) worker แย่ง CPU กัน
+- แก้: รันทีละชุด และจำกัด worker: `pnpm -C apps/web exec vitest run --maxWorkers=4`; ห้ามใช้ `--pool=vmThreads` (เทสต์พัง 3 ข้อ)

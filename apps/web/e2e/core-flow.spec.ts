@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 // Spec W5 E1: institution issues → learner sees it → anyone verifies ✅ → revoke → verify ❌.
 // Demo data lives in memory, so the flow uses SPA navigation only (a reload would wipe it) and switches roles via logout.
-// Screens follow the thesis book (D-042): อัปโหลดเกียรติบัตร form, ตรวจสอบเอกสาร grid, เพิกถอนเกียรติบัตร page.
+// Screens: the institution side follows D-085 (ออกเกียรติบัตร in three steps, revoking from the activity);
+// the learner's ตรวจสอบเอกสาร grid follows the thesis book (D-042).
 const ACTIVITY = `ค่ายทดสอบ e2e ${Date.now()}`
 const LEARNER_EMAIL = 'learner@example.ac.th' // demo rule: this address belongs to the sample learner
 
@@ -29,13 +30,15 @@ test('issue → learner sees it → verify ✅ → revoke → verify ❌', async
 
   // 1. issuer issues a certificate (system-generated PDF) to the sample learner
   await pickRole(page, 'ผู้มีสิทธิ์ออกเกียรติบัตร')
-  await expect(page.getByRole('heading', { level: 1, name: 'อัปโหลดเกียรติบัตร' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'ออกเกียรติบัตร' })).toBeVisible()
   await page.getByLabel('ชื่อกิจกรรม').fill(ACTIVITY)
-  await page.getByRole('radio', { name: 'ให้ระบบสร้างเกียรติบัตร' }).click()
+  await page.getByRole('button', { name: 'ถัดไป' }).click()
   await page.getByLabel('ชื่อ-นามสกุลผู้รับ').fill('สมหญิง ใจดี')
   await page.getByLabel('อีเมลผู้รับ').fill(LEARNER_EMAIL)
-  await page.getByRole('button', { name: 'บันทึก' }).click()
-  await expect(page.getByText('ออกเกียรติบัตรแล้ว')).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'เพิ่มผู้รับ' }).click()
+  await page.getByRole('button', { name: 'ถัดไป' }).click()
+  await page.getByRole('main').getByRole('button', { name: 'ออกเกียรติบัตร', exact: true }).click()
+  await expect(page.getByText('สรุปผล')).toBeVisible({ timeout: 15_000 })
   await logout(page)
 
   // 2–3. learner sees it in ตรวจสอบเอกสาร, and its public verify page says verified
@@ -45,13 +48,14 @@ test('issue → learner sees it → verify ✅ → revoke → verify ❌', async
   await page.goBack()
   await logout(page)
 
-  // 4. issuer revokes it from เพิกถอนเกียรติบัตร
+  // 4. issuer revokes it from the activity
   await pickRole(page, 'ผู้มีสิทธิ์ออกเกียรติบัตร')
-  await page.getByRole('button', { name: 'เปิดเมนู' }).click() // the menu is a drawer (D-062)
-  await page.getByRole('complementary', { name: 'แถบเมนู' }).getByRole('link', { name: 'เพิกถอนเกียรติบัตร' }).click()
-  await page.getByLabel(`เลือก ${ACTIVITY} ของ สมหญิง ใจดี`).check()
+  // Desktop viewport: the top menu. The phone menu has its own name and is hidden here.
+  await page.getByRole('navigation', { name: 'เมนูสถาบัน', exact: true }).getByRole('link', { name: 'เกียรติบัตร' }).click()
+  await page.getByRole('link', { name: new RegExp(ACTIVITY) }).click()
+  await page.getByLabel('เลือก สมหญิง ใจดี').check()
   await page.getByRole('button', { name: 'เพิกถอน (1)' }).click()
-  await page.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตร 1 ใบ' }).getByRole('button', { name: 'ยืนยันการเพิกถอน' }).click()
+  await page.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตร 1 ใบ' }).getByRole('button', { name: 'เพิกถอนเกียรติบัตร' }).click()
   const done = page.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตรแล้ว' })
   await expect(done).toBeVisible({ timeout: 15_000 })
   await done.getByRole('button', { name: 'ปิด' }).click()
