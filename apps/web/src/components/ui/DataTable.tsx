@@ -63,9 +63,9 @@ export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, 
   const mark = (r: T, i: number) => (select?.picked.has(rowKey(r, i)) ? { 'data-picked': '' } : {})
   const pager = pages > 1 && (
     <nav aria-label={`เลื่อนหน้า ${caption}`} className="flex flex-wrap items-center gap-3">
-      <Button variant="secondary" disabled={at === 0} onClick={() => setPage(at - 1)}>ก่อนหน้า</Button>
+      <Button variant="secondary" aria-disabled={at === 0} onClick={() => setPage(Math.max(0, at - 1))}>ก่อนหน้า</Button>
       <span aria-live="polite" className="tabular">หน้า {at + 1} / {pages}</span>
-      <Button variant="secondary" disabled={at + 1 >= pages} onClick={() => setPage(at + 1)}>ถัดไป</Button>
+      <Button variant="secondary" aria-disabled={at + 1 >= pages} onClick={() => setPage(Math.min(pages - 1, at + 1))}>ถัดไป</Button>
     </nav>
   )
   if (stack) {

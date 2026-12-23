@@ -17,7 +17,7 @@ const LOOK: Record<Variant, string> = {
 /** Ripple (D-066): a soft circle of the text colour spreads from the press point and removes itself. */
 function ripple(e: PointerEvent<HTMLButtonElement>) {
   const b = e.currentTarget
-  if (b.disabled || e.button !== 0 || prefersReducedMotion()) return
+  if (b.disabled || b.getAttribute('aria-disabled') === 'true' || e.button !== 0 || prefersReducedMotion()) return
   const r = b.getBoundingClientRect()
   const size = Math.max(r.width, r.height)
   const s = document.createElement('span')
@@ -48,7 +48,7 @@ export function Button({ variant = 'primary', loading = false, pulse = 0, disabl
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       onPointerDown={(e) => { ripple(e); onPointerDown?.(e) }}
-      className={`relative isolate overflow-hidden inline-flex min-h-12 min-w-min max-w-full items-center justify-center gap-2 rounded-full px-6 py-2 text-center text-base text-balance sm:whitespace-nowrap [td_&]:whitespace-nowrap font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none ${LOOK[variant]} ${className}`}
+      className={`relative isolate overflow-hidden inline-flex min-h-12 min-w-min max-w-full items-center justify-center gap-2 rounded-full px-6 py-2 text-center text-base text-balance sm:whitespace-nowrap [td_&]:whitespace-nowrap font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none aria-disabled:cursor-not-allowed aria-disabled:border aria-disabled:border-dashed aria-disabled:border-ink-soft aria-disabled:bg-surface-sunk! aria-disabled:text-ink-soft aria-disabled:shadow-none aria-disabled:active:translate-y-0! ${LOOK[variant]} ${className}`}
     >
       {/* D-067: the label stays (no width jump); a small ring spins before it and screen readers hear the busy state. */}
       {loading && <><span aria-hidden="true" className="spinner" /><span className="sr-only">กำลังดำเนินการ</span></>}
