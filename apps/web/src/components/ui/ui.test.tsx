@@ -1,4 +1,5 @@
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Button } from './Button'
@@ -205,5 +206,29 @@ describe('ui primitives', () => {
       expect(s).toHaveClass('skeleton')
       unmount()
     }
+  })
+})
+
+describe('DataTable selection cap', () => {
+  function Capped() {
+    const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
+    return <DataTable caption="ใบ" rows={[{ id: 'a' }, { id: 'b' }, { id: 'c' }]} rowKey={(r) => r.id} columns={[{ head: 'ชื่อ', cell: (r) => r.id }]}
+      select={{ picked, max: 2, onChange: (next) => setPicked(new Set([...next].slice(0, 2))), label: (r) => r.id }} />
+  }
+  it('switches off the unticked rows with a reason, and the header box clears', async () => {
+    const user = userEvent.setup()
+    render(<Capped />)
+    await user.click(screen.getByRole('checkbox', { name: 'เลือก a' }))
+    await user.click(screen.getByRole('checkbox', { name: 'เลือก b' }))
+    const c = screen.getByRole('checkbox', { name: 'เลือก c' })
+    expect(c).toBeDisabled()
+    expect(c).toHaveAccessibleDescription(/ครบ 2/)
+    expect(screen.getByRole('checkbox', { name: 'เลือก a' })).toBeEnabled()
+    await user.click(screen.getByRole('checkbox', { name: 'ล้างที่เลือกทั้งหมด' }))
+    for (const id of ['a', 'b', 'c']) expect(screen.getByRole('checkbox', { name: `เลือก ${id}` })).not.toBeChecked()
+    expect(c).toBeEnabled()
+    await user.click(screen.getByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' })) // more rows than the cap
+    await user.click(screen.getByRole('checkbox', { name: 'ล้างที่เลือกทั้งหมด' }))
+    expect(screen.getByRole('checkbox', { name: 'เลือก a' })).not.toBeChecked()
   })
 })

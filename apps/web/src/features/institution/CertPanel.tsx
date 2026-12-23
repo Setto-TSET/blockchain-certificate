@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CertCode } from '../../components/CertCode'
 import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { CertThumb } from '../../components/CertThumb'
@@ -23,17 +23,22 @@ export function CertPanel({ cert, instId, onClose }: { cert: IssuedCert | null; 
   const [sharing, setSharing] = useState<IssuedCert | null>(null)
   const [result, setResult] = useState<DialogResult | null>(null)
   const [busy, setBusy] = useState(false)
+  // The panel on screen when the answer arrives may be another certificate's.
+  const showing = useRef(cert?.id)
+  useEffect(() => { showing.current = cert?.id }, [cert?.id])
 
   const retry = async (c: IssuedCert) => {
     setBusy(true) // before the identity check, so a second press finds the button locked
-    if (!(await ensure())) {
+    try {
+      if (!(await ensure())) return setResult({ ok: false, code: 'reauth_required' })
+      const r = await retryCertificate(c.id)
+      if (showing.current === c.id) onClose()
+      setResult(r.ok ? { ok: true, title: 'ส่งบันทึกลงบล็อกเชนอีกครั้งแล้ว', detail: `สถานะ: ${CERT_STATUS_LABEL[r.data.status]}` } : r)
+    } catch {
+      setResult({ ok: false, code: 'network_error' })
+    } finally {
       setBusy(false)
-      return setResult({ ok: false, code: 'reauth_required' })
     }
-    const r = await retryCertificate(c.id)
-    setBusy(false)
-    onClose()
-    setResult(r.ok ? { ok: true, title: 'ส่งบันทึกลงบล็อกเชนอีกครั้งแล้ว', detail: `สถานะ: ${CERT_STATUS_LABEL[r.data.status]}` } : r)
     await qc.invalidateQueries({ queryKey: ['issued', instId] })
   }
 

@@ -28,7 +28,7 @@ export function AlbumDetail({ instId, name, certs, all, view }: { instId: string
         </div>
       )}
       {certs.length > 0 && <DataTable key={view} stack compact caption={`เกียรติบัตรของ ${name}`} minWidth="36rem" pageSize={20} rows={certs} rowKey={(c) => c.id}
-        select={{ picked: new Set(items.map((c) => c.id)), onChange: (next) => setPicked(new Set([...next].slice(0, MAX_REVOKE))), label: (c) => c.recipient_name || 'ไม่ระบุชื่อ', disabled: (c) => !revocable(c) }}
+        select={{ max: MAX_REVOKE, picked: new Set(items.map((c) => c.id)), onChange: (next) => setPicked(new Set([...next].slice(0, MAX_REVOKE))), label: (c) => c.recipient_name || 'ไม่ระบุชื่อ', disabled: (c) => !revocable(c) }}
         columns={[
         { head: 'ผู้รับ', sort: (c) => c.recipient_name, cell: (c) => (
           <>

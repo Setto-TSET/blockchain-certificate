@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button } from './Button'
 
 export type Column<T> = {
@@ -10,7 +10,7 @@ export type Column<T> = {
   sort?: (row: T) => string | number | null | undefined
 }
 /** Row checkboxes with one for every row shown. The page keeps the keys (`rowKey`), so a selection survives filtering. */
-export type Selection<T> = { picked: ReadonlySet<string>; onChange: (next: Set<string>) => void; label: (row: T) => string; disabled?: (row: T) => boolean }
+export type Selection<T> = { picked: ReadonlySet<string>; onChange: (next: Set<string>) => void; label: (row: T) => string; disabled?: (row: T) => boolean; max?: number }
 type Sort = { col: number; desc: boolean } | null
 
 export function sortRows<T>(rows: T[], by: Column<T>['sort'], desc: boolean): T[] {
@@ -40,7 +40,11 @@ export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, 
   const pages = pageSize ? Math.max(1, Math.ceil(sorted.length / pageSize)) : 1
   const at = Math.min(page, pages - 1) // rows can disappear under an open page (search, revoke)
   const rows = pageSize ? sorted.slice(at * pageSize, (at + 1) * pageSize) : sorted
-  const columns = select ? [selectColumn(select, rows, rowKey), ...given] : given
+  const capId = useId()
+  const full = select?.max !== undefined && select.picked.size >= select.max
+  // The reason for screen readers; the page shows its own "ครั้งละไม่เกิน" line.
+  const capNote = full && <p id={capId} className="sr-only">เลือกครบ {select?.max} รายการแล้ว เอาเครื่องหมายออกก่อนจึงเลือกรายการอื่นได้</p>
+  const columns = select ? [selectColumn(select, rows, rowKey, full, capId), ...given] : given
   const heads = columns.map((c) => {
     const col = given.indexOf(c)
     if (!c.sort) return { head: c.head }
@@ -92,6 +96,7 @@ export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, 
             </tbody>
           </table>
         </div>
+        {capNote}
         {pager}
       </div>
     )
@@ -113,12 +118,13 @@ export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, 
           </tbody>
         </table>
       </div>
+      {capNote}
       {pager}
     </div>
   )
 }
 
-function selectColumn<T>({ picked, onChange, label, disabled }: Selection<T>, rows: T[], rowKey: (row: T, i: number) => string): Column<T> {
+function selectColumn<T>({ picked, onChange, label, disabled }: Selection<T>, rows: T[], rowKey: (row: T, i: number) => string, full: boolean, capId: string): Column<T> {
   const keys = rows.flatMap((r, i) => (disabled?.(r) ? [] : [rowKey(r, i)]))
   const on = keys.filter((k) => picked.has(k)).length
   const all = keys.length > 0 && on === keys.length
@@ -127,17 +133,24 @@ function selectColumn<T>({ picked, onChange, label, disabled }: Selection<T>, ro
     for (const k of some) if (add) next.add(k); else next.delete(k)
     onChange(next)
   }
-  const box = (props: { checked: boolean; mixed?: boolean; off: boolean; name: string; flip: (add: boolean) => void }) => (
+  const box = (props: { checked: boolean; mixed?: boolean; off: boolean; why?: string; name: string; flip: (add: boolean) => void }) => (
     // The label fills a 44px target around the 20px box.
     <label className="-my-2 -ml-3 grid size-11 cursor-pointer place-items-center has-disabled:cursor-not-allowed">
-      <input type="checkbox" className="size-5 accent-ink" aria-label={props.name} checked={props.checked} disabled={props.off}
+      <input type="checkbox" className="size-5 accent-ink" aria-label={props.name} aria-describedby={props.why} checked={props.checked} disabled={props.off}
         ref={(el) => { if (el) el.indeterminate = Boolean(props.mixed) }} onChange={(e) => props.flip(e.target.checked)} />
     </label>
   )
   return {
     className: 'w-14',
-    head: box({ checked: all, mixed: on > 0 && !all, off: keys.length === 0, name: 'เลือกทั้งหมดที่แสดง', flip: (add) => flip(keys, add) }),
+    // At the cap the header box only clears, everything picked, also what is not shown.
+    head: box({ checked: all, mixed: on > 0 && !all, off: !full && keys.length === 0, name: full ? 'ล้างที่เลือกทั้งหมด' : 'เลือกทั้งหมดที่แสดง',
+      flip: (add) => (full ? onChange(new Set()) : flip(keys, add)) }),
     // rowKey may use the index, so read it from the same list the keys came from.
-    cell: (r) => { const k = rowKey(r, rows.indexOf(r)); return box({ checked: picked.has(k), off: Boolean(disabled?.(r)), name: `เลือก ${label(r)}`, flip: (add) => flip([k], add) }) },
+    cell: (r) => {
+      const k = rowKey(r, rows.indexOf(r))
+      const never = Boolean(disabled?.(r))
+      const capped = full && !never && !picked.has(k)
+      return box({ checked: picked.has(k), off: never || capped, why: capped ? capId : undefined, name: `เลือก ${label(r)}`, flip: (add) => flip([k], add) })
+    },
   }
 }

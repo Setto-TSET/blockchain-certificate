@@ -173,7 +173,7 @@ export function DocumentsPage() {
           </>}
         </div>
         <DataTable caption="เอกสารของฉัน" rows={shown} rowKey={docKey} minWidth="50rem"
-          select={{ picked, onChange: pick, label: docTitle, disabled: (d) => !canShare(d) }} columns={[
+          select={{ picked, max: MAX_SHARE, onChange: pick, label: docTitle, disabled: (d) => !canShare(d) }} columns={[
           { head: 'เอกสาร', className: 'font-medium', cell: docTitle, sort: docTitle },
           { head: 'สถาบัน', cell: docSource, sort: docSource },
           { head: 'วันที่', className: 'whitespace-nowrap', cell: (d) => thaiDate(docDate(d)), sort: docDate },

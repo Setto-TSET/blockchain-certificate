@@ -543,3 +543,27 @@ describe('revoking', () => {
     expect(heading).toHaveFocus()
   })
 })
+
+describe('a retry that outlives its panel', () => {
+  const start = async () => {
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('button', { name: 'สมชาย ดีมาก' }))
+    await user.click(await screen.findByRole('button', { name: 'ลองอีกครั้ง' }))
+    return user
+  }
+  it('does not close the panel of another certificate', async () => {
+    let answer!: (r: Awaited<ReturnType<typeof retryCertificate>>) => void
+    vi.mocked(retryCertificate).mockReturnValue(new Promise((r) => { answer = r }))
+    const user = await start()
+    await user.click(within(screen.getByRole('dialog', { name: 'สมชาย ดีมาก' })).getByRole('button', { name: 'ปิด' }))
+    await user.click(screen.getByRole('button', { name: 'สมหญิง ใจดี' }))
+    await act(async () => { answer({ ok: false, code: 'network_error' }) })
+    expect(screen.getByRole('dialog', { name: 'สมหญิง ใจดี' })).toBeInTheDocument()
+  })
+  it('reports and frees the button when the call throws', async () => {
+    vi.mocked(retryCertificate).mockRejectedValue(new Error('boom'))
+    await start()
+    expect(await screen.findByRole('dialog', { name: 'เชื่อมต่อไม่สำเร็จ' })).toBeInTheDocument()
+  })
+})

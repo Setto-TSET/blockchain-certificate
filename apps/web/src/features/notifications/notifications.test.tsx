@@ -30,11 +30,11 @@ beforeEach(() => {
   })
 })
 
-function show(el: ReactNode, role = 'learner') {
+function show(el: ReactNode, role = 'learner', at = '/') {
   const auth = { session: { user: { id: 'u1' } } as Session, profile: { id: 'u1', role, email: 'a@b.c', visibility: 'private' } as Profile, memberships: [], otpVerified: true, loading: false } as AuthState
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AuthContext.Provider value={auth}><MemoryRouter>{el}<Toaster /></MemoryRouter></AuthContext.Provider>
+      <AuthContext.Provider value={auth}><MemoryRouter initialEntries={[at]}>{el}<Toaster /></MemoryRouter></AuthContext.Provider>
     </QueryClientProvider>,
   )
 }
@@ -80,5 +80,42 @@ describe('notifications', () => {
   it('staff open their documents inside the staff zone', async () => {
     show(<NotificationsPage />, 'platform_admin')
     expect(await screen.findByRole('link', { name: /ได้รับเกียรติบัตรใหม่/ })).toHaveAttribute('href', '/admin/documents')
+  })
+})
+
+describe('keyboard focus stays on the page', () => {
+  const openBell = async (user: ReturnType<typeof userEvent.setup>, at?: string) => {
+    show(<NotificationBell />, 'learner', at)
+    const bell = await screen.findByRole('button', { name: /^การแจ้งเตือน/ })
+    await user.click(bell)
+    return { bell, panel: within(screen.getByRole('region', { name: 'การแจ้งเตือน' })) }
+  }
+  it.each([[/เกียรติบัตรถูกเพิกถอน/, '/me/documents'], ['ดูทั้งหมด', '/notifications']])('a link to where you already are closes the panel: %s', async (name, at) => {
+    const user = userEvent.setup()
+    const { bell, panel } = await openBell(user, at)
+    await user.click(await panel.findByRole('link', { name }))
+    expect(screen.queryByRole('region', { name: 'การแจ้งเตือน' })).toBeNull()
+    expect(bell).toHaveFocus()
+  })
+  it('"อ่านแล้วทั้งหมด" in the panel hands the focus to its heading', async () => {
+    const user = userEvent.setup()
+    const { panel } = await openBell(user)
+    await user.click(await panel.findByRole('button', { name: 'อ่านแล้วทั้งหมด' }))
+    expect(panel.getByRole('heading', { name: 'การแจ้งเตือน' })).toHaveFocus()
+  })
+  it('"อ่านแล้วทั้งหมด" on the page hands the focus to the page heading', async () => {
+    const user = userEvent.setup()
+    show(<NotificationsPage />)
+    await user.click(await screen.findByRole('button', { name: 'อ่านแล้วทั้งหมด' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'การแจ้งเตือน' })).toHaveFocus()
+  })
+  it('an unlinked row keeps the focus once it is read', async () => {
+    const user = userEvent.setup()
+    show(<NotificationsPage />)
+    const button = await screen.findByRole('button', { name: /คำขอเข้าร่วมได้รับอนุมัติ/ })
+    const item = button.closest('li')
+    await user.click(button)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /คำขอเข้าร่วมได้รับอนุมัติ/ })).toBeNull())
+    expect(item).toHaveFocus()
   })
 })
