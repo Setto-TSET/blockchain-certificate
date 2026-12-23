@@ -79,9 +79,9 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
               {FAUCETS.map((f) => (
                 <li key={f.name}>
                   <a href={f.url} target="_blank" rel="noreferrer noopener"
-                    className="flex min-h-12 flex-col justify-center rounded-md border border-field px-4 py-2 transition-colors duration-150 hover:bg-brand">
+                    className="group flex min-h-12 flex-col justify-center rounded-[1.75rem] border border-field px-6 py-2 transition-colors duration-150 hover:bg-brand">
                     <span className="font-medium">{f.name} ↗</span>
-                    <span className="text-ink-soft">{f.note}</span>
+                    <span className="text-ink-soft group-hover:text-ink">{f.note}</span>
                   </a>
                 </li>
               ))}

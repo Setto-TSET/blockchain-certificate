@@ -16,14 +16,14 @@ import { SkeletonCards } from '../../components/ui/Skeleton'
 import { NavIcon } from '../../app/navIcons'
 import { VerifyDemo } from './VerifyDemo'
 
-/** The three-step story. Tones cycle grey → lime → dark like Positivus service cards. */
+/** The three-step story. Tones cycle white → brand → dark. */
 const STEPS = [
   { title: 'สถาบันออกเกียรติบัตร', body: 'ลายนิ้วมือไฟล์ของเกียรติบัตรแต่ละใบถูกบันทึกไว้บนบล็อกเชน ซึ่งแก้ย้อนหลังไม่ได้', tone: 'grey' },
   { title: 'ผู้รับเก็บไว้ในแฟ้มสะสมผลงาน', keep: 'แฟ้มสะสมผลงาน', body: 'เกียรติบัตรอยู่รวมกับผลงานที่อัปโหลดเอง พร้อมแชร์ลิงก์ให้ผู้อื่นดู', tone: 'brand' },
   { title: 'ใครก็ตรวจสอบได้', body: 'อัปโหลดไฟล์เกียรติบัตร รูปถ่าย หรือเปิดลิงก์ตรวจสอบ แล้วเห็นผลทันทีโดยไม่ต้องมีบัญชี', tone: 'dark' },
 ] as const
 const STEP_LOOK = {
-  grey: { card: 'bg-surface text-ink' },
+  grey: { card: 'bg-paper text-ink' },
   brand: { card: 'bg-brand text-ink' },
   dark: { card: 'on-dark bg-deep text-on-dark' },
 } as const

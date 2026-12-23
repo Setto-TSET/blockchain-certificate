@@ -161,7 +161,7 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
             )}
           </div>
           <div ref={chipsRef} role="group" aria-labelledby="seal-picker" className="relative isolate flex flex-wrap gap-x-2 gap-y-3 pb-1">
-            <span ref={markRef} aria-hidden="true" className="seal-mark absolute left-0 top-0 -z-10 rounded-md bg-brand" />
+            <span ref={markRef} aria-hidden="true" className="seal-mark absolute left-0 top-0 -z-10 rounded-full bg-brand" />
             {STATUSES.map((s) => {
               const on = s === status
               return (
@@ -170,7 +170,7 @@ export function VerifyDemo({ ready }: { ready: boolean }) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => pick(s)}
-                  className="chip-press relative min-h-11 overflow-hidden rounded-md px-4 text-base aria-pressed:font-semibold"
+                  className="chip-press relative min-h-11 overflow-hidden rounded-full px-4 text-base aria-pressed:font-semibold"
                 >
                   {SEAL_STATUS[s].label}
                   {/* Time left on this status before the demo moves on; it freezes while paused. */}

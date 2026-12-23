@@ -24,10 +24,10 @@ export function DemoPicker({ staffOnly = false }: { staffOnly?: boolean }) {
                 setDemoRole(r.role)
                 navigate(START[r.role], { replace: true })
               }}
-              className="flex min-h-11 w-full flex-col items-start rounded-[1.75rem] border border-field bg-paper px-6 py-3 text-left transition-colors duration-150 hover:bg-brand"
+              className="group flex min-h-11 w-full flex-col items-start rounded-[1.75rem] border border-field bg-paper px-6 py-3 text-left transition-colors duration-150 hover:bg-brand"
             >
               <span className="font-semibold">{r.label}</span>
-              <span className="text-ink-soft">{r.hint}</span>
+              <span className="text-ink-soft group-hover:text-ink">{r.hint}</span>
             </button>
           </li>
         ))}

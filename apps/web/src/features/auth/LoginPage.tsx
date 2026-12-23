@@ -41,7 +41,7 @@ function RolePicker() {
               className="group flex w-full items-center gap-3 rounded-[1.75rem] border border-field bg-paper px-6 py-3 text-left transition-colors duration-150 hover:bg-brand">
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium">{c.title}</span>
-                <span id={`role-${c.id}`} className="leading-relaxed text-ink-soft">{c.desc}</span>
+                <span id={`role-${c.id}`} className="leading-relaxed text-ink-soft group-hover:text-ink">{c.desc}</span>
               </span>
               <span aria-hidden="true" className="font-display text-xl transition-transform duration-200 ease-out group-hover:translate-x-1">→</span>
             </button>

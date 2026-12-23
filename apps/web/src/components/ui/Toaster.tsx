@@ -18,7 +18,7 @@ export function Toaster() {
             {t.detail && <p>{t.detail}</p>}
             {t.action && <p className="text-ink-soft">{t.action}</p>}
           </div>
-          <button type="button" onClick={() => dismissToast(t.id)} className="grid min-h-11 min-w-11 place-items-center rounded-md hover:bg-surface-sunk" aria-label="ปิดข้อความ"><CrossIcon size={18} /></button>
+          <button type="button" onClick={() => dismissToast(t.id)} className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-surface-sunk" aria-label="ปิดข้อความ"><CrossIcon size={18} /></button>
         </div>
       ))}
     </div>

@@ -139,7 +139,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
           <div {...panel('privacy')}>
             <h2 className="font-display text-xl">ความเป็นส่วนตัว</h2>
             <button type="button" onClick={() => setPrivacyOpen(true)}
-              className="group flex min-h-12 items-center justify-between gap-3 rounded-md border border-field bg-paper px-4 text-left font-medium transition-colors duration-150 hover:bg-brand">
+              className="group flex min-h-12 items-center justify-between gap-3 rounded-full border border-field bg-paper px-4 text-left font-medium transition-colors duration-150 hover:bg-brand">
               <span>ระดับการเปิดเผยโปรไฟล์: {VISIBILITY_LABEL[profile.visibility]}</span>
               <span aria-hidden="true" className="transition-transform duration-200 ease-out group-hover:translate-x-1">→</span>
             </button>
@@ -182,7 +182,7 @@ function PublicPreview({ profile, privacy }: { profile: Profile; privacy: Privac
   ].filter((v): v is string => typeof v === 'string' && v !== '')
   return (
     <div className="flex flex-col gap-3 on-dark rounded-lg bg-deep p-5 text-on-dark">
-      <span className="block size-24 overflow-hidden rounded-full border-2 border-paper"><ProfileCover small name={name} image={profile.avatar_url} /></span>
+      <span className="block size-24 overflow-hidden rounded-full border-2 border-on-dark"><ProfileCover small name={name} image={profile.avatar_url} /></span>
       <p className="font-display text-xl">{name}</p>
       {lines.map((l) => <p key={l}>{l}</p>)}
       <VerifiedStatus verified={Boolean(profile.verified_at)} by={profile.verified_by_label} at={profile.verified_at} tone="dark" />

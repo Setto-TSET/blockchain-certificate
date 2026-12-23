@@ -58,7 +58,7 @@ export function InstitutionsPage() {
       <div role="group" aria-label="กรองตามสถานะ" className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-            className="min-h-11 rounded-md border border-field px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-primary aria-pressed:text-on-primary">
+            className="min-h-11 rounded-full border border-field px-4 font-medium transition-colors duration-150 hover:bg-surface aria-pressed:bg-primary aria-pressed:text-on-primary">
             {f === 'all' ? 'ทั้งหมด' : INST_STATUS_LABEL[f]}
           </button>
         ))}

@@ -158,7 +158,7 @@ function ActivityStep({ instId, data, setData }: { instId: string; data: Data; s
       <div role="radiogroup" aria-label="แบบเกียรติบัตร" className="flex flex-wrap gap-3">
         {([[false, 'แม่แบบสำเร็จรูป'], [true, 'แบบเกียรติบัตรของสถาบัน']] as const).map(([v, label]) => (
           <button key={label} type="button" role="radio" aria-checked={data.useCustom === v} onClick={() => setData({ useCustom: v })}
-            className="min-h-11 rounded-md border border-rule bg-surface px-4 font-medium transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-ink aria-checked:shadow-[0_0_0_2px_var(--color-brand)]">
+            className="min-h-11 rounded-full border border-rule bg-surface px-4 font-medium transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-ink aria-checked:shadow-[0_0_0_2px_var(--color-brand)]">
             {label}
           </button>
         ))}
