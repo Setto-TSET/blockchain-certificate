@@ -8,7 +8,7 @@ import type { CertTemplate } from './certificates'
 
 export type InstStatus = Database['public']['Enums']['inst_status']
 export type Institution = { id: string; name: string; address: string; contact_email: string | null; website: string | null; status: InstStatus; logo_url?: string | null; description?: string | null; facebook_url?: string | null
-  /** แม่แบบเกียรติบัตร page (0024): pre-fill "ให้ระบบสร้างเกียรติบัตร"; null = system default (ทางการ, no ผู้ลงนาม). */
+  /** แม่แบบเกียรติบัตร page (0024): pre-fill แม่แบบสำเร็จรูป; null = system default (ทางการ, no ผู้ลงนาม). */
   default_template?: string | null; default_signer_name?: string | null; default_signer_title?: string | null
   /** D-071: set = a ลายเซ็นผู้ลงนาม is saved (private bucket; the path is only a flag for the UI). */
   default_signature_path?: string | null }

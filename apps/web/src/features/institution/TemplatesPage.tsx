@@ -17,7 +17,7 @@ const GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4'
 
 /**
  * /institution/:id/templates (owner/admin): the 4 ready-made แม่แบบเกียรติบัตร with a real server preview, and the
- * institution's ค่าเริ่มต้น (template + ผู้ลงนาม) that pre-fill "ให้ระบบสร้างเกียรติบัตร" on the issue page.
+ * institution's ค่าเริ่มต้น (template + ผู้ลงนาม) that pre-fill แม่แบบสำเร็จรูป on the issue page.
  */
 export function TemplatesPage() {
   const { instId = '' } = useParams()
@@ -25,7 +25,7 @@ export function TemplatesPage() {
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="แม่แบบเกียรติบัตร"
-        lead="เลือกแม่แบบเกียรติบัตรและผู้ลงนามที่ใช้ประจำ ระบบจะเลือกไว้ให้ทุกครั้งที่ออกเกียรติบัตรแบบให้ระบบสร้าง ผู้ออกเกียรติบัตรยังเปลี่ยนได้ทุกใบ" />
+        lead="เลือกแม่แบบเกียรติบัตรและผู้ลงนามที่ใช้ประจำ ระบบจะเลือกไว้ให้ทุกครั้งที่ออกเกียรติบัตรด้วยแม่แบบสำเร็จรูป ผู้ออกเกียรติบัตรยังเปลี่ยนได้ทุกใบ" />
       {q.isPending
         ? <SkeletonCards framed aspect="aspect-[842/595]" gridClass={GRID} />
         : q.isError || !q.data

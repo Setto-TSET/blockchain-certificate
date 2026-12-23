@@ -132,6 +132,10 @@ describe('rowErrors / duplicates', () => {
 })
 
 describe('toIssueInput', () => {
+  it('sends no template fields with an uploaded file', () => {
+    const body = toIssueInput(row(), 'i1', null)
+    for (const k of ['template', 'signer_name', 'signer_title', 'custom']) expect(body).not.toHaveProperty(k)
+  })
   it('builds the issue-certificate body with the row id as idempotency key', () => {
     const body = toIssueInput(row({ id: '11111111-1111-4111-8111-111111111111', recipient_name: ' ก ', expires_at: '2027-12-31', category: 'award', description: ' ' }), 'i1', { template: 'modern', signer_name: ' ดร.ก ', signer_title: '' })
     expect(body).toEqual({

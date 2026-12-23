@@ -4,11 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import { issueCertificate, listIssued, previewCertificate, revokeCertificate } from '../../services/certificates'
+import { listIssued, revokeCertificate } from '../../services/certificates'
 import { IssuedPage } from './IssuedPage'
-import { IssuePage } from './IssuePage'
 import { RevokePage } from './RevokePage'
-import { getInstitution } from '../../services/institutions'
 
 vi.mock('../../services/certificates', () => ({
   PAGE_SIZE: 20,
@@ -127,80 +125,3 @@ describe('RevokePage (book fig 22)', () => {
   })
 })
 
-describe('IssuePage', () => {
-  async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {
-    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์')
-    await user.click(screen.getByRole('radio', { name: 'ให้ระบบสร้างเกียรติบัตร' }))
-    await user.type(screen.getByLabelText('ชื่อ-นามสกุลผู้รับ'), 'สมหญิง ใจดี')
-    await user.type(screen.getByLabelText('อีเมลผู้รับ'), 'S@X.th')
-    await user.click(screen.getByRole('button', { name: 'บันทึก' }))
-  }
-
-  it('retry after a failure reuses the same idempotency key', async () => {
-    vi.mocked(issueCertificate)
-      .mockResolvedValueOnce({ ok: false, code: 'network_error' })
-      .mockResolvedValueOnce({ ok: true, data: { id: 'c1', cert_uid: '0x', status: 'verified', tx_hash: '0x1', cid: 'bafy' } })
-    const user = userEvent.setup()
-    renderAt('/institution/i1/issue', <IssuePage />)
-    await fillAndSubmit(user)
-    expect(await screen.findByText('เชื่อมต่อไม่สำเร็จ')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'บันทึก' }))
-    expect(await screen.findByText('ออกเกียรติบัตรแล้ว')).toBeInTheDocument()
-    expect(screen.getByText('c1')).toBeInTheDocument() // รหัสเกียรติบัตร shown for the verify page
-    expect(screen.getByRole('button', { name: 'แชร์' })).toBeInTheDocument()
-    const [first, second] = vi.mocked(issueCertificate).mock.calls.map((c) => c[0])
-    expect(first?.idempotency_key).toBeTruthy()
-    expect(second?.idempotency_key).toBe(first?.idempotency_key)
-    expect(first).toMatchObject({ institution_id: 'i1', student_email: 's@x.th', activity_name: 'ค่ายวิทย์', category: 'activity', template: 'classic' })
-    expect(vi.mocked(issueCertificate).mock.calls[0]?.[1]).toBeUndefined()
-  })
-
-  it('ให้ระบบสร้าง: picks a แม่แบบเกียรติบัตร, a signer, and shows a preview (D-050)', async () => {
-    URL.createObjectURL = vi.fn(() => 'blob:preview')
-    URL.revokeObjectURL = vi.fn()
-    vi.mocked(previewCertificate).mockResolvedValue({ ok: true, data: new Blob(['%PDF'], { type: 'application/pdf' }) })
-    vi.mocked(issueCertificate).mockResolvedValue({ ok: true, data: { id: 'c1', cert_uid: '0x', status: 'verified', tx_hash: '0x1', cid: 'bafy' } })
-    const user = userEvent.setup()
-    renderAt('/institution/i1/issue', <IssuePage />)
-    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์')
-    await user.click(screen.getByRole('radio', { name: 'ให้ระบบสร้างเกียรติบัตร' }))
-    await user.click(screen.getByRole('radio', { name: /รางวัล/ }))
-    expect(screen.getByLabelText('ตำแหน่งผู้ลงนาม (ไม่บังคับ)')).toBeDisabled()
-    await user.type(screen.getByLabelText('ชื่อผู้ลงนาม (ไม่บังคับ)'), 'ดร.สมศักดิ์')
-    await user.type(screen.getByLabelText('ตำแหน่งผู้ลงนาม (ไม่บังคับ)'), 'อธิการบดี')
-    await user.click(screen.getByRole('button', { name: 'ดูตัวอย่าง' }))
-    expect(previewCertificate).toHaveBeenCalledWith({ institution_id: 'i1', template: 'award', activity_name: 'ค่ายวิทย์', recipient_name: undefined, signer_name: 'ดร.สมศักดิ์', signer_title: 'อธิการบดี' })
-    expect(await screen.findByTitle('ตัวอย่างเกียรติบัตร')).toBeInTheDocument()
-    await user.type(screen.getByLabelText('ชื่อ-นามสกุลผู้รับ'), 'สมหญิง ใจดี')
-    await user.type(screen.getByLabelText('อีเมลผู้รับ'), 's@x.th')
-    await user.click(screen.getByRole('button', { name: 'บันทึก' }))
-    expect(await screen.findByText('ออกเกียรติบัตรแล้ว')).toBeInTheDocument()
-    expect(vi.mocked(issueCertificate).mock.calls.at(-1)?.[0]).toMatchObject({ template: 'award', signer_name: 'ดร.สมศักดิ์', signer_title: 'อธิการบดี' })
-  })
-
-  it('ให้ระบบสร้าง starts from the institution defaults (แม่แบบเกียรติบัตร page)', async () => {
-    vi.mocked(getInstitution).mockResolvedValueOnce({ id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'approved', default_template: 'minimal', default_signer_name: 'ผอ.', default_signer_title: 'ผู้อำนวยการ' })
-    const user = userEvent.setup()
-    renderAt('/institution/i1/issue', <IssuePage />)
-    await user.click(await screen.findByRole('radio', { name: 'ให้ระบบสร้างเกียรติบัตร' }))
-    expect(screen.getByRole('radio', { name: /มินิมอล/ })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByLabelText('ชื่อผู้ลงนาม (ไม่บังคับ)')).toHaveValue('ผอ.')
-    expect(screen.getByLabelText('ตำแหน่งผู้ลงนาม (ไม่บังคับ)')).toHaveValue('ผู้อำนวยการ')
-  })
-
-  it('upload mode (book fig 19) needs a file, then sends it with the form', async () => {
-    vi.mocked(issueCertificate).mockReset().mockResolvedValue({ ok: true, data: { id: 'c1', cert_uid: '0x', status: 'verified', tx_hash: '0x1', cid: 'bafy' } })
-    const user = userEvent.setup()
-    renderAt('/institution/i1/issue', <IssuePage />)
-    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์')
-    await user.type(screen.getByLabelText('ชื่อ-นามสกุลผู้รับ'), 'สมหญิง ใจดี')
-    await user.type(screen.getByLabelText('อีเมลผู้รับ'), 's@x.th')
-    await user.click(screen.getByRole('button', { name: 'บันทึก' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('ยังไม่ได้เลือกไฟล์เกียรติบัตร')
-    const pdf = new File(['%PDF-1.4'], 'cert.pdf', { type: 'application/pdf' })
-    await user.upload(screen.getByLabelText('เลือกไฟล์เกียรติบัตร'), pdf)
-    await user.click(screen.getByRole('button', { name: 'บันทึก' }))
-    expect(await screen.findByText('ออกเกียรติบัตรแล้ว')).toBeInTheDocument()
-    expect(vi.mocked(issueCertificate).mock.calls[0]?.[1]).toBe(pdf)
-  })
-})

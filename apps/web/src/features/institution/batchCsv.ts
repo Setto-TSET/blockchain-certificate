@@ -1,4 +1,4 @@
-// Pure CSV logic for งานออกเกียรติบัตรหลายใบ (PROJECT_PLAN §8.2 batch row): parse, validate, serialise.
+// Pure CSV logic of ออกเกียรติบัตร (PROJECT_PLAN §8.2 batch row): parse, validate, serialise.
 // No React, no services — the page and the tests share it. Message codes live in lib/messages.ts.
 import { toCsv, type CsvColumn } from '../../lib/csv'
 import type { CertCategory, CertTemplate, CustomLayout, IssueInput } from '../../services/certificates'
@@ -229,9 +229,9 @@ export function validateRows(rows: BatchRow[], today: string = todayIso()): Map<
 
 export type TemplateFields = { template: CertTemplate; signer_name: string; signer_title: string }
 
-/** The issue-certificate body for one row (system-generated PDF mode, D-050). Same trimming as IssuePage. */
-export function toIssueInput(r: BatchRow, institutionId: string, t: TemplateFields, custom?: CustomLayout | null): IssueInput {
-  const signer = t.signer_name.trim()
+/** The issue-certificate body for one row. `t` is null when the institution uploads its own file. */
+export function toIssueInput(r: BatchRow, institutionId: string, t: TemplateFields | null, custom?: CustomLayout | null): IssueInput {
+  const signer = t?.signer_name.trim()
   return {
     institution_id: institutionId,
     recipient_name: r.recipient_name.trim(),
@@ -241,9 +241,7 @@ export function toIssueInput(r: BatchRow, institutionId: string, t: TemplateFiel
     category: r.category as CertCategory,
     expires_at: r.expires_at ? `${r.expires_at}T23:59:59+07:00` : undefined,
     idempotency_key: r.id,
-    template: t.template,
-    signer_name: signer || undefined,
-    signer_title: signer ? t.signer_title.trim() || undefined : undefined,
+    ...(t ? { template: t.template, signer_name: signer || undefined, signer_title: signer ? t.signer_title.trim() || undefined : undefined } : {}),
     ...(custom ? { custom } : {}),
   }
 }
@@ -258,7 +256,7 @@ export function sampleCsv(): string {
   return toCsv(ex, BATCH_FIELDS.map((f): CsvColumn<S> => ({ header: f, value: (r) => r[f] })))
 }
 
-export type RowStatus = 'waiting' | 'running' | 'success' | 'pending' | 'failed'
+export type RowStatus = 'waiting' | 'running' | 'success' | 'pending' | 'failed' | 'unknown'
 export type RowOutcome = { status: RowStatus; code?: string; certId?: string }
 
 /** Result file (step ⑥): one line per row; status is a fixed English code so the file sorts/filters the same in any language. */

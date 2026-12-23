@@ -32,7 +32,6 @@ import { ZoneLayout } from './ZoneLayout'
 const InstitutionInfoPage = lazy(() => import('../features/institution/InstitutionInfoPage').then((m) => ({ default: m.InstitutionInfoPage })))
 const TemplatesPage = lazy(() => import('../features/institution/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
 const IssuePage = lazy(() => import('../features/institution/IssuePage').then((m) => ({ default: m.IssuePage })))
-const BatchIssuePage = lazy(() => import('../features/institution/BatchIssuePage').then((m) => ({ default: m.BatchIssuePage })))
 const CertificatesPage = lazy(() => import('../features/institution/CertificatesPage').then((m) => ({ default: m.CertificatesPage })))
 const IssuedPage = lazy(() => import('../features/institution/IssuedPage').then((m) => ({ default: m.IssuedPage })))
 const RegisterInstitutionPage = lazy(() => import('../features/institution/RegisterInstitutionPage').then((m) => ({ default: m.RegisterInstitutionPage })))
@@ -72,7 +71,7 @@ const INSTITUTION_PAGES: Pages = {
   audit: <AuditPage />,
   members: <MembersPage />,
   requests: <JoinRequestsPage />, // D-051
-  jobs: <BatchIssuePage />, // D-053: CSV → one issue call per row from the browser, no server queue
+  jobs: <IssuePage />, // D-085: one issuing flow; this menu entry goes with the old pages
   templates: <TemplatesPage />, // D-054: 4 ready-made templates + institution defaults (0024)
   info: <InstitutionInfoPage />,
   issue: <IssuePage />,
@@ -137,6 +136,7 @@ export const routes: RouteObject[] = [
         item.memberRoles ? <RequireMemberRole roles={item.memberRoles}>{page}</RequireMemberRole> : page,
       INSTITUTION_PAGES),
       { path: 'certificates', element: <RequireMemberRole roles={ISSUERS}><CertificatesPage /></RequireMemberRole> },
+      { path: 'certificates/issue', element: <RequireMemberRole roles={ISSUERS}><IssuePage /></RequireMemberRole> },
     ],
   },
   {

@@ -1,0 +1,451 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { issueCertificate, listAllIssued, previewCertificate, retryCertificate } from '../../services/certificates'
+import { listRecipients } from '../../services/members'
+import { uploadImage } from '../../services/images'
+import { getInstitution } from '../../services/institutions'
+import { IssuePage } from './IssuePage'
+
+vi.mock('../../services/certificates', () => ({
+  issueCertificate: vi.fn(),
+  retryCertificate: vi.fn(),
+  previewCertificate: vi.fn(),
+  listAllIssued: vi.fn().mockResolvedValue([]),
+  CERT_TEMPLATES: ['classic', 'modern', 'minimal', 'award'],
+}))
+vi.mock('../../services/members', () => ({ listRecipients: vi.fn() }))
+vi.mock('../../services/images', () => ({ uploadImage: vi.fn() }))
+vi.mock('../../services/institutions', () => ({
+  getInstitution: vi.fn().mockResolvedValue({ id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'approved' }),
+}))
+const ensure = vi.fn()
+vi.mock('../auth/useReauth', () => ({ useReauth: () => ({ ensure, dialog: null }) }))
+
+function renderPage(search = '') {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[`/institution/i1/certificates/issue${search}`]}>
+        <Routes><Route path="/institution/:instId/*" element={<IssuePage />} /></Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  return qc
+}
+
+const csvFile = (text: string) => new File([`\uFEFF${text}`], 'รายชื่อ.csv', { type: 'text/csv' })
+const ok = (id: string) => ({ ok: true as const, data: { id, cert_uid: '0x', status: 'verified' as const, tx_hash: '0x1', cid: 'bafy' } })
+type User = ReturnType<typeof userEvent.setup>
+const next = (user: User, name = 'ถัดไป') => user.click(screen.getByRole('button', { name }))
+
+const PEOPLE = [
+  { user_id: 'p1', name: 'สมหญิง ใจดี', email: 'S@X.th', avatar_url: null, member_role: 'member' as const, verified: true },
+  { user_id: 'p2', name: 'สมชาย ดีมาก', email: 'b@x.th', avatar_url: null, member_role: 'member' as const, verified: false },
+  { user_id: 'p3', name: 'อ.มานะ', email: 'mana@x.th', avatar_url: null, member_role: 'issuer' as const, verified: true },
+]
+
+/** ① activity + template → ② tick p1, p2 → ③ review with the first person's preview → confirm → ④ run. */
+async function pickAndReachRun(user: User) {
+  await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์')
+  await user.selectOptions(screen.getByLabelText('ประเภท'), 'award')
+  await user.click(screen.getByRole('radio', { name: /ทันสมัย/ }))
+  await user.type(screen.getByLabelText('ชื่อผู้ลงนาม (ไม่บังคับ)'), 'ดร.สมศักดิ์')
+  await next(user)
+  await screen.findByRole('heading', { name: 'เลือกผู้รับ' })
+  await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+  await user.click(screen.getByLabelText('เลือก สมชาย ดีมาก'))
+  expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('2/50')
+  await next(user)
+  await screen.findByRole('heading', { name: 'ตรวจทานและออก' })
+  expect(screen.getByText('2 ใบ (1 คน 1 ใบ)')).toBeInTheDocument()
+  expect(await screen.findByTitle('ตัวอย่างเกียรติบัตรใบแรก')).toBeInTheDocument()
+  expect(previewCertificate).toHaveBeenCalledWith(expect.objectContaining({ recipient_name: 'สมหญิง ใจดี', activity_name: 'ค่ายวิทย์', template: 'modern' }))
+  await next(user, 'ยืนยันและออกเกียรติบัตร')
+  await screen.findByRole('heading', { name: 'ความคืบหน้า' })
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  ensure.mockResolvedValue(true)
+  vi.mocked(listRecipients).mockResolvedValue(PEOPLE)
+  vi.mocked(previewCertificate).mockResolvedValue({ ok: true, data: new Blob(['%PDF'], { type: 'application/pdf' }) })
+  URL.createObjectURL = vi.fn(() => 'blob:preview')
+  URL.revokeObjectURL = vi.fn()
+  vi.mocked(listAllIssued).mockResolvedValue([])
+})
+
+describe('IssuePage, many people', () => {
+  it('happy path + one failed row retried with the same idempotency key', async () => {
+    vi.mocked(issueCertificate)
+      .mockResolvedValueOnce(ok('c1'))
+      .mockResolvedValueOnce({ ok: false, code: 'issue_failed' })
+      .mockResolvedValueOnce(ok('c2'))
+    const user = userEvent.setup()
+    renderPage()
+    await pickAndReachRun(user)
+
+    expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
+    const rows = within(screen.getByRole('list', { name: 'สถานะรายแถว' })).getAllByRole('listitem')
+    expect(within(rows[0]!).getByText('สำเร็จ')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('ไม่สำเร็จ')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('ออกเกียรติบัตรไม่สำเร็จ')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2')
+    expect(ensure).toHaveBeenCalledTimes(1) // the confirm step only; the run reuses that confirmation
+
+    const calls = vi.mocked(issueCertificate).mock.calls.map((c) => c[0])
+    expect(calls[0]).toMatchObject({
+      institution_id: 'i1', recipient_name: 'สมหญิง ใจดี', student_email: 's@x.th', activity_name: 'ค่ายวิทย์', category: 'award',
+      template: 'modern', signer_name: 'ดร.สมศักดิ์',
+    })
+    expect(calls[1]).toMatchObject({ student_email: 'b@x.th', recipient_name: 'สมชาย ดีมาก', category: 'award', activity_name: 'ค่ายวิทย์' })
+    expect(calls[0]!.idempotency_key).not.toBe(calls[1]!.idempotency_key)
+    expect(vi.mocked(issueCertificate).mock.calls[0]?.[1]).toBeUndefined() // system-generated file, no upload
+
+    await user.click(screen.getByRole('button', { name: 'ลองอีกครั้งเฉพาะที่ไม่สำเร็จ (1)' }))
+    await vi.waitFor(() => expect(within(rows[1]!).getByText('สำเร็จ')).toBeInTheDocument())
+    expect(issueCertificate).toHaveBeenCalledTimes(3)
+    expect(vi.mocked(issueCertificate).mock.calls[2]![0].idempotency_key).toBe(calls[1]!.idempotency_key)
+    expect(screen.queryByRole('button', { name: /ลองอีกครั้งเฉพาะที่ไม่สำเร็จ/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'ดูเกียรติบัตรของกิจกรรมนี้' })).toHaveAttribute('href', `/institution/i1/certificates?activity=${encodeURIComponent('ค่ายวิทย์')}`)
+  })
+
+  it('a replayed key whose certificate failed on chain goes to retry-chain-tx', async () => {
+    vi.mocked(issueCertificate)
+      .mockResolvedValueOnce(ok('c1'))
+      .mockResolvedValueOnce({ ok: true, data: { id: 'c2', cert_uid: '0x', status: 'failed', tx_hash: null, cid: 'bafy' } })
+    vi.mocked(retryCertificate).mockResolvedValueOnce(ok('c2'))
+    const user = userEvent.setup()
+    renderPage()
+    await pickAndReachRun(user)
+    expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
+    expect(retryCertificate).toHaveBeenCalledWith('c2')
+    expect(screen.queryByText('ไม่สำเร็จ')).toBeNull()
+  })
+
+  it('reauth expiring mid-run asks again and resends the same row', async () => {
+    vi.mocked(issueCertificate)
+      .mockResolvedValueOnce(ok('c1'))
+      .mockResolvedValueOnce({ ok: false, code: 'reauth_required' })
+      .mockResolvedValueOnce(ok('c2'))
+    const user = userEvent.setup()
+    renderPage()
+    await pickAndReachRun(user)
+    expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
+    expect(ensure).toHaveBeenCalledTimes(2)
+    const keys = vi.mocked(issueCertificate).mock.calls.map((c) => c[0].idempotency_key)
+    expect(keys[2]).toBe(keys[1])
+  })
+
+  it('needs an activity name, then at least one recipient', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText('ชื่อกิจกรรม')
+    await next(user)
+    expect(await screen.findByText('ข้อมูลกิจกรรมยังไม่ถูกต้อง')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('ชื่อกิจกรรม'), 'ค่าย')
+    await next(user)
+    await screen.findByRole('heading', { name: 'เลือกผู้รับ' })
+    await next(user)
+    expect(await screen.findByText('ยังไม่ได้เลือกผู้รับ')).toBeInTheDocument()
+  })
+
+  it('search filters the members and "เลือกทั้งหมดที่แสดง" ticks only what is shown', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่าย')
+    await next(user)
+    await user.type(await screen.findByLabelText('ค้นหาผู้รับ'), 'มานะ')
+    expect(screen.queryByLabelText('เลือก สมหญิง ใจดี')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'เลือกทั้งหมดที่แสดง' }))
+    expect(screen.getByLabelText('เลือก อ.มานะ')).toBeChecked()
+    expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('1/50')
+  })
+
+  it('people outside the institution can be added from a CSV (name + email only)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่าย')
+    await next(user)
+    await screen.findByRole('heading', { name: 'เลือกผู้รับ' })
+    await user.upload(screen.getByLabelText('เลือกไฟล์ CSV'), csvFile('recipient_name,student_email\nแขกรับเชิญ,guest@x.th\n'))
+    expect(await screen.findByText('แขกรับเชิญ')).toBeInTheDocument()
+    expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('1/50')
+  })
+
+  it('แบบเกียรติบัตรของสถาบัน: needs an uploaded design before step ② (D-073)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์')
+    await user.click(screen.getByRole('radio', { name: 'แบบเกียรติบัตรของสถาบัน' }))
+    expect(screen.queryByLabelText('ชื่อผู้ลงนาม (ไม่บังคับ)')).not.toBeInTheDocument()
+    await next(user)
+    expect(await screen.findByText('ยังไม่มีแบบเกียรติบัตร')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'เลือกผู้รับ' })).not.toBeInTheDocument()
+  })
+
+  it('แบบเกียรติบัตรของสถาบัน: the uploaded design and name position go to the preview and to every certificate (D-073)', async () => {
+    const url = 'http://127.0.0.1:54321/storage/v1/object/public/public-images/institutions/i1/backgrounds/a.png'
+    vi.mocked(uploadImage).mockResolvedValue({ ok: true, data: { url } })
+    vi.mocked(issueCertificate).mockResolvedValue(ok('c1'))
+    const custom = { background_url: url, name_x: 0.5, name_y: 0.5, name_size: 36, name_color: '#16283f' }
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์')
+    await user.click(screen.getByRole('radio', { name: 'แบบเกียรติบัตรของสถาบัน' }))
+    await user.upload(screen.getByLabelText('อัปโหลดแบบเกียรติบัตร'), new File(['x'], 'bg.png', { type: 'image/png' }))
+    expect(uploadImage).toHaveBeenCalledWith({ kind: 'cert_background', institution_id: 'i1' }, expect.any(File))
+    await screen.findByRole('group', { name: 'ตำแหน่งชื่อผู้รับ' })
+    await next(user)
+    await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+    await next(user)
+    await screen.findByRole('heading', { name: 'ตรวจทานและออก' })
+    expect(screen.getByText('แบบเกียรติบัตรของสถาบัน')).toBeInTheDocument()
+    expect(screen.queryByText('ผู้ลงนาม')).not.toBeInTheDocument()
+    await screen.findByTitle('ตัวอย่างเกียรติบัตรใบแรก')
+    expect(previewCertificate).toHaveBeenCalledWith(expect.objectContaining({ recipient_name: 'สมหญิง ใจดี', custom }))
+    await next(user, 'ยืนยันและออกเกียรติบัตร')
+    await screen.findByRole('heading', { name: 'ความคืบหน้า' })
+    await vi.waitFor(() => expect(issueCertificate).toHaveBeenCalledWith(expect.objectContaining({ student_email: 's@x.th', custom }), undefined))
+  })
+})
+
+describe('one person', () => {
+  const fillActivity = async (user: User) => { await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่ายวิทย์') }
+  const addPerson = async (user: User, name: string, email: string) => {
+    await user.type(await screen.findByLabelText('ชื่อ-นามสกุลผู้รับ'), name)
+    await user.type(screen.getByLabelText('อีเมลผู้รับ'), `${email}{Enter}`)
+  }
+
+  it('typed by hand: Enter adds the person and stays on the step', async () => {
+    vi.mocked(issueCertificate).mockResolvedValue(ok('c1'))
+    const user = userEvent.setup()
+    renderPage()
+    await fillActivity(user)
+    await next(user)
+    await addPerson(user, 'แขก รับเชิญ', 'not-an-email')
+    expect(await screen.findByText('รูปแบบอีเมลไม่ถูกต้อง')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('อีเมลผู้รับ'))
+    await user.type(screen.getByLabelText('อีเมลผู้รับ'), 'Guest@x.th{Enter}')
+    expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('1/50')
+    expect(screen.getByRole('heading', { name: 'เลือกผู้รับ' })).toBeInTheDocument()
+    await addPerson(user, 'แขก รับเชิญ', 'guest@x.th')
+    expect(await screen.findByText('รายการซ้ำ')).toBeInTheDocument()
+    await next(user)
+    await user.click(await screen.findByRole('button', { name: 'ยืนยันและออกเกียรติบัตร' }))
+    expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
+    expect(vi.mocked(issueCertificate).mock.calls[0]![0]).toMatchObject({ recipient_name: 'แขก รับเชิญ', student_email: 'guest@x.th', template: 'classic' })
+  })
+
+  it('own file: says one person before the file is chosen, needs the file, sends it without a template', async () => {
+    vi.mocked(issueCertificate).mockResolvedValue(ok('c1'))
+    const user = userEvent.setup()
+    renderPage()
+    await fillActivity(user)
+    await user.click(screen.getByRole('radio', { name: 'อัปโหลดไฟล์ที่ทำเสร็จแล้ว' }))
+    expect(screen.getByText(/ออกได้ครั้งละ 1 คน/)).toBeInTheDocument()
+    await next(user)
+    expect(await screen.findByText('ยังไม่ได้เลือกไฟล์เกียรติบัตร')).toBeInTheDocument()
+    const pdf = new File(['%PDF-1.4'], 'cert.pdf', { type: 'application/pdf' })
+    await user.upload(screen.getByLabelText('เลือกไฟล์เกียรติบัตร'), pdf)
+    await next(user)
+    await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+    expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('1/1')
+    expect(screen.getByLabelText('เลือก สมชาย ดีมาก')).toBeDisabled()
+    await next(user)
+    expect(await screen.findByTitle('ตัวอย่าง cert.pdf')).toBeInTheDocument()
+    expect(previewCertificate).not.toHaveBeenCalled()
+    await next(user, 'ยืนยันและออกเกียรติบัตร')
+    await screen.findByText('สรุปผล')
+    const [input, file] = vi.mocked(issueCertificate).mock.calls[0]!
+    expect(file).toBe(pdf)
+    expect(input).not.toHaveProperty('template')
+  })
+
+  it('a file over 4 MB is refused', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('radio', { name: 'อัปโหลดไฟล์ที่ทำเสร็จแล้ว' }))
+    const big = new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'big.pdf', { type: 'application/pdf' })
+    await user.upload(screen.getByLabelText('เลือกไฟล์เกียรติบัตร'), big)
+    expect(await screen.findByText('ไฟล์ใหญ่เกินไป')).toBeInTheDocument()
+  })
+})
+
+it('fills in the activity from the link and suggests earlier ones', async () => {
+  vi.mocked(listAllIssued).mockResolvedValue([{ activity_name: 'ค่ายเดิม' }, { activity_name: ' ค่ายเดิม ' }] as never)
+  renderPage('?activity=%E0%B8%81%20%E0%B8%82')
+  expect(await screen.findByLabelText('ชื่อกิจกรรม')).toHaveValue('ก ข')
+  await vi.waitFor(() => expect([...document.querySelectorAll('datalist option')].map((o) => o.getAttribute('value'))).toEqual(['ค่ายเดิม']))
+})
+
+it('refusing to confirm identity keeps the review on screen and issues nothing', async () => {
+  ensure.mockResolvedValue(false)
+  const user = userEvent.setup()
+  renderPage('?activity=x')
+  await screen.findByLabelText('ชื่อกิจกรรม')
+  await next(user)
+  await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+  await next(user)
+  await next(user, 'ยืนยันและออกเกียรติบัตร')
+  expect(await screen.findByRole('heading', { name: 'ตรวจทานและออก' })).toBeInTheDocument()
+  expect(issueCertificate).not.toHaveBeenCalled()
+})
+
+it('a new run starts empty', async () => {
+  vi.mocked(issueCertificate).mockResolvedValue(ok('c1'))
+  const user = userEvent.setup()
+  renderPage()
+  await pickAndReachRun(user)
+  await user.click(await screen.findByRole('button', { name: 'ออกชุดใหม่' }))
+  expect(await screen.findByLabelText('ชื่อกิจกรรม')).toHaveValue('')
+})
+
+it('an institution that is not approved cannot start', async () => {
+  vi.mocked(getInstitution).mockResolvedValueOnce({ id: 'i1', name: 'ส', status: 'pending' } as never)
+  renderPage()
+  expect(await screen.findByText('สถาบันยังออกเกียรติบัตรไม่ได้')).toBeInTheDocument()
+})
+
+it('starts from the institution defaults (แม่แบบเกียรติบัตร page)', async () => {
+  vi.mocked(getInstitution).mockResolvedValueOnce({ id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'approved', default_template: 'minimal', default_signer_name: 'ผอ.', default_signer_title: 'ผู้อำนวยการ' })
+  renderPage()
+  expect(await screen.findByRole('radio', { name: /มินิมอล/ })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByLabelText('ชื่อผู้ลงนาม (ไม่บังคับ)')).toHaveValue('ผอ.')
+  expect(screen.getByLabelText('ตำแหน่งผู้ลงนาม (ไม่บังคับ)')).toHaveValue('ผู้อำนวยการ')
+})
+
+const deferred = <T,>() => { let resolve!: (v: T) => void; const promise = new Promise<T>((r) => { resolve = r }); return { promise, resolve } }
+const leaving = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+const toReview = async (user: User) => {
+  await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่าย')
+  await next(user)
+  await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+  await user.click(screen.getByLabelText('เลือก สมชาย ดีมาก'))
+  await next(user)
+  await screen.findByRole('heading', { name: 'ตรวจทานและออก' })
+}
+const send = async (user: User) => { await toReview(user); await next(user, 'ยืนยันและออกเกียรติบัตร') }
+const rowsNow = () => within(screen.getByRole('list', { name: 'สถานะรายแถว' })).getAllByRole('listitem')
+
+describe('unknown outcomes', () => {
+  it.each(['network_error', 'internal_error'])('%s is not reported as a failure and is sent again with the same key', async (code) => {
+    vi.mocked(issueCertificate).mockResolvedValueOnce(ok('c1')).mockResolvedValueOnce({ ok: false, code }).mockResolvedValueOnce(ok('c2'))
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
+    expect(within(rowsNow()[1]!).getByText('ยังไม่ทราบผล')).toBeInTheDocument()
+    expect(within(rowsNow()[1]!).queryByText('ไม่สำเร็จ')).toBeNull()
+    expect(screen.getByText(/อาจออกแล้ว/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'ลองอีกครั้งเฉพาะที่ยังไม่สำเร็จ (1)' }))
+    await vi.waitFor(() => expect(within(rowsNow()[1]!).getByText('สำเร็จ')).toBeInTheDocument())
+    const keys = vi.mocked(issueCertificate).mock.calls.map((c) => c[0].idempotency_key)
+    expect(keys[2]).toBe(keys[1])
+    expect(screen.queryByText(/อาจออกแล้ว/)).toBeNull()
+  })
+
+  it('stays unknown, and is sent again, when the next try pauses before reaching it', async () => {
+    vi.mocked(issueCertificate).mockResolvedValueOnce({ ok: false, code: 'network_error' }).mockResolvedValueOnce(ok('c2'))
+      .mockResolvedValueOnce({ ok: false, code: 'forbidden' }).mockResolvedValueOnce(ok('c1'))
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    await user.click(await screen.findByRole('button', { name: /ลองอีกครั้งเฉพาะ/ }))
+    const resume = await screen.findByRole('button', { name: 'ดำเนินการต่อ (เหลือ 1 ใบ)' })
+    expect(within(rowsNow()[0]!).getByText('ยังไม่ทราบผล')).toBeInTheDocument()
+    expect(screen.queryByText(/ยังไม่ได้ออก/)).toBeNull()
+    await user.click(resume)
+    await vi.waitFor(() => expect(within(rowsNow()[0]!).getByText('สำเร็จ')).toBeInTheDocument())
+  })
+})
+
+describe('while sending', () => {
+  it('warns before the page is closed, keeps focus, and a stop leaves the rest to continue', async () => {
+    const first = deferred<ReturnType<typeof ok>>()
+    vi.mocked(issueCertificate).mockReturnValueOnce(first.promise).mockResolvedValue(ok('c2'))
+    const user = userEvent.setup()
+    renderPage()
+    expect(leaving()).toBe(false)
+    await send(user)
+    expect(await screen.findByRole('heading', { name: 'ความคืบหน้า' })).toHaveFocus()
+    expect(leaving()).toBe(true)
+    expect(screen.queryByRole('link')).toBeNull()
+    const stop = screen.getByRole('button', { name: 'หยุดหลังใบนี้' })
+    await user.click(stop)
+    expect(stop).toHaveFocus()
+    expect(stop).toBeEnabled()
+    await act(async () => { first.resolve(ok('c1')) })
+    expect(await screen.findByRole('button', { name: 'ดำเนินการต่อ (เหลือ 1 ใบ)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'ความคืบหน้า' })).toHaveFocus()
+    expect(leaving()).toBe(false)
+    expect(issueCertificate).toHaveBeenCalledTimes(1)
+  })
+
+  it('a double press on confirm starts one run, and going back is ignored meanwhile', async () => {
+    const identity = deferred<boolean>()
+    ensure.mockReturnValue(identity.promise)
+    vi.mocked(issueCertificate).mockResolvedValue(ok('c1'))
+    const user = userEvent.setup()
+    renderPage()
+    await toReview(user)
+    await user.dblClick(screen.getByRole('button', { name: /ยืนยันและออกเกียรติบัตร/ }))
+    await user.click(screen.getByRole('button', { name: 'ย้อนกลับ' }))
+    await user.click(screen.getByRole('button', { name: /^ขั้นที่ 1/ }))
+    expect(screen.getByRole('heading', { name: 'ตรวจทานและออก' })).toBeInTheDocument()
+    await act(async () => { identity.resolve(true) })
+    expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
+    expect(ensure).toHaveBeenCalledTimes(1)
+    expect(issueCertificate).toHaveBeenCalledTimes(2)
+  })
+
+  it('a refused confirmation gives the focus back to the button', async () => {
+    // A real browser drops focus from the button while it is disabled and the code dialog is open.
+    ensure.mockImplementation(async () => { (document.activeElement as HTMLElement).blur(); return false })
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ยืนยันและออกเกียรติบัตร' })).toHaveFocus()
+  })
+})
+
+it('a failed refetch of the institution does not throw away what was typed', async () => {
+  const user = userEvent.setup()
+  const qc = renderPage()
+  await user.type(await screen.findByLabelText('ชื่อกิจกรรม'), 'ค่าย')
+  vi.mocked(getInstitution).mockRejectedValueOnce(new Error('down'))
+  await act(() => qc.refetchQueries({ queryKey: ['institution', 'i1'] }))
+  await act(() => new Promise((done) => setTimeout(done, 20))) // react-query tells its observers in a later task
+  expect(qc.getQueryState(['institution', 'i1'])?.status).toBe('error')
+  expect(screen.getByLabelText('ชื่อกิจกรรม')).toHaveValue('ค่าย')
+})
+
+it('a new run after a link with an activity starts empty', async () => {
+  vi.mocked(issueCertificate).mockResolvedValue(ok('c1'))
+  const user = userEvent.setup()
+  renderPage('?activity=x')
+  await screen.findByLabelText('ชื่อกิจกรรม')
+  await next(user)
+  await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+  await next(user)
+  await next(user, 'ยืนยันและออกเกียรติบัตร')
+  await user.click(await screen.findByRole('button', { name: 'ออกชุดใหม่' }))
+  expect(await screen.findByLabelText('ชื่อกิจกรรม')).toHaveValue('')
+})
+
+it('buttons that vanish or switch off hand the focus to the number chosen', async () => {
+  const user = userEvent.setup()
+  renderPage('?activity=x')
+  await screen.findByLabelText('ชื่อกิจกรรม')
+  await next(user)
+  await user.type(await screen.findByLabelText('ชื่อ-นามสกุลผู้รับ'), 'แขก')
+  await user.type(screen.getByLabelText('อีเมลผู้รับ'), 'g@x.th{Enter}')
+  await user.click(screen.getByRole('button', { name: 'นำออก' }))
+  expect(screen.getByText(/เลือกแล้ว/)).toHaveFocus()
+  await user.click(screen.getByLabelText('เลือก สมหญิง ใจดี'))
+  await user.click(screen.getByRole('button', { name: 'ล้างที่เลือก' }))
+  expect(screen.getByText(/เลือกแล้ว/)).toHaveFocus()
+})

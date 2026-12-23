@@ -36,24 +36,3 @@ export function checkInstitution(d: InstitutionForm): true | string {
   if (!validWebsite(d.website)) return 'invalid_website'
   return true
 }
-
-export type IssueForm = {
-  activity_name: string; category: 'activity' | 'academic' | 'training' | 'skill' | 'award' | 'other'; description: string; expires_at: string
-  recipient_name: string; student_email: string; idempotency_key: string
-}
-
-export function checkIssueDetails(d: IssueForm): true | string {
-  if (!d.activity_name.trim()) return 'activity_name_required'
-  return true
-}
-
-export function checkRecipient(d: IssueForm): true | string {
-  if (!d.recipient_name.trim()) return 'recipient_name_required'
-  if (!validEmail(d.student_email)) return 'invalid_email'
-  return true
-}
-
-/** <input type="date"> gives YYYY-MM-DD; the API wants an ISO datetime. End of that day, Bangkok time. */
-export function expiresIso(date: string): string | undefined {
-  return date ? `${date}T23:59:59+07:00` : undefined
-}

@@ -9,7 +9,7 @@ import { TemplateThumb } from './templateLook'
 export type { TemplateChoice } from './templateChoice'
 
 /**
- * "ให้ระบบสร้างเกียรติบัตร" (D-050): pick a แม่แบบเกียรติบัตร, optional ผู้ลงนาม, and a watermarked preview from the API
+ * แม่แบบสำเร็จรูป (D-050): pick a แม่แบบเกียรติบัตร, optional ผู้ลงนาม, and a watermarked preview from the API
  * (same renderer as the real file, with the institution's name and logo).
  */
 export function TemplatePicker({ instId, value, onChange, recipient, activity }: {

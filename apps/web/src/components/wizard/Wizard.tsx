@@ -59,12 +59,18 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   const [pendingDraft, setPendingDraft] = useState<Draft<T> | null>(() => readDraft<T>(storageKey))
   const [saved, setSaved] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   const step = steps[index]!
   const omitKey = draftOmit.join(',')
 
   useEffect(() => {
     headingRef.current?.focus()
   }, [index])
+
+  // A button loses the focus while it is disabled (and a step may open a dialog): give it back when the step refuses.
+  useEffect(() => {
+    if (!submitting && error && document.activeElement === document.body) bodyRef.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus()
+  }, [submitting, error])
 
   useEffect(() => {
     if (step.final) {
@@ -111,8 +117,9 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
     }
   }
 
+  // No leaving a step while it is being checked: its answer applies to the data as it was.
   const back = () => {
-    if (reachable(index - 1)) {
+    if (!submitting && reachable(index - 1)) {
       setIndex(index - 1)
       setError(null)
     }
@@ -151,7 +158,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   const showControls = !step.ownControls && !step.final
   // Keyed by step so each step fades in when it replaces the previous one (index.css .animate-step).
   const body = (
-    <div key={step.id} className="animate-step flex flex-col gap-4">
+    <div key={step.id} ref={bodyRef} className="animate-step flex flex-col gap-4">
       <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl"><KeepWords>{step.title}</KeepWords></h2>
       <p className="text-ink-soft"><KeepWords>{step.description}</KeepWords></p>
       {step.render(ctx)}
@@ -178,7 +185,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
               return (
                 <li key={s.id}>
                   {reachable(i) ? (
-                    <button type="button" className="grid min-h-11 min-w-11 place-items-center" onClick={() => setIndex(i)} aria-label={label}>
+                    <button type="button" className="grid min-h-11 min-w-11 place-items-center" onClick={() => { if (!submitting) setIndex(i) }} aria-label={label}>
                       <span aria-hidden="true" className={dot} />
                     </button>
                   ) : (
@@ -195,7 +202,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
               <li key={s.id} className="flex items-center gap-1.5">
                 {i > 0 && <span aria-hidden="true" className={`h-px w-3 sm:w-5 ${i <= index ? 'bg-ink' : 'bg-muted'}`} />}
                 {reachable(i) ? (
-                  <button type="button" className={`${chip} transition-colors duration-150 hover:bg-brand hover:text-ink`} onClick={() => setIndex(i)} aria-label={label}>{i + 1}</button>
+                  <button type="button" className={`${chip} transition-colors duration-150 hover:bg-brand hover:text-ink`} onClick={() => { if (!submitting) setIndex(i) }} aria-label={label}>{i + 1}</button>
                 ) : (
                   <span className={chip} aria-current={i === index ? 'step' : undefined} aria-label={label}>{i + 1}</span>
                 )}
