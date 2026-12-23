@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
  */
 export function StickyActions({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`sticky bottom-0 z-20 flex flex-wrap items-center gap-3 border-t border-rule bg-surface py-3 md:static md:border-0 md:bg-transparent md:p-0 print:hidden ${className}`}>
+    <div className={`sticky bottom-[var(--bar-h,0px)] z-20 flex flex-wrap items-center gap-3 border-t border-rule bg-paper py-3 md:static md:border-0 md:bg-transparent md:p-0 print:hidden ${className}`}>
       {children}
     </div>
   )

@@ -7,7 +7,8 @@ const INST_ADMINS: MemberRole[] = ['owner', 'admin']
 export const ISSUERS: MemberRole[] = ['owner', 'admin', 'issuer']
 
 // Main menus follow the thesis book (บทที่ 2, รูปที่ 15, 24, 36) word for word; `extra` items sit under "เมนูเพิ่มเติม" (D-042).
-// D-074: หน้าหลัก is the public home page in every zone; the institution/staff overview moved to ภาพรวม.
+// The institution menu is the exception since D-085.
+// D-074: หน้าหลัก is the public home page (a menu item for staff, the logo for an institution); their overview is ภาพรวม.
 const HOME: NavItem = { path: 'home', label: 'หน้าหลัก', href: '/' }
 export const ME_NAV: NavItem[] = [
   { path: 'dashboard', label: 'หน้าหลัก' },
@@ -18,18 +19,13 @@ export const ME_NAV: NavItem[] = [
   { path: 'settings', label: 'ตั้งค่า', extra: true },
 ]
 
+// D-085: five items for the institution instead of eleven; หน้าหลัก is the logo.
 export const INSTITUTION_NAV: NavItem[] = [
-  HOME,
   { path: 'dashboard', label: 'ภาพรวม' },
+  { path: 'certificates', label: 'เกียรติบัตร', memberRoles: ISSUERS },
+  { path: 'members', label: 'สมาชิก', memberRoles: INST_ADMINS, tabs: { requests: 'คำขอเข้าร่วมสถาบัน' } },
+  { path: 'audit', label: 'ประวัติ', memberRoles: INST_ADMINS },
   { path: 'info', label: 'ข้อมูลสถาบัน', memberRoles: INST_ADMINS, tabs: { templates: 'แม่แบบเกียรติบัตร' } },
-  { path: 'issue', label: 'อัปโหลดเกียรติบัตร', memberRoles: ISSUERS },
-  { path: 'issued', label: 'เอกสารที่อัปโหลด', memberRoles: ISSUERS },
-  { path: 'revoke', label: 'เพิกถอนเกียรติบัตร', memberRoles: ISSUERS },
-  { path: 'requests', label: 'คำขอเข้าร่วมสถาบัน', memberRoles: INST_ADMINS, extra: true },
-  { path: 'members', label: 'สมาชิก', memberRoles: INST_ADMINS, extra: true, tabs: { requests: 'คำขอเข้าร่วมสถาบัน' } },
-  { path: 'audit', label: 'ประวัติการทำรายการ', memberRoles: INST_ADMINS, extra: true },
-  { path: 'jobs', label: 'งานออกเกียรติบัตรหลายใบ', memberRoles: ISSUERS, extra: true },
-  { path: 'templates', label: 'แม่แบบเกียรติบัตร', memberRoles: INST_ADMINS, extra: true },
 ]
 
 export const ADMIN_NAV: NavItem[] = [

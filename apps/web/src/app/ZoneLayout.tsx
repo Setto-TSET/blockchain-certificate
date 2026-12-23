@@ -8,10 +8,12 @@ import { NotificationBell } from '../features/notifications/NotificationBell'
 import { IdleWatcher } from '../features/auth/idle'
 import { useAuth } from '../features/auth/useAuth'
 import { MenuButton, useZone, ZoneNav, type Zone } from './ZoneNav'
+import { BrandMark } from '../components/BrandMark'
+import { ZoneTabs } from './ZoneTabs'
 
 /**
- * Signed-in shell: a top bar (☰, search, account button), breadcrumbs, then the page. The dark menu is an
- * off-canvas drawer on every screen size (D-062, ZoneNav), so the page uses the full width.
+ * Signed-in shell of me and admin: a top bar (☰, search, account button), breadcrumbs, then the page. The dark menu is an
+ * off-canvas drawer on every screen size (D-062, ZoneNav), so the page uses the full width. An institution has its own shell below.
  */
 export function ZoneLayout({ zone }: { zone: Zone }) {
   const { profile } = useAuth()
@@ -20,11 +22,13 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
   const [drawer, setDrawer] = useState(false)
   const close = useCallback(() => setDrawer(false), [])
   const [q, setQ] = useState('')
-  const { items, home, title } = useZone(zone)
+  const { items, hrefOf, home, title } = useZone(zone)
   const current = items.find((i) => pathname.split('/').includes(i.path))
   const tab = useSearchParams()[0].get('tab')
-  usePageTitle(current?.tabs?.[tab ?? ''] ?? current?.label ?? title)
+  const issuing = pathname.endsWith('/certificates/issue') // a page of its own under เกียรติบัตร
+  usePageTitle(issuing ? 'ออกเกียรติบัตร' : current?.tabs?.[tab ?? ''] ?? current?.label ?? title)
   if (!profile) return null
+  if (zone === 'institution') return <InstitutionShell items={items} hrefOf={hrefOf} title={title} issuing={issuing} />
 
   const search = (e: FormEvent) => { e.preventDefault(); navigate(`/search${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`) }
 
@@ -65,3 +69,31 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
     </div>
   )
 }
+
+/** D-085: the institution has its menu in view on every page, so no drawer and no breadcrumbs. */
+function InstitutionShell({ items, hrefOf, title, issuing }: Pick<ReturnType<typeof useZone>, 'items' | 'hrefOf' | 'title'> & { issuing: boolean }) {
+  const { pathname } = useLocation()
+  return (
+    <div className="min-h-[calc(100dvh-var(--demo-h))] bg-surface">
+      <IdleWatcher />
+      <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
+      <header className="sticky top-[var(--demo-h)] z-20 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-paper px-4 py-2 md:top-0 md:px-8 print:hidden">
+        <Link to="/" aria-label="CertChain หน้าแรก" className="inline-flex min-h-11 items-center gap-2 font-serif text-3xl italic"><BrandMark className="size-8 shrink-0" />CertChain</Link>
+        <p className="hidden max-w-56 truncate text-ink-soft xl:block">{title}</p>
+        <ZoneTabs items={items} hrefOf={hrefOf} place="top" />
+        <div className="relative ml-auto flex items-center gap-2">
+          <Link to="/search" aria-label="ค้นหาแฟ้มสะสมผลงานและสถาบัน" className="grid size-11 place-items-center rounded-full transition-colors duration-150 hover:bg-surface">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          </Link>
+          <NotificationBell /><ProfileMenu />
+        </div>
+      </header>
+      <main id="main" className="mx-auto min-w-0 max-w-[90rem] p-4 pb-28 md:p-8">
+        {issuing && <div className="mb-5"><BackButton fallback={hrefOf({ path: 'certificates', label: '' })} /></div>}
+        <div key={pathname} className="animate-enter"><Suspense fallback={<PageLoading />}><Outlet /></Suspense></div>
+      </main>
+      <ZoneTabs items={items} hrefOf={hrefOf} place="bottom" />
+    </div>
+  )
+}
+

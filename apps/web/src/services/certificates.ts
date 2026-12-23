@@ -27,28 +27,6 @@ export type CertTemplate = (typeof CERT_TEMPLATES)[number]
 export type PreviewInput = { institution_id: string; template: CertTemplate; recipient_name?: string; activity_name?: string; signer_name?: string; signer_title?: string; custom?: CustomLayout }
 export type IssueResult = { id: string; cert_uid: string; status: CertStatus; tx_hash: string | null; cid: string | null }
 
-export const PAGE_SIZE = 20
-
-/** RLS decides the rows: institution admins see all of the institution's, issuers only their own (§8 `issued`). */
-export async function listIssued(
-  institutionId: string, page: number, opts: { q?: string; live?: boolean; size?: number } = {},
-): Promise<{ rows: IssuedCert[]; total: number }> {
-  const size = opts.size ?? PAGE_SIZE
-  if (DEMO) return demo.listIssued(page, size, opts)
-  const from = page * size
-  let query = supabase
-    .from('certificates')
-    .select(ISSUED_FIELDS, { count: 'exact' })
-    .eq('institution_id', institutionId)
-  // Search by activity or recipient (book figs 20, 22). PostgREST filter syntax: strip characters that would break it.
-  const q = (opts.q ?? '').replace(/[,()*%\\]/g, ' ').trim()
-  if (q) query = query.or(`activity_name.ilike.*${q}*,metadata->>recipient_name.ilike.*${q}*`)
-  if (opts.live) query = query.in('status', ['verified', 'unclaimed'])
-  const { data, error, count } = await query.order('created_at', { ascending: false }).range(from, from + size - 1)
-  if (error) throw error
-  return { total: count ?? 0, rows: data.map(toIssued) }
-}
-
 const ISSUED_FIELDS = 'id, student_email, activity_name, status, issued_at, created_at, metadata, ipfs_cid, mime_type, revoke_reason, revoked_at'
 function toIssued({ metadata, ...r }: Omit<IssuedCert, 'recipient_name'> & { metadata: unknown }): IssuedCert {
   const name = (metadata as { recipient_name?: unknown } | null)?.recipient_name

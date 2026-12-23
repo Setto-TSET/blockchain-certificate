@@ -3,8 +3,8 @@ import { DEMO_INST_ID, DEMO_ROLES, setDemoRole, type DemoRole } from '../../lib/
 
 const START: Record<DemoRole, string> = {
   learner: '/me/documents',
-  issuer: `/institution/${DEMO_INST_ID}/issue`,
-  institution_admin: `/institution/${DEMO_INST_ID}/issued`,
+  issuer: `/institution/${DEMO_INST_ID}/certificates/issue`,
+  institution_admin: `/institution/${DEMO_INST_ID}/certificates`,
   platform_admin: '/admin/dashboard',
 }
 

@@ -104,7 +104,6 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
             ))}
           </nav>
         )}
-        {zone === 'institution' && <Link to="/" className="px-3 text-on-dark/75 underline hover:text-on-dark">กลับไปแฟ้มสะสมผลงานของฉัน</Link>}
 
         <div className="mt-auto"><IdleCountdown /></div>
         <div className="flex items-center gap-3 rounded-2xl bg-on-dark/10 p-2">

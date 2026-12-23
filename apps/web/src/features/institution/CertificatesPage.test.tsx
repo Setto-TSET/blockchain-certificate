@@ -122,6 +122,15 @@ describe('certificate panel', () => {
     expect(within(panel).getByText('c1')).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: 'แชร์' })).toBeInTheDocument()
   })
+  it('the file can be opened from the panel before deciding to revoke, without ticking it', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue([cert({ ipfs_cid: 'bafyfile', mime_type: 'application/pdf' })])
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('button', { name: 'สมหญิง ใจดี' }))
+    const panel = await screen.findByRole('dialog', { name: 'สมหญิง ใจดี' })
+    expect(within(panel).getByRole('link', { name: 'เปิดไฟล์' }).getAttribute('href')).toContain('/bafyfile')
+    expect(screen.getByRole('checkbox', { name: 'เลือก สมหญิง ใจดี' })).not.toBeChecked()
+  })
   it('a revoked one has no share button', async () => {
     const user = userEvent.setup()
     renderAt('?activity=อบรม AI')

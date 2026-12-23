@@ -11,6 +11,8 @@ import { listRecipients } from '../../services/members'
 import { uploadImage } from '../../services/images'
 import { getInstitution } from '../../services/institutions'
 import { IssuePage } from './IssuePage'
+import { INSTITUTION_NAV } from '../../app/nav'
+import { ZoneTabs } from '../../app/ZoneTabs'
 
 vi.mock('../../services/certificates', () => ({
   issueCertificate: vi.fn(),
@@ -27,10 +29,10 @@ vi.mock('../../services/institutions', () => ({
 const ensure = vi.fn()
 vi.mock('../auth/useReauth', () => ({ useReauth: () => ({ ensure, dialog: null }) }))
 
-function renderPage(search = '') {
+function renderPage(search = '', menu = false) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   router = createMemoryRouter(
-    [{ path: '/institution/:instId/certificates/issue', element: <IssuePage /> }, { path: '*', element: <p>หน้าอื่น</p> }],
+    [{ path: '/institution/:instId/certificates/issue', element: <>{menu && <ZoneTabs items={INSTITUTION_NAV} hrefOf={(i) => `/institution/i1/${i.path}`} place="top" />}<IssuePage /></> }, { path: '*', element: <p>หน้าอื่น</p> }],
     { initialEntries: ['/before', `/institution/i1/certificates/issue${search}`], initialIndex: 1 },
   )
   render(<QueryClientProvider client={qc}><RouterProvider router={router} /></QueryClientProvider>)
@@ -514,6 +516,17 @@ describe('leaving while sending', () => {
     await act(async () => { first.resolve(ok('c1')) })
     expect(toasts.at(-1)).toMatchObject({ kind: 'error', title: msgOf('issue_left').title, detail: 'ออกแล้ว 1 ใบ · ยังไม่ทราบผล 0 ใบ · ยังไม่ได้ส่ง 1 ใบ' })
     expect(issueCertificate).toHaveBeenCalledTimes(1)
+  })
+
+  it('a click on the menu is held too', async () => {
+    vi.mocked(issueCertificate).mockReturnValue(new Promise(() => {}))
+    const user = userEvent.setup()
+    renderPage('', true)
+    await send(user)
+    await act(async () => {})
+    await user.click(screen.getByRole('link', { name: 'เกียรติบัตร' }))
+    expect(path()).toBe('/institution/i1/certificates/issue')
+    expect(screen.getByRole('dialog', { name: 'กำลังออกเกียรติบัตรอยู่' })).toBeInTheDocument()
   })
 
   it('also reports when the page is left while identity is being confirmed', async () => {

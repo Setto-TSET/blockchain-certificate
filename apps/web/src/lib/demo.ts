@@ -210,15 +210,6 @@ export const demo = {
     await wait()
     return ok({ id: INST_ID, status: 'pending' })
   },
-  async listIssued(page: number, size: number, opts: { q?: string; live?: boolean } = {}): Promise<{ rows: IssuedCert[]; total: number }> {
-    const role = demoRole()
-    // Issuers see only their own (RLS in the real app); in the demo the issuer "issued" every other one.
-    const q = (opts.q ?? '').trim()
-    const rows = (role === 'issuer' ? issued.filter((_, i) => i % 2 === 0) : issued)
-      .filter((c) => !q || c.activity_name.includes(q) || c.recipient_name.includes(q))
-      .filter((c) => !opts.live || c.status === 'verified' || c.status === 'unclaimed')
-    return { rows: rows.slice(page * size, page * size + size), total: rows.length }
-  },
   /** Issuers see only their own (RLS in the real app); in the demo the issuer "issued" every other one. */
   async listAllIssued(): Promise<IssuedCert[]> {
     return issued.filter((_, i) => demoRole() !== 'issuer' || i % 2 === 0).map((c) => ({ ...c }))

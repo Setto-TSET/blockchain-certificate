@@ -151,7 +151,7 @@ export function UploadPage() {
           </div>
         </div>
       )}
-      <StickyActions>
+      <StickyActions className="max-md:bg-surface">
         <Button onClick={() => void start()} loading={running} disabled={!pending}>อัปโหลด</Button>
         <Link to="../documents" relative="path" className="inline-flex min-h-11 items-center underline">ไปที่ไฟล์ของฉัน</Link>
       </StickyActions>

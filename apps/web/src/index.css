@@ -144,6 +144,8 @@ html {
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus-gap); }
 :root { --demo-h: 0px; }
 @media (min-width: 768px) { :root:has([data-demo-banner]) { --demo-h: 3rem; } }
+/* The institution's phone menu (ZoneTabs): what sticks to the bottom stays above it, and so does a focused control. */
+@media (max-width: 767px) { :root:has([data-bottom-bar]) { --bar-h: calc(4rem + env(safe-area-inset-bottom)); scroll-padding-bottom: var(--bar-h); } }
 p, li { text-wrap: pretty; }
 .on-dark :focus-visible { outline-color: var(--mint); box-shadow: 0 0 0 3px var(--deep); }
 /* Headings that receive focus programmatically (wizard steps, route changes) are not controls. */

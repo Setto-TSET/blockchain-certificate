@@ -27,19 +27,16 @@ const UploadPage = lazy(() => import('../features/me/UploadPage').then((m) => ({
 const MyInstitutionsPage = lazy(() => import('../features/institution/MyInstitutionsPage').then((m) => ({ default: m.MyInstitutionsPage })))
 import { ADMIN_NAV, INSTITUTION_NAV, ISSUERS, ME_NAV, type NavItem } from './nav'
 import { ZoneLayout } from './ZoneLayout'
+import { OldPath } from './OldPath'
 
 // Institution and staff screens load on demand: a verifier opening /verify from a QR never downloads them.
 const InstitutionSettingsPage = lazy(() => import('../features/institution/TabbedPages').then((m) => ({ default: m.InstitutionSettingsPage })))
-const TemplatesPage = lazy(() => import('../features/institution/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
 const IssuePage = lazy(() => import('../features/institution/IssuePage').then((m) => ({ default: m.IssuePage })))
 const CertificatesPage = lazy(() => import('../features/institution/CertificatesPage').then((m) => ({ default: m.CertificatesPage })))
-const IssuedPage = lazy(() => import('../features/institution/IssuedPage').then((m) => ({ default: m.IssuedPage })))
 const RegisterInstitutionPage = lazy(() => import('../features/institution/RegisterInstitutionPage').then((m) => ({ default: m.RegisterInstitutionPage })))
 const InstitutionsPage = lazy(() => import('../features/admin/InstitutionsPage').then((m) => ({ default: m.InstitutionsPage })))
 const RequestsPage = lazy(() => import('../features/admin/RequestsPage').then((m) => ({ default: m.RequestsPage })))
-const RevokePage = lazy(() => import('../features/institution/RevokePage').then((m) => ({ default: m.RevokePage })))
 const AuditPage = lazy(() => import('../features/institution/AuditPage').then((m) => ({ default: m.AuditPage })))
-const JoinRequestsPage = lazy(() => import('../features/institution/JoinRequestsPage').then((m) => ({ default: m.JoinRequestsPage })))
 const PeoplePage = lazy(() => import('../features/institution/TabbedPages').then((m) => ({ default: m.PeoplePage })))
 const InstitutionDashboardPage = lazy(() => import('../features/institution/InstitutionDashboardPage').then((m) => ({ default: m.InstitutionDashboardPage })))
 const AdminDashboardPage = lazy(() => import('../features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })))
@@ -68,15 +65,10 @@ const ME_PAGES: Pages = {
 }
 const INSTITUTION_PAGES: Pages = {
   dashboard: <InstitutionDashboardPage />,
-  audit: <AuditPage />,
+  certificates: <CertificatesPage />, // D-085: the list, sharing and revoking
   members: <PeoplePage />, // D-085: join requests are its second tab
-  requests: <JoinRequestsPage />, // D-051
-  jobs: <IssuePage />, // D-085: one issuing flow; this menu entry goes with the old pages
-  templates: <TemplatesPage />, // D-054: 4 ready-made templates + institution defaults (0024)
+  audit: <AuditPage />,
   info: <InstitutionSettingsPage />, // D-085: templates are its second tab
-  issue: <IssuePage />,
-  issued: <IssuedPage />,
-  revoke: <RevokePage />, // D-042: book fig 22, several at once (one chain tx each)
 }
 const ADMIN_PAGES: Pages = {
   dashboard: <AdminDashboardPage />,
@@ -135,8 +127,14 @@ export const routes: RouteObject[] = [
       ...zoneChildren(INSTITUTION_NAV, (item, page) =>
         item.memberRoles ? <RequireMemberRole roles={item.memberRoles}>{page}</RequireMemberRole> : page,
       INSTITUTION_PAGES),
-      { path: 'certificates', element: <RequireMemberRole roles={ISSUERS}><CertificatesPage /></RequireMemberRole> },
       { path: 'certificates/issue', element: <RequireMemberRole roles={ISSUERS}><IssuePage /></RequireMemberRole> },
+      // Addresses from before D-085.
+      { path: 'issued', element: <OldPath to="certificates" keepQ /> },
+      { path: 'revoke', element: <OldPath to="certificates" keepQ /> },
+      { path: 'issue', element: <OldPath to="certificates/issue" /> },
+      { path: 'jobs', element: <OldPath to="certificates/issue" /> },
+      { path: 'requests', element: <OldPath to="members" tab="requests" keepQ /> },
+      { path: 'templates', element: <OldPath to="info" tab="templates" /> },
     ],
   },
   {

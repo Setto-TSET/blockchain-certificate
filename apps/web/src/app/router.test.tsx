@@ -15,6 +15,7 @@ vi.mock('../services/members', async (load) => ({
   listMembers: vi.fn().mockResolvedValue([]), listInvitations: vi.fn().mockResolvedValue([]),
   listMemberCertificates: vi.fn().mockResolvedValue({}), listJoinRequests: vi.fn().mockResolvedValue([]),
 }))
+vi.mock('../services/certificates', async (load) => ({ ...(await load<typeof import('../services/certificates')>()), listAllIssued: vi.fn().mockResolvedValue([]) }))
 vi.mock('../services/institutions', () => ({
   getInstitution: vi.fn().mockResolvedValue({ id: 'i1', name: 'มหาวิทยาลัยตัวอย่าง', address: 'กรุงเทพฯ', contact_email: null, website: null, status: 'approved' }),
 }))
@@ -35,22 +36,22 @@ function renderAt(path: string, role: Profile['role'], memberships: Membership[]
       <AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>
     </QueryClientProvider>,
   )
+  return router
 }
 
 const issuerOf = (id: string): Membership => ({ institution_id: id, member_role: 'issuer', institution_name: 'มหาวิทยาลัยตัวอย่าง' })
 
 describe('navigation rules', () => {
-  it('hides admin-only institution menus from issuers', () => {
-    const labels = visibleNav(INSTITUTION_NAV, 'educator', 'issuer').map((n) => n.path)
-    expect(labels).toContain('issue')
-    expect(labels).not.toContain('members')
+  it.each([
+    ['owner', ['ภาพรวม', 'เกียรติบัตร', 'สมาชิก', 'ประวัติ', 'ข้อมูลสถาบัน']],
+    ['admin', ['ภาพรวม', 'เกียรติบัตร', 'สมาชิก', 'ประวัติ', 'ข้อมูลสถาบัน']],
+    ['issuer', ['ภาพรวม', 'เกียรติบัตร']],
+    ['member', ['ภาพรวม']],
+  ] as const)('an institution %s sees %j', (role, labels) => {
+    expect(visibleNav(INSTITUTION_NAV, 'learner', role).map((n) => n.label)).toEqual(labels)
   })
-  it('shows only the home page and the overview to plain members', () => {
-    expect(visibleNav(INSTITUTION_NAV, 'learner', 'member').map((n) => n.path)).toEqual(['home', 'dashboard'])
-  })
-  it('points หน้าหลัก at the public home page in every zone (D-074)', () => {
-    for (const nav of [INSTITUTION_NAV, ADMIN_NAV]) expect(nav[0]).toMatchObject({ label: 'หน้าหลัก', href: '/' })
-    expect(INSTITUTION_NAV.find((n) => n.path === 'dashboard')?.label).toBe('ภาพรวม')
+  it('staff keep หน้าหลัก in the menu (D-074)', () => {
+    expect(ADMIN_NAV[0]).toMatchObject({ label: 'หน้าหลัก', href: '/' })
   })
   it('hides super-admin menus from platform admins', () => {
     expect(visibleNav(ADMIN_NAV, 'platform_admin').map((n) => n.path)).not.toContain('system')
@@ -87,10 +88,6 @@ describe('routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'อัปโหลดไฟล์' })).toBeInTheDocument()
     expect(visibleNav(ADMIN_NAV, 'platform_admin').map((n) => n.path)).toEqual(expect.arrayContaining(['profile', 'upload', 'documents']))
   })
-  it('issuer can open issue page but not members', async () => {
-    renderAt('/institution/i1/issue', 'educator', [issuerOf('i1')])
-    expect(await screen.findByRole('heading', { level: 1, name: 'ออกเกียรติบัตร' })).toBeInTheDocument()
-  })
   it('issuer is forbidden from members page', async () => {
     renderAt('/institution/i1/members', 'educator', [issuerOf('i1')])
     expect(await screen.findByText('คุณไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeInTheDocument()
@@ -107,6 +104,71 @@ describe('routes', () => {
   it('unknown path shows 404', async () => {
     renderAt('/nope', 'learner')
     expect(await screen.findByText('ไม่พบหน้าที่ต้องการ')).toBeInTheDocument()
+  })
+})
+
+describe('institution zone', () => {
+  const member = (member_role: Membership['member_role']): Membership => ({ ...issuerOf('i1'), member_role })
+
+  it.each([
+    ['issued?q=ก', '/institution/i1/certificates', '?q=ก'],
+    ['issued?page=2', '/institution/i1/certificates', ''],
+    ['revoke?q=ก', '/institution/i1/certificates', '?q=ก'],
+    ['issue', '/institution/i1/certificates/issue', ''],
+    ['jobs', '/institution/i1/certificates/issue', ''],
+    ['requests', '/institution/i1/members', '?tab=requests'],
+    ['requests?q=ก', '/institution/i1/members', '?tab=requests&q=ก'],
+    ['templates', '/institution/i1/info', '?tab=templates'],
+  ])('the old address %s goes to %s%s, without a history entry of its own', async (old, pathname, search) => {
+    const router = renderAt(`/institution/i1/${old}`, 'learner', [member('owner')])
+    await vi.waitFor(() => {
+      expect(router.state.location.pathname).toBe(pathname)
+      expect(decodeURIComponent(router.state.location.search)).toBe(search)
+    })
+    expect(router.state.historyAction).toBe('REPLACE')
+  })
+  it.each(['requests', 'templates'])('a redirect does not get an issuer past the guard: %s', async (old) => {
+    renderAt(`/institution/i1/${old}`, 'educator', [issuerOf('i1')])
+    expect(await screen.findByText('คุณไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeInTheDocument()
+  })
+  it.each(['certificates', 'certificates/issue', 'issued', 'revoke', 'issue', 'jobs', 'requests', 'templates'])('a plain member cannot open %s', async (path) => {
+    renderAt(`/institution/i1/${path}`, 'learner', [member('member')])
+    expect(await screen.findByText('คุณไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeInTheDocument()
+  })
+  it('issuer opens the issue page; its menu item stays marked and the title says what the page does', async () => {
+    renderAt('/institution/i1/certificates/issue', 'educator', [issuerOf('i1')])
+    expect(await screen.findByRole('heading', { level: 1, name: 'ออกเกียรติบัตร' })).toBeInTheDocument()
+    const top = screen.getByRole('navigation', { name: 'เมนูสถาบัน' })
+    expect(within(top).getByRole('link', { name: 'เกียรติบัตร' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'CertChain หน้าแรก' })).toHaveAttribute('href', '/')
+    expect(document.title).toBe('ออกเกียรติบัตร · CertChain')
+  })
+  it('the phone menu shows three items and the rest under เพิ่มเติม', async () => {
+    renderAt('/institution/i1/dashboard', 'learner', [member('owner')])
+    const bottom = await screen.findByRole('navigation', { name: 'เมนูสถาบันบนมือถือ' })
+    expect(within(bottom).getAllByRole('link')).toHaveLength(3)
+    await userEvent.setup().click(within(bottom).getByRole('button', { name: 'เพิ่มเติม' }))
+    expect(within(bottom).getAllByRole('link').map((a) => a.textContent)).toEqual(['ภาพรวม', 'เกียรติบัตร', 'สมาชิก', 'ประวัติ', 'ข้อมูลสถาบัน'])
+  })
+  it('choosing from เพิ่มเติม by keyboard closes it, keeps the focus on it and marks it', async () => {
+    const router = renderAt('/institution/i1/info', 'learner', [member('owner')])
+    const bottom = await screen.findByRole('navigation', { name: 'เมนูสถาบันบนมือถือ' })
+    const more = within(bottom).getByRole('button', { name: 'เพิ่มเติม' })
+    const user = userEvent.setup()
+    expect(more).toHaveAttribute('aria-current', 'true')
+    more.focus()
+    await user.keyboard('{Enter}')
+    // The page shown, picked again: the address does not change, the panel still has to close.
+    within(bottom).getByRole('link', { name: 'ข้อมูลสถาบัน' }).focus()
+    await user.keyboard('{Enter}')
+    expect(router.state.location.pathname).toBe('/institution/i1/info')
+    expect(within(bottom).getAllByRole('link')).toHaveLength(3)
+    expect(more).toHaveFocus()
+  })
+  it('an issuer has no เพิ่มเติม', async () => {
+    renderAt('/institution/i1/dashboard', 'educator', [issuerOf('i1')])
+    const bottom = await screen.findByRole('navigation', { name: 'เมนูสถาบันบนมือถือ' })
+    expect(within(bottom).queryByRole('button')).toBeNull()
   })
 })
 
