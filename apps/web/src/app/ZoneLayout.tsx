@@ -26,7 +26,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
   const current = items.find((i) => pathname.split('/').includes(i.path))
   const tab = useSearchParams()[0].get('tab')
   const issuing = pathname.endsWith('/certificates/issue') // a page of its own under เกียรติบัตร
-  usePageTitle(issuing ? 'ออกเกียรติบัตร' : current?.tabs?.[tab ?? ''] ?? current?.label ?? title)
+  usePageTitle(issuing ? 'ออกเกียรติบัตร' : current?.tabs?.[tab ?? ''] ?? current?.title ?? current?.label ?? title)
   if (!profile) return null
   if (zone === 'institution') return <InstitutionShell items={items} hrefOf={hrefOf} title={title} issuing={issuing} />
 
@@ -73,15 +73,20 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
 /** D-085: the institution has its menu in view on every page, so no drawer and no breadcrumbs. */
 function InstitutionShell({ items, hrefOf, title, issuing }: Pick<ReturnType<typeof useZone>, 'items' | 'hrefOf' | 'title'> & { issuing: boolean }) {
   const { pathname } = useLocation()
+  const tab = useSearchParams()[0].get('tab')
+  // Below xl the header has no room for the name. ภาพรวม and ข้อมูลสถาบัน lead with it themselves.
+  const leads = pathname.endsWith('/dashboard') || (pathname.endsWith('/info') && tab !== 'templates')
   return (
     <div className="min-h-[calc(100dvh-var(--demo-h))] bg-surface">
       <IdleWatcher />
       <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
-      <header className="sticky top-[var(--demo-h)] z-20 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-paper px-4 py-2 md:top-0 md:px-8 print:hidden">
-        <Link to="/" aria-label="CertChain หน้าแรก" className="inline-flex min-h-11 items-center gap-2 font-serif text-3xl italic"><BrandMark className="size-8 shrink-0" />CertChain</Link>
-        <p className="hidden max-w-56 truncate text-ink-soft xl:block">{title}</p>
+      <header className="sticky top-[var(--demo-h)] z-20 flex items-center gap-x-2 border-b border-rule bg-paper px-4 py-2 md:top-0 md:px-8 lg:gap-x-4 print:hidden">
+        <Link to="/" aria-label="CertChain หน้าแรก" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 font-serif text-3xl italic">
+          <BrandMark className="size-8 shrink-0" /><span className="hidden min-[23rem]:inline md:hidden lg:inline">CertChain</span>
+        </Link>
+        <p className="hidden max-w-56 truncate text-ink-soft xl:block" title={title}>{title}</p>
         <ZoneTabs items={items} hrefOf={hrefOf} place="top" />
-        <div className="relative ml-auto flex items-center gap-2">
+        <div className="relative ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           <Link to="/search" aria-label="ค้นหาแฟ้มสะสมผลงานและสถาบัน" className="grid size-11 place-items-center rounded-full transition-colors duration-150 hover:bg-surface">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           </Link>
@@ -89,6 +94,7 @@ function InstitutionShell({ items, hrefOf, title, issuing }: Pick<ReturnType<typ
         </div>
       </header>
       <main id="main" className="mx-auto min-w-0 max-w-[90rem] p-4 pb-28 md:p-8">
+        {!leads && title && <p className="mb-3 truncate text-ink-soft xl:hidden" title={title}>{title}</p>}
         {issuing && <div className="mb-5"><BackButton fallback={hrefOf({ path: 'certificates', label: '' })} /></div>}
         <div key={pathname} className="animate-enter"><Suspense fallback={<PageLoading />}><Outlet /></Suspense></div>
       </main>

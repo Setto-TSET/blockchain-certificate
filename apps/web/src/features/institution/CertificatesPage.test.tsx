@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
 import { AuthContext, type AuthState } from '../auth/useAuth'
 import type { MemberRole } from '../auth/session'
+import { getInstitution } from '../../services/institutions'
 import { listAllIssued, retryCertificate, revokeCertificate, type IssuedCert } from '../../services/certificates'
 import { CertificatesPage } from './CertificatesPage'
 import { msgOf } from '../../lib/messages'
@@ -274,6 +275,24 @@ describe('revoking', () => {
     expect(await screen.findByText('เพิกถอนเกียรติบัตรแล้ว')).toBeInTheDocument()
     expect(ensure).toHaveBeenCalledTimes(1)
     expect(vi.mocked(revokeCertificate).mock.calls).toEqual([['m0', 'ผู้รับขอยกเลิก'], ['m1', 'ผู้รับขอยกเลิก']])
+  })
+
+  it('names the institution before the certificates are revoked', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue(many(1))
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
+    await openDialog(user)
+    expect(await within(screen.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตร 1 ใบ' })).findByText('สถาบัน: สถาบัน')).toBeInTheDocument()
+  })
+  it('shows no institution line rather than a blank one when the name cannot be loaded', async () => {
+    vi.mocked(getInstitution).mockRejectedValueOnce(new Error('down'))
+    vi.mocked(listAllIssued).mockResolvedValue(many(1))
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' }))
+    await openDialog(user)
+    expect(within(screen.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตร 1 ใบ' })).queryByText(/^สถาบัน/)).toBeNull()
   })
 
   it('keeps the ones that failed ticked', async () => {

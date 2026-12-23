@@ -21,7 +21,7 @@ const matches = (r: JoinRequest, q: string) => {
 }
 
 /**
- * /institution/:instId/requests (owner/admin, D-051): people who asked to join. Approving makes them members
+ * /institution/:instId/members?tab=requests (owner/admin, D-051): people who asked to join. Approving makes them members
  * (and vouches for them, D-045); until then they stay general users. Roles are set afterwards in สมาชิก.
  */
 export function JoinRequestsPage() {

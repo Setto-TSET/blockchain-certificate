@@ -629,6 +629,14 @@ describe('the review names who gets it', () => {
   }
   const summary = (term: string) => screen.getByText(term, { selector: 'dt' }).nextElementSibling
 
+  it('the institution, for a made certificate', async () => {
+    const user = userEvent.setup()
+    renderPage('?activity=x')
+    await screen.findByLabelText('ชื่อกิจกรรม')
+    await review(user, 'สมหญิง ใจดี')
+    expect(summary('สถาบัน')).toHaveTextContent('สถาบัน')
+  })
+
   it('one person, also with an own file, and the expiry date when set', async () => {
     const user = userEvent.setup()
     renderPage('?activity=x')
@@ -636,6 +644,7 @@ describe('the review names who gets it', () => {
     await user.upload(screen.getByLabelText('เลือกไฟล์เกียรติบัตร'), new File(['%PDF'], 'c.pdf', { type: 'application/pdf' }))
     fireEvent.change(screen.getByLabelText('วันหมดอายุ (ไม่บังคับ)'), { target: { value: '2027-03-31' } })
     await review(user, 'สมหญิง ใจดี')
+    expect(summary('สถาบัน')).toHaveTextContent('สถาบัน')
     expect(summary('ผู้รับ')).toHaveTextContent('สมหญิง ใจดี · S@X.th')
     expect(summary('วันหมดอายุ')).toHaveTextContent(thaiDate('2027-03-31T23:59:59+07:00'))
   })

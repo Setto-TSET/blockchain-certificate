@@ -80,7 +80,7 @@ export function ProfileMenu() {
 
       {open && (
         <div id={panelId} role="region" aria-label="โปรไฟล์โดยย่อ"
-          className="animate-popover absolute right-0 top-[calc(100%+0.75rem)] z-40 flex max-h-[calc(100dvh-6rem-var(--demo-h))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-y-auto overscroll-contain rounded-lg bg-paper text-ink shadow-card">
+          className="animate-popover absolute right-0 top-[calc(100%+0.75rem)] z-40 flex max-h-[calc(100dvh-6rem-var(--demo-h)-var(--bar-h,0px))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-y-auto overscroll-contain rounded-lg bg-paper text-ink shadow-card">
           <div className="flex items-center gap-3 p-5">
             <Avatar name={name} image={profile.avatar_url} size="lg" />
             <div className="min-w-0">

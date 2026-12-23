@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { LeaveGuard } from '../../components/LeaveGuard'
 import { Button } from '../../components/ui/Button'
@@ -7,6 +7,7 @@ import { FormError } from '../../components/ui/FormError'
 import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialog'
 import { msgOf } from '../../lib/messages'
 import { revokeCertificate, type IssuedCert } from '../../services/certificates'
+import { getInstitution } from '../../services/institutions'
 import { useReauth } from '../auth/useReauth'
 
 const REASONS = ['ข้อมูลในเกียรติบัตรไม่ถูกต้อง', 'ออกให้ผู้รับผิดคน', 'ผู้รับไม่มีสิทธิ์ได้รับ', 'ออกซ้ำ'] as const
@@ -23,6 +24,7 @@ export function RevokeDialog({ instId, open, items, onClose, onDone }: {
 }) {
   const qc = useQueryClient()
   const { ensure, dialog } = useReauth()
+  const inst = useQuery({ queryKey: ['institution', instId], queryFn: () => getInstitution(instId) })
   const [choice, setChoice] = useState<string>(REASONS[0])
   const [other, setOther] = useState('')
   /** The run in progress, with the list it was started on. Set before the identity check, so a second press finds the button locked. */
@@ -93,6 +95,7 @@ export function RevokeDialog({ instId, open, items, onClose, onDone }: {
   return (
     <>
       <Dialog open={open} locked={busy} title={`เพิกถอนเกียรติบัตร ${shown.length} ใบ`} onClose={close}>
+        {inst.data?.name && <p className="break-words font-medium">สถาบัน: {inst.data.name}</p>}
         <fieldset disabled={busy} className="flex flex-col gap-1">
           <legend className="mb-1 font-medium">เหตุผล</legend>
           {[...REASONS, OTHER].map((r) => (

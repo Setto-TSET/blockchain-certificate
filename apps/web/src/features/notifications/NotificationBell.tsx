@@ -21,7 +21,7 @@ export function NotificationBell() {
       </button>
       {open && (
         <div id={panelId} role="region" aria-label="การแจ้งเตือน"
-          className="animate-popover absolute right-0 top-[calc(100%+0.75rem)] z-40 flex max-h-[min(36rem,calc(100dvh-7rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg bg-paper text-ink shadow-card">
+          className="animate-popover absolute right-0 top-[calc(100%+0.75rem)] z-40 flex max-h-[min(36rem,calc(100dvh-7rem-var(--demo-h,0px)-var(--bar-h,0px)))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg bg-paper text-ink shadow-card">
           <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 border-b border-rule px-5 py-2">
             <h2 className="font-display text-xl">การแจ้งเตือน</h2>
             {unread > 0 && <button type="button" onClick={() => void read()} className="min-h-11 font-medium underline">อ่านแล้วทั้งหมด</button>}

@@ -13,6 +13,7 @@ import { thaiDate } from '../../lib/format'
 import { MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { msgOf } from '../../lib/messages'
 import { listAllIssued, previewCertificate, type CertCategory, type CertTemplate } from '../../services/certificates'
+import { getInstitution } from '../../services/institutions'
 import { uploadImage } from '../../services/images'
 import { listRecipients, type Recipient } from '../../services/members'
 import { activityKey } from './albums'
@@ -305,7 +306,10 @@ export function Review({ instId, data }: { instId: string; data: IssueData }) {
     return () => { live = false; if (made) URL.revokeObjectURL(made) }
   }, [instId, data.design, first?.recipient_name, data.tpl.template, data.tpl.signer_title, data.activity.activity_name, signer, custom?.background_url, custom?.name_x, custom?.name_y, custom?.name_size, custom?.name_color]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const inst = useQuery({ queryKey: ['institution', instId], queryFn: () => getInstitution(instId) })
   const items: [string, string][] = [
+    // Issuing cannot be undone, and one person can belong to several institutions. No row rather than a blank one.
+    ...(inst.data?.name ? [['สถาบัน', inst.data.name] as [string, string]] : []),
     ['จำนวนเกียรติบัตร', `${n.toLocaleString('th-TH')} ใบ (1 คน 1 ใบ)`],
     ['ชื่อกิจกรรม', data.activity.activity_name.trim()],
     ['ประเภท', CATEGORY_LABEL[data.activity.category as CertCategory] ?? data.activity.category],

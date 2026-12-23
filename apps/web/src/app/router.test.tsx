@@ -172,6 +172,31 @@ describe('institution zone', () => {
   })
 })
 
+describe('which institution is open, where the header does not show it', () => {
+  const owner = { ...issuerOf('i1'), member_role: 'owner' as const }
+  const line = async () => (await screen.findByRole('main')).querySelector(':scope > p')
+
+  it.each(['certificates', 'certificates/issue', 'members', 'audit', 'info?tab=templates'])('%s names it above the page', async (path) => {
+    renderAt(`/institution/i1/${path}`, 'learner', [owner])
+    const p = await line()
+    expect(p).toHaveTextContent('มหาวิทยาลัยตัวอย่าง')
+    expect(p).toHaveClass('truncate', 'xl:hidden')
+    expect(p).toHaveAttribute('title', 'มหาวิทยาลัยตัวอย่าง')
+  })
+  it.each(['dashboard', 'info'])('%s leads with the name itself, so it is not repeated', async (path) => {
+    renderAt(`/institution/i1/${path}`, 'learner', [owner])
+    expect(await line()).toBeNull()
+  })
+  it('shows no empty line when the name is missing', async () => {
+    renderAt('/institution/i1/certificates', 'learner', [{ ...owner, institution_name: '' }])
+    expect(await line()).toBeNull()
+  })
+  it('the audit page keeps its full title in the document title', async () => {
+    renderAt('/institution/i1/audit', 'learner', [owner])
+    await vi.waitFor(() => expect(document.title).toBe('ประวัติการทำรายการ · CertChain'))
+  })
+})
+
 describe('legal pages', () => {
   it.each([
     ['/privacy', 'นโยบายความเป็นส่วนตัว', ['controller', 'data', 'blockchain', 'retention', 'rights', 'contact'], '/terms'],

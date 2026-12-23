@@ -4,15 +4,15 @@ import type { NavItem } from './nav'
 import { NavIcon } from './navIcons'
 
 type Props = { items: NavItem[]; hrefOf: (item: NavItem) => string; place: 'top' | 'bottom' }
-const TOP = 'inline-flex min-h-11 items-center rounded-full px-4 font-medium transition-colors duration-150 hover:bg-surface aria-[current=page]:bg-primary aria-[current=page]:text-on-primary'
+const TOP = 'inline-flex min-h-11 items-center whitespace-nowrap rounded-full font-medium transition-colors duration-150 hover:bg-surface aria-[current=page]:bg-primary aria-[current=page]:text-on-primary'
 const CELL = 'flex min-h-16 w-full flex-col items-center justify-center gap-0.5 px-1 text-center font-medium leading-snug aria-[current=page]:bg-primary aria-[current=page]:text-on-primary data-on:bg-primary data-on:text-on-primary'
 
 /** The institution menu (D-085): in the top bar on a computer, at the bottom of the screen on a phone. */
 export function ZoneTabs({ items, hrefOf, place }: Props) {
   if (place === 'top') {
     return (
-      <nav aria-label="เมนูสถาบัน" className="hidden min-w-0 flex-wrap gap-1 md:flex">
-        {items.map((i) => <NavLink key={i.path} to={hrefOf(i)} className={TOP}>{i.label}</NavLink>)}
+      <nav aria-label="เมนูสถาบัน" className="hidden gap-0.5 md:flex lg:gap-1">
+        {items.map((i) => <NavLink key={i.path} to={hrefOf(i)} className={`${TOP} px-2 lg:px-4`}>{i.label}</NavLink>)}
       </nav>
     )
   }
@@ -48,7 +48,7 @@ function More({ items, hrefOf }: Omit<Props, 'place'>) {
       {open && (
         <ul id={panelId} className="absolute bottom-[calc(100%+0.5rem)] right-2 flex w-56 flex-col rounded-lg bg-paper p-2 shadow-card">
           {items.map((i) => (
-            <li key={i.path}><NavLink to={hrefOf(i)} onClick={chosen} className={`${TOP} w-full gap-3`}><NavIcon zone="institution" path={i.path} />{i.label}</NavLink></li>
+            <li key={i.path}><NavLink to={hrefOf(i)} onClick={chosen} className={`${TOP} w-full gap-3 px-4`}><NavIcon zone="institution" path={i.path} />{i.label}</NavLink></li>
           ))}
         </ul>
       )}

@@ -1,7 +1,7 @@
 import type { MemberRole, UserRole } from '../features/auth/session'
 
 /** href: a link out of the zone (no route of its own), e.g. หน้าหลัก = the public home page (D-074). */
-export type NavItem = { path: string; label: string; href?: string; memberRoles?: MemberRole[]; platformRoles?: UserRole[]; extra?: boolean; tabs?: Record<string, string> }
+export type NavItem = { path: string; label: string; href?: string; memberRoles?: MemberRole[]; platformRoles?: UserRole[]; extra?: boolean; title?: string; tabs?: Record<string, string> }
 
 const INST_ADMINS: MemberRole[] = ['owner', 'admin']
 export const ISSUERS: MemberRole[] = ['owner', 'admin', 'issuer']
@@ -24,7 +24,7 @@ export const INSTITUTION_NAV: NavItem[] = [
   { path: 'dashboard', label: 'ภาพรวม' },
   { path: 'certificates', label: 'เกียรติบัตร', memberRoles: ISSUERS },
   { path: 'members', label: 'สมาชิก', memberRoles: INST_ADMINS, tabs: { requests: 'คำขอเข้าร่วมสถาบัน' } },
-  { path: 'audit', label: 'ประวัติ', memberRoles: INST_ADMINS },
+  { path: 'audit', label: 'ประวัติ', title: 'ประวัติการทำรายการ', memberRoles: INST_ADMINS },
   { path: 'info', label: 'ข้อมูลสถาบัน', memberRoles: INST_ADMINS, tabs: { templates: 'แม่แบบเกียรติบัตร' } },
 ]
 

@@ -16,7 +16,7 @@ import { TemplateThumb } from './templateLook'
 const GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4'
 
 /**
- * /institution/:id/templates (owner/admin): the 4 ready-made แม่แบบเกียรติบัตร with a real server preview, and the
+ * /institution/:id/info?tab=templates (owner/admin): the 4 ready-made แม่แบบเกียรติบัตร with a real server preview, and the
  * institution's ค่าเริ่มต้น (template + ผู้ลงนาม) that pre-fill แม่แบบสำเร็จรูป on the issue page.
  */
 export function TemplatesPage() {
