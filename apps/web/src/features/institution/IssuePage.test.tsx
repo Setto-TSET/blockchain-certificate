@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { thaiDate } from '../../lib/format'
+import { msgOf } from '../../lib/messages'
+import { subscribeToasts, type Toast } from '../../lib/notify'
 import { issueCertificate, listAllIssued, previewCertificate, retryCertificate } from '../../services/certificates'
 import { listRecipients } from '../../services/members'
 import { uploadImage } from '../../services/images'
@@ -26,15 +29,14 @@ vi.mock('../auth/useReauth', () => ({ useReauth: () => ({ ensure, dialog: null }
 
 function renderPage(search = '') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/institution/i1/certificates/issue${search}`]}>
-        <Routes><Route path="/institution/:instId/*" element={<IssuePage />} /></Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+  router = createMemoryRouter(
+    [{ path: '/institution/:instId/certificates/issue', element: <IssuePage /> }, { path: '*', element: <p>หน้าอื่น</p> }],
+    { initialEntries: ['/before', `/institution/i1/certificates/issue${search}`], initialIndex: 1 },
   )
+  render(<QueryClientProvider client={qc}><RouterProvider router={router} /></QueryClientProvider>)
   return qc
 }
+let router: ReturnType<typeof createMemoryRouter>
 
 const csvFile = (text: string) => new File([`\uFEFF${text}`], 'รายชื่อ.csv', { type: 'text/csv' })
 const ok = (id: string) => ({ ok: true as const, data: { id, cert_uid: '0x', status: 'verified' as const, tx_hash: '0x1', cid: 'bafy' } })
@@ -63,7 +65,7 @@ async function pickAndReachRun(user: User) {
   expect(screen.getByText('2 ใบ (1 คน 1 ใบ)')).toBeInTheDocument()
   expect(await screen.findByTitle('ตัวอย่างเกียรติบัตรใบแรก')).toBeInTheDocument()
   expect(previewCertificate).toHaveBeenCalledWith(expect.objectContaining({ recipient_name: 'สมหญิง ใจดี', activity_name: 'ค่ายวิทย์', template: 'modern' }))
-  await next(user, 'ยืนยันและออกเกียรติบัตร')
+  await next(user, 'ออกเกียรติบัตร')
   await screen.findByRole('heading', { name: 'ความคืบหน้า' })
 }
 
@@ -206,7 +208,7 @@ describe('IssuePage, many people', () => {
     expect(screen.queryByText('ผู้ลงนาม')).not.toBeInTheDocument()
     await screen.findByTitle('ตัวอย่างเกียรติบัตรใบแรก')
     expect(previewCertificate).toHaveBeenCalledWith(expect.objectContaining({ recipient_name: 'สมหญิง ใจดี', custom }))
-    await next(user, 'ยืนยันและออกเกียรติบัตร')
+    await next(user, 'ออกเกียรติบัตร')
     await screen.findByRole('heading', { name: 'ความคืบหน้า' })
     await vi.waitFor(() => expect(issueCertificate).toHaveBeenCalledWith(expect.objectContaining({ student_email: 's@x.th', custom }), undefined))
   })
@@ -233,8 +235,10 @@ describe('one person', () => {
     expect(screen.getByRole('heading', { name: 'เลือกผู้รับ' })).toBeInTheDocument()
     await addPerson(user, 'แขก รับเชิญ', 'guest@x.th')
     expect(await screen.findByText('รายการซ้ำ')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('ชื่อ-นามสกุลผู้รับ'))
+    await user.clear(screen.getByLabelText('อีเมลผู้รับ'))
     await next(user)
-    await user.click(await screen.findByRole('button', { name: 'ยืนยันและออกเกียรติบัตร' }))
+    await user.click(await screen.findByRole('button', { name: 'ออกเกียรติบัตร' }))
     expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
     expect(vi.mocked(issueCertificate).mock.calls[0]![0]).toMatchObject({ recipient_name: 'แขก รับเชิญ', student_email: 'guest@x.th', template: 'classic' })
   })
@@ -257,7 +261,7 @@ describe('one person', () => {
     await next(user)
     expect(await screen.findByTitle('ตัวอย่าง cert.pdf')).toBeInTheDocument()
     expect(previewCertificate).not.toHaveBeenCalled()
-    await next(user, 'ยืนยันและออกเกียรติบัตร')
+    await next(user, 'ออกเกียรติบัตร')
     await screen.findByText('สรุปผล')
     const [input, file] = vi.mocked(issueCertificate).mock.calls[0]!
     expect(file).toBe(pdf)
@@ -289,7 +293,7 @@ it('refusing to confirm identity keeps the review on screen and issues nothing',
   await next(user)
   await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
   await next(user)
-  await next(user, 'ยืนยันและออกเกียรติบัตร')
+  await next(user, 'ออกเกียรติบัตร')
   expect(await screen.findByRole('heading', { name: 'ตรวจทานและออก' })).toBeInTheDocument()
   expect(issueCertificate).not.toHaveBeenCalled()
 })
@@ -327,11 +331,11 @@ const toReview = async (user: User) => {
   await next(user)
   await screen.findByRole('heading', { name: 'ตรวจทานและออก' })
 }
-const send = async (user: User) => { await toReview(user); await next(user, 'ยืนยันและออกเกียรติบัตร') }
+const send = async (user: User) => { await toReview(user); await next(user, 'ออกเกียรติบัตร') }
 const rowsNow = () => within(screen.getByRole('list', { name: 'สถานะรายแถว' })).getAllByRole('listitem')
 
 describe('unknown outcomes', () => {
-  it.each(['network_error', 'internal_error'])('%s is not reported as a failure and is sent again with the same key', async (code) => {
+  it.each(['internal_error'])('%s is not reported as a failure and is sent again with the same key', async (code) => {
     vi.mocked(issueCertificate).mockResolvedValueOnce(ok('c1')).mockResolvedValueOnce({ ok: false, code }).mockResolvedValueOnce(ok('c2'))
     const user = userEvent.setup()
     renderPage()
@@ -348,7 +352,7 @@ describe('unknown outcomes', () => {
   })
 
   it('stays unknown, and is sent again, when the next try pauses before reaching it', async () => {
-    vi.mocked(issueCertificate).mockResolvedValueOnce({ ok: false, code: 'network_error' }).mockResolvedValueOnce(ok('c2'))
+    vi.mocked(issueCertificate).mockResolvedValueOnce({ ok: false, code: 'internal_error' }).mockResolvedValueOnce(ok('c2'))
       .mockResolvedValueOnce({ ok: false, code: 'forbidden' }).mockResolvedValueOnce(ok('c1'))
     const user = userEvent.setup()
     renderPage()
@@ -356,6 +360,7 @@ describe('unknown outcomes', () => {
     await user.click(await screen.findByRole('button', { name: /ลองอีกครั้งเฉพาะ/ }))
     const resume = await screen.findByRole('button', { name: 'ดำเนินการต่อ (เหลือ 1 ใบ)' })
     expect(within(rowsNow()[0]!).getByText('ยังไม่ทราบผล')).toBeInTheDocument()
+    expect(within(rowsNow()[0]!).getByText(msgOf('internal_error').title)).toBeInTheDocument() // the reason is kept
     expect(screen.queryByText(/ยังไม่ได้ออก/)).toBeNull()
     await user.click(resume)
     await vi.waitFor(() => expect(within(rowsNow()[0]!).getByText('สำเร็จ')).toBeInTheDocument())
@@ -391,7 +396,7 @@ describe('while sending', () => {
     const user = userEvent.setup()
     renderPage()
     await toReview(user)
-    await user.dblClick(screen.getByRole('button', { name: /ยืนยันและออกเกียรติบัตร/ }))
+    await user.dblClick(screen.getByRole('button', { name: /ออกเกียรติบัตร/ }))
     await user.click(screen.getByRole('button', { name: 'ย้อนกลับ' }))
     await user.click(screen.getByRole('button', { name: /^ขั้นที่ 1/ }))
     expect(screen.getByRole('heading', { name: 'ตรวจทานและออก' })).toBeInTheDocument()
@@ -408,7 +413,7 @@ describe('while sending', () => {
     renderPage()
     await send(user)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'ยืนยันและออกเกียรติบัตร' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'ออกเกียรติบัตร' })).toHaveFocus()
   })
 })
 
@@ -431,7 +436,7 @@ it('a new run after a link with an activity starts empty', async () => {
   await next(user)
   await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
   await next(user)
-  await next(user, 'ยืนยันและออกเกียรติบัตร')
+  await next(user, 'ออกเกียรติบัตร')
   await user.click(await screen.findByRole('button', { name: 'ออกชุดใหม่' }))
   expect(await screen.findByLabelText('ชื่อกิจกรรม')).toHaveValue('')
 })
@@ -448,4 +453,149 @@ it('buttons that vanish or switch off hand the focus to the number chosen', asyn
   await user.click(screen.getByLabelText('เลือก สมหญิง ใจดี'))
   await user.click(screen.getByRole('button', { name: 'ล้างที่เลือก' }))
   expect(screen.getByText(/เลือกแล้ว/)).toHaveFocus()
+})
+
+describe('a lost connection', () => {
+  it('pauses on the first one and sends the rest only when asked, with the same keys', async () => {
+    vi.mocked(issueCertificate).mockResolvedValueOnce({ ok: false, code: 'network_error' }).mockResolvedValue(ok('c1'))
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    const resume = await screen.findByRole('button', { name: 'ดำเนินการต่อ (เหลือ 2 ใบ)' })
+    expect(issueCertificate).toHaveBeenCalledTimes(1)
+    expect(within(rowsNow()[0]!).getByText('ยังไม่ทราบผล')).toBeInTheDocument()
+    expect(within(rowsNow()[1]!).getByText('รอ')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(msgOf('network_error').title)
+    await user.click(resume)
+    expect(await screen.findByText('สรุปผล')).toBeInTheDocument()
+    const keys = vi.mocked(issueCertificate).mock.calls.map((c) => c[0].idempotency_key)
+    expect(keys[1]).toBe(keys[0])
+  })
+
+  it('a stop with only unknown ones left counts the same as the button', async () => {
+    const held = deferred<ReturnType<typeof ok>>()
+    vi.mocked(issueCertificate).mockResolvedValueOnce({ ok: false, code: 'internal_error' }).mockResolvedValueOnce({ ok: false, code: 'internal_error' })
+      .mockReturnValueOnce(held.promise)
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    await user.click(await screen.findByRole('button', { name: /ลองอีกครั้งเฉพาะ/ }))
+    await user.click(screen.getByRole('button', { name: 'หยุดหลังใบนี้' }))
+    await act(async () => { held.resolve(ok('c1')) })
+    expect(await screen.findByRole('button', { name: 'ดำเนินการต่อ (เหลือ 1 ใบ)' })).toBeInTheDocument()
+    expect(screen.getByText(/หยุดแล้ว/)).toHaveTextContent('เหลืออีก 1 ใบ')
+  })
+})
+
+describe('leaving while sending', () => {
+  let toasts: Toast[] = []
+  subscribeToasts((t) => { toasts = t })
+  const path = () => router.state.location.pathname
+  /** useBlocker registers in a second effect pass: let it run before navigating, as it has long before a person could click. */
+  const go = async (to: string) => { await act(async () => {}); await act(() => router.navigate(to)) }
+
+  it('asks first: staying keeps the run, leaving stops it after the current one and reports the numbers', async () => {
+    const first = deferred<ReturnType<typeof ok>>()
+    vi.mocked(issueCertificate).mockReturnValue(first.promise)
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    await go('/institution/i1/members')
+    expect(path()).toBe('/institution/i1/certificates/issue')
+    const box = screen.getByRole('dialog', { name: 'กำลังออกเกียรติบัตรอยู่' })
+    const stay = within(box).getByRole('button', { name: 'อยู่หน้านี้ต่อ' })
+    expect(stay).toHaveFocus()
+    await user.click(stay)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await act(() => router.navigate(-1)) // Back
+    expect(path()).toBe('/institution/i1/certificates/issue')
+    await user.click(screen.getByRole('button', { name: 'ออกจากหน้านี้' }))
+    await vi.waitFor(() => expect(path()).toBe('/before'))
+    await act(async () => { first.resolve(ok('c1')) })
+    expect(toasts.at(-1)).toMatchObject({ kind: 'error', title: msgOf('issue_left').title, detail: 'ออกแล้ว 1 ใบ · ยังไม่ทราบผล 0 ใบ · ยังไม่ได้ส่ง 1 ใบ' })
+    expect(issueCertificate).toHaveBeenCalledTimes(1)
+  })
+
+  it('also reports when the page is left while identity is being confirmed', async () => {
+    vi.mocked(issueCertificate).mockResolvedValue({ ok: false, code: 'reauth_required' })
+    ensure.mockResolvedValueOnce(true).mockReturnValue(new Promise(() => {}))
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    await vi.waitFor(() => expect(ensure).toHaveBeenCalledTimes(2))
+    await go('/before')
+    await user.click(screen.getByRole('button', { name: 'ออกจากหน้านี้' }))
+    await vi.waitFor(() => expect(toasts.at(-1)?.detail).toBe('ออกแล้ว 0 ใบ · ยังไม่ทราบผล 0 ใบ · ยังไม่ได้ส่ง 2 ใบ'))
+  })
+
+  it('moves freely once the run is over', async () => {
+    vi.mocked(issueCertificate).mockResolvedValue(ok('c1'))
+    const user = userEvent.setup()
+    renderPage()
+    await send(user)
+    await screen.findByText('สรุปผล')
+    await act(() => router.navigate('/before'))
+    expect(path()).toBe('/before')
+  })
+})
+
+describe('the review names who gets it', () => {
+  const review = async (user: User, ...names: string[]) => {
+    await next(user)
+    for (const n of names) await user.click(await screen.findByLabelText(`เลือก ${n}`))
+    await next(user)
+    await screen.findByRole('heading', { name: 'ตรวจทานและออก' })
+  }
+  const summary = (term: string) => screen.getByText(term, { selector: 'dt' }).nextElementSibling
+
+  it('one person, also with an own file, and the expiry date when set', async () => {
+    const user = userEvent.setup()
+    renderPage('?activity=x')
+    await user.click(await screen.findByRole('radio', { name: 'อัปโหลดไฟล์ที่ทำเสร็จแล้ว' }))
+    await user.upload(screen.getByLabelText('เลือกไฟล์เกียรติบัตร'), new File(['%PDF'], 'c.pdf', { type: 'application/pdf' }))
+    fireEvent.change(screen.getByLabelText('วันหมดอายุ (ไม่บังคับ)'), { target: { value: '2027-03-31' } })
+    await review(user, 'สมหญิง ใจดี')
+    expect(summary('ผู้รับ')).toHaveTextContent('สมหญิง ใจดี · S@X.th')
+    expect(summary('วันหมดอายุ')).toHaveTextContent(thaiDate('2027-03-31T23:59:59+07:00'))
+  })
+
+  it('several: the list is open, and no expiry line without a date', async () => {
+    const user = userEvent.setup()
+    renderPage('?activity=x')
+    await screen.findByLabelText('ชื่อกิจกรรม')
+    await review(user, 'สมหญิง ใจดี', 'สมชาย ดีมาก')
+    const list = screen.getByText('รายชื่อผู้รับ (2 คน)').closest('details')!
+    expect(list).toHaveAttribute('open')
+    expect(list).toHaveTextContent('สมชาย ดีมาก b@x.th')
+    expect(screen.queryByText('วันหมดอายุ', { selector: 'dt' })).toBeNull()
+  })
+})
+
+describe('what was typed or dropped is not lost in silence', () => {
+  const toRecipients = async (user: User) => { await screen.findByLabelText('ชื่อกิจกรรม'); await next(user); await screen.findByRole('heading', { name: 'เลือกผู้รับ' }) }
+
+  it.each([['ชื่อ-นามสกุลผู้รับ', 'แขก'], ['อีเมลผู้รับ', 'g@x.th']])('text left in %s holds the step and takes the focus', async (label, text) => {
+    const user = userEvent.setup()
+    renderPage('?activity=x')
+    await toRecipients(user)
+    await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+    await user.type(screen.getByLabelText(label), text)
+    await next(user)
+    expect(await screen.findByRole('alert')).toHaveTextContent(msgOf('recipient_not_added').title)
+    expect(screen.getByLabelText(label)).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'เลือกผู้รับ' })).toBeInTheDocument()
+    await user.clear(screen.getByLabelText(label))
+    await next(user)
+    expect(await screen.findByRole('heading', { name: 'ตรวจทานและออก' })).toBeInTheDocument()
+  })
+
+  it('a dropped file of another type is refused', async () => {
+    const user = userEvent.setup()
+    renderPage('?activity=x')
+    await user.click(await screen.findByRole('radio', { name: 'อัปโหลดไฟล์ที่ทำเสร็จแล้ว' }))
+    const zone = screen.getByText(/ลากไฟล์มาวาง/).parentElement!
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['x'], 'a.txt', { type: 'text/plain' })] } })
+    expect(screen.getByRole('alert')).toHaveTextContent(msgOf('file_type_not_allowed').title)
+    expect(screen.queryByText('a.txt')).toBeNull()
+  })
 })

@@ -8,7 +8,7 @@ import { Wizard, type WizardStep } from '../../components/wizard/Wizard'
 import { getInstitution } from '../../services/institutions'
 import { useReauth } from '../auth/useReauth'
 import { activityKey } from './albums'
-import { checkActivity, checkRecipients, type IssueData } from './issueData'
+import { checkActivity, checkRecipients, focusDraft, type IssueData } from './issueData'
 import { IssueRun } from './IssueRun'
 import { ActivityStep, RecipientStep, Review } from './IssueSteps'
 import { initialChoice, type TemplateChoice } from './templateChoice'
@@ -52,11 +52,16 @@ function IssueFlow({ instId, defaults, activity, onAgain }: { instId: string; de
     },
     {
       id: 'recipients', title: 'เลือกผู้รับ', description: 'เลือกจากสมาชิก พิมพ์ชื่อกับอีเมล หรือนำเข้าจากไฟล์ CSV',
-      render: ({ data, setData }) => <RecipientStep instId={instId} data={data} setData={setData} />, validate: checkRecipients,
+      render: ({ data, setData }) => <RecipientStep instId={instId} data={data} setData={setData} />,
+      validate: (d) => {
+        const ok = checkRecipients(d)
+        if (ok === 'recipient_not_added') focusDraft(d)
+        return ok
+      },
     },
     {
       id: 'review', title: 'ตรวจทานและออก', description: 'ออกแล้วแก้ไขไม่ได้ ทำได้เพียงเพิกถอน',
-      render: ({ data }) => <Review instId={instId} data={data} />, nextLabel: 'ยืนยันและออกเกียรติบัตร',
+      render: ({ data }) => <Review instId={instId} data={data} />, nextLabel: 'ออกเกียรติบัตร',
       validate: async (d) => {
         if (!(await ensure())) return 'reauth_required'
         setRunning(d)

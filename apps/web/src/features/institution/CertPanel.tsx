@@ -25,8 +25,11 @@ export function CertPanel({ cert, instId, onClose }: { cert: IssuedCert | null; 
   const [busy, setBusy] = useState(false)
 
   const retry = async (c: IssuedCert) => {
-    if (!(await ensure())) return setResult({ ok: false, code: 'reauth_required' })
-    setBusy(true)
+    setBusy(true) // before the identity check, so a second press finds the button locked
+    if (!(await ensure())) {
+      setBusy(false)
+      return setResult({ ok: false, code: 'reauth_required' })
+    }
     const r = await retryCertificate(c.id)
     setBusy(false)
     onClose()

@@ -32,6 +32,13 @@ describe('Wizard', () => {
     expect(screen.getByText('STEP TWO')).toBeInTheDocument()
   })
 
+  it('the action bar has the colour of the card around it', () => {
+    render(<Wizard steps={steps} initial={initial} />)
+    const bar = screen.getByRole('button', { name: 'ถัดไป' }).parentElement!
+    expect(bar).toHaveClass('bg-paper')
+    expect(bar).not.toHaveClass('bg-surface')
+  })
+
   it('shows progress as x/y', () => {
     render(<Wizard steps={steps} initial={initial} />)
     expect(screen.getByText('ขั้นที่ 1/3: ขั้นแรก')).toBeInTheDocument()

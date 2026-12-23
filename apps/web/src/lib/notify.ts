@@ -34,11 +34,12 @@ export function notifySuccess(title: string, detail?: string): void {
   push({ kind: 'success', title, detail })
 }
 
-export function notifyResult<T>(result: Result<T>, success: string): Result<T> {
+/** `failureDetail` replaces the catalogue's second line, for numbers only the caller knows. */
+export function notifyResult<T>(result: Result<T>, success: string, failureDetail?: string): Result<T> {
   if (result.ok) push({ kind: 'success', title: success })
   else {
     const m = msgOf(result.code)
-    push({ kind: 'error', title: m.title, detail: m.detail, action: m.action })
+    push({ kind: 'error', title: m.title, detail: failureDetail ?? m.detail, action: m.action })
   }
   return result
 }

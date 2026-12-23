@@ -11,9 +11,16 @@ export type Extra = { id: string; recipient_name: string; student_email: string 
 export type IssueData = {
   activity: Activity; design: Design; tpl: TemplateChoice; custom: CustomLayout | null; file: File | null
   picked: Recipient[]; extra: Extra[]
+  /** Typed into "เพิ่มผู้รับ" but not added yet. */
+  draft?: { name: string; email: string }
   /** Idempotency key per email address, fixed when the person is first added. */
   keys: Record<string, string>
 }
+
+export const DRAFT_NAME_ID = 'recipient-draft-name'
+export const DRAFT_EMAIL_ID = 'recipient-draft-email'
+/** The field that still has text in it. */
+export const focusDraft = (d: IssueData) => document.getElementById(d.draft?.name.trim() ? DRAFT_NAME_ID : DRAFT_EMAIL_ID)?.focus()
 
 export const emailKey = (e: string) => e.trim().toLowerCase()
 export const emailsOf = (d: IssueData) => [...d.picked.map((p) => emailKey(p.email)), ...d.extra.map((x) => emailKey(x.student_email))]
@@ -35,6 +42,7 @@ export function checkActivity(d: IssueData): true | string {
 }
 
 export function checkRecipients(d: IssueData): true | string {
+  if (d.draft?.name.trim() || d.draft?.email.trim()) return 'recipient_not_added'
   const n = peopleCount(d)
   if (n === 0) return 'batch_no_recipients'
   if (n > maxRecipients(d)) return d.design === 'file' ? 'file_one_recipient' : 'batch_too_many_rows'

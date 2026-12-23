@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { LeaveGuard } from '../../components/LeaveGuard'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
@@ -33,14 +34,6 @@ export function RevokeDialog({ instId, open, items, onClose, onDone }: {
   const shown = running?.items ?? items
   const reason = (choice === OTHER ? other : choice).trim()
   const close = () => { if (!busy) { setError(null); onClose() } }
-
-  // ponytail: warns on reload and tab close only; the browser's Back button still leaves the page. Add a router blocker if that happens in practice.
-  useEffect(() => {
-    if (!busy) return
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [busy])
 
   // After the result closes, the button that opened the run is gone. This runs after the dialog's own close.
   useEffect(() => {
@@ -127,6 +120,7 @@ export function RevokeDialog({ instId, open, items, onClose, onDone }: {
           <Button variant="secondary" disabled={busy} onClick={close}>ยกเลิก</Button>
         </div>
       </Dialog>
+      {busy && <LeaveGuard />}
       <ResultDialog result={result} onClose={() => setResult(null)} />
       {dialog}
     </>

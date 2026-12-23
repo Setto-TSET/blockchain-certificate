@@ -78,7 +78,12 @@ export async function sendRows(rows: BatchRow[], send: (row: BatchRow) => Promis
       }
       onRow(r.id, { status: 'running' })
       const step = await send(r)
-      if (step.kind === 'done') { onRow(r.id, step.out); break }
+      if (step.kind === 'done') {
+        onRow(r.id, step.out)
+        // No connection: the rest would only pile up as unknown.
+        if (step.out.status === 'unknown' && step.out.code === 'network_error') return { kind: 'paused', code: 'network_error' }
+        break
+      }
       onRow(r.id, { status: 'waiting' })
       if (step.kind === 'halt') return { kind: 'paused', code: step.code }
       if (step.code === 'reauth_required') {

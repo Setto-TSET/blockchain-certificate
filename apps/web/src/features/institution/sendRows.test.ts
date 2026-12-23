@@ -63,6 +63,12 @@ describe('sendRows', () => {
     expect(await t.run()).toEqual({ kind: 'paused', code: null })
     expect(t.sent).toEqual([])
   })
+  it('pauses at the first lost connection, leaving that one unknown and the rest unsent', async () => {
+    const t = setup([ok, { kind: 'done', out: { status: 'unknown', code: 'network_error' } }])
+    expect(await t.run()).toEqual({ kind: 'paused', code: 'network_error' })
+    expect(t.sent).toEqual(['a', 'b'])
+    expect(status(t.out)).toEqual(['success', 'unknown', 'waiting'])
+  })
   it('stops on an error everyone would get, leaving that person waiting', async () => {
     const t = setup([ok, { kind: 'halt', code: 'forbidden' }])
     expect(await t.run()).toEqual({ kind: 'paused', code: 'forbidden' })

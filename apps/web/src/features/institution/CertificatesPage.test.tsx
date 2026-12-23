@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
 import { AuthContext, type AuthState } from '../auth/useAuth'
 import type { MemberRole } from '../auth/session'
 import { listAllIssued, retryCertificate, revokeCertificate, type IssuedCert } from '../../services/certificates'
@@ -18,6 +18,7 @@ const cert = (over: Partial<IssuedCert>): IssuedCert => ({ id: 'c1', recipient_n
 const CERTS = [cert({}), cert({ id: 'c2', recipient_name: 'สมชาย ดีมาก', status: 'failed' }), cert({ id: 'c3', activity_name: 'อบรม AI', status: 'revoked', revoke_reason: 'ออกซ้ำ' })]
 
 let where = ''
+let router: ReturnType<typeof createMemoryRouter>
 function Where() { const l = useLocation(); where = l.pathname + decodeURIComponent(l.search); return null }
 function renderAt(search = '', role: MemberRole = 'owner') {
   const auth = { memberships: [{ institution_id: 'i1', member_role: role, institution_name: 'สถาบัน' }] } as unknown as AuthState
@@ -25,9 +26,10 @@ function renderAt(search = '', role: MemberRole = 'owner') {
   render(
     <QueryClientProvider client={qc}>
       <AuthContext.Provider value={auth}>
-        <MemoryRouter initialEntries={[`/institution/i1/certificates${search}`]}>
-          <Where /><Routes><Route path="/institution/:instId/certificates" element={<CertificatesPage />} /></Routes>
-        </MemoryRouter>
+        <RouterProvider router={(router = createMemoryRouter(
+          [{ path: '/institution/:instId/certificates', element: <><Where /><CertificatesPage /></> }, { path: '*', element: <p>หน้าอื่น</p> }],
+          { initialEntries: ['/before', `/institution/i1/certificates${search}`], initialIndex: 1 },
+        ))} />
       </AuthContext.Provider>
     </QueryClientProvider>,
   )
@@ -127,6 +129,21 @@ describe('certificate panel', () => {
     expect(await screen.findByText('เหตุผล: ออกซ้ำ')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'แชร์' })).toBeNull()
   })
+  it('two presses while identity is being confirmed start one retry, and a refusal frees the button', async () => {
+    let answer!: (ok: boolean) => void
+    ensure.mockReturnValue(new Promise<boolean>((r) => { answer = r }))
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('button', { name: 'สมชาย ดีมาก' }))
+    const again = await screen.findByRole('button', { name: /ลองอีกครั้ง/ })
+    await user.click(again)
+    await user.click(again)
+    expect(ensure).toHaveBeenCalledTimes(1)
+    await act(async () => { answer(false) })
+    expect(again).toBeEnabled()
+    expect(retryCertificate).not.toHaveBeenCalled()
+  })
+
   it('a failed one can be tried again after confirming who you are', async () => {
     vi.mocked(retryCertificate).mockResolvedValue({ ok: true, data: { id: 'c2', cert_uid: '0x', status: 'verified', tx_hash: '0x1', cid: 'b' } })
     const user = userEvent.setup()
@@ -344,6 +361,26 @@ describe('revoking', () => {
     expect(await screen.findByText(/เพิกถอน 2 ใบ ใครตรวจสอบ/)).toBeInTheDocument()
     expect(revokeCertificate).toHaveBeenCalledTimes(2)
     expect(leaving()).toBe(false)
+  })
+
+  it('stays put during a run, without offering to leave, and moves freely after it', async () => {
+    const held = deferred<typeof done>()
+    vi.mocked(listAllIssued).mockResolvedValue(many(1))
+    vi.mocked(revokeCertificate).mockReturnValue(held.promise)
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await sendAll(user)
+    const here = router.state.location
+    for (const to of [() => router.navigate('/before'), () => router.navigate(-1), () => router.navigate('/institution/i1/certificates')]) {
+      await act(to)
+      expect(router.state.location.pathname + router.state.location.search).toBe(here.pathname + here.search)
+    }
+    expect(screen.queryByRole('button', { name: 'ออกจากหน้านี้' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'เพิกถอนเกียรติบัตร 1 ใบ' })).toBeInTheDocument()
+    await act(async () => { held.resolve(done) })
+    await screen.findByRole('dialog', { name: 'เพิกถอนเกียรติบัตรแล้ว' })
+    await act(() => router.navigate('/before'))
+    expect(router.state.location.pathname).toBe('/before')
   })
 
   it('a double press starts one run', async () => {

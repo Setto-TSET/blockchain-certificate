@@ -2,6 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { LeaveGuard } from '../../components/LeaveGuard'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
@@ -39,17 +40,27 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
   const started = useRef(false)
   const ensureRef = useRef(ensure)
   const fresh = useRef({ until: 0 })
-  /** Rows whose certificate may exist. Waiting for another try does not make that known. */
-  const unsure = useRef(new Set<string>())
+  /** Rows whose certificate may exist, with what made them so. Waiting for another try does not make that known. */
+  const unsure = useRef(new Map<string, RowOutcome>())
+  /** The page was left: report by toast, and do not wait for an identity check whose dialog is gone. */
+  const left = useRef(false)
+  const abandon = useRef(() => {})
   useEffect(() => { ensureRef.current = ensure }, [ensure])
 
   const set = (id: string, next: RowOutcome) => {
-    if (next.status === 'unknown') unsure.current.add(id)
+    if (next.status === 'unknown') unsure.current.set(id, next)
     else if (next.status !== 'waiting' && next.status !== 'running') unsure.current.delete(id)
-    const o: RowOutcome = next.status === 'waiting' && unsure.current.has(id) ? { ...outRef.current[id], status: 'unknown' } : next
+    const o = (next.status === 'waiting' && unsure.current.get(id)) || next
     outRef.current = { ...outRef.current, [id]: o }
     setOut(outRef.current)
   }
+  const reportLeft = () => {
+    const all = Object.values(outRef.current)
+    const n = (...s: RowStatus[]) => all.filter((o) => s.includes(o.status)).length.toLocaleString('th-TH')
+    const failures = all.some((o) => o.status === 'failed') ? ` · ไม่สำเร็จ ${n('failed')} ใบ` : ''
+    notifyResult({ ok: false, code: 'issue_left' }, '', `ออกแล้ว ${n('success', 'pending')} ใบ · ยังไม่ทราบผล ${n('unknown')} ใบ · ยังไม่ได้ส่ง ${n('waiting')} ใบ${failures}`)
+  }
+
   const run = async (queue: BatchRow[]) => {
     stopRef.current = false
     setStopping(false)
@@ -60,13 +71,18 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
     const file = data.design === 'file' ? data.file ?? undefined : undefined
     const end = await sendRows(queue, (r) => issueOne(toIssueInput(r, instId, tpl, custom), file), {
       // A throw here would leave the run "sending" for ever: treat it as not confirmed.
-      ensure: () => ensureRef.current().catch(() => false), stopped: () => stopRef.current, onRow: set, onWait: setCountdown, fresh: fresh.current,
+      ensure: () => new Promise<boolean>((resolve) => {
+        abandon.current = () => resolve(false)
+        ensureRef.current().then(resolve, () => resolve(false))
+      }),
+      stopped: () => stopRef.current, onRow: set, onWait: setCountdown, fresh: fresh.current,
     })
     setStopping(false)
     setCountdown(0)
     // Also after a pause: some certificates may exist already.
     void qc.invalidateQueries({ queryKey: ['issued', instId] })
     void qc.invalidateQueries({ queryKey: ['inst-dashboard', instId] })
+    if (left.current) return reportLeft()
     if (end.kind === 'paused') {
       setPauseCode(end.code)
       return setPhase('paused')
@@ -86,9 +102,14 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
     void run(rows)
   })
   useEffect(() => {
+    left.current = false
     start()
     // Leaving the page in-app: finish the row in flight, send nothing more.
-    return () => { stopRef.current = true }
+    return () => {
+      left.current = true
+      stopRef.current = true
+      abandon.current()
+    }
   }, [])
 
   // The wizard, and later the pressed button, are gone: hand the focus to the heading.
@@ -96,27 +117,19 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
   useEffect(() => { heading.current?.focus() }, [phase])
 
   const busy = phase === 'running'
-  // ponytail: warns on reload and tab close only; the menu and the browser's Back button still leave the page (the row in flight finishes, the rest are not sent). Add a router blocker if that happens in practice.
-  useEffect(() => {
-    if (!busy) return
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [busy])
-
   const list = rows.map((r) => ({ r, o: out[r.id] ?? { status: 'waiting' as const } }))
   const count = (s: RowStatus) => list.filter((x) => x.o.status === s).length
   const finished = list.filter((x) => x.o.status === 'success' || x.o.status === 'pending' || x.o.status === 'failed' || x.o.status === 'unknown').length
   const unknown = count('unknown')
   // Not done for sure. Sending these again is safe: same key, so no second certificate.
   const again = list.filter((x) => x.o.status === 'failed' || x.o.status === 'unknown').map((x) => x.r)
-  const left = list.filter((x) => x.o.status === 'waiting' || x.o.status === 'running').map((x) => x.r)
   const resume = list.filter((x) => x.o.status === 'waiting' || x.o.status === 'unknown').map((x) => x.r)
   const pct = rows.length ? Math.round((finished / rows.length) * 100) : 0
   const download = () => downloadCsvText(`ผลการออกเกียรติบัตร-${new Date().toISOString().slice(0, 10)}.csv`, resultCsv(rows, out))
 
   return (
     <div className="flex flex-col gap-5 rounded-lg bg-paper p-6 shadow-card">
+      {busy && <LeaveGuard canLeave />}
       <h2 ref={heading} tabIndex={-1} className="text-2xl">ความคืบหน้า</h2>
       <p className="text-ink-soft">อย่าปิดหรือออกจากหน้านี้จนกว่าจะเสร็จ ใบที่ออกแล้วจะไม่ถูกออกซ้ำ</p>
       <div className="flex flex-col gap-2">
@@ -147,7 +160,9 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
       )}
       {phase === 'paused' && (
         <div className="flex flex-col gap-3">
-          {pauseCode ? <FormError code={pauseCode} /> : <p className="font-medium">หยุดแล้ว เหลืออีก {left.length.toLocaleString('th-TH')} ใบที่ยังไม่ได้ออก</p>}
+          {pauseCode ? <FormError code={pauseCode} /> : (
+            <p className="font-medium">หยุดแล้ว เหลืออีก {resume.length.toLocaleString('th-TH')} ใบ{unknown > 0 ? `ที่ยังต้องส่ง รวมใบที่ยังไม่ทราบผล ${unknown.toLocaleString('th-TH')} ใบ` : 'ที่ยังไม่ได้ออก'}</p>
+          )}
         </div>
       )}
 

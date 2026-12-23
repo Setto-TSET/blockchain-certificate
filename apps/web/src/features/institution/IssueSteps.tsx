@@ -9,6 +9,7 @@ import { FormError } from '../../components/ui/FormError'
 import { SkeletonCards } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
 import { downloadCsvText } from '../../lib/csv'
+import { thaiDate } from '../../lib/format'
 import { MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { msgOf } from '../../lib/messages'
 import { listAllIssued, previewCertificate, type CertCategory, type CertTemplate } from '../../services/certificates'
@@ -18,7 +19,7 @@ import { activityKey } from './albums'
 import { CATEGORY_LABEL, checkBatchFile, decodeBatch, parseBatch, rowErrors, sampleCsv, type RowErrors } from './batchCsv'
 import { CustomTemplateField } from './CustomTemplateField'
 import {
-  activityErrors, emailKey, emailsOf, maxRecipients, peopleCount, rowsOf, withKeys,
+  activityErrors, DRAFT_EMAIL_ID, DRAFT_NAME_ID, emailKey, emailsOf, maxRecipients, peopleCount, rowsOf, withKeys,
   type Activity, type Design, type IssueData,
 } from './issueData'
 import { TemplatePicker } from './TemplatePicker'
@@ -87,6 +88,8 @@ function FileField({ file, onChange }: { file: File | null; onChange: (f: File) 
   const [error, setError] = useState<string | null>(null)
   const pick = (f: File | undefined) => {
     if (!f) return
+    // A dropped file skips the input's `accept`.
+    if (!ACCEPT.split(',').includes(f.type)) return setError('file_type_not_allowed')
     if (f.size > MAX_FILE) return setError('file_too_large')
     setError(null)
     onChange(f)
@@ -181,8 +184,7 @@ export function RecipientStep({ instId, data, setData }: { instId: string; data:
 
 /** Someone who is not a member. A div, not a form: it sits inside the wizard's form. */
 function ManualRecipient({ data, setData }: { data: IssueData; setData: (p: Partial<IssueData>) => void }) {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const { name, email } = data.draft ?? { name: '', email: '' }
   const [error, setError] = useState<string | null>(null)
   const add = () => {
     if (!name.trim()) return setError('recipient_name_required')
@@ -190,17 +192,15 @@ function ManualRecipient({ data, setData }: { data: IssueData; setData: (p: Part
     if (emailsOf(data).includes(emailKey(email))) return setError('batch_duplicate')
     if (peopleCount(data) >= maxRecipients(data)) return setError(data.design === 'file' ? 'file_one_recipient' : 'batch_too_many_rows')
     setError(null)
-    setData({ extra: [...data.extra, { id: crypto.randomUUID(), recipient_name: name.trim(), student_email: emailKey(email) }], keys: withKeys(data.keys, [email]) })
-    setName('')
-    setEmail('')
+    setData({ extra: [...data.extra, { id: crypto.randomUUID(), recipient_name: name.trim(), student_email: emailKey(email) }], keys: withKeys(data.keys, [email]), draft: undefined })
   }
   const onEnter = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); add() } }
   return (
     <div role="group" aria-label="เพิ่มผู้รับที่ไม่ใช่สมาชิก" className="flex flex-col gap-3 rounded-md border border-rule p-4">
       <p className="font-medium">เพิ่มผู้รับที่ไม่ใช่สมาชิก</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <TextField label="ชื่อ-นามสกุลผู้รับ" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter} />
-        <TextField label="อีเมลผู้รับ" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={onEnter} />
+        <TextField id={DRAFT_NAME_ID} label="ชื่อ-นามสกุลผู้รับ" value={name} maxLength={120} onChange={(e) => setData({ draft: { name: e.target.value, email } })} onKeyDown={onEnter} />
+        <TextField id={DRAFT_EMAIL_ID} label="อีเมลผู้รับ" type="email" inputMode="email" value={email} onChange={(e) => setData({ draft: { name, email: e.target.value } })} onKeyDown={onEnter} />
       </div>
       <FormError code={error} />
       <Button type="button" variant="secondary" className="w-fit" onClick={add}>เพิ่มผู้รับ</Button>
@@ -312,6 +312,8 @@ export function Review({ instId, data }: { instId: string; data: IssueData }) {
     ['แบบเกียรติบัตร', data.design === 'file' ? data.file?.name ?? '' : custom ? 'แบบเกียรติบัตรของสถาบัน' : TEMPLATE_TITLE[data.tpl.template]],
     // An own design or file carries its own signature.
     ...(data.design === 'template' ? [['ผู้ลงนาม', signer ? [signer, data.tpl.signer_title.trim()].filter(Boolean).join(' · ') : 'ไม่ระบุ'] as [string, string]] : []),
+    ...(data.activity.expires_at ? [['วันหมดอายุ', thaiDate(`${data.activity.expires_at}T23:59:59+07:00`)] as [string, string]] : []),
+    ...(n === 1 && first ? [['ผู้รับ', `${first.recipient_name} · ${first.student_email}`] as [string, string]] : []),
     ['เวลาโดยประมาณ', `${Math.max(1, Math.ceil((n * 15) / 60))}–${Math.max(1, Math.ceil((n * 40) / 60))} นาที`],
   ]
   return (
@@ -321,12 +323,12 @@ export function Review({ instId, data }: { instId: string; data: IssueData }) {
           <div key={k} className="contents"><dt className="text-ink-soft">{k}</dt><dd className="break-words font-medium">{v}</dd></div>
         ))}
       </dl>
-      <details className="rounded-md border border-rule p-4">
+      {n > 1 && <details open className="rounded-md border border-rule p-4">
         <summary className="cursor-pointer font-medium">รายชื่อผู้รับ ({n.toLocaleString('th-TH')} คน)</summary>
         <ol className="mt-3 flex list-decimal flex-col gap-1 pl-6">
-          {rows.map((r) => <li key={r.id}>{r.recipient_name} <span className="text-ink-soft">{r.student_email}</span></li>)}
+          {rows.map((r) => <li key={r.id} className="wrap-anywhere">{r.recipient_name} <span className="text-ink-soft">{r.student_email}</span></li>)}
         </ol>
-      </details>
+      </details>}
       {data.design === 'file' ? data.file && <FilePreview file={data.file} /> : (
         <div className="flex flex-col gap-2">
           <p className="font-medium">ตัวอย่างใบแรก{first ? `: ${first.recipient_name}` : ''}</p>
