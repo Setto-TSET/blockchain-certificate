@@ -10,6 +10,11 @@ import { routes } from './router'
 import { ADMIN_NAV, INSTITUTION_NAV, visibleNav } from './nav'
 
 vi.mock('../features/auth/authService', () => ({ signOut: vi.fn() }))
+vi.mock('../services/members', async (load) => ({
+  ...(await load<typeof import('../services/members')>()),
+  listMembers: vi.fn().mockResolvedValue([]), listInvitations: vi.fn().mockResolvedValue([]),
+  listMemberCertificates: vi.fn().mockResolvedValue({}), listJoinRequests: vi.fn().mockResolvedValue([]),
+}))
 vi.mock('../services/institutions', () => ({
   getInstitution: vi.fn().mockResolvedValue({ id: 'i1', name: 'มหาวิทยาลัยตัวอย่าง', address: 'กรุงเทพฯ', contact_email: null, website: null, status: 'approved' }),
 }))
@@ -89,6 +94,15 @@ describe('routes', () => {
   it('issuer is forbidden from members page', async () => {
     renderAt('/institution/i1/members', 'educator', [issuerOf('i1')])
     expect(await screen.findByText('คุณไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeInTheDocument()
+  })
+  it.each([
+    ['members', 'สมาชิก'], ['members?tab=requests', 'คำขอเข้าร่วมสถาบัน'],
+    ['info', 'ข้อมูลสถาบัน'], ['info?tab=templates', 'แม่แบบเกียรติบัตร'],
+  ])('the document title follows the open tab: %s', async (path, title) => {
+    renderAt(`/institution/i1/${path}`, 'learner', [{ ...issuerOf('i1'), member_role: 'owner' }])
+    await vi.waitFor(() => expect(document.title).toBe(`${title} · CertChain`))
+    expect(await screen.findByRole('tab', { name: title, selected: true })).toBeInTheDocument()
+    expect(document.title).toBe(`${title} · CertChain`)
   })
   it('unknown path shows 404', async () => {
     renderAt('/nope', 'learner')

@@ -131,7 +131,7 @@ function TemplatesForm({ inst }: { inst: Institution }) {
           <p>
             <span className="font-medium">โลโก้สถาบัน</span>{' '}
             {inst.logo_url ? 'แสดงบนเกียรติบัตรทุกแบบ' : 'ยังไม่ได้ตั้ง เกียรติบัตรจะไม่มีโลโก้'} ตั้งหรือเปลี่ยนโลโก้ได้ที่หน้า{' '}
-            <Link to="../info" relative="path" className="font-medium underline">ข้อมูลสถาบัน</Link>
+            <Link to="../info" relative="path" replace className="font-medium underline">ข้อมูลสถาบัน</Link>
           </p>
           <p className="text-ink-soft">ทุกแบบมีคิวอาร์โค้ดสำหรับตรวจสอบเกียรติบัตร</p>
           <p className="text-ink-soft">เวอร์ชันนี้ใช้แม่แบบสำเร็จรูป 4 แบบนี้เท่านั้น ยังออกแบบแม่แบบเองไม่ได้ เช่น อัปโหลดภาพพื้นหลังหรือลากวางตำแหน่งข้อความ</p>

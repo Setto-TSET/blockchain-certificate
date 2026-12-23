@@ -1,7 +1,7 @@
 import { usePageTitle } from '../lib/usePageTitle'
 import { PageLoading } from '../components/TopProgress'
 import { Suspense, useCallback, useState, type FormEvent } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton'
 import { ProfileMenu } from '../components/ProfileMenu'
 import { NotificationBell } from '../features/notifications/NotificationBell'
@@ -22,7 +22,8 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
   const [q, setQ] = useState('')
   const { items, home, title } = useZone(zone)
   const current = items.find((i) => pathname.split('/').includes(i.path))
-  usePageTitle(current?.label ?? title)
+  const tab = useSearchParams()[0].get('tab')
+  usePageTitle(current?.tabs?.[tab ?? ''] ?? current?.label ?? title)
   if (!profile) return null
 
   const search = (e: FormEvent) => { e.preventDefault(); navigate(`/search${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`) }

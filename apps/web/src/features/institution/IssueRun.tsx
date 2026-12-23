@@ -1,8 +1,9 @@
 // The run of ออกเกียรติบัตร: sends one certificate at a time and shows every outcome.
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { LeaveGuard } from '../../components/LeaveGuard'
+import { LeaveDialog, LeaveGuard } from '../../components/LeaveGuard'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
@@ -36,6 +37,9 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
   const [pauseCode, setPauseCode] = useState<string | null>(null)
   const [stopping, setStopping] = useState(false)
   const [countdown, setCountdown] = useState(0)
+  /** ออกชุดใหม่ pressed while outcomes are unknown: ask first. `dropped` takes the guard away before the run is thrown away. */
+  const [asking, setAsking] = useState(false)
+  const [dropped, setDropped] = useState(false)
   const stopRef = useRef(false)
   const started = useRef(false)
   const ensureRef = useRef(ensure)
@@ -130,8 +134,11 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
 
   return (
     <div className="flex flex-col gap-5 rounded-lg bg-paper p-6 shadow-card">
-      {/* A paused run still holds the idempotency keys of the rows left: leaving loses them. */}
-      {(busy || (phase === 'paused' && resume.length > 0)) && <LeaveGuard canLeave paused={!busy} />}
+      {/* A paused run, or one with unknown outcomes, still holds the idempotency keys that make a resend safe: leaving loses them. */}
+      {!dropped && (busy || (phase === 'paused' && resume.length > 0) || (phase === 'done' && unknown > 0))
+        && <LeaveGuard canLeave paused={phase === 'paused'} unknown={phase === 'done'} />}
+      <LeaveDialog open={asking} why="unknown" onStay={() => setAsking(false)}
+        onLeave={() => { flushSync(() => { setAsking(false); setDropped(true) }); onAgain() }} />
       <h2 ref={heading} tabIndex={-1} className="text-2xl">ความคืบหน้า</h2>
       <p className="text-ink-soft">อย่าปิดหรือออกจากหน้านี้จนกว่าจะเสร็จ ใบที่ออกแล้วจะไม่ถูกออกซ้ำ</p>
       <div className="flex flex-col gap-2">
@@ -182,7 +189,7 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
         {phase === 'done' && again.length > 0 && <Button onClick={() => void run(again)}>ลองอีกครั้งเฉพาะที่{unknown > 0 ? 'ยังไม่' : 'ไม่'}สำเร็จ ({again.length.toLocaleString('th-TH')})</Button>}
         {!busy && <Button variant="secondary" onClick={download}>ดาวน์โหลดไฟล์ผลการออกเกียรติบัตร</Button>}
         {!busy && <Link to={{ pathname: `/institution/${instId}/certificates`, search: `?activity=${encodeURIComponent(activityKey(data.activity.activity_name))}` }} className="inline-flex min-h-12 items-center underline">ดูเกียรติบัตรของกิจกรรมนี้</Link>}
-        {phase === 'done' && <Button variant="secondary" onClick={onAgain}>ออกชุดใหม่</Button>}
+        {phase === 'done' && <Button variant="secondary" onClick={() => (unknown > 0 ? setAsking(true) : onAgain())}>ออกชุดใหม่</Button>}
       </div>
 
       <ol aria-label="สถานะรายแถว" className="flex flex-col divide-y divide-ink/15 rounded-md border border-rule bg-paper">

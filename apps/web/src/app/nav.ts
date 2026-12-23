@@ -1,7 +1,7 @@
 import type { MemberRole, UserRole } from '../features/auth/session'
 
 /** href: a link out of the zone (no route of its own), e.g. หน้าหลัก = the public home page (D-074). */
-export type NavItem = { path: string; label: string; href?: string; memberRoles?: MemberRole[]; platformRoles?: UserRole[]; extra?: boolean }
+export type NavItem = { path: string; label: string; href?: string; memberRoles?: MemberRole[]; platformRoles?: UserRole[]; extra?: boolean; tabs?: Record<string, string> }
 
 const INST_ADMINS: MemberRole[] = ['owner', 'admin']
 export const ISSUERS: MemberRole[] = ['owner', 'admin', 'issuer']
@@ -21,12 +21,12 @@ export const ME_NAV: NavItem[] = [
 export const INSTITUTION_NAV: NavItem[] = [
   HOME,
   { path: 'dashboard', label: 'ภาพรวม' },
-  { path: 'info', label: 'ข้อมูลสถาบัน', memberRoles: INST_ADMINS },
+  { path: 'info', label: 'ข้อมูลสถาบัน', memberRoles: INST_ADMINS, tabs: { templates: 'แม่แบบเกียรติบัตร' } },
   { path: 'issue', label: 'อัปโหลดเกียรติบัตร', memberRoles: ISSUERS },
   { path: 'issued', label: 'เอกสารที่อัปโหลด', memberRoles: ISSUERS },
   { path: 'revoke', label: 'เพิกถอนเกียรติบัตร', memberRoles: ISSUERS },
   { path: 'requests', label: 'คำขอเข้าร่วมสถาบัน', memberRoles: INST_ADMINS, extra: true },
-  { path: 'members', label: 'สมาชิก', memberRoles: INST_ADMINS, extra: true },
+  { path: 'members', label: 'สมาชิก', memberRoles: INST_ADMINS, extra: true, tabs: { requests: 'คำขอเข้าร่วมสถาบัน' } },
   { path: 'audit', label: 'ประวัติการทำรายการ', memberRoles: INST_ADMINS, extra: true },
   { path: 'jobs', label: 'งานออกเกียรติบัตรหลายใบ', memberRoles: ISSUERS, extra: true },
   { path: 'templates', label: 'แม่แบบเกียรติบัตร', memberRoles: INST_ADMINS, extra: true },

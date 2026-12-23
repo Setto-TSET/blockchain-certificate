@@ -572,12 +572,36 @@ describe('leaving while sending', () => {
     await vi.waitFor(() => expect(path()).toBe('/before'))
   })
 
-  it('moves freely once the run is over', async () => {
-    vi.mocked(issueCertificate).mockResolvedValue(ok('c1'))
+  it('a finished run with an unknown outcome asks before the keys are lost', async () => {
+    vi.mocked(issueCertificate).mockResolvedValueOnce({ ok: false, code: 'internal_error' }).mockResolvedValue(ok('c2'))
+    const user = userEvent.setup()
+    renderPage('?activity=x')
+    await send(user)
+    await screen.findByText('สรุปผล')
+    expect(leaving()).toBe(true)
+    await go('/before')
+    expect(path()).toBe('/institution/i1/certificates/issue')
+    const box = screen.getByRole('dialog', { name: 'ยังไม่ทราบผลบางใบ' })
+    expect(box).toHaveTextContent('ให้ตรวจที่หน้าเกียรติบัตรก่อน')
+    await user.click(within(box).getByRole('button', { name: 'อยู่หน้านี้ต่อ' }))
+    // Starting over throws the keys away too.
+    await user.click(screen.getByRole('button', { name: 'ออกชุดใหม่' }))
+    const again = screen.getByRole('dialog', { name: 'ยังไม่ทราบผลบางใบ' })
+    await user.click(within(again).getByRole('button', { name: 'อยู่หน้านี้ต่อ' }))
+    expect(screen.getByText('สรุปผล')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'ออกชุดใหม่' }))
+    await user.click(screen.getByRole('button', { name: 'ออกจากหน้านี้' }))
+    expect(await screen.findByLabelText('ชื่อกิจกรรม')).toHaveValue('')
+    expect(router.state.location.search).toBe('')
+  })
+
+  it('moves freely once the run is over, also with a known failure', async () => {
+    vi.mocked(issueCertificate).mockResolvedValueOnce({ ok: false, code: 'issue_failed' }).mockResolvedValue(ok('c1'))
     const user = userEvent.setup()
     renderPage()
     await send(user)
     await screen.findByText('สรุปผล')
+    expect(leaving()).toBe(false)
     await act(() => router.navigate('/before'))
     expect(path()).toBe('/before')
   })

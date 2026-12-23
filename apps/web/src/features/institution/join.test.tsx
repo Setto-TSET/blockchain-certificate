@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { listJoinRequests, listMemberCertificates, listMembers, manageMember, myMembershipStatus, requestJoin, type JoinRequest } from '../../services/members'
 import { MembersPage } from './MembersPage'
@@ -64,6 +64,26 @@ describe('คำขอเข้าร่วมสถาบัน ในแท็
     renderAt('/institution/i1/members?tab=requests', '/institution/:instId/members', <><Where /><JoinRequestsPage /></>)
     await user.type(await screen.findByLabelText('ค้นหาคำขอ'), 'a')
     expect(at).toBe('?tab=requests&q=a')
+  })
+})
+
+describe('links between the two tabs replace history, so Back leaves the page', () => {
+  beforeEach(() => vi.clearAllMocks())
+  let how = ''
+  function How() { how = useNavigationType() + useLocation().search; return null }
+
+  it('from members to requests', async () => {
+    vi.mocked(listMembers).mockResolvedValue([{ user_id: 'p9', name: 'คน', email: 'p@x.th', member_role: 'member', status: 'pending', joined_at: '2026-11-28T00:00:00Z' }])
+    vi.mocked(listMemberCertificates).mockResolvedValue({})
+    renderAt('/institution/i1/members', '/institution/:instId/members', <><How /><MembersPage /></>)
+    await userEvent.setup().click(await screen.findByRole('link', { name: 'ไปที่คำขอเข้าร่วมสถาบัน' }))
+    expect(how).toBe('REPLACE?tab=requests')
+  })
+  it('from requests to members', async () => {
+    vi.mocked(listJoinRequests).mockResolvedValue([])
+    renderAt('/institution/i1/members?tab=requests', '/institution/:instId/members', <><How /><JoinRequestsPage /></>)
+    await userEvent.setup().click(screen.getByRole('link', { name: 'สมาชิก' }))
+    expect(how).toBe('REPLACE')
   })
 })
 

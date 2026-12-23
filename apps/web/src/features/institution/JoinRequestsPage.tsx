@@ -61,7 +61,7 @@ export function JoinRequestsPage() {
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="คำขอเข้าร่วมสถาบัน"
-        lead={<>ผู้ใช้ที่ขอเข้าร่วมสถาบันนี้ ยืนยันแล้วจะเป็นสมาชิกของสถาบัน (และได้ติ๊กยืนยันโดยสถาบัน) แล้วกำหนดบทบาท เช่น ผู้มีสิทธิ์ออกเกียรติบัตร ได้ที่เมนู <Link to="../members" relative="path" className="underline">สมาชิก</Link></>} />
+        lead={<>ผู้ใช้ที่ขอเข้าร่วมสถาบันนี้ ยืนยันแล้วจะเป็นสมาชิกของสถาบัน (และได้ติ๊กยืนยันโดยสถาบัน) แล้วกำหนดบทบาท เช่น ผู้มีสิทธิ์ออกเกียรติบัตร ได้ที่เมนู <Link to="../members" relative="path" replace className="underline">สมาชิก</Link></>} />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-64">

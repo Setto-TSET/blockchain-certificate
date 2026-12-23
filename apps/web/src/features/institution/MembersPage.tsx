@@ -135,7 +135,7 @@ export function MembersPage() {
 
       {pending.length > 0 && (
         <p className="rounded-lg bg-brand p-4 shadow-card">
-          มีคำขอเข้าร่วม {pending.length} รายการ <Link to="?tab=requests" className="font-medium underline">ไปที่คำขอเข้าร่วมสถาบัน</Link>
+          มีคำขอเข้าร่วม {pending.length} รายการ <Link to="?tab=requests" replace className="font-medium underline">ไปที่คำขอเข้าร่วมสถาบัน</Link>
         </p>
       )}
       {all.length > 0 && (
