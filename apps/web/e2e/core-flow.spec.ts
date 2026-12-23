@@ -39,6 +39,7 @@ test('issue → learner sees it → verify ✅ → revoke → verify ❌', async
   await page.getByRole('button', { name: 'ถัดไป' }).click()
   await page.getByRole('main').getByRole('button', { name: 'ออกเกียรติบัตร', exact: true }).click()
   await expect(page.getByText('สรุปผล')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('ออกเกียรติบัตรแล้ว 1 ใบ')).toBeVisible()
   await logout(page)
 
   // 2–3. learner sees it in ตรวจสอบเอกสาร, and its public verify page says verified

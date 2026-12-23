@@ -53,7 +53,7 @@ export type BatchRow = {
   /** YYYY-MM-DD when recognised, otherwise the text as typed (flagged). Empty = no expiry. */
   expires_at: string
 }
-export type RowErrors = Partial<Record<BatchField | 'row', string>>
+export type RowErrors = Partial<Record<BatchField, string>>
 
 /**
  * RFC 4180 reader: quoted fields, "" inside quotes, commas/newlines inside quotes, CRLF/LF/CR, a leading BOM.
@@ -197,34 +197,6 @@ export function rowErrors(r: BatchRow, today: string = todayIso()): RowErrors {
     else if (d < today) e.expires_at = 'batch_date_past'
   }
   return e
-}
-
-const dupKey = (r: BatchRow) => `${r.student_email.trim().toLowerCase()}\u0000${r.activity_name.trim().toLowerCase().replace(/\s+/g, ' ')}`
-
-/** Same email + same activity again = the person would get the certificate twice. Maps each later row's id → the first row number. */
-export function duplicates(rows: BatchRow[]): Map<string, number> {
-  const first = new Map<string, number>()
-  const dup = new Map<string, number>()
-  for (const r of rows) {
-    if (!r.student_email.trim() || !r.activity_name.trim()) continue
-    const k = dupKey(r)
-    const seen = first.get(k)
-    if (seen === undefined) first.set(k, r.row)
-    else dup.set(r.id, seen)
-  }
-  return dup
-}
-
-/** Every row's problems, keyed by row id; rows without problems are left out. Duplicates go under `row`. */
-export function validateRows(rows: BatchRow[], today: string = todayIso()): Map<string, RowErrors> {
-  const dup = duplicates(rows)
-  const out = new Map<string, RowErrors>()
-  for (const r of rows) {
-    const e = rowErrors(r, today)
-    if (dup.has(r.id)) e.row = 'batch_duplicate'
-    if (Object.keys(e).length > 0) out.set(r.id, e)
-  }
-  return out
 }
 
 export type TemplateFields = { template: CertTemplate; signer_name: string; signer_title: string }

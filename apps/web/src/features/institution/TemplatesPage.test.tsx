@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useNavigationType } from 'react-router-dom
 import { previewCertificate } from '../../services/certificates'
 import { getInstitution, saveTemplateDefaults } from '../../services/institutions'
 import { TemplatesPage } from './TemplatesPage'
+import { TemplateThumb } from './templateLook'
 
 vi.mock('../../services/certificates', () => ({
   previewCertificate: vi.fn(),
@@ -125,4 +126,10 @@ describe('TemplatesPage', () => {
     await userEvent.setup().click(await screen.findByRole('link', { name: 'ข้อมูลสถาบัน' }))
     expect(screen.getByText('หน้าข้อมูลสถาบัน REPLACE')).toBeInTheDocument()
   })
+})
+
+it('the รางวัล thumbnail draws the gold frame the PDF prints, not the teal seal colour', () => {
+  const { container } = render(<TemplateThumb t="award" />)
+  expect(container.querySelector('.border-amber')).not.toBeNull()
+  expect(container.querySelector('.border-seal')).toBeNull()
 })

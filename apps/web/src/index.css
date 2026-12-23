@@ -281,7 +281,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .side-panel[open] { animation-name: panel-in; }
 
 /* Some status and soft colours are too weak on a ticked row: symbol and word still tell the status (DESIGN_SYSTEM §2). */
-[data-picked] :is(.text-seal, .text-amber, .text-void, .text-ink-soft), [data-picked] td::before { color: inherit; } /* ::before: the labels of a stacked row */
+[data-picked] :is(.text-seal, .text-amber, .text-void, .text-ink-soft, .text-muted), [data-picked] td::before { color: inherit; } /* ::before: the labels of a stacked row */
 
 /* Shoppe layout (D-064): inside the sign-in / sign-up popup only (.auth-card, not the shared Dialog which also has .auth-pop),
    text fields and buttons are pills. Unlayered, so it wins over the Tailwind utilities on the shared TextField / Button.
