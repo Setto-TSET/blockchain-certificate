@@ -27,7 +27,7 @@ export function NotificationsPage() {
         {list.isError && !list.data && (
           <div className="flex flex-col gap-3">
             <FormError code="network_error" />
-            <Button variant="secondary" className="self-start" onClick={(e) => { const button = e.currentTarget; void list.refetch().then((r) => { if (r.isSuccess) focusHeading(button) }) }}>ลองอีกครั้ง</Button>
+            <Button variant="secondary" className="self-start" onClick={(e) => { const button = e.currentTarget; void list.refetch().then(() => focusHeading(button)) }}>ลองอีกครั้ง</Button>
           </div>
         )}
         {list.data?.length === 0 && <EmptyState title="ยังไม่มีการแจ้งเตือน">เมื่อได้รับเกียรติบัตร หรือคำขอของคุณมีผลแล้ว ระบบจะแจ้งที่นี่</EmptyState>}

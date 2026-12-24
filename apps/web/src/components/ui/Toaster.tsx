@@ -13,7 +13,7 @@ export function Toaster() {
     if (items.length > 0) box.current.showPopover()
   }, [items])
   return (
-    <div ref={box} popover={'showPopover' in HTMLElement.prototype ? 'manual' : undefined} aria-live="polite" className="fixed top-auto m-0 w-auto overflow-visible border-0 bg-transparent p-0 text-ink inset-x-4 bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+4rem+var(--bar-h,0px))] z-50 not-popover-open:[[popover]]:hidden flex flex-col gap-2 sm:left-auto sm:w-96 md:right-8">
+    <div ref={box} popover={'showPopover' in HTMLElement.prototype ? 'manual' : undefined} aria-live="polite" className="fixed top-auto m-0 w-auto overflow-visible border-0 bg-transparent p-0 text-ink inset-x-4 bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+4rem+var(--bar-h,0px))] z-50 flex flex-col gap-2 sm:left-auto sm:w-96 md:right-8">
       {items.map((t) => (
         <div key={t.id} role={t.kind === 'error' ? 'alert' : 'status'}
           className="animate-toast flex items-start gap-3 rounded-md bg-paper p-3 shadow-card">

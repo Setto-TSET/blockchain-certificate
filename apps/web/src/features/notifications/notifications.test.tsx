@@ -118,6 +118,14 @@ describe('keyboard focus stays on the page', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /คำขอเข้าร่วมได้รับอนุมัติ/ })).toBeNull())
     expect(item).toHaveFocus()
   })
+  it('a retry that fails again also leaves the focus on the heading', async () => {
+    vi.mocked(listNotifications).mockRejectedValueOnce(new Error('down')).mockRejectedValueOnce(new Error('down'))
+    const user = userEvent.setup()
+    show(<NotificationsPage />)
+    await user.click(await screen.findByRole('button', { name: 'ลองอีกครั้ง' }))
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'การแจ้งเตือน' })).toHaveFocus())
+    expect(screen.getByRole('button', { name: 'ลองอีกครั้ง' })).toBeInTheDocument()
+  })
   it('a failed load on the page can be tried again, then goes to the heading', async () => {
     vi.mocked(listNotifications).mockRejectedValueOnce(new Error('down'))
     const user = userEvent.setup()

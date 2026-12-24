@@ -121,6 +121,14 @@ describe('when there is nothing to show', () => {
     expect(await screen.findByRole('link', { name: /ค่ายวิทย์/ })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
   })
+  it('a retry that fails again also leaves the focus on the heading', async () => {
+    vi.mocked(listAllIssued).mockRejectedValueOnce(new Error('down')).mockRejectedValueOnce(new Error('down'))
+    const user = userEvent.setup()
+    renderAt()
+    await user.click(await screen.findByRole('button', { name: 'ลองอีกครั้ง' }))
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+    expect(screen.getByRole('button', { name: 'ลองอีกครั้ง' })).toBeInTheDocument()
+  })
   it('nothing issued yet: offers to issue', async () => {
     vi.mocked(listAllIssued).mockResolvedValue([])
     renderAt()
