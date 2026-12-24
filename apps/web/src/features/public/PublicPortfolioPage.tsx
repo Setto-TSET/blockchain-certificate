@@ -12,9 +12,7 @@ import { formatBytes } from '../me/skills'
 import { PillTabs, type PillTab } from '../../components/ui/PillTabs'
 import { ProfileHero, STAT_ICON } from '../../components/ProfileHero'
 import { useState } from 'react'
-import { Carousel } from '../../components/ui/Carousel'
-import { tilt } from '../../lib/tilt'
-import { useReveal } from '../../lib/useReveal'
+import { H1 } from './PublicChrome'
 import { PublicShell } from './PublicShell'
 
 type Cert = PublicPortfolio['certificates'][number]
@@ -27,7 +25,7 @@ const CARD = 'flex h-full flex-col gap-2 rounded-lg bg-paper p-5 shadow-card'
 
 function CertCard({ c }: { c: Cert }) {
   return (
-    <article className={`${CARD} tilt`} {...tilt}>
+    <article className={CARD}>
       <h3 className="font-display text-xl break-words">{c.activity_name}</h3>
       <p className="text-ink-soft">{c.institution_name}</p>
       <p className="text-ink-soft">{thaiDate(c.issued_at)}{c.expires_at ? ` · มีผลถึง ${thaiDate(c.expires_at)}` : ''}</p>
@@ -38,7 +36,7 @@ function CertCard({ c }: { c: Cert }) {
 
 function ItemCard({ i }: { i: Item }) {
   return (
-    <article className={`${CARD} tilt`} {...tilt}>
+    <article className={CARD}>
       <h3 className="font-display text-xl break-words">{i.title || 'ผลงานไม่มีชื่อ'}</h3>
       <p className="text-ink-soft">{thaiDate(i.created_at)} · {formatBytes(i.size_bytes)}</p>
       <a href={i.url} target="_blank" rel="noreferrer" className="mt-auto inline-flex min-h-11 items-center font-medium underline">เปิดผลงาน</a>
@@ -51,9 +49,6 @@ export function PublicPortfolioPage() {
   const { slug = '' } = useParams()
   const q = useQuery({ queryKey: ['public-portfolio', slug], queryFn: () => loadPublicPortfolio(slug), retry: false })
   const owner = q.data?.ok ? `${q.data.data.profile.first_name ?? ''} ${q.data.data.profile.last_name ?? ''}`.trim() : ''
-  const ready = Boolean(q.data?.ok)
-  const certGrid = useReveal<HTMLUListElement>(ready)
-  const workGrid = useReveal<HTMLUListElement>(ready)
   const [tab, setTab] = useState<PortfolioTab>('certs')
   usePageTitle(owner ? `${owner} · แฟ้มสะสมผลงาน` : 'แฟ้มสะสมผลงาน')
 
@@ -62,7 +57,7 @@ export function PublicPortfolioPage() {
   if (!q.data.ok) {
     return (
       <PublicShell>
-        <h1 className="font-display text-3xl">ไม่พบแฟ้มสะสมผลงาน</h1>
+        <h1 className={H1}>ไม่พบแฟ้มสะสมผลงาน</h1>
         <FormError code={q.data.code === 'not_found' ? 'portfolio_not_found' : q.data.code} />
         <Link to="/" className="underline">กลับไปหน้าแรก</Link>
       </PublicShell>
@@ -105,21 +100,18 @@ export function PublicPortfolioPage() {
           <section {...panel('certs')}>
             <h2 className="font-display text-2xl">เกียรติบัตร</h2>
             {certificates.length === 0 && <p className="text-ink-soft">ยังไม่มีเกียรติบัตรที่แสดงในแฟ้มนี้</p>}
-            {/* Shoppe "Story + Dots": 3+ certificates scroll; one or two sit in a grid (a carousel of two looks broken). */}
-            {certificates.length > 2
-              ? <Carousel label="รายการเกียรติบัตร" items={certificates} itemKey={(c) => c.id} renderItem={(c) => <CertCard c={c} />} />
-              : certificates.length > 0 && (
-                <ul ref={certGrid} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {certificates.map((c) => <li key={c.id}><CertCard c={c} /></li>)}
-                </ul>
-              )}
+            {certificates.length > 0 && (
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {certificates.map((c) => <li key={c.id}><CertCard c={c} /></li>)}
+              </ul>
+            )}
           </section>
 
           <section {...panel('works')}>
             <h2 className="font-display text-2xl">ผลงาน</h2>
             {items.length === 0 && <p className="text-ink-soft">ยังไม่มีผลงานที่แสดงในแฟ้มนี้</p>}
             {items.length > 0 && (
-              <ul ref={workGrid} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {items.map((i) => <li key={i.id}><ItemCard i={i} /></li>)}
               </ul>
             )}

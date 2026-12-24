@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { getPublicInstitution, listInstitutions, searchPeople, type PublicInstitution } from '../../services/public'
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { getPublicInstitution, listInstitutions, searchPeople, type PublicInstitution, type PublicPerson } from '../../services/public'
+import { verifyCertificate } from '../../services/verify'
+import { AuthContext, type AuthState } from '../auth/useAuth'
 import { HomePage } from './HomePage'
 import { SearchPage } from './SearchPage'
 import { PublicInstitutionPage } from './PublicInstitutionPage'
@@ -15,8 +17,18 @@ vi.mock('../../services/public', async (orig) => ({
   searchPeople: vi.fn(),
 }))
 
+vi.mock('../../services/verify', async (orig) => ({
+  ...(await orig<typeof import('../../services/verify')>()),
+  verifyCertificate: vi.fn(),
+}))
+vi.mock('../notifications/NotificationBell', () => ({ NotificationBell: () => null }))
+
 const inst = (over: Partial<PublicInstitution> = {}): PublicInstitution =>
   ({ id: 'i1', name: 'วิทยาลัยทดสอบ', address: 'กรุงเทพฯ', contact_email: null, website: null, logo_url: null, approved_at: '2026-10-01T00:00:00Z', ...over })
+
+const person = (over: Partial<PublicPerson> = {}): PublicPerson =>
+  ({ slug: 'abc123xyz0', first_name: 'เกียรติ', last_name: 'ดีงาม', education_level: 'higher', university: 'วิทยาลัยทดสอบ', position: null, cert_count: 2, ...over })
+const member = (over: Record<string, unknown>) => ({ profile: { id: 'u1', role: 'learner', first_name: 'เกียรติ', last_name: 'ดีงาม', ...over }, memberships: [] }) as unknown as AuthState
 
 function Where() {
   const l = useLocation()
@@ -28,16 +40,17 @@ function BackForTest() {
   return <button type="button" onClick={() => { void navigate(-1) }}>test-back</button>
 }
 
-function renderAt(path: string) {
+function renderAt(path: string, auth: AuthState | null = null) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={[path]}>
+      <AuthContext.Provider value={auth}><MemoryRouter initialEntries={[path]}>
+        <Link to="/#main">test-skip</Link>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/search" element={<><SearchPage /><Where /><BackForTest /></>} />
           <Route path="/org/:id" element={<PublicInstitutionPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter></AuthContext.Provider>
     </QueryClientProvider>,
   )
 }
@@ -46,27 +59,57 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(listInstitutions).mockResolvedValue([inst()])
   vi.mocked(searchPeople).mockResolvedValue([
-    { slug: 'abc123xyz0', first_name: 'เกียรติ', last_name: 'ดีงาม', education_level: 'higher', university: 'วิทยาลัยทดสอบ', position: null, cert_count: 2 },
+    person(),
   ])
 })
 
 describe('home page (no account)', () => {
-  it('shows portfolios in a carousel and institutions as round links', async () => {
+  it('has the checking tool, portfolios and institutions, and "ดูทั้งหมด" only when there is more', async () => {
     renderAt('/')
-    expect(await screen.findByRole('region', { name: 'แฟ้มสะสมผลงานแนะนำ' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/^ไฟล์เกียรติบัตร/)).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /เกียรติ ดีงาม/ })).toHaveAttribute('href', '/p/abc123xyz0')
-    expect(screen.getByText('เกียรติบัตรที่ตรวจสอบได้ 2 ใบ')).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'วิทยาลัยทดสอบ' })).toHaveAttribute('href', '/org/i1')
-    expect(screen.getByRole('list', { name: 'สถาบันที่เข้าร่วม' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'ดูทั้งหมด' })).toHaveAttribute('href', '/search?tab=institutions')
+    expect(screen.getByText('เกียรติบัตร 2 ใบ')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /^วิทยาลัยทดสอบ/ })).toHaveAttribute('href', '/org/i1')
+    expect(screen.queryByRole('link', { name: /ดูทั้งหมด/ })).not.toBeInTheDocument()
   })
 
-  it('search goes to /search with the query', async () => {
+  it('shows at most 8 people and 6 institutions and links to the rest', async () => {
+    vi.mocked(listInstitutions).mockResolvedValue(Array.from({ length: 7 }, (_, i) => inst({ id: `i${i}`, name: `สถาบัน ${i}` })))
+    vi.mocked(searchPeople).mockResolvedValue(Array.from({ length: 9 }, (_, i) => person({ slug: `slug${i}` })))
     renderAt('/')
-    await userEvent.type(screen.getByLabelText('ค้นหาแฟ้มสะสมผลงานหรือสถาบัน'), 'ดีงาม{Enter}')
-    expect(await screen.findByTestId('where')).toHaveTextContent('/search?q=%E0%B8%94%E0%B8%B5%E0%B8%87%E0%B8%B2%E0%B8%A1')
-    expect(searchPeople).toHaveBeenLastCalledWith('ดีงาม')
-    expect(listInstitutions).toHaveBeenLastCalledWith('ดีงาม')
+    expect(await screen.findByRole('link', { name: 'ดูทั้งหมด: แฟ้มสะสมผลงานแนะนำ' })).toHaveAttribute('href', '/search?tab=people')
+    expect(await screen.findByRole('link', { name: 'ดูทั้งหมด: สถาบันที่เข้าร่วม' })).toHaveAttribute('href', '/search?tab=institutions')
+    expect(document.querySelectorAll('a[href^="/p/"]')).toHaveLength(8)
+    expect(document.querySelectorAll('a[href^="/org/"]')).toHaveLength(6)
+  })
+
+  it('a member never sees their own portfolio, and gets the hint when nothing else is public', async () => {
+    renderAt('/', member({ share_slug: 'abc123xyz0' }))
+    expect(await screen.findByText(/ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน/)).toBeInTheDocument()
+    expect(document.querySelector('a[href="/p/abc123xyz0"]')).toBeNull()
+  })
+
+  it('the logo starts over; the skip link keeps the answer', async () => {
+    vi.mocked(verifyCertificate).mockResolvedValue({ ok: true, data: { status: 'unverified', chain: null, certificate: null } })
+    const user = userEvent.setup()
+    renderAt('/')
+    await user.click(screen.getByRole('button', { name: 'กรอกรหัสแทน' }))
+    await user.type(screen.getByLabelText('รหัสตรวจสอบเกียรติบัตร'), '3f0c2b1a-1111-4222-8333-444455556666')
+    await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
+    const again = { name: 'ตรวจสอบใบอื่น' }
+    expect(await screen.findByRole('button', again)).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'test-skip' }))
+    expect(screen.getByRole('button', again)).toBeInTheDocument()
+    await user.click(screen.getAllByRole('link', { name: 'CertChain' })[0]!)
+    expect(screen.getByLabelText(/^ไฟล์เกียรติบัตร/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', again)).not.toBeInTheDocument()
+  })
+
+  it('a failed list leaves the checking tool usable', async () => {
+    vi.mocked(listInstitutions).mockRejectedValue(new Error('boom'))
+    renderAt('/')
+    expect(await screen.findByRole('alert')).toHaveTextContent('โหลดข้อมูลไม่สำเร็จ')
+    expect(screen.getByLabelText(/^ไฟล์เกียรติบัตร/)).toBeEnabled()
   })
 
   it('a new search keeps the chosen tab', async () => {
@@ -82,6 +125,7 @@ describe('home page (no account)', () => {
     vi.mocked(searchPeople).mockResolvedValue([])
     renderAt('/')
     expect(await screen.findByText('ยังไม่มีสถาบันที่เข้าร่วม')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'แฟ้มสะสมผลงานแนะนำ' })).not.toBeInTheDocument()
   })
 })
 

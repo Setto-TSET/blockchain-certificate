@@ -8,8 +8,8 @@ import { INST_STATUS_LABEL } from '../../lib/labels'
 import { getPublicInstitution } from '../../services/public'
 import { thaiDate } from '../../lib/format'
 import { ProfileCover } from '../../components/ProfileCover'
-import { SectionLabel } from '../../components/ui/SectionLabel'
-import { PublicFooter, PublicHeader } from './directory'
+import { LoadError } from './directory'
+import { H1 } from './PublicChrome'
 
 /** Public page of an approved institution (/org/:id; /institution/:instId is the members' zone, D-031). */
 export function PublicInstitutionPage() {
@@ -20,7 +20,7 @@ export function PublicInstitutionPage() {
   if (q.data === null) {
     return (
       <PublicShell>
-        <h1 className="font-display text-3xl">ไม่พบสถาบัน</h1>
+        <h1 className={H1}>ไม่พบสถาบัน</h1>
         <FormError code="institution_not_found" />
         <Link to="/search" className="inline-flex min-h-11 items-center self-start underline">ดูรายชื่อสถาบันที่เข้าร่วม</Link>
       </PublicShell>
@@ -29,18 +29,17 @@ export function PublicInstitutionPage() {
   const inst = q.data
 
   return (
-    <main id="main" className="mx-auto flex max-w-[1920px] flex-col gap-10 px-4 pb-24 md:px-10 xl:px-16">
-      <PublicHeader />
+    <PublicShell>
       {q.isPending && <SkeletonProfile logo />}
-      {q.isError && <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>}
+      {q.isError && <LoadError />}
       {inst && (
-        <section className="animate-enter flex flex-col gap-6">
+        <section className="flex flex-col gap-6">
           <header className="grid grid-cols-1 items-end gap-6 md:grid-cols-[14rem_1fr] md:gap-10">
             <div className="aspect-square w-40 overflow-hidden rounded-lg shadow-card md:w-56">
               <ProfileCover name={inst.name} image={inst.logo_url} fit="contain" tone="grey" label="สถาบัน" />
             </div>
             <div className="flex flex-col gap-3">
-              <SectionLabel as="h1" className="text-[2.25rem] md:text-[3rem]">{inst.name}</SectionLabel>
+              <h1 className={`${H1} wrap-anywhere`}>{inst.name}</h1>
               <p className="text-lg text-ink-soft">สถาบันที่เข้าร่วม · {INST_STATUS_LABEL.approved}</p>
             </div>
           </header>
@@ -60,7 +59,6 @@ export function PublicInstitutionPage() {
           <Link to="/search" className="inline-flex min-h-11 items-center self-start underline">ดูสถาบันอื่นที่เข้าร่วม</Link>
         </section>
       )}
-      <PublicFooter />
-    </main>
+    </PublicShell>
   )
 }

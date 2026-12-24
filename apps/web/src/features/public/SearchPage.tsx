@@ -3,7 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { listInstitutions, searchPeople } from '../../services/public'
 import { PillTabs } from '../../components/ui/PillTabs'
-import { CardGrid, InstitutionCard, PersonCard, PublicHeader, SearchBox } from './directory'
+import { CardGrid, InstitutionCard, PersonCard, SearchBox } from './directory'
+import { H1 } from './PublicChrome'
+import { PublicShell } from './PublicShell'
 
 type Tab = 'people' | 'institutions'
 const isTab = (v: string | null): v is Tab => v === 'people' || v === 'institutions'
@@ -29,10 +31,9 @@ export function SearchPage() {
   const count = (n: number | undefined) => (q && n !== undefined ? n : null)
 
   return (
-    <main id="main" className="animate-enter mx-auto flex max-w-[1920px] flex-col gap-8 px-4 pb-24 md:px-10 xl:px-16">
-      <PublicHeader />
+    <PublicShell>
       <div className="flex flex-col gap-3">
-        <h1 className="font-display text-3xl md:text-4xl">{q ? `ผลการค้นหา “${q}”` : 'แฟ้มสะสมผลงานและสถาบันที่เข้าร่วม'}</h1>
+        <h1 className={H1}>{q ? `ผลการค้นหา “${q}”` : 'แฟ้มสะสมผลงานและสถาบันที่เข้าร่วม'}</h1>
         {/* key: a new search from the header box resets the field to the new query */}
         <SearchBox key={q} defaultValue={q} />
       </div>
@@ -51,7 +52,7 @@ export function SearchPage() {
           </>
         ) : tab === 'people' ? (
           <CardGrid loading={false} error={people.isError} count={people.data?.length ?? 0} empty={<p>{noPeople}</p>}>
-            {people.data?.map((p, n) => <PersonCard key={p.slug} person={p} index={n} />)}
+            {people.data?.map((p) => <PersonCard key={p.slug} person={p} />)}
           </CardGrid>
         ) : (
           <CardGrid loading={false} error={institutions.isError} count={institutions.data?.length ?? 0} empty={<p>{noInstitutions}</p>}>
@@ -59,6 +60,6 @@ export function SearchPage() {
           </CardGrid>
         )}
       </section>
-    </main>
+    </PublicShell>
   )
 }

@@ -187,15 +187,6 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .stagger > :nth-child(5) { animation-delay: 160ms; }
 .stagger > :nth-child(6) { animation-delay: 200ms; }
 .stagger > :nth-child(n + 7) { animation-delay: 240ms; }
-/* Pointer tilt (D-066): composes with the hover lift, since Tailwind's translate-* uses the separate `translate` property.
-   The spotlight is a brand-tinted glow that follows the pointer; pointer-events none so links stay clickable. */
-.tilt { position: relative; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 300ms var(--ease-out), translate 150ms ease-out, box-shadow 150ms ease-out; }
-.tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--brand) 20%, transparent), transparent 65%);
-  transition: opacity 200ms ease-out; }
-@media (hover: hover) { .tilt:hover::after { opacity: 1; } }
-
 /* Account card grows out of the avatar it belongs to. */
 @keyframes popover-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
 .animate-popover { transform-origin: top right; animation: popover-in 220ms var(--ease-out) both; }
@@ -233,24 +224,6 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .tab-pill { view-transition-class: tab-pill; }
 ::view-transition-group(*.tab-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
 
-/* Home demo (D-072). Chips have a 1px ring and the chosen one shows the gliding block behind it;
-   segment slide: one brand block (.seal-mark) glides to the chosen chip; .seal-timer runs out before the next status. */
-.chip-press { box-shadow: 0 0 0 1px var(--field); background: var(--paper); transition: background-color 150ms ease-out; }
-@media (hover: hover) { .chip-press:hover:not([aria-pressed="true"]) { background: var(--surface); } }
-.chip-press[aria-pressed="true"] { background: transparent; }
-.seal-mark { transition: transform 420ms var(--ease-out), width 420ms var(--ease-out); }
-@keyframes seal-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.seal-timer { opacity: 0.35; animation-name: seal-timer; animation-timing-function: linear; animation-fill-mode: forwards; }
-
-/* Text roll (D-072): on hover the label rolls up and an identical copy with an arrow rolls in from below. */
-.roll { display: inline-grid; justify-items: center; overflow: hidden; } /* the arrow copy is wider: keep the resting label centred */
-.roll > * { grid-area: 1 / 1; transition: transform 420ms var(--ease-out); }
-.roll > * + * { transform: translate3d(0, 110%, 0); }
-@media (hover: hover) {
-  :is(a, button):hover > .roll > :first-child { transform: translate3d(0, -110%, 0); }
-  :is(a, button):hover > .roll > * + * { transform: none; }
-}
-
 /* Menu button (D-072): the three bars fold into an X while the drawer is open. */
 .burger line { transform-box: view-box; transition: transform 300ms var(--ease-out), opacity 150ms ease-out; }
 .burger line:nth-child(1) { transform-origin: 12px 6px; }
@@ -259,22 +232,12 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 [aria-expanded="true"] > .burger line:nth-child(2) { opacity: 0; }
 [aria-expanded="true"] > .burger line:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
-/* Sign-in / sign-up popup: compositor-only (transform + opacity) so it holds 60 fps; no backdrop blur. */
+/* Dialog: compositor-only (transform + opacity) so it holds 60 fps; no backdrop blur. */
 @keyframes pop-in { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.965); } to { opacity: 1; transform: none; } }
-@keyframes pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.98); } }
 @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes veil-out { from { opacity: 1; } to { opacity: 0; } }
 .auth-pop[open] { animation: pop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; backface-visibility: hidden; }
 .auth-pop[open]::backdrop { animation: veil-in 280ms var(--ease-out) both; }
-.auth-pop[data-closing] { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
-.auth-pop[data-closing]::backdrop { animation: veil-out 180ms ease-in both; }
-/* Inside the popup: the form rises in a short stagger. */
 @keyframes rise { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
-.auth-pop[open] .auth-stagger > * { animation: rise 480ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.auth-pop[open] .auth-stagger > :nth-child(2) { animation-delay: 70ms; }
-.auth-pop[open] .auth-stagger > :nth-child(3) { animation-delay: 130ms; }
-.auth-pop[open] .auth-stagger > :nth-child(4) { animation-delay: 190ms; }
-.auth-pop[open] .auth-stagger > :nth-child(5) { animation-delay: 250ms; }
 
 /* The side panel (Dialog `side`) slides in from the right instead of popping. */
 @keyframes panel-in { from { opacity: 0; transform: translate3d(32px, 0, 0); } to { opacity: 1; transform: none; } }
@@ -282,13 +245,6 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 
 /* Some status and soft colours are too weak on a ticked row: symbol and word still tell the status (DESIGN_SYSTEM §2). */
 [data-picked] :is(.text-seal, .text-amber, .text-void, .text-ink-soft, .text-muted), [data-picked] td::before { color: inherit; } /* ::before: the labels of a stacked row */
-
-/* Shoppe layout (D-064): inside the sign-in / sign-up popup only (.auth-card, not the shared Dialog which also has .auth-pop),
-   text fields and buttons are pills. Unlayered, so it wins over the Tailwind utilities on the shared TextField / Button.
-   OTP digit boxes (inputmode numeric) stay square; checkbox / radio are excluded. */
-.auth-card input:not([type="checkbox"]):not([type="radio"]):not([inputmode="numeric"]) { border-radius: 9999px; background: var(--surface); }
-.auth-card input + button { border-radius: 9999px; }
-.auth-card [data-button] { border-radius: 9999px; min-height: 3.5rem; }
 
 /* Wizard: each new step fades and slides in (compositor-only). */
 @keyframes step-in { from { opacity: 0; transform: translate3d(14px, 0, 0); } to { opacity: 1; transform: none; } }
@@ -319,7 +275,6 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 @media (prefers-reduced-motion: reduce) {
   @keyframes enter { from { opacity: 0; } to { opacity: 1; } }
   @keyframes pop-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes pop-out { from { opacity: 1; } to { opacity: 0; } }
   @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
   @keyframes panel-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes step-in { from { opacity: 0; } to { opacity: 1; } }
@@ -335,12 +290,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .top-progress[data-phase="run"] { animation: none; transform: scaleX(1); opacity: 0.6; }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
-  .tilt { transform: none; }
-  .seal-timer { animation: none; }
-  .roll > * + * { display: none; }
-  .roll > :first-child { transform: none !important; }
   .ripple { display: none; }
-  .tilt::after { display: none; }
 }
 
 /* Print (DESIGN_SYSTEM §8): a verify result printed as evidence — no navigation, plain paper, technical details open
