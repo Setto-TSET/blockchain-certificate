@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { parseCode, verifyBatch, verifyCertificate, type VerifyResult } from '../../services/verify'
+import { previewOf } from './verify/preview'
 import { VerifyPage } from './VerifyPage'
 
 vi.mock('../../services/verify', async (orig) => ({
@@ -189,7 +190,19 @@ describe('/verify', () => {
     // Dropped, so the keyboard is not already on the field.
     fireEvent.drop(screen.getByLabelText(FILE_LABEL), { dataTransfer: { files: [new File(['hello'], 'note.txt', { type: 'text/plain' })] } })
     expect(await screen.findByText('ไม่มีไฟล์ที่ตรวจสอบได้')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText(FILE_LABEL)).toHaveFocus())
+  })
+
+  it('"ตรวจสอบใบอื่น" after a code check returns to the file field', async () => {
+    vi.mocked(verifyCertificate).mockResolvedValue({ ok: true, data: verified })
+    const user = userEvent.setup()
+    renderAt('/verify')
+    await user.click(screen.getByRole('button', { name: 'กรอกรหัสแทน' }))
+    await user.type(screen.getByLabelText('รหัสตรวจสอบเกียรติบัตร'), ID)
+    await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
+    await user.click(await screen.findByRole('button', { name: 'ตรวจสอบใบอื่น' }))
     expect(screen.getByLabelText(FILE_LABEL)).toHaveFocus()
+    expect(screen.queryByLabelText('รหัสตรวจสอบเกียรติบัตร')).not.toBeInTheDocument()
   })
 
   it('several files: the worst comes first and is open, the rest are closed', async () => {
@@ -230,7 +243,9 @@ describe('/verify/:id', () => {
     expect(await screen.findByRole('heading', { name: 'ถูกเพิกถอน' }, { timeout: 8000 })).toBeInTheDocument()
     expect(verifyCertificate).toHaveBeenCalledTimes(1)
     expect(verifyCertificate).toHaveBeenCalledWith({ id: ID }, '')
-    // The owner hides the name, so no picture of it either.
+    // The owner hides the name, so no picture of it either. Give a wrong request the time to be made and shown.
+    await act(() => new Promise((r) => setTimeout(r, 100)))
+    expect(previewOf).not.toHaveBeenCalled()
     expect(screen.queryByRole('img', { name: /ภาพตัวอย่างเกียรติบัตร/ })).not.toBeInTheDocument()
   })
 
@@ -245,6 +260,22 @@ describe('/verify/:id', () => {
     // The next certificate starts at /verify, not at this link.
     await user.click(screen.getByRole('button', { name: 'ตรวจสอบใบอื่น' }))
     expect(screen.getByLabelText('ไฟล์เกียรติบัตร (PDF, รูปภาพ หรือ ZIP ไม่เกิน 10 ไฟล์)')).toHaveFocus()
+  })
+
+  it('a second failed "ลองอีกครั้ง" keeps the keyboard on the button; the first load does not take it', async () => {
+    vi.mocked(verifyCertificate).mockResolvedValue({ ok: false, code: 'rate_limited' })
+    const user = userEvent.setup()
+    renderAt(`/verify/${ID}`)
+    const first = await screen.findByRole('button', { name: 'ลองอีกครั้ง' })
+    expect(document.body).toHaveFocus()
+    // Held back, so the button really goes away while the link is checked.
+    let answer: (r: Awaited<ReturnType<typeof verifyCertificate>>) => void = () => {}
+    vi.mocked(verifyCertificate).mockImplementationOnce(() => new Promise((r) => { answer = r }))
+    await user.click(first)
+    await waitFor(() => expect(first).not.toBeInTheDocument())
+    await act(async () => { answer({ ok: false, code: 'rate_limited' }) })
+    const second = await screen.findByRole('button', { name: 'ลองอีกครั้ง' })
+    await waitFor(() => expect(second).toHaveFocus())
   })
 
   it('a bad id in the link shows the code error and never calls the API', async () => {

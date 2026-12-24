@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { KeepWords } from '../../components/ui/KeepWords'
 import { TextField } from '../../components/ui/TextField'
-import { captchaSiteKey, takeCaptchaWhenReady } from '../../lib/captcha'
+import { captchaReady, captchaSiteKey, takeCaptchaWhenReady } from '../../lib/captcha'
 import { parseCode, verifyBatch, verifyCertificate, type VerifyQuery, type VerifyResult } from '../../services/verify'
 import type { Result } from '../auth/session'
 import { PAGE } from './PublicChrome'
@@ -44,6 +44,12 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
   const fileField = useRef<HTMLInputElement>(null)
   const run = useRef(0) // the newest check; a slower, older answer is dropped
   const busy = step !== null
+  // /verify/:id: the CAPTCHA has not been solved yet.
+  const [waiting, setWaiting] = useState(Boolean(captchaSiteKey))
+  // A widget whose script failed to load never gives a token: after a missing one, a retry mounts a new widget.
+  const [widget, setWidget] = useState(0)
+  const missed = useRef(false)
+  const retried = useRef(false) // the person pressed "ลองอีกครั้ง" on a link
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => () => { run.current++ }, [])
@@ -54,7 +60,14 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
     if (error && job) (box.current?.querySelector<HTMLElement>('[data-retry]') ?? box.current?.querySelector('input'))?.focus()
   }, [error, job])
 
+  const renewCaptcha = () => {
+    // Solved after the wait ran out: that token is good, keep it.
+    if (missed.current && !captchaReady()) setWidget((n) => n + 1)
+    missed.current = false
+  }
+
   const start = async (next: Job) => {
+    renewCaptcha()
     const mine = ++run.current
     const stale = () => run.current !== mine
     setJob(next)
@@ -65,8 +78,10 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
       const token = await takeCaptchaWhenReady(stale)
       if (stale()) return
       if (!captchaSiteKey || token) setStep(CHECKING) // the CAPTCHA is done, stop asking for it
-      if (captchaSiteKey && !token) r = { ok: false, code: 'captcha_missing' }
-      else if (next.kind === 'code') {
+      if (captchaSiteKey && !token) {
+        missed.current = true
+        r = { ok: false, code: 'captcha_missing' }
+      } else if (next.kind === 'code') {
         const a = await verifyCertificate(next.query, token ?? '')
         r = a.ok ? { ok: true, data: oneResult(a.data) } : a
       } else {
@@ -87,13 +102,24 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
   const link = useQuery({
     queryKey: ['verify-link', id],
     // Leaving the page aborts `signal`: take no token from the next page's widget and send nothing.
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }): Promise<Result<VerifyResult>> => {
+      setWaiting(Boolean(captchaSiteKey))
       const token = await takeCaptchaWhenReady(() => signal.aborted)
       signal.throwIfAborted()
+      setWaiting(false)
+      if (captchaSiteKey && !token) {
+        missed.current = true
+        return { ok: false, code: 'captcha_missing' }
+      }
       return verifyCertificate(linkQuery!, token ?? '')
     },
     enabled: linkQuery !== null, retry: false, staleTime: Infinity, gcTime: 0,
   })
+
+  // The button is gone while the link is checked again: put the keyboard on the new one. Never on the first load.
+  useEffect(() => {
+    if (!link.isFetching && retried.current) box.current?.querySelector<HTMLElement>('[data-retry]')?.focus()
+  }, [link.isFetching])
 
   const again = () => {
     if (id !== undefined) return navigate('/verify', { state: { again: true } })
@@ -111,14 +137,15 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
   if (linkQuery) {
     const linkError = link.isError ? 'network_error' : link.data && !link.data.ok ? link.data.code : null
     return (
-      <div className={`${PAGE} flex flex-col gap-6 pt-6 pb-16 md:pt-8`}>
+      <div ref={box} className={`${PAGE} flex flex-col gap-6 pt-6 pb-16 md:pt-8`}>
         <h1 className="text-[1.875rem] font-semibold">ตรวจสอบเกียรติบัตร</h1>
-        <CaptchaWidget />
+        <CaptchaWidget key={widget} />
+        {link.isFetching && waiting && <p role="status" className="flex items-center gap-2"><span aria-hidden="true" className="spinner" />{CAPTCHA_WAIT}</p>}
         {link.isFetching ? <ResultsLoading /> : (
           <>
             <FormError code={linkError} />
             <div className="flex flex-wrap gap-3">
-              <Button onClick={() => void link.refetch()}>ลองอีกครั้ง</Button>
+              <Button data-retry="" onClick={() => { retried.current = true; renewCaptcha(); void link.refetch() }}>ลองอีกครั้ง</Button>
               <Button variant="secondary" onClick={again}>ตรวจสอบใบอื่น</Button>
             </div>
           </>
@@ -183,7 +210,7 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
               </form>
             )}
             {/* Only once someone starts: visitors who just open the home page do not load Cloudflare's script. */}
-            {(job !== null || mode === 'code') && <CaptchaWidget />}
+            {(job !== null || mode === 'code') && <CaptchaWidget key={widget} />}
             {busy && <p role="status" className="flex items-center justify-center gap-2 text-center"><span aria-hidden="true" className="spinner" />{step}</p>}
             <FormError code={error} />
             {error && job && !WRONG_INPUT.test(error) && <Button data-retry="" variant="secondary" onClick={() => void start(job)} className="self-center">ลองอีกครั้ง</Button>}

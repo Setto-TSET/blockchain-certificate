@@ -30,6 +30,13 @@ it('only the original gets the ✓ seal', () => {
   }
 })
 
+it('a copy of an expired or revoked certificate carries that seal', () => {
+  for (const level of ['content_match', 'similar', 'mismatch', 'no_compare'] as const) {
+    expect(sealOf(viewOf(file('a', level, 'expired')))).toBe('expired')
+    expect(sealOf(viewOf(file('a', level, 'revoked')))).toBe('revoked')
+  }
+})
+
 it('opens every forged or revoked row, else only the first', () => {
   const bad = sortViews([file('ok', 'original'), file('r', 'original', 'revoked'), file('f', 'mismatch')].map(viewOf))
   expect(bad.map(startsOpen)).toEqual([true, true, false])

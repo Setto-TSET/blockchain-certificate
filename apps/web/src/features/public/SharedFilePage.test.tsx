@@ -98,6 +98,18 @@ describe('SharedFilePage PDF pictures', () => {
     expect(decode).toHaveBeenCalledTimes(1)
   })
 
+  it('a PDF that cannot be read keeps the drawn certificate and the next one still shows', async () => {
+    bundle('r1', 'r2')
+    fetchMock.mockImplementation(async () => found())
+    vi.mocked(decode).mockRejectedValueOnce(new Error('damaged'))
+    renderAt('H'.repeat(22))
+    await waitFor(() => expect(picture('r2')).toBeInTheDocument())
+    expect(decode).toHaveBeenCalledTimes(2)
+    expect(picture('r1')).not.toBeInTheDocument()
+    const card = screen.getByRole('heading', { name: 'r1' }).closest('li')!
+    expect(card.querySelector('svg[viewBox="0 0 120 84"]')).toBeInTheDocument()
+  })
+
   it('never fetches two PDFs at the same time', async () => {
     bundle('c1', 'c2', 'c3')
     const held = heldFetch()

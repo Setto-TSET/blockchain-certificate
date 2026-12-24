@@ -92,11 +92,11 @@ function CopyPicture({ copy }: { copy: Outcome }) {
   )
 }
 
-function CopyDetail({ copy }: { copy: Outcome }) {
+function CopyDetail({ copy, detailId }: { copy: Outcome; detailId?: string }) {
   const badFields = copy.image?.regions.filter((r) => !r.ok).map((r) => r.name) ?? []
   return (
     <div className="flex flex-col gap-4">
-      <p>{COPY_LEVEL[copy.level as CopyLevel].detail}</p>
+      <p id={detailId}>{COPY_LEVEL[copy.level as CopyLevel].detail}</p>
       {copy.level === 'no_compare' && copy.reason && <p>{REASON[copy.reason]}</p>}
       {copy.image && (
         <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
@@ -121,6 +121,10 @@ function useOriginalPicture({ certificate: c, chain }: VerifyResult) {
   return { wanted, pending: wanted && q.isPending, src: q.data ?? null }
 }
 
+/** What the heading of a single answer is described with: the lines under it, then what a copy's level means. */
+const LINES_ID = 'answer-lines'
+const COPY_DETAIL_ID = 'answer-copy-detail'
+
 /** Everything about one answer. `title` is the page heading, or nothing inside a row that already shows the answer. */
 function ResultBody({ v, title, actions }: { v: View; title?: ReactNode; actions?: ReactNode }) {
   const picture = useOriginalPicture(v.result)
@@ -133,7 +137,7 @@ function ResultBody({ v, title, actions }: { v: View; title?: ReactNode; actions
       <div className="flex min-w-0 flex-col gap-6">
         {title}
         {seal && !title && !v.copy && <p>{SEAL_STATUS[seal].detail}</p>}
-        {v.copy && <CopyDetail copy={v.copy} />}
+        {v.copy && <CopyDetail copy={v.copy} detailId={title ? COPY_DETAIL_ID : undefined} />}
         <Facts result={v.result} />
         {picture.wanted && !picture.pending && !picture.src && <p className="text-ink-soft">แสดงภาพตัวอย่างไม่ได้ในขณะนี้ ผลการตรวจสอบด้านบนยังใช้ได้ตามปกติ</p>}
         {actions}
@@ -198,9 +202,18 @@ export function Results({ shown: { views, skipped }, onAgain }: { shown: Shown; 
             <div className="flex items-center gap-5">
               <Mark v={one} large />
               <div className="flex min-w-0 flex-col gap-1">
-                <h1 ref={heading} tabIndex={-1} className={`${H1} ${toneOf(one)}`}>{seal ? SEAL_STATUS[seal].label : levelLabel(one.copy!)}</h1>
-                {seal && !one.copy && <p>{SEAL_STATUS[seal].detail}</p>}
-                {seal && one.copy && <p className="font-semibold"><CopyLabel copy={one.copy} /></p>}
+                <h1 ref={heading} tabIndex={-1} aria-describedby={one.copy ? `${LINES_ID} ${COPY_DETAIL_ID}` : LINES_ID} className={`${H1} ${toneOf(one)}`}>{seal ? SEAL_STATUS[seal].label : levelLabel(one.copy!)}</h1>
+                <div id={LINES_ID} className="flex flex-col gap-1 empty:hidden">
+                  {seal && !one.copy && <p>{SEAL_STATUS[seal].detail}</p>}
+                  {seal && one.copy && <p className="font-semibold"><CopyLabel copy={one.copy} /></p>}
+                  {/* Several files were given and one was checked: say which, and that the answer is not about the rest. */}
+                  {skipped.length > 0 && (
+                    <>
+                      <p className="font-semibold wrap-anywhere">{one.name}</p>
+                      <p className="text-ink-soft">ไฟล์ที่ไม่ได้ตรวจสอบ {skipped.length} ไฟล์</p>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           }
@@ -232,7 +245,7 @@ export function ResultsLoading() {
     <div aria-busy="true" aria-label="กำลังตรวจสอบ" className="skeleton grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
       <div aria-hidden="true" className="flex items-start gap-5 lg:order-last">
         <div className="skel-block size-26 shrink-0 rounded-full" />
-        <div className="flex flex-1 flex-col gap-3"><div className="skel-block h-11 w-56 max-w-full rounded-sm" /><div className="skel-block h-5 w-72 max-w-full rounded-sm" /></div>
+        <div className="flex min-w-0 flex-1 flex-col gap-3"><div className="skel-block h-11 w-56 max-w-full rounded-sm" /><div className="skel-block h-5 w-72 max-w-full rounded-sm" /></div>
       </div>
       <div aria-hidden="true" className="skel-block aspect-[842/595] w-full rounded-md" />
     </div>

@@ -50,6 +50,9 @@ function flush(t: string | undefined): void {
   all.forEach((w) => w(t))
 }
 
+/** A solved token is waiting to be taken. */
+export const captchaReady = (): boolean => token !== undefined
+
 /** Resolves undefined when CAPTCHA is off (no site key) or no widget is mounted; Supabase then decides. */
 export function takeCaptcha(): Promise<string | undefined> {
   if (!captchaSiteKey || !widget) return Promise.resolve(undefined)
