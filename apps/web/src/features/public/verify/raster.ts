@@ -49,8 +49,8 @@ async function decodePdf(bytes: Uint8Array): Promise<Page> {
   const lib = await loadPdfjs()
   // A copy keeps the caller's bytes intact (pdf.js transfers the buffer to its worker). No XFA, no wasm decoders.
   const task = lib.getDocument({ data: bytes.slice(), enableXfa: false, useWasm: false, stopAtErrors: false })
-  const doc = await task.promise
   try {
+    const doc = await task.promise
     const page = await doc.getPage(1)
     const base = page.getViewport({ scale: 1 })
     const viewport = page.getViewport({ scale: PDF_WIDTH / base.width })

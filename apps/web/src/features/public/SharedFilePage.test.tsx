@@ -1,15 +1,29 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openSharedFile } from '../../services/shares'
 import { SharedFilePage } from './SharedFilePage'
+import { decode } from './verify/raster'
 
 vi.mock('../../services/shares', () => ({ openSharedFile: vi.fn() }))
+vi.mock('./verify/raster', () => ({ decode: vi.fn() }))
+vi.mock('./verify/pipeline', () => ({ toDataUrl: () => 'data:image/jpeg;base64,cGFnZQ==' }))
 
-function renderAt(token: string) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+const found = () => new Response(new Uint8Array([1]))
+const missing = () => new Response(null, { status: 404 })
+const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
+
+beforeEach(() => {
+  fetchMock.mockReset().mockImplementation(async () => missing())
+  vi.stubGlobal('fetch', fetchMock)
+  vi.mocked(decode).mockReset().mockResolvedValue({ image: { data: new Uint8ClampedArray(4), width: 1, height: 1 }, text: null })
+})
+afterEach(() => vi.unstubAllGlobals())
+
+function renderAt(token: string, client = new QueryClient()) {
+  return render(
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[`/s/${token}`]}>
         <Routes><Route path="/s/:token" element={<SharedFilePage />} /></Routes>
       </MemoryRouter>
@@ -50,5 +64,67 @@ describe('SharedFilePage', () => {
     vi.mocked(openSharedFile).mockResolvedValue({ ok: false, code: 'share_unavailable' })
     renderAt('B'.repeat(22))
     expect(await screen.findByText('ลิงก์นี้ใช้ไม่ได้แล้ว')).toBeInTheDocument()
+  })
+})
+
+describe('SharedFilePage PDF pictures', () => {
+  const bundle = (...names: string[]) => vi.mocked(openSharedFile).mockResolvedValue({ ok: true, data: { kind: 'bundle', owner_name: 'ธนกร', expires_at: null, files: [],
+    certificates: names.map((n) => ({ id: n, activity_name: n, institution_name: 'วิทยาลัยตัวอย่าง', status: 'verified' as const, url: `https://signed/${n}.pdf`, mime_type: 'application/pdf' })) } })
+  const picture = (n: string) => screen.queryByRole('img', { name: `เกียรติบัตร ${n}` })
+  /** A fetch that waits to be answered and rejects when aborted, as the real one does. */
+  function heldFetch() {
+    const held: ((r: Response) => void)[] = []
+    fetchMock.mockImplementation((_url, init) => new Promise((resolve, reject) => {
+      held.push(resolve)
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+    }))
+    return held
+  }
+  const tick = () => new Promise((r) => setTimeout(r, 50))
+
+  it('shows the first page once it is drawn', async () => {
+    bundle('a1')
+    fetchMock.mockImplementation(async () => found())
+    renderAt('D'.repeat(22))
+    await waitFor(() => expect(picture('a1')).toHaveAttribute('src', 'data:image/jpeg;base64,cGFnZQ=='))
+  })
+
+  it('keeps the drawn certificate on a failed answer and goes on to the next', async () => {
+    bundle('b1', 'b2')
+    fetchMock.mockImplementation(async (url) => (url.includes('b1') ? missing() : found()))
+    renderAt('E'.repeat(22))
+    await waitFor(() => expect(picture('b2')).toBeInTheDocument())
+    expect(picture('b1')).not.toBeInTheDocument()
+    expect(decode).toHaveBeenCalledTimes(1)
+  })
+
+  it('never fetches two PDFs at the same time', async () => {
+    bundle('c1', 'c2', 'c3')
+    const held = heldFetch()
+    renderAt('F'.repeat(22))
+    for (let n = 1; n <= 3; n++) {
+      await waitFor(() => expect(held.length).toBeGreaterThanOrEqual(n))
+      await tick()
+      expect(fetchMock).toHaveBeenCalledTimes(n)
+      held[n - 1]!(found())
+    }
+    await waitFor(() => expect(picture('c3')).toBeInTheDocument())
+  })
+
+  it('leaving the page stops the queued ones, and coming back draws them', async () => {
+    bundle('d1', 'd2', 'd3')
+    heldFetch()
+    const client = new QueryClient()
+    const page = renderAt('G'.repeat(22), client)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    page.unmount()
+    await tick()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0]![1]?.signal?.aborted).toBe(true)
+    // Nothing was cached as "cannot be drawn".
+    fetchMock.mockImplementation(async () => found())
+    renderAt('G'.repeat(22), client)
+    await waitFor(() => expect(picture('d1')).toBeInTheDocument())
+    await waitFor(() => expect(picture('d3')).toBeInTheDocument())
   })
 })
