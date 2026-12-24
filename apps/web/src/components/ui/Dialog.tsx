@@ -23,9 +23,10 @@ export function Dialog({ open, title, onClose, children, side = false, locked = 
   }, [open])
   return (
     <dialog ref={ref} aria-labelledby={titleId}
-      onCancel={(e) => { if (locked) e.preventDefault() }}
+      // React bubbles both events up the component tree: a dialog nested in this one answers for itself.
+      onCancel={(e) => { if (e.target === e.currentTarget && locked) e.preventDefault() }}
       // Chrome closes on a second Esc even when cancel was prevented: open it again.
-      onClose={() => { const d = ref.current; if (locked && open && d) show(d); else onClose() }}
+      onClose={(e) => { if (e.target !== e.currentTarget) return; const d = ref.current; if (locked && open && d) show(d); else onClose() }}
       className={`auth-pop overflow-y-auto overscroll-contain bg-paper p-6 text-ink shadow-card backdrop:bg-veil md:p-8 ${side
         ? 'side-panel ml-auto mr-0 my-0 h-dvh max-h-none w-full max-w-none sm:w-[30rem] sm:rounded-l-lg'
         : 'm-auto max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100%-2rem))] rounded-lg'}`}>

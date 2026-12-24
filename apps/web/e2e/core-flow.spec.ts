@@ -47,7 +47,14 @@ test('issue → learner sees it → verify ✅ → revoke → verify ❌', async
   await expect(page.getByRole('heading', { name: 'ตรวจสอบแล้ว' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(ACTIVITY).first()).toBeVisible()
   await page.goBack() // to the open certificate (?doc=)
-  await page.getByRole('dialog').getByRole('button', { name: 'ปิด', exact: true }).click()
+  const panel = page.getByRole('dialog', { name: ACTIVITY, exact: true })
+  await panel.getByRole('button', { name: 'แชร์', exact: true }).click()
+  const share = page.getByRole('dialog', { name: /^แชร์เกียรติบัตร/ })
+  await share.getByRole('button', { name: 'ปิด', exact: true }).click()
+  await expect(share).toBeHidden()
+  await expect(panel).toBeVisible() // closing the share box leaves the document open
+  await panel.getByRole('button', { name: 'ปิด', exact: true }).click()
+  await expect(page).toHaveURL(/\/me\/documents$/)
   await logout(page)
 
   // 4. issuer revokes it from the activity

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -8,6 +8,7 @@ import { Toaster } from '../../components/ui/Toaster'
 import type { Result } from '../../features/auth/session'
 import { deletePortfolioItem, listPortfolio, listReceived, setItemPublic, uploadPortfolioFile, type PortfolioItem, type ReceivedCert } from '../../services/portfolio'
 import { msgOf } from '../../lib/messages'
+import { dismissToast, subscribeToasts } from '../../lib/notify'
 import { updateProfile } from '../../services/profile'
 import { createBundleShare } from '../../services/shares'
 import type { Profile } from '../auth/session'
@@ -31,9 +32,9 @@ const item = (id: string, title: string, over: Partial<PortfolioItem> = {}) =>
   ({ id, title, file_url: `u1/${id}.pdf`, mime_type: 'application/pdf', size_bytes: 2048, is_public: true, created_at: '2026-10-02T00:00:00Z', ...over }) as PortfolioItem
 
 let router: ReturnType<typeof createMemoryRouter>
-function show(at = '/me/documents', over: Partial<Profile> = {}) {
+function show(at: string | string[] = '/me/documents', over: Partial<Profile> = {}) {
   const profile = { id: 'u1', role: 'learner', email: 'a@b.c', first_name: 'สมหญิง', last_name: 'ใจดี', visibility: 'link_only', share_slug: 'abc123xyz0', ...over } as Profile
-  router = createMemoryRouter([{ path: '/me/documents', element: <DocumentsPage /> }, { path: '*', element: <p>หน้าอื่น</p> }], { initialEntries: [at] })
+  router = createMemoryRouter([{ path: '/me/documents', element: <DocumentsPage /> }, { path: '*', element: <p>หน้าอื่น</p> }], { initialEntries: [at].flat() })
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <AuthContext.Provider value={{ session: { user: { id: 'u1' } } as Session, profile, memberships: [], otpVerified: true, loading: false } as AuthState}><RouterProvider router={router} /></AuthContext.Provider>
@@ -49,6 +50,7 @@ const pdf = (name: string) => new File(['%PDF-1'], name, { type: 'application/pd
 
 beforeEach(() => {
   vi.clearAllMocks()
+  subscribeToasts((all) => all.forEach((t) => dismissToast(t.id)))() // the store outlives a test
   vi.mocked(listReceived).mockResolvedValue([cert('c1', 'ค่ายวิทย์'), cert('c2', 'ค่ายกีฬา', { status: 'pending', issued_at: null })])
   vi.mocked(listPortfolio).mockResolvedValue([item('p1', 'โครงงาน')])
   URL.createObjectURL = vi.fn(() => 'blob:x')
@@ -185,7 +187,51 @@ describe('open document', () => {
     await remove()
     await waitFor(() => expect(router.state.location.search).toBe(''))
     expect(screen.queryByRole('button', { name: /โครงงาน/ })).toBeNull()
+    expect(heading()).toHaveFocus()
     expect(screen.queryByText('ไม่พบเอกสารนี้ในแฟ้ม')).toBeNull()
+  })
+
+  it('closing a panel opened here goes back, so no extra entry stays in the history', async () => {
+    const user = show(['/elsewhere', '/me/documents?x=1'])
+    await user.click(await card(/ค่ายวิทย์/))
+    await user.click(within(screen.getByRole('dialog', { name: 'ค่ายวิทย์' })).getByRole('button', { name: 'ปิด' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(router.state.location.search).toBe('?x=1')
+    await act(() => router.navigate(-1))
+    expect(screen.getByText('หน้าอื่น')).toBeInTheDocument()
+  })
+
+  it('closing twice before the history answers goes back only once', async () => {
+    const user = show(['/elsewhere', '/me/documents'])
+    await user.click(await card(/ค่ายวิทย์/))
+    const close = within(screen.getByRole('dialog', { name: 'ค่ายวิทย์' })).getByRole('button', { name: 'ปิด' })
+    act(() => { close.click(); close.click() })
+    expect(router.state.location.pathname).toBe('/me/documents')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('one that came with the address is closed in place', async () => {
+    const user = show(['/elsewhere', '/me/documents?x=1&doc=cert-c1'])
+    await user.click(within(await screen.findByRole('dialog', { name: 'ค่ายวิทย์' })).getByRole('button', { name: 'ปิด' }))
+    expect(router.state.location.search).toBe('?x=1')
+    await act(() => router.navigate(-1))
+    expect(screen.getByText('หน้าอื่น')).toBeInTheDocument()
+  })
+
+  it.each(['ลบ', 'แสดงในแฟ้มที่แชร์'])('a failure after the person left is still told: %s', async (what) => {
+    let answer = (_: Result) => {}
+    const later = () => new Promise<Result>((r) => { answer = r })
+    vi.mocked(deletePortfolioItem).mockImplementation(later)
+    vi.mocked(setItemPublic).mockImplementation(later)
+    const user = show('/me/documents?doc=item-p1')
+    const panel = within(await screen.findByRole('dialog', { name: 'โครงงาน' }))
+    if (what === 'ลบ') {
+      await user.click(panel.getByRole('button', { name: 'ลบ' }))
+      await user.click(within(screen.getByRole('dialog', { name: 'ลบผลงาน' })).getByRole('button', { name: 'ลบผลงาน' }))
+    } else await user.click(panel.getByRole('checkbox', { name: what }))
+    await act(() => router.navigate('/me/documents?doc=cert-c1'))
+    await act(async () => answer({ ok: false, code: 'network_error' }))
+    expect(await screen.findByText(msgOf('network_error').title)).toBeInTheDocument()
   })
 
   it('a late answer does not close the document opened meanwhile', async () => {
@@ -242,6 +288,71 @@ describe('adding files', () => {
     expect(await panel.findByText(all)).toBeInTheDocument()
     await user.upload(screen.getAllByLabelText('เลือกไฟล์ผลงาน').at(-1)!, pdf('d.pdf'))
     expect(screen.queryByText(all)).toBeNull()
+  })
+
+  it.each(['a failed run', 'editing a name'])('a file added after %s is in the list', async (before) => {
+    vi.mocked(uploadPortfolioFile).mockResolvedValue({ ok: false, code: 'network_error' })
+    const user = show()
+    const panel = await choose(user, pdf('a.pdf'))
+    if (before === 'a failed run') {
+      await user.click(panel.getByRole('button', { name: 'อัปโหลด 1 ไฟล์' }))
+      await panel.findByText(msgOf('upload_all_failed').detail)
+    } else await user.type(panel.getByLabelText('ชื่อที่จะแสดง'), ' ใหม่')
+    // A browser's FileList is live: resetting the input empties the very list the handler was given. jsdom hands out a new one.
+    const input = screen.getAllByLabelText('เลือกไฟล์ผลงาน').at(-1)!
+    const live: Record<number, File> & { length: number } = { length: 1, 0: pdf('c.pdf') }
+    Object.defineProperty(input, 'files', { configurable: true, get: () => live })
+    Object.defineProperty(input, 'value', { configurable: true, get: () => 'c.pdf', set: () => { live.length = 0; delete live[0] } })
+    fireEvent.change(input)
+    expect(panel.getByRole('link', { name: 'เปิด c.pdf ในแท็บใหม่' })).toBeInTheDocument()
+  })
+
+  it('counts as waiting only the files that can be sent', async () => {
+    const user = show()
+    const panel = await choose(user, pdf('a.pdf'), new File(['<svg/>'], 'รูป.svg', { type: 'image/svg+xml' }))
+    await user.click(panel.getByRole('button', { name: 'ปิด' }))
+    await user.click(screen.getByRole('button', { name: '1 ไฟล์รออยู่' }))
+    await user.click(screen.getByRole('button', { name: 'นำ a ออก' }))
+    await user.click(screen.getByRole('button', { name: 'ปิด' }))
+    expect(screen.queryByText(/ไฟล์รออยู่/)).toBeNull()
+  })
+
+  /** Starts a one-file upload that the test answers; `leave` confirms the question a navigation raises during it. */
+  const sending = async () => {
+    let answer = (_: Result<{ id: string; path: string }>) => {}
+    vi.mocked(uploadPortfolioFile).mockImplementation(() => new Promise((r) => { answer = r }))
+    const user = show()
+    const panel = await choose(user, pdf('a.pdf'))
+    await user.click(panel.getByRole('button', { name: 'อัปโหลด 1 ไฟล์' }))
+    const leave = async () => user.click(await screen.findByRole('button', { name: /ออกจากหน้านี้/ }))
+    return { user, panel, leave, answer: (r: Result<{ id: string; path: string }>) => act(async () => answer(r)) }
+  }
+
+  it('a finished upload does not close what was opened meanwhile', async () => {
+    const { user, leave, answer } = await sending()
+    await act(() => router.navigate(-1))
+    await leave()
+    await user.click(await card(/ค่ายวิทย์/))
+    await leave()
+    await answer({ ok: true, data: { id: 'n', path: 'x' } })
+    expect(await screen.findByText('อัปโหลดเสร็จสิ้น รอตรวจสอบยืนยัน')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'ค่ายวิทย์' })).toBeInTheDocument()
+  })
+
+  it.each(['the panel', 'the page'])('when every upload fails after the person left %s, a toast says so', async (what) => {
+    const { leave, answer } = await sending()
+    await act(() => (what === 'the panel' ? router.navigate(-1) : router.navigate('/me/profile')))
+    await leave()
+    await answer({ ok: false, code: 'network_error' })
+    expect(await screen.findByText(msgOf('upload_all_failed').detail)).toBeInTheDocument()
+  })
+
+  it('stays locked until the folder has been read again', async () => {
+    const { panel, answer } = await sending()
+    vi.mocked(listPortfolio).mockReturnValue(new Promise(() => {}))
+    await answer({ ok: true, data: { id: 'n', path: 'x' } })
+    expect(panel.getByRole('button', { name: 'ปิด' })).toBeDisabled()
+    expect(screen.getByRole('dialog', { name: 'เพิ่มไฟล์' })).toBeInTheDocument()
   })
 
   it('cannot be closed while sending; leaving stops after the file in flight', async () => {

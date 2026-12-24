@@ -65,6 +65,8 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
   const checkId = record?.status === 'verified' || record?.status === 'revoked' ? record.id : null // revoked: the check shows it
   const canShare = item !== null || cert?.status === 'verified'
   const canSave = anchor ? Boolean(anchor.ipfs_cid) : Boolean(cert?.ipfs_cid)
+  // Once the person has left, this panel is gone: only a toast can still reach them.
+  const fail = (code: string) => (live.current ? setError(code) : void notifyResult({ ok: false, code }, ''))
   const refresh = () => qc.invalidateQueries({ queryKey: ['portfolio'] })
 
   const save = async () => {
@@ -72,7 +74,7 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
     setBusy('save')
     const r = await saveDoc(doc)
     if (r.ok) notifyResult(r, 'ดาวน์โหลดแล้ว')
-    else setError(r.code)
+    else fail(r.code)
     setBusy(null)
   }
   const view = async (i: PortfolioItem) => {
@@ -82,7 +84,7 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
     if (tab) tab.opener = null
     const r = await signedUrl(i.file_url)
     if (r.ok && tab) tab.location.href = r.data
-    else { tab?.close(); setError(r.ok ? 'internal_error' : r.code) }
+    else { tab?.close(); fail(r.ok ? 'internal_error' : r.code) }
   }
   const togglePublic = async (i: PortfolioItem) => {
     if (busy) return
@@ -93,7 +95,7 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
     mark(show)
     const r = await setItemPublic(i.id, show)
     if (r.ok) notifyResult(r, show ? 'แสดงผลงานในแฟ้มที่แชร์แล้ว' : 'ซ่อนผลงานจากแฟ้มที่แชร์แล้ว')
-    else { mark(!show); setError(r.code) }
+    else { mark(!show); fail(r.code) }
     setBusy(null)
     await refresh()
   }
@@ -103,7 +105,7 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
     const r = await deletePortfolioItem(i)
     setBusy(null)
     setAsking(false)
-    if (!r.ok) return setError(r.code)
+    if (!r.ok) return fail(r.code)
     notifyResult(r, 'ลบผลงานแล้ว')
     if (live.current) onDeleted()
     await refresh()

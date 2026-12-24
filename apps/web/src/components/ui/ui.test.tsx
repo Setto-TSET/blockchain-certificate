@@ -161,6 +161,16 @@ describe('ui primitives', () => {
     expect(screen.getByRole('dialog', { name: 'แผง' })).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'ยืนยัน' })).toBeInTheDocument()
   })
+  it('closing a dialog inside another one does not close the outer one', () => {
+    const onClose = vi.fn()
+    render(<Dialog open title="แผง" side locked onClose={onClose}><Dialog open title="ยืนยัน" onClose={() => {}}>y</Dialog></Dialog>)
+    const inner = screen.getByRole('dialog', { name: 'ยืนยัน' })
+    fireEvent(inner, new Event('close'))
+    expect(onClose).not.toHaveBeenCalled()
+    const cancel = new Event('cancel', { cancelable: true })
+    fireEvent(inner, cancel)
+    expect(cancel.defaultPrevented).toBe(false) // the locked outer one does not answer for it
+  })
   it('a side panel can be closed from the top, an ordinary dialog adds no button', async () => {
     const onClose = vi.fn()
     const user = userEvent.setup()

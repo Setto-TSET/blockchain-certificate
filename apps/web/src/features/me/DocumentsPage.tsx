@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import type { DocMark } from '../../components/CertThumb'
 import { ProfileCover } from '../../components/ProfileCover'
 import { Button } from '../../components/ui/Button'
@@ -34,7 +34,9 @@ export function DocumentsPage() {
   const certs = useQuery({ queryKey: ['received', uid], queryFn: () => listReceived(uid), enabled: Boolean(uid) })
   const items = useQuery({ queryKey: ['portfolio', uid], queryFn: () => listPortfolio(uid), enabled: Boolean(uid) })
   const [params, setParams] = useSearchParams()
-  const staffZone = useLocation().pathname.startsWith('/admin')
+  const location = useLocation()
+  const navigate = useNavigate()
+  const staffZone = location.pathname.startsWith('/admin')
   const [mark, setMark] = useState<'' | DocMark>('')
   const [text, setText] = useState('')
   const [order, setOrder] = useState<Sort>('newest')
@@ -42,13 +44,23 @@ export function DocumentsPage() {
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null) // null: not selecting
   const [saving, setSaving] = useState(false)
 
-  const go = (to: { doc: string } | { add: '1' } | null) => setParams((p) => {
-    const next = new URLSearchParams(p)
-    next.delete('doc')
-    next.delete('add')
-    for (const [k, v] of Object.entries(to ?? {})) next.set(k, v)
-    return next
-  }, { replace: to === null })
+  // A panel opened here has its own history entry, marked in its state: closing goes back over it. One that came with the address is
+  // closed in place. `leaving`: a second close (a double press, the dialog's own close event) must not go back again.
+  const leaving = useRef(false)
+  useEffect(() => { leaving.current = false }, [location.key])
+  const go = (to: { doc: string } | { add: '1' } | null) => {
+    if (to === null) {
+      if (leaving.current || !(params.has('doc') || params.has('add'))) return
+      if ((location.state as { panel?: boolean } | null)?.panel) { leaving.current = true; return void navigate(-1) }
+    }
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      next.delete('doc')
+      next.delete('add')
+      for (const [k, v] of Object.entries(to ?? {})) next.set(k, v)
+      return next
+    }, to ? { state: { panel: true } } : { replace: true })
+  }
   const clear = () => { setMark(''); setText('') }
 
   const adding = params.get('add') === '1'

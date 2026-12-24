@@ -6,7 +6,7 @@ import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { CheckIcon, CrossIcon } from '../../components/ui/Icons'
 import { msgOf } from '../../lib/messages'
-import { notifySuccess } from '../../lib/notify'
+import { notifyResult, notifySuccess } from '../../lib/notify'
 import { ACCEPT, uploadPortfolioFile } from '../../services/portfolio'
 import { Picture } from './Picture'
 import { formatBytes, precheck } from './skills'
@@ -26,15 +26,16 @@ export function useUploads(open: boolean, onAll: () => void) {
   // Shown in the panel: an error toast would lie over its buttons, out of reach behind the modal dialog.
   const [error, setError] = useState<string | null>(null)
   const stop = useRef(false)
+  const openNow = useRef(open) // for the end of a run, which outlives the render that started it
   const patch = (key: string, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)))
 
   // Leaving during a run, or going Back out of the panel: the file being sent finishes, the rest are not sent.
-  useEffect(() => { if (!open) stop.current = true }, [open])
-  useEffect(() => () => { stop.current = true }, [])
+  useEffect(() => { openNow.current = open; if (!open) stop.current = true }, [open])
+  useEffect(() => () => { stop.current = true; openNow.current = false }, [])
   // Uploaded files are in the folder now; they leave the list when the panel closes.
   useEffect(() => { if (!open && !running) setRows((rs) => rs.filter((r) => r.state !== 'done')) }, [open, running])
   // In an effect, so the guard that holds navigation during a run is already gone.
-  useEffect(() => { if (all) { setAll(false); onAll() } }, [all]) // eslint-disable-line react-hooks/exhaustive-deps -- once for each finished run
+  useEffect(() => { if (all) { setAll(false); if (open) onAll() } }, [all]) // eslint-disable-line react-hooks/exhaustive-deps -- once for each finished run
 
   // Links to the files on this device: released with their row, and all of them on leaving the page.
   const urls = useRef(new Set<string>())
@@ -46,11 +47,13 @@ export function useUploads(open: boolean, onAll: () => void) {
   useEffect(() => () => { for (const u of urls.current) URL.revokeObjectURL(u) }, [])
 
   const add = (files: FileList) => {
-    setError(null)
-    setRows((rs) => [...rs, ...Array.from(files, (file): Row => {
+    // Read now: the list is live, and the input is emptied before React may run a state updater.
+    const added = Array.from(files, (file): Row => {
       const code = precheck(file)
       return { key: crypto.randomUUID(), file, title: titleOf(file.name), url: URL.createObjectURL(file), state: code ? 'refused' : 'waiting', code: code ?? undefined, pct: 0 }
-    })])
+    })
+    setError(null)
+    setRows((rs) => [...rs, ...added])
   }
 
   const start = async () => {
@@ -71,9 +74,10 @@ export function useUploads(open: boolean, onAll: () => void) {
       if (r.ok) ok++
       else failed++
     }
-    setRunning(false)
     await qc.invalidateQueries({ queryKey: ['portfolio'] })
-    if (ok === 0) return setError('upload_all_failed')
+    setRunning(false) // only now: the panel stays locked until the folder shows what arrived
+    // In the panel while it is there; a toast once the person has left it.
+    if (ok === 0) return openNow.current ? setError('upload_all_failed') : void notifyResult({ ok: false, code: 'upload_all_failed' }, '')
     if (failed + left === 0) {
       notifySuccess('อัปโหลดเสร็จสิ้น รอตรวจสอบยืนยัน', `${ok} ไฟล์ อยู่ในแฟ้มแล้ว เจ้าหน้าที่จะตรวจสอบให้`)
       return setAll(true)
@@ -86,7 +90,6 @@ export function useUploads(open: boolean, onAll: () => void) {
     rows, running, error, add, patch, start,
     remove: (key: string) => { setError(null); setRows((rs) => rs.filter((r) => r.key !== key)) },
     ready: rows.filter(toSend).length,
-    waiting: rows.filter((r) => r.state !== 'done').length,
   }
 }
 type Uploads = ReturnType<typeof useUploads>
@@ -115,8 +118,8 @@ export function AddTile({ up, onOpen }: { up: Uploads; onOpen: () => void }) {
       className={`flex h-full min-h-56 flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-field p-3 text-center ${over ? 'bg-picked' : ''}`}>
       <PickButton onFiles={take} disabled={up.running} className="px-4">เพิ่มไฟล์</PickButton>
       <PickButton camera onFiles={take} disabled={up.running} className="px-4 md:hidden">ถ่ายรูป</PickButton>
-      {up.waiting > 0
-        ? <button type="button" onClick={onOpen} className="min-h-11 font-medium underline">{up.waiting} ไฟล์รออยู่</button>
+      {up.ready > 0
+        ? <button type="button" onClick={onOpen} className="min-h-11 font-medium underline">{up.ready} ไฟล์รออยู่</button>
         : <p className="text-ink-soft">PDF หรือรูป ไม่เกิน 4 MB<span className="hidden md:inline"> ลากมาวางที่นี่ได้</span></p>}
     </div>
   )
