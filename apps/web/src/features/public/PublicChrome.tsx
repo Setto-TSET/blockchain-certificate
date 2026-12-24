@@ -25,6 +25,10 @@ function GuestNav() {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const close = () => setOpen(false)
+  // On a sign-in page เข้าสู่ระบบ must not forget where the visitor was going.
+  const { pathname, state } = useLocation()
+  const from = (state as { from?: string } | null)?.from
+  const onSignIn = pathname.startsWith('/login') || pathname === '/admin/login'
   return (
     <nav aria-label="เมนูสาธารณะ" className="contents"
       onKeyDown={(e) => { if (e.key === 'Escape' && open) { close(); button.current?.focus() } }}>
@@ -35,7 +39,7 @@ function GuestNav() {
       <ul id="public-menu" className={`${open ? 'flex' : 'hidden'} basis-full flex-col gap-1 border-t border-rule pt-2 md:flex md:basis-auto md:flex-row md:items-center md:gap-6 md:border-0 md:pt-0`}>
         <li><NavLink to="/verify" onClick={close} className={link}>ตรวจสอบเกียรติบัตร</NavLink></li>
         <li><NavLink to="/search" onClick={close} className={link}>ค้นหา</NavLink></li>
-        <li><NavLink to="/login" onClick={close} className={link}>เข้าสู่ระบบ</NavLink></li>
+        <li><NavLink to="/login" state={onSignIn && from ? { from } : undefined} onClick={close} className={link}>เข้าสู่ระบบ</NavLink></li>
         <li><NavLink to="/register" onClick={close} className="inline-flex min-h-11 items-center rounded-full border border-field px-5 font-medium transition-colors duration-150 hover:bg-surface md:min-h-12">ลงทะเบียน</NavLink></li>
       </ul>
     </nav>

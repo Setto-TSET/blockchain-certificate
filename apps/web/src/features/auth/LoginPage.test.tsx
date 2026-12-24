@@ -120,6 +120,30 @@ describe('LoginPage', () => {
     expect(screen.getByRole('link', { name: 'สถาบัน' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByLabelText('อีเมล')).toHaveValue('')
   })
+  it('gives the keyboard to the current role link after a switch, but not on a first load', async () => {
+    const user = userEvent.setup()
+    renderLogin('user', '/login')
+    expect(document.body).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'สถาบัน' }))
+    expect(screen.getByRole('link', { name: 'สถาบัน' })).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'ผู้ใช้ทั่วไป' }))
+    expect(screen.getByRole('link', { name: 'ผู้ใช้ทั่วไป' })).toHaveFocus()
+  })
+  it('keeps the focus on the role link between /login and /admin/login', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/admin/login" element={<LoginPage variant="admin" />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await user.click(screen.getByRole('link', { name: 'เจ้าหน้าที่' }))
+    expect(screen.getByRole('link', { name: 'เจ้าหน้าที่' })).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'สถาบัน' }))
+    expect(screen.getByRole('link', { name: 'สถาบัน' })).toHaveFocus()
+  })
   it('keeps the page to return to when the role changes', async () => {
     const user = userEvent.setup()
     renderLogin('user', { pathname: '/login', state: { from: '/me/settings' } })

@@ -76,6 +76,15 @@ describe('RegisterPage', () => {
     expect(signUp).not.toHaveBeenCalled()
   })
 
+  it('keeps the keyboard in the form after changing the kind of account: the step heading takes it, as on a first load', async () => {
+    const user = userEvent.setup()
+    renderAt('/register')
+    expect(screen.getByRole('heading', { name: 'กรอกข้อมูล' })).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'ลงทะเบียนสถาบัน' }))
+    expect(screen.getByLabelText('ชื่อสถาบัน')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'กรอกข้อมูล' })).toHaveFocus()
+  })
+
   it('never stores passwords in the draft', async () => {
     const user = userEvent.setup()
     renderAt('/register')

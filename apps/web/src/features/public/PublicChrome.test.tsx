@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import type { Profile } from '../auth/session'
 import { AuthContext, type AuthState } from '../auth/useAuth'
@@ -40,6 +40,17 @@ it('the second sign-in step shows the logo only', () => {
   renderHeader('bare')
   expect(screen.getByRole('link', { name: /CertChain/ })).toBeInTheDocument()
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+})
+
+function State() {
+  return <p>state {JSON.stringify(useLocation().state)}</p>
+}
+
+it('keeps the return address when เข้าสู่ระบบ is clicked on a sign-in page', async () => {
+  const user = userEvent.setup()
+  render(<MemoryRouter initialEntries={[{ pathname: '/admin/login', state: { from: '/admin/users' } }]}><PublicHeader kind="guest" /><State /></MemoryRouter>)
+  await user.click(screen.getByRole('link', { name: 'เข้าสู่ระบบ' }))
+  expect(screen.getByText('state {"from":"/admin/users"}')).toBeInTheDocument()
 })
 
 const profile = { id: 'u1', role: 'learner', first_name: 'ธนกร', last_name: 'ใจดี', email: 't@x.th', avatar_url: null } as Profile

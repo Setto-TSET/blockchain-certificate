@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
 import { TextField } from '../../components/ui/TextField'
@@ -25,15 +25,23 @@ const ROLES: { id: As | 'admin'; label: string; to: string }[] = [
   { id: 'admin', label: 'เจ้าหน้าที่', to: '/admin/login' },
 ]
 
-/** Who is signing in. Plain links, so each form keeps its own address; `from` travels along. */
+/**
+ * Who is signing in. Plain links, so each form keeps its own address; `from` travels along.
+ * Switching starts a fresh form, so the pressed link is gone: `switched` tells the new form to focus its current link.
+ * Never on a first load, a reload or Back (all POP).
+ */
 function RoleNav({ current }: { current: As | 'admin' }) {
-  const { state } = useLocation()
+  const state = useLocation().state as { switched?: boolean } | null
+  const type = useNavigationType()
+  const currentLink = useRef<HTMLAnchorElement>(null)
+  const [focusOnMount] = useState(() => type !== 'POP' && Boolean(state?.switched))
+  useEffect(() => { if (focusOnMount) currentLink.current?.focus() }, [focusOnMount])
   return (
     <nav aria-label="บทบาท">
       <ul className="flex gap-1 rounded-full bg-surface p-1">
         {ROLES.map((r) => (
           <li key={r.id} className="flex-auto">
-            <Link to={r.to} state={state} replace aria-current={r.id === current ? 'page' : undefined}
+            <Link ref={r.id === current ? currentLink : undefined} to={r.to} state={{ ...state, switched: true }} replace aria-current={r.id === current ? 'page' : undefined}
               className="flex min-h-11 items-center justify-center rounded-full px-2 whitespace-nowrap transition-colors duration-150 hover:underline aria-[current=page]:bg-brand aria-[current=page]:font-semibold">{r.label}</Link>
           </li>
         ))}
