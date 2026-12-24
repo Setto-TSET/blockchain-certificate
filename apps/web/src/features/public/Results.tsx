@@ -205,6 +205,8 @@ export function Results({ shown: { views, skipped }, onAgain }: { shown: Shown; 
                 <h1 ref={heading} tabIndex={-1} aria-describedby={one.copy ? `${LINES_ID} ${COPY_DETAIL_ID}` : LINES_ID} className={`${H1} ${toneOf(one)}`}>{seal ? SEAL_STATUS[seal].label : levelLabel(one.copy!)}</h1>
                 <div id={LINES_ID} className="flex flex-col gap-1 empty:hidden">
                   {seal && !one.copy && <p>{SEAL_STATUS[seal].detail}</p>}
+                  {/* A code or QR says nothing about the paper it is printed on: a forgery can carry a real one. */}
+                  {one.name === null && one.result.certificate && <p className="font-semibold"><KeepWords>โปรดเทียบข้อมูลนี้กับใบที่คุณถืออยู่</KeepWords></p>}
                   {seal && one.copy && <p className="font-semibold"><CopyLabel copy={one.copy} /></p>}
                   {/* Several files were given and one was checked: say which, and that the answer is not about the rest. */}
                   {skipped.length > 0 && (

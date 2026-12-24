@@ -5,7 +5,7 @@ import { BrandMark } from '../../components/BrandMark'
 import { ProfileMenu } from '../../components/ProfileMenu'
 import { KeepWords } from '../../components/ui/KeepWords'
 import { IdleWatcher } from '../auth/idle'
-import { isStaff } from '../auth/session'
+import { isStaff, needsOtp } from '../auth/session'
 import { AuthContext } from '../auth/useAuth'
 import { NotificationBell } from '../notifications/NotificationBell'
 
@@ -55,11 +55,14 @@ function GuestNav() {
 
 export function PublicHeader({ kind = 'auto' }: { kind?: HeaderKind }) {
   // Context, not useAuth(): public pages also render outside <AuthProvider> (tests, the demo build).
-  const profile = useContext(AuthContext)?.profile
+  const auth = useContext(AuthContext)
+  const profile = auth?.profile
   const { pathname } = useLocation()
   const [drawer, setDrawer] = useState(false)
   const closeDrawer = useCallback(() => setDrawer(false), [])
-  const member = kind === 'auto' ? profile : null
+  // The same rule as the guards: a session waiting for its second step is not signed in yet.
+  const signedIn = auth?.profile && (auth.otpVerified || !needsOtp(auth.profile, auth.memberships))
+  const member = kind === 'auto' && signedIn ? profile : null
   return (
     <>
       {/* Every public page renders this header and a <main id="main">, so the skip link lives here once. */}

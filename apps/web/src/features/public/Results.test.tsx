@@ -50,6 +50,21 @@ describe('a changed copy of an expired certificate', () => {
   })
 })
 
+describe('an answer from a code or a QR code, where no file was checked', () => {
+  const COMPARE = 'โปรดเทียบข้อมูลนี้กับใบที่คุณถืออยู่'
+
+  it('asks to compare the facts with the certificate in hand', () => {
+    show([{ ...original, name: null }])
+    expect(screen.getByRole('heading', { level: 1, name: 'ตรวจสอบแล้ว' })).toHaveAccessibleDescription(expect.stringContaining(COMPARE))
+  })
+
+  it('does not ask when the file itself was checked, or when there are no facts to compare', () => {
+    show([original])
+    show([{ name: null, result: { status: 'unverified', chain: null, certificate: null }, copy: null }])
+    expect(document.body).not.toHaveTextContent(COMPARE)
+  })
+})
+
 describe('one checked file next to files that were not checked', () => {
   const skipped: Skip[] = [
     { name: 'note.txt', reason: 'unsupported' }, { name: 'big.pdf', reason: 'too_large' },

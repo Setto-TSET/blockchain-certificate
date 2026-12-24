@@ -83,6 +83,13 @@ it('signed in, the check and search links stay on screen on a phone', () => {
   expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
 })
 
+it('a session that still waits for its second step shows the visitor menu', () => {
+  const waiting: AuthState = { ...auth, profile: { ...profile, two_factor_enabled: true }, otpVerified: false }
+  render(<AuthContext.Provider value={waiting}><MemoryRouter><PublicHeader /></MemoryRouter></AuthContext.Provider>)
+  expect(screen.getByRole('link', { name: 'เข้าสู่ระบบ' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^บัญชีของฉัน/ })).not.toBeInTheDocument()
+})
+
 it('a sign-in page shows the visitor menu even with a session', () => {
   renderSignedIn('guest')
   expect(screen.getByRole('button', { name: 'เมนู' })).toBeInTheDocument()
