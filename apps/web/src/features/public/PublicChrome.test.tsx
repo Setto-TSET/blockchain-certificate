@@ -1,8 +1,13 @@
-import { expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { PublicHeader } from './PublicChrome'
+import type { Session } from '@supabase/supabase-js'
+import type { Profile } from '../auth/session'
+import { AuthContext, type AuthState } from '../auth/useAuth'
+import { PublicHeader, type HeaderKind } from './PublicChrome'
+
+vi.mock('../notifications/NotificationBell', () => ({ NotificationBell: () => null }))
 
 const renderHeader = (kind?: 'bare') => render(<MemoryRouter initialEntries={['/search']}><PublicHeader kind={kind} /></MemoryRouter>)
 const menu = () => document.getElementById('public-menu')!
@@ -34,5 +39,33 @@ it('closes when a link is followed', async () => {
 it('the second sign-in step shows the logo only', () => {
   renderHeader('bare')
   expect(screen.getByRole('link', { name: /CertChain/ })).toBeInTheDocument()
+  expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+})
+
+const profile = { id: 'u1', role: 'learner', first_name: 'ธนกร', last_name: 'ใจดี', email: 't@x.th', avatar_url: null } as Profile
+const auth: AuthState = { session: { user: { id: 'u1' }, access_token: 'x' } as Session, profile, memberships: [], otpVerified: true, loading: false }
+const renderSignedIn = (kind?: HeaderKind) => render(<AuthContext.Provider value={auth}><MemoryRouter><PublicHeader kind={kind} /></MemoryRouter></AuthContext.Provider>)
+
+it('signed in, the check and search links stay on screen on a phone', () => {
+  renderSignedIn()
+  const nav = screen.getByRole('navigation', { name: 'เมนูสาธารณะ' })
+  const links = [screen.getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' }), screen.getByRole('link', { name: 'ค้นหา' })]
+  expect(links.map((l) => l.getAttribute('href'))).toEqual(['/verify', '/search'])
+  // jsdom applies no Tailwind, so look for any hiding class, with or without a breakpoint prefix.
+  for (const el of [nav, ...links]) expect(el.className).not.toMatch(/\bhidden\b/)
+  expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
+})
+
+it('a sign-in page shows the visitor menu even with a session', () => {
+  renderSignedIn('guest')
+  expect(screen.getByRole('button', { name: 'เมนู' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'เข้าสู่ระบบ' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^บัญชีของฉัน/ })).not.toBeInTheDocument()
+})
+
+it('the second sign-in step shows the logo only even with a session', () => {
+  renderSignedIn('bare')
+  expect(within(screen.getByRole('banner')).getAllByRole('link')).toHaveLength(1)
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
 })

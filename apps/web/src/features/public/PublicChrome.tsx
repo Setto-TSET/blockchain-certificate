@@ -61,8 +61,8 @@ export function PublicHeader({ kind = 'auto' }: { kind?: HeaderKind }) {
           </div>
           {member ? (
             <nav aria-label="เมนูสาธารณะ" className="relative flex items-center gap-x-2">
-              <Link to="/verify" className={`${link} px-3 max-md:hidden`}>ตรวจสอบเกียรติบัตร</Link>
-              <Link to="/search" className={`${link} px-3 max-md:hidden`}>ค้นหา</Link>
+              <Link to="/verify" className={`${link} px-3`}>ตรวจสอบเกียรติบัตร</Link>
+              <Link to="/search" className={`${link} px-3`}>ค้นหา</Link>
               <NotificationBell />
               <ProfileMenu />
             </nav>
