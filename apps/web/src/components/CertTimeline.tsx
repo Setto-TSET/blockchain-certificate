@@ -21,10 +21,10 @@ const TONE = { done: 'border-seal text-seal', wait: 'border-amber text-amber', b
 const ICON = { done: CheckIcon, wait: ClockIcon, bad: CrossIcon } as const
 
 /** For the owner and the institution only, never on a public page (D-080, D-081). */
-export function CertTimeline({ cert }: { cert: TimelineCert }) {
+export function CertTimeline({ cert, heading = true }: { cert: TimelineCert; heading?: boolean }) {
   return (
     <section aria-label="ลำดับเหตุการณ์" className="flex flex-col gap-3">
-      <h3 className="text-xl">ลำดับเหตุการณ์</h3>
+      {heading && <h3 className="text-xl">ลำดับเหตุการณ์</h3>}
       <ol>
         {timelineOf(cert).map((s) => {
           const Icon = ICON[s.mark]

@@ -7,12 +7,12 @@ import { Dialog } from './ui/Dialog'
 export const IDLE_SIGN_OUT = { idleSignOut: true }
 
 /**
- * Mount only while a run that writes to the blockchain is sending, is `paused` with certificates still to send, or ended with
+ * Mount only while files are `uploading`, or while a run that writes to the blockchain is sending, is `paused` with certificates still to send, or ended with
  * `unknown` outcomes whose idempotency keys would be lost. Reload and tab
  * close get the browser's warning; links, the menu and Back are held. With `canLeave` the person is asked and may leave; without
  * it they stay (the run's own dialog explains why). Needs a data router.
  */
-export function LeaveGuard({ canLeave = false, paused = false, unknown = false }: { canLeave?: boolean; paused?: boolean; unknown?: boolean }) {
+export function LeaveGuard({ canLeave = false, paused = false, unknown = false, uploading = false }: { canLeave?: boolean; paused?: boolean; unknown?: boolean; uploading?: boolean }) {
   // The sign-out state stays on its history entry: only the replace that carries it is let through, not a later Back or Forward to it.
   const blocker = useBlocker(({ currentLocation: a, nextLocation: b, historyAction }) =>
     !(historyAction === 'REPLACE' && (b.state as Partial<typeof IDLE_SIGN_OUT> | null)?.idleSignOut)
@@ -35,7 +35,7 @@ export function LeaveGuard({ canLeave = false, paused = false, unknown = false }
 
   if (!canLeave) return null
   return (
-    <LeaveDialog open={blocked} why={unknown ? 'unknown' : paused ? 'paused' : 'sending'} stayId={stayId} onStay={stay}
+    <LeaveDialog open={blocked} why={uploading ? 'uploading' : unknown ? 'unknown' : paused ? 'paused' : 'sending'} stayId={stayId} onStay={stay}
       onLeave={() => { if (blocker.state === 'blocked') blocker.proceed() }} />
   )
 }
@@ -44,6 +44,7 @@ const WHY = {
   sending: ['กำลังออกเกียรติบัตรอยู่', 'ถ้าออกจากหน้านี้ ระบบจะหยุดส่งหลังจากใบที่กำลังบันทึกเสร็จ ใบที่เหลือจะยังไม่ได้ออก'],
   paused: ['ยังออกเกียรติบัตรไม่ครบ', 'ตอนนี้ไม่ได้ส่งอะไรอยู่ ถ้าออกจากหน้านี้ ใบที่เหลือจะไม่ถูกออก ก่อนออกเกียรติบัตรอีกครั้ง ให้ตรวจที่หน้าเกียรติบัตรก่อน'],
   unknown: ['ยังไม่ทราบผลบางใบ', 'ถ้าออกจากหน้านี้ จะลองส่งใบที่ยังไม่ทราบผลอีกครั้งโดยไม่ออกซ้ำไม่ได้อีก ก่อนออกเกียรติบัตรอีกครั้ง ให้ตรวจที่หน้าเกียรติบัตรก่อน'],
+  uploading: ['กำลังอัปโหลดไฟล์อยู่', 'ถ้าออกจากหน้านี้ ไฟล์ที่กำลังส่งจะทำต่อจนจบ ไฟล์ที่เหลือจะไม่ถูกอัปโหลด'],
 } as const
 
 /** The question itself, also for leaving a run by a button that does not navigate. */

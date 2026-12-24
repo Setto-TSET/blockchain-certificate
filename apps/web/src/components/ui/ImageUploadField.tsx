@@ -42,7 +42,7 @@ export function ImageUploadField({ target, current, name, label, shape = 'portra
       <div className="flex flex-col gap-2">
         <p className="font-medium">{label}</p>
         <p className="text-ink-soft">PNG หรือ JPG ไม่เกิน 2 MB แสดงบนหน้าแรกและหน้าสาธารณะ</p>
-        <input ref={input} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label={label} onChange={(e) => void pick(e.target.files?.[0])} />
+        <input ref={input} type="file" accept="image/png,image/jpeg" hidden aria-label={label} onChange={(e) => void pick(e.target.files?.[0])} />
         <div className="flex flex-wrap gap-2">
           <Button type="button" loading={busy} onClick={() => input.current?.click()}>{current ? 'เปลี่ยนรูป' : 'เลือกรูป'}</Button>
           {current && <Button type="button" variant="secondary" disabled={busy} onClick={() => void clear()}>ลบรูป</Button>}

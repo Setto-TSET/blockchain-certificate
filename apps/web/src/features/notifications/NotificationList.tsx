@@ -9,7 +9,7 @@ const row = 'flex w-full gap-3 px-5 py-4 text-left transition-colors duration-15
 export function NotificationList({ items, onOpen }: { items: AppNotification[]; onOpen: (n: AppNotification) => void }) {
   const linkOf = useNotificationLink()
   return (
-    <ul className="divide-y divide-ink/15">
+    <ul className="divide-y divide-rule">
       {items.map((n) => {
         const link = linkOf(n.link)
         const open = () => onOpen(n)

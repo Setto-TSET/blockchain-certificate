@@ -170,6 +170,10 @@ describe('ui primitives', () => {
     rerender(<Dialog open title="ยืนยัน" onClose={onClose}>y</Dialog>)
     expect(screen.queryByRole('button', { name: 'ปิด' })).toBeNull()
   })
+  it('a locked side panel cannot be closed from the top', () => {
+    render(<Dialog open title="แผง" side locked onClose={() => {}}>x</Dialog>)
+    expect(screen.getByRole('button', { name: 'ปิด' })).toBeDisabled()
+  })
   it('EmptyState shows the title, the hint and its one action', () => {
     render(<EmptyState title="ยังไม่มีเอกสาร" action={<Button>อัปโหลด</Button>}>อัปโหลดไฟล์แรกได้เลย</EmptyState>)
     expect(screen.getByRole('status')).toHaveTextContent('ยังไม่มีเอกสาร')

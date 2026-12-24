@@ -111,7 +111,7 @@ describe('keyboard focus between the list and an album', () => {
 })
 
 describe('when there is nothing to show', () => {
-  it('a failed load offers another try and shows no count', async () => {
+  it('a failed load offers another try, shows no count, and then goes to the heading', async () => {
     vi.mocked(listAllIssued).mockRejectedValueOnce(new Error('down'))
     const user = userEvent.setup()
     renderAt()
@@ -119,6 +119,7 @@ describe('when there is nothing to show', () => {
     expect(screen.queryByText(/ใบ$/)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'ลองอีกครั้ง' }))
     expect(await screen.findByRole('link', { name: /ค่ายวิทย์/ })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
   })
   it('nothing issued yet: offers to issue', async () => {
     vi.mocked(listAllIssued).mockResolvedValue([])

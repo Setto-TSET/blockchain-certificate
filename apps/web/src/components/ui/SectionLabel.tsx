@@ -14,10 +14,10 @@ const TONE = {
 } as const
 
 export function SectionLabel({
-  as: Tag = 'h2', tone = Tag === 'h1' ? 'brand' : 'plain', className = '', id, children,
-}: { as?: ElementType; tone?: keyof typeof TONE; className?: string; id?: string; children: ReactNode }) {
+  as: Tag = 'h2', tone = Tag === 'h1' ? 'brand' : 'plain', className = '', id, tabIndex, children,
+}: { as?: ElementType; tone?: keyof typeof TONE; className?: string; id?: string; tabIndex?: number; children: ReactNode }) {
   return (
-    <Tag id={id} className={`w-fit max-w-full rounded-sm px-2 box-decoration-clone ${TONE[tone]} ${className}`}>
+    <Tag id={id} tabIndex={tabIndex} className={`w-fit max-w-full rounded-sm px-2 box-decoration-clone ${TONE[tone]} ${className}`}>
       <KeepWords>{children}</KeepWords>
     </Tag>
   )

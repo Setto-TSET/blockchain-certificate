@@ -5,6 +5,7 @@ import { CertGlyph, DocMarkBadge } from '../../components/CertThumb'
 import { FormError } from '../../components/ui/FormError'
 import { Img } from '../../components/ui/Img'
 import { SkeletonPage } from '../../components/ui/Skeleton'
+import { firstPage } from '../../lib/firstPage'
 import { thaiDate } from '../../lib/format'
 import { usePageTitle } from '../../lib/usePageTitle'
 import { openSharedFile, type SharedBundle, type SharedFile } from '../../services/shares'
@@ -15,28 +16,6 @@ import { PublicShell } from './PublicShell'
 const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
 const PRIMARY = 'inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-6 text-center font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover'
 const SECONDARY = 'inline-flex min-h-12 items-center justify-center rounded-full border border-field px-6 text-center font-medium transition-colors duration-150 hover:bg-surface'
-
-let drawing: Promise<unknown> = Promise.resolve()
-
-/** One PDF at a time: a link can hold 20 of them, and each needs its own download, worker and large canvases. */
-function firstPage(url: string, signal: AbortSignal): Promise<string | null> {
-  const next = drawing.then(() => draw(url, signal))
-  drawing = next.catch(() => undefined)
-  return next
-}
-
-/** First page of a shared PDF, drawn in the browser from the page's own short-lived link. Null when it cannot be drawn. */
-async function draw(url: string, signal: AbortSignal): Promise<string | null> {
-  signal.throwIfAborted() // left the page while waiting in the queue
-  try {
-    const [res, { decode }, { toDataUrl }] = await Promise.all([fetch(url, { signal }), import('./verify/raster'), import('./verify/pipeline')])
-    if (!res.ok) return null
-    return toDataUrl((await decode(new Uint8Array(await res.arrayBuffer()), 'pdf')).image, 800)
-  } catch {
-    signal.throwIfAborted() // an aborted run must not be cached as "cannot be drawn"
-    return null
-  }
-}
 
 function Picture({ url, mime, name }: { url: string | null; mime: string | null; name: string }) {
   const pdf = mime === 'application/pdf'

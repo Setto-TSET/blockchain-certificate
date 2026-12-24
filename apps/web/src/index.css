@@ -151,6 +151,8 @@ p, li { text-wrap: pretty; }
 /* Headings that receive focus programmatically (wizard steps, route changes) are not controls: no ring, neither outline
    nor gap. A control with tabindex -1 (a tab that is not selected) keeps both. Outranks .on-dark :focus-visible above. */
 [tabindex="-1"]:not(a, button, input, select, textarea):focus { outline: none; box-shadow: none; }
+/* A field reached with the keyboard must not end up behind the buttons at the bottom (StickyActions). */
+html:has([data-sticky-actions]) { scroll-padding-bottom: 6rem; }
 ::selection { background: var(--brand); color: var(--ink); }
 body { font-size: 1rem; }
 @media (min-width: 768px) { body { font-size: 1.125rem; } }

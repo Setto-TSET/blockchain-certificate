@@ -3,6 +3,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { SkeletonRows } from '../../components/ui/Skeleton'
+import { focusHeading } from '../../lib/focus'
 import { usePageTitle } from '../../lib/usePageTitle'
 import { NOTIFICATION_LIMIT } from '../../services/notifications'
 import { PublicShell } from '../public/PublicShell'
@@ -19,12 +20,16 @@ export function NotificationsPage() {
         <PageHeader title="การแจ้งเตือน" lead={unread > 0 ? `ยังไม่อ่าน ${unread} รายการ` : undefined}
           actions={unread > 0 && <Button variant="secondary" onClick={(e) => {
             // This button goes away once all are read.
-            const h1 = e.currentTarget.closest('section')?.querySelector('h1')
-            if (h1) { h1.tabIndex = -1; h1.focus() }
+            focusHeading(e.currentTarget)
             void read()
           }}>อ่านแล้วทั้งหมด</Button>} />
         {list.isPending && <SkeletonRows />}
-        {list.isError && !list.data && <FormError code="network_error" />}
+        {list.isError && !list.data && (
+          <div className="flex flex-col gap-3">
+            <FormError code="network_error" />
+            <Button variant="secondary" className="self-start" onClick={(e) => { const button = e.currentTarget; void list.refetch().then((r) => { if (r.isSuccess) focusHeading(button) }) }}>ลองอีกครั้ง</Button>
+          </div>
+        )}
         {list.data?.length === 0 && <EmptyState title="ยังไม่มีการแจ้งเตือน">เมื่อได้รับเกียรติบัตร หรือคำขอของคุณมีผลแล้ว ระบบจะแจ้งที่นี่</EmptyState>}
         {list.data && list.data.length > 0 && (
           <div className="overflow-hidden rounded-lg bg-paper shadow-card">

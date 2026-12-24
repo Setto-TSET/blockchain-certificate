@@ -8,6 +8,7 @@ import { SearchForm } from '../../components/ui/SearchForm'
 import { SkeletonCards } from '../../components/ui/Skeleton'
 import { CERT_STATUS_LABEL } from '../../lib/labels'
 import { thaiDate } from '../../lib/format'
+import { focusHeading } from '../../lib/focus'
 import { useUrlState } from '../../lib/useUrlState'
 import { listAllIssued, type CertStatus } from '../../services/certificates'
 import { useAuth } from '../auth/useAuth'
@@ -69,7 +70,7 @@ export function CertificatesPage() {
       </header>
 
       {list.isPending && <SkeletonCards framed aspect="aspect-[1.4]" gridClass={GRID} />}
-      {list.isError && <><FormError code="network_error" /><Button className="w-fit" onClick={() => void list.refetch()}>ลองอีกครั้ง</Button></>}
+      {list.isError && <><FormError code="network_error" /><Button className="w-fit" onClick={(e) => { const button = e.currentTarget; void list.refetch().then((r) => { if (r.isSuccess) focusHeading(button) }) }}>ลองอีกครั้ง</Button></>}
       {list.data && (inActivity.length === 0
         ? activity === null
           ? <EmptyState title="ยังไม่ได้ออกเกียรติบัตร" action={<Link to={`${base}/issue`} className={primaryLink}>ออกเกียรติบัตร</Link>}>เกียรติบัตรที่ออกแล้วจะรวมเป็นกลุ่มตามกิจกรรมที่หน้านี้</EmptyState>
