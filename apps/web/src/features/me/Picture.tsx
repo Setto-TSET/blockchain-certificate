@@ -40,7 +40,7 @@ export function Picture({ id, title, mime, source, className = '' }: { id: strin
   })
   const [broken, setBroken] = useState<string>()
   return (
-    <span ref={box} className={`grid aspect-[4/3] w-full place-items-center overflow-hidden bg-surface-sunk ${className}`} style={{ background: `var(--album-${coverOf(title)})` }}>
+    <span ref={box} className={`grid aspect-[4/3] w-full place-items-center overflow-hidden ${className}`} style={{ background: `var(--album-${coverOf(title)})` }}>
       {q.data && q.data !== broken
         ? <Img src={q.data} alt="" onError={() => setBroken(q.data)} className="size-full bg-surface-sunk object-contain" />
         : <CertGlyph />}

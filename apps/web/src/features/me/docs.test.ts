@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { signedUrl, type PortfolioItem, type ReceivedCert } from '../../services/portfolio'
-import { canPick, docKey, docsOf, docStatus, docUrl, saveDoc, showDocs, type Doc } from './docs'
+import { canPick, docKey, docMark, docsOf, docStatus, docUrl, saveDoc, showDocs, type Doc } from './docs'
 
 vi.mock('../../services/portfolio', () => ({ signedUrl: vi.fn() }))
 
@@ -45,6 +45,15 @@ it('says each status in the words of GLOSSARY.md, and only finished documents ca
   expect([c('verified'), c('pending'), c('revoked'), i('pending')].map(canPick)).toEqual([true, false, true, true])
 })
 
+it('says an upload is revoked when its on-chain certificate is, whatever its review', () => {
+  const up = (review_status: PortfolioItem['review_status']): Doc =>
+    ({ kind: 'item', item: item('x', { review_status, certificate: { id: 'c', status: 'revoked' } as PortfolioItem['certificate'] }) })
+  for (const d of [up('verified'), up('pending'), up('rejected')]) {
+    expect(docMark(d)).toBe('revoked')
+    expect(docStatus(d)).toBe('ถูกเพิกถอน')
+  }
+})
+
 describe('files', () => {
   it('uses the IPFS copy when there is one, else asks for a new link each time', async () => {
     vi.mocked(signedUrl).mockResolvedValue({ ok: true, data: 'https://signed/x' })
@@ -53,6 +62,23 @@ describe('files', () => {
     await docUrl({ kind: 'item', item: item('p') })
     await docUrl({ kind: 'item', item: item('p') })
     expect(signedUrl).toHaveBeenCalledTimes(2)
+  })
+  it('uses the on-chain copy of a verified upload', async () => {
+    vi.mocked(signedUrl).mockClear()
+    const certificate = { id: 'c', status: 'verified', ipfs_cid: 'bafy' } as PortfolioItem['certificate']
+    expect(await docUrl({ kind: 'item', item: item('p', { certificate }) })).toEqual({ ok: true, data: expect.stringMatching(/\/bafy$/) })
+    expect(signedUrl).not.toHaveBeenCalled()
+  })
+  it('saves under the title, with the extension of the file type', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x')))
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    for (const [mime_type, name] of [['image/png', 'ใบ a.png'], ['image/jpeg', 'ใบ a.jpg'], ['application/pdf', 'ใบ a.pdf']]) {
+      expect(await saveDoc({ kind: 'cert', cert: cert('a', { ipfs_cid: 'bafy', mime_type }) })).toEqual({ ok: true, data: undefined })
+      expect((click.mock.contexts.at(-1) as HTMLAnchorElement).download).toBe(name)
+    }
+    click.mockRestore()
+    vi.unstubAllGlobals()
   })
   it('reports a download that did not work', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })))

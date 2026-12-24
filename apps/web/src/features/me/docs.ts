@@ -16,14 +16,19 @@ export const docSource = (d: Doc) => (d.kind === 'cert' ? d.cert.institution_nam
 export const docDate = (d: Doc) => (d.kind === 'cert' ? d.cert.issued_at ?? d.cert.created_at : d.item.created_at) ?? null
 export const docMime = (d: Doc) => (d.kind === 'cert' ? d.cert.mime_type : d.item.mime_type) ?? null
 
+/** An upload can be linked to a certificate with the same file (D-047), also one an institution issued and later revoked. */
+const revokedOnChain = (d: Doc) => d.kind === 'item' && d.item.certificate?.status === 'revoked'
+
 /** Uploaded files are reviewed by platform staff (D-046). */
 export function docMark(d: Doc): DocMark {
   if (d.kind === 'cert') return markOf(d.cert.status)
+  if (revokedOnChain(d)) return 'revoked'
   return d.item.review_status === 'verified' ? 'ok' : d.item.review_status === 'rejected' ? 'revoked' : 'unknown'
 }
 export function docStatus(d: Doc): string {
   const mark = docMark(d)
   if (mark === 'ok') return 'ผ่านการยืนยัน'
+  if (revokedOnChain(d)) return 'ถูกเพิกถอน'
   if (d.kind === 'cert') return mark === 'revoked' ? 'ถูกเพิกถอน' : 'กำลังบันทึกลงบล็อกเชน'
   return mark === 'revoked' ? 'ไม่ผ่านการตรวจสอบ' : 'รอตรวจสอบยืนยัน'
 }
