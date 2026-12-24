@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
@@ -33,6 +33,14 @@ function renderOtp(state: { from?: string; sent?: boolean }) {
 }
 
 describe('LoginOtpPage', () => {
+  it('does not look signed in before the second step: the header is the logo only', () => {
+    renderOtp({ sent: true })
+    expect(within(screen.getByRole('banner')).getAllByRole('link')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /^บัญชีของฉัน/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'เมนูสาธารณะ' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ใช้บัญชีอื่น' })).toBeInTheDocument()
+  })
+
   it('verifies the code and returns to where the user was going', async () => {
     vi.mocked(verifyLoginOtp).mockResolvedValue({ ok: true, data: { userId: 'u1' } })
     const user = userEvent.setup()

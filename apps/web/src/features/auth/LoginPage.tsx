@@ -13,52 +13,40 @@ import { isStaff, isTestAccount, needsOtp } from './session'
 type Variant = 'user' | 'admin'
 type As = 'student' | 'institution'
 
-/** Book fig 11: pick the role first; staff go to their own page (accounts made by the developers, no sign-up). */
-const ROLE_CHOICES = [
-  { id: 'student', title: 'ผู้ใช้ทั่วไป/นักเรียน', desc: 'จัดการแฟ้มสะสมผลงานและเกียรติบัตรของคุณ ครูและอาจารย์ใช้บัญชีนี้แล้วขอเข้าร่วมสถาบัน' },
-  { id: 'institution', title: 'สถาบัน', desc: 'อัปโหลด ตรวจสอบ และเพิกถอนเกียรติบัตรของสถาบัน' },
-  { id: 'staff', title: 'เจ้าหน้าที่', desc: 'ดูแลระบบ ยืนยันสถานะสถาบันและสมาชิก' },
-] as const
-
 const TITLE: Record<As | 'admin', string> = {
   student: 'เข้าสู่ระบบ',
   institution: 'เข้าสู่ระบบในฐานะสถาบัน',
   admin: 'เข้าสู่ระบบสำหรับเจ้าหน้าที่',
 }
 
-function RolePicker() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const go = (id: (typeof ROLE_CHOICES)[number]['id']) =>
-    navigate(id === 'staff' ? '/admin/login' : `/login?as=${id}`, { state: location.state })
+const ROLES: { id: As | 'admin'; label: string; to: string }[] = [
+  { id: 'student', label: 'ผู้ใช้ทั่วไป', to: '/login' },
+  { id: 'institution', label: 'สถาบัน', to: '/login?as=institution' },
+  { id: 'admin', label: 'เจ้าหน้าที่', to: '/admin/login' },
+]
+
+/** Who is signing in. Plain links, so each form keeps its own address; `from` travels along. */
+function RoleNav({ current }: { current: As | 'admin' }) {
+  const { state } = useLocation()
   return (
-    <AuthCard title="เข้าสู่ระบบ" lead="เลือกบทบาทของคุณ">
-      <ul className="grid gap-2.5">
-        {ROLE_CHOICES.map((c) => (
-          <li key={c.id}>
-            {/* Explicit name + description: some accessibility tools computed an empty name from the nested spans (review #16). */}
-            <button type="button" onClick={() => go(c.id)} aria-label={c.title} aria-describedby={`role-${c.id}`}
-              className="group flex w-full items-center gap-3 rounded-[1.75rem] border border-field bg-paper px-6 py-3 text-left transition-colors duration-150 hover:bg-brand">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-medium">{c.title}</span>
-                <span id={`role-${c.id}`} className="leading-relaxed text-ink-soft group-hover:text-ink">{c.desc}</span>
-              </span>
-              <span aria-hidden="true" className="font-display text-xl transition-transform duration-200 ease-out group-hover:translate-x-1">→</span>
-            </button>
+    <nav aria-label="บทบาท">
+      <ul className="flex gap-1 rounded-full bg-surface p-1">
+        {ROLES.map((r) => (
+          <li key={r.id} className="flex-auto">
+            <Link to={r.to} state={state} replace aria-current={r.id === current ? 'page' : undefined}
+              className="flex min-h-11 items-center justify-center rounded-full px-2 whitespace-nowrap transition-colors duration-150 hover:underline aria-[current=page]:bg-brand aria-[current=page]:font-semibold">{r.label}</Link>
           </li>
         ))}
       </ul>
-      <p className="text-center">ยังไม่มีบัญชี <Link to="/register" className="font-medium underline">ลงทะเบียน</Link></p>
-    </AuthCard>
+    </nav>
   )
 }
 
 export function LoginPage({ variant = 'user' }: { variant?: Variant }) {
   const [params] = useSearchParams()
-  const as = params.get('as')
-  // Demo mode has its own sample-account picker (every role), so the role step is skipped there.
-  if (variant === 'user' && !DEMO && as !== 'student' && as !== 'institution') return <RolePicker />
-  return <LoginForm variant={variant} as={as === 'institution' ? 'institution' : 'student'} />
+  const as = params.get('as') === 'institution' ? 'institution' : 'student'
+  // key: switching role starts a clean form, so one role's error or password never shows under another.
+  return <LoginForm key={`${variant}-${as}`} variant={variant} as={as} />
 }
 
 function LoginForm({ variant, as }: { variant: Variant; as: As }) {
@@ -148,6 +136,7 @@ function LoginForm({ variant, as }: { variant: Variant; as: As }) {
   return (
     <AuthCard
       title={title}
+      nav={<RoleNav current={variant === 'admin' ? 'admin' : as} />}
       lead={variant === 'admin' ? 'บัญชีเจ้าหน้าที่สร้างโดยผู้พัฒนาระบบ' : institution ? 'สำหรับผู้ดูแลและผู้ออกเกียรติบัตรของสถาบัน' : 'จัดการแฟ้มสะสมผลงานและเกียรติบัตรของคุณ'}
     >
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
@@ -162,7 +151,6 @@ function LoginForm({ variant, as }: { variant: Variant; as: As }) {
           ยังไม่มีบัญชี <Link to={institution ? '/register?as=institution' : '/register'} className="font-medium underline">ลงทะเบียน</Link>
         </p>
       )}
-      <p className="text-center"><Link to="/login" className="font-medium underline">เลือกบทบาทอื่น</Link></p>
     </AuthCard>
   )
 }

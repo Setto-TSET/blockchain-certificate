@@ -35,7 +35,7 @@ export function LoginOtpPage() {
   }
 
   return (
-    <AuthCard title="การยืนยัน 2 ขั้นตอน">
+    <AuthCard title="การยืนยัน 2 ขั้นตอน" header="bare">
       {sent ? (
         <OtpForm
           email={email}

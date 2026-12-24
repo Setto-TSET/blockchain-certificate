@@ -9,7 +9,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 export function BackButton({ fallback = '/' }: { fallback?: string }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  // Home has nothing behind it; sign-in routes are a popup over home and close with their own button.
+  // Home has nothing behind it; sign-in pages have ยกเลิก.
   if (pathname === '/' || pathname.startsWith('/login') || pathname === '/admin/login' || pathname === '/register') return null
 
   const goBack = () => {

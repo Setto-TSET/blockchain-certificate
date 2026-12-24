@@ -29,7 +29,7 @@ export type WizardStep<T> = {
 
 type Draft<T> = { index: number; data: Partial<T> }
 
-/** `bare`: no card chrome, for a wizard that already sits inside a popup or card (no nested cards). */
+/** `bare`: no card chrome, for a wizard that already sits inside a card (no nested cards). */
 type Props<T> = { steps: WizardStep<T>[]; initial: T; storageKey?: string; draftOmit?: (keyof T)[]; bare?: boolean }
 
 function readDraft<T>(key?: string): Draft<T> | null {
