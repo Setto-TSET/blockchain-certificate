@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { parseCode, verifyBatch, verifyCertificate, type VerifyResult } from '../../services/verify'
 import { VerifyPage } from './VerifyPage'
@@ -33,7 +33,9 @@ function renderAt(path: string) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[path]}>
+        <Link to="/">test-home</Link>
         <Routes>
+          <Route path="/" element={<p>HOME</p>} />
           <Route path="/verify" element={<VerifyPage />} />
           <Route path="/verify/:id" element={<VerifyPage />} />
         </Routes>
@@ -60,7 +62,7 @@ describe('/verify', () => {
     vi.mocked(verifyCertificate).mockResolvedValue({ ok: true, data: verified })
     const user = userEvent.setup()
     renderAt('/verify')
-    await user.click(screen.getByRole('button', { name: 'กรอกรหัสตรวจสอบเกียรติบัตร' }))
+    await user.click(screen.getByRole('button', { name: 'กรอกรหัสแทน' }))
     await user.type(screen.getByLabelText('รหัสตรวจสอบเกียรติบัตร'), ID)
     await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
     expect(verifyCertificate).toHaveBeenCalledWith({ id: ID }, '')
@@ -72,13 +74,16 @@ describe('/verify', () => {
     expect(screen.queryByText('รายละเอียดทางเทคนิค')).not.toBeInTheDocument()
     expect(document.body.innerHTML).not.toContain('bafyexample')
     expect(screen.queryByText(/ดาวน์โหลดต้นฉบับ/)).not.toBeInTheDocument()
-    expect(screen.getByText(/ขอลิงก์แชร์จากเจ้าของเกียรติบัตร/)).toBeInTheDocument()
+    expect(screen.getByText(/จากเจ้าของ/)).toBeInTheDocument()
+    // The answer takes the page over: the keyboard is on it and the form is gone.
+    expect(screen.getByRole('heading', { level: 1, name: 'ตรวจสอบแล้ว' })).toHaveFocus()
+    expect(screen.queryByLabelText('รหัสตรวจสอบเกียรติบัตร')).not.toBeInTheDocument()
   })
 
   it('refuses a malformed code without calling the API', async () => {
     const user = userEvent.setup()
     renderAt('/verify')
-    await user.click(screen.getByRole('button', { name: 'กรอกรหัสตรวจสอบเกียรติบัตร' }))
+    await user.click(screen.getByRole('button', { name: 'กรอกรหัสแทน' }))
     await user.type(screen.getByLabelText('รหัสตรวจสอบเกียรติบัตร'), 'not-a-code')
     await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
     expect(verifyCertificate).not.toHaveBeenCalled()
@@ -88,7 +93,7 @@ describe('/verify', () => {
   it('an empty code asks for the code instead of calling it invalid', async () => {
     const user = userEvent.setup()
     renderAt('/verify')
-    await user.click(screen.getByRole('button', { name: 'กรอกรหัสตรวจสอบเกียรติบัตร' }))
+    await user.click(screen.getByRole('button', { name: 'กรอกรหัสแทน' }))
     await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
     expect(verifyCertificate).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent('ยังไม่ได้กรอกรหัส')
@@ -103,7 +108,6 @@ describe('/verify', () => {
     renderAt('/verify')
     const pdf = new File(['%PDF-1.7 x'], 'cert.pdf', { type: 'application/pdf' })
     await user.upload(screen.getByLabelText(FILE_LABEL), pdf)
-    await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
     expect(await screen.findByRole('heading', { name: 'ไม่พบข้อมูล' }, { timeout: 8000 })).toBeInTheDocument()
     const [body] = vi.mocked(verifyBatch).mock.calls[0]!
     expect(body.ids).toEqual([])
@@ -118,7 +122,6 @@ describe('/verify', () => {
     const user = userEvent.setup()
     renderAt('/verify')
     await user.upload(screen.getByLabelText(FILE_LABEL), new File(['%PDF-1.7 x'], 'cert.pdf'))
-    await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
     expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' }, { timeout: 8000 })).toBeInTheDocument()
   })
 
@@ -126,28 +129,67 @@ describe('/verify', () => {
     const user = userEvent.setup({ applyAccept: false })
     renderAt('/verify')
     await user.upload(screen.getByLabelText(FILE_LABEL), new File(['hello'], 'note.txt', { type: 'text/plain' }))
-    await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('ไม่มีไฟล์ที่ตรวจสอบได้')
     expect(verifyBatch).not.toHaveBeenCalled()
-  })
-
-  it('asks for a file before calling the API', async () => {
-    const user = userEvent.setup()
-    renderAt('/verify')
-    await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
-    expect(verifyCertificate).not.toHaveBeenCalled()
-    expect(verifyBatch).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert')).toHaveTextContent('ยังไม่ได้เลือกไฟล์')
   })
 
   it('shows API errors from the message catalogue', async () => {
     vi.mocked(verifyCertificate).mockResolvedValue({ ok: false, code: 'captcha_failed' })
     const user = userEvent.setup()
     renderAt('/verify')
-    await user.click(screen.getByRole('button', { name: 'กรอกรหัสตรวจสอบเกียรติบัตร' }))
+    await user.click(screen.getByRole('button', { name: 'กรอกรหัสแทน' }))
     await user.type(screen.getByLabelText('รหัสตรวจสอบเกียรติบัตร'), UID)
     await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('ยืนยันว่าไม่ใช่โปรแกรมอัตโนมัติไม่สำเร็จ')
+  })
+
+  it('"ลองอีกครั้ง" checks the same file again without choosing it twice', async () => {
+    vi.mocked(verifyBatch).mockResolvedValueOnce({ ok: false, code: 'network_error' }).mockResolvedValueOnce({ ok: true, data: { hashes: [verified], ids: [] } })
+    const user = userEvent.setup()
+    renderAt('/verify')
+    await user.upload(screen.getByLabelText(FILE_LABEL), new File(['%PDF-1.7 x'], 'cert.pdf'))
+    expect(await screen.findByRole('alert', {}, { timeout: 8000 })).toBeInTheDocument()
+    expect(screen.queryByText('ไม่พบข้อมูล', { selector: 'h1' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'ลองอีกครั้ง' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'ตรวจสอบแล้ว' }, { timeout: 8000 })).toBeInTheDocument()
+    expect(vi.mocked(verifyBatch).mock.calls[1]![0]).toEqual(vi.mocked(verifyBatch).mock.calls[0]![0])
+  })
+
+  it('"ตรวจสอบใบอื่น" clears the answer and puts the keyboard back on the file field', async () => {
+    vi.mocked(verifyBatch).mockResolvedValue({ ok: true, data: { hashes: [verified], ids: [] } })
+    const user = userEvent.setup()
+    renderAt('/verify')
+    await user.upload(screen.getByLabelText(FILE_LABEL), new File(['%PDF-1.7 x'], 'cert.pdf'))
+    await user.click(await screen.findByRole('button', { name: 'ตรวจสอบใบอื่น' }, { timeout: 8000 }))
+    expect(screen.getByLabelText(FILE_LABEL)).toHaveFocus()
+    expect(screen.queryByRole('heading', { name: 'ตรวจสอบแล้ว' })).not.toBeInTheDocument()
+  })
+
+  it('several files: the worst comes first and is open, the rest are closed', async () => {
+    vi.mocked(verifyBatch).mockResolvedValue({ ok: true, data: { hashes: [verified, { ...verified, status: 'revoked' }], ids: [] } })
+    const user = userEvent.setup()
+    renderAt('/verify')
+    await user.upload(screen.getByLabelText(FILE_LABEL), [new File(['%PDF-1.7 a'], 'good.pdf'), new File(['%PDF-1.7 b'], 'bad.pdf')])
+    expect(await screen.findByRole('heading', { level: 1, name: 'ผลการตรวจสอบ 2 ไฟล์' }, { timeout: 8000 })).toHaveFocus()
+    const rows = screen.getAllByRole('heading', { level: 2 }).map((h) => within(h).getByRole('button'))
+    expect(rows.map((r) => [r.textContent, r.getAttribute('aria-expanded')])).toEqual([['bad.pdf ถูกเพิกถอน', 'true'], ['good.pdf ตรวจสอบแล้ว', 'false']])
+    await user.click(rows[1]!)
+    expect(rows[1]).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('an answer that arrives after leaving the page changes nothing', async () => {
+    let answer: (r: Awaited<ReturnType<typeof verifyCertificate>>) => void = () => {}
+    vi.mocked(verifyCertificate).mockImplementationOnce(() => new Promise((r) => { answer = r }))
+    const user = userEvent.setup()
+    renderAt('/verify')
+    await user.click(screen.getByRole('button', { name: 'กรอกรหัสแทน' }))
+    await user.type(screen.getByLabelText('รหัสตรวจสอบเกียรติบัตร'), ID)
+    await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
+    await waitFor(() => expect(verifyCertificate).toHaveBeenCalled())
+    await user.click(screen.getByRole('link', { name: 'test-home' }))
+    await act(async () => { answer({ ok: true, data: verified }) })
+    expect(screen.getByText('HOME')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'ตรวจสอบแล้ว' })).not.toBeInTheDocument()
   })
 })
 
@@ -173,6 +215,9 @@ describe('/verify/:id', () => {
     await user.click(screen.getByRole('button', { name: 'ลองอีกครั้ง' }))
     expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' }, { timeout: 8000 })).toBeInTheDocument()
     expect(verifyCertificate).toHaveBeenCalledTimes(2)
+    // The next certificate starts at /verify, not at this link.
+    await user.click(screen.getByRole('button', { name: 'ตรวจสอบใบอื่น' }))
+    expect(screen.getByLabelText('ไฟล์เกียรติบัตร (PDF, รูปภาพ หรือ ZIP ไม่เกิน 10 ไฟล์)')).toHaveFocus()
   })
 
   it('a bad id in the link shows the code error and never calls the API', async () => {

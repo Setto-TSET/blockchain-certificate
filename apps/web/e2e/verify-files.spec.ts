@@ -5,13 +5,14 @@ import { join } from 'node:path'
 // c1's original is public/demo/certificate.pdf; the files come from scripts/make-verify-fixtures.sh.
 const FIX = join(import.meta.dirname, 'fixtures', 'verify')
 
+/** Choosing the files starts the check. */
 async function check(page: Page, ...files: string[]) {
   await page.goto('/verify')
   await page.getByLabel(/ไฟล์เกียรติบัตร/).setInputFiles(files.map((f) => join(FIX, f)))
-  await page.getByRole('main').getByRole('button', { name: 'ตรวจสอบเกียรติบัตร', exact: true }).click()
 }
 
-const result = (page: Page) => page.getByRole('main').getByRole('heading', { level: 2 }).filter({ hasNotText: 'ผลการตรวจสอบมี 4 แบบ' }).first()
+// The answer replaces the form, so it is the page heading.
+const result = (page: Page) => page.getByRole('main').getByRole('heading', { level: 1 }).filter({ hasNotText: 'เกียรติบัตรใบนี้จริงหรือไม่' })
 
 test('the original PDF gets ✅', async ({ page }) => {
   await check(page, 'original.pdf')
@@ -37,12 +38,15 @@ for (const [file, level] of [
   })
 }
 
-test('a ZIP is checked file by file', async ({ page }) => {
+test('a ZIP is checked file by file, the most worrying first', async ({ page }) => {
   await check(page, 'bundle.zip')
-  const headings = page.getByRole('main').getByRole('heading', { level: 2 }).filter({ hasNotText: 'ผลการตรวจสอบมี 4 แบบ' })
-  await expect(headings.nth(0)).toHaveText('ตรวจสอบแล้ว', { timeout: 30_000 })
-  await expect(headings.nth(1)).toHaveText(/^ใกล้เคียงต้นฉบับ \d+%$/)
-  await expect(headings.nth(2)).toHaveText(/ไม่ตรงกับต้นฉบับ$/)
+  await expect(result(page)).toHaveText('ผลการตรวจสอบ 3 ไฟล์', { timeout: 30_000 })
+  const rows = page.getByRole('main').getByRole('heading', { level: 2 }).getByRole('button')
+  await expect(rows.nth(0)).toHaveText(/ไม่ตรงกับต้นฉบับ$/)
+  await expect(rows.nth(0)).toHaveAttribute('aria-expanded', 'true')
+  await expect(rows.nth(1)).toHaveText(/ใกล้เคียงต้นฉบับ \d+%$/)
+  await expect(rows.nth(2)).toHaveText(/ตรวจสอบแล้ว$/)
+  await expect(rows.nth(2)).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('the signature is outlined as a difference and the files never leave the browser', async ({ page }) => {

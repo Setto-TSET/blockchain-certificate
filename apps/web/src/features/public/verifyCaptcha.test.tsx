@@ -14,10 +14,9 @@ vi.mock('../../services/verify', async (orig) => ({
 let release: (t: string | undefined) => void = () => {}
 vi.mock('../../lib/captcha', () => ({
   captchaSiteKey: 'site-key',
-  captchaReady: () => false,
   takeCaptchaWhenReady: () => new Promise<string | undefined>((r) => { release = r }),
 }))
-vi.mock('../../components/Turnstile', () => ({ CaptchaWidget: () => null }))
+vi.mock('../../components/Turnstile', () => ({ CaptchaWidget: () => <div data-testid="captcha" /> }))
 
 it('asks the visitor to tick the CAPTCHA, then explains when it was never ticked', async () => {
   const user = userEvent.setup()
@@ -26,7 +25,10 @@ it('asks the visitor to tick the CAPTCHA, then explains when it was never ticked
       <MemoryRouter><VerifyPage /></MemoryRouter>
     </QueryClientProvider>,
   )
-  await user.click(screen.getByRole('button', { name: 'กรอกรหัสตรวจสอบเกียรติบัตร' }))
+  // Nobody has started a check yet, so Cloudflare's script is not loaded.
+  expect(screen.queryByTestId('captcha')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'กรอกรหัสแทน' }))
+  expect(screen.getByTestId('captcha')).toBeInTheDocument()
   await user.type(screen.getByLabelText('รหัสตรวจสอบเกียรติบัตร'), '3f0c2b1a-1111-4222-8333-444455556666')
   await user.click(screen.getByRole('button', { name: 'ตรวจสอบเกียรติบัตร' }))
   expect(screen.getByRole('status')).toHaveTextContent('ยืนยันว่าคุณเป็นมนุษย์')

@@ -59,8 +59,7 @@ async function verifyFile(page: Page, file: string, name: string) {
     await page.setViewportSize(size)
     await page.goto('/verify')
     await page.getByLabel(/ไฟล์เกียรติบัตร/).setInputFiles(join(FIX, file))
-    await page.getByRole('main').getByRole('button', { name: 'ตรวจสอบเกียรติบัตร', exact: true }).click()
-    await page.getByRole('main').getByRole('heading', { level: 2 }).filter({ hasNotText: 'ผลการตรวจสอบมี 4 แบบ' }).first().waitFor({ timeout: 30_000 })
+    await page.getByRole('main').getByRole('heading', { level: 1 }).filter({ hasNotText: 'เกียรติบัตรใบนี้จริงหรือไม่' }).waitFor({ timeout: 30_000 })
     await shot(page, name, phone)
   }
 }

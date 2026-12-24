@@ -1,0 +1,184 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { CaptchaWidget } from '../../components/Turnstile'
+import { Button } from '../../components/ui/Button'
+import { FormError } from '../../components/ui/FormError'
+import { KeepWords } from '../../components/ui/KeepWords'
+import { TextField } from '../../components/ui/TextField'
+import { captchaSiteKey, takeCaptchaWhenReady } from '../../lib/captcha'
+import { parseCode, verifyBatch, verifyCertificate, type VerifyQuery, type VerifyResult } from '../../services/verify'
+import type { Result } from '../auth/session'
+import { PAGE } from './PublicChrome'
+import { Results, ResultsLoading, type Shown } from './Results'
+import { sortViews, viewOf } from './verify/results'
+
+const CAPTCHA_WAIT = 'ติ๊กช่อง "ยืนยันว่าคุณเป็นมนุษย์" ด้านบนเพื่อเริ่มตรวจสอบ'
+const CHECKING = 'กำลังตรวจสอบกับบล็อกเชน…'
+const FILE_LABEL = 'ไฟล์เกียรติบัตร (PDF, รูปภาพ หรือ ZIP ไม่เกิน 10 ไฟล์)'
+/** Problems of the chosen file or code itself: trying the same one again cannot help. */
+const WRONG_INPUT = /^verify_/
+
+type Job = { kind: 'files'; files: File[] } | { kind: 'code'; query: VerifyQuery }
+const oneResult = (result: VerifyResult): Shown => ({ views: [{ name: null, result, copy: null }], skipped: [] })
+
+/**
+ * Check a certificate, on the home page, /verify and /verify/:id. The answer replaces the form and `children`
+ * (the rest of the page). Files are read, hashed and compared in the browser; only hashes and ids go to the API (D-035).
+ */
+export function VerifyTool({ id, children }: { id?: string; children?: ReactNode }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  // A link whose id is not a certificate id opens the code form with that id filled in to fix (review #5).
+  const linkQuery = id ? parseCode(id) : null
+  const badLink = id !== undefined && linkQuery === null
+  const [mode, setMode] = useState<'file' | 'code'>(badLink ? 'code' : 'file')
+  const [code, setCode] = useState(badLink ? id : '')
+  const [job, setJob] = useState<Job | null>(null)
+  const [step, setStep] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(badLink ? 'verify_code_invalid' : null)
+  const [shown, setShown] = useState<Shown | null>(null)
+  const [dragging, setDragging] = useState(false)
+  // Coming back from an answer: put the keyboard on the file field again.
+  const [refocus, setRefocus] = useState(Boolean((location.state as { again?: boolean } | null)?.again))
+  const fileField = useRef<HTMLInputElement>(null)
+  const run = useRef(0) // the newest check; a slower, older answer is dropped
+  const busy = step !== null
+
+  useEffect(() => () => { run.current++ }, [])
+  useEffect(() => { if (refocus && !shown) fileField.current?.focus() }, [refocus, shown])
+
+  const start = async (next: Job) => {
+    const mine = ++run.current
+    const stale = () => run.current !== mine
+    setJob(next)
+    setError(null)
+    setStep(captchaSiteKey ? CAPTCHA_WAIT : CHECKING)
+    let r: Result<Shown>
+    try {
+      const token = await takeCaptchaWhenReady(stale)
+      if (stale()) return
+      if (captchaSiteKey && !token) r = { ok: false, code: 'captcha_missing' }
+      else if (next.kind === 'code') {
+        setStep(CHECKING)
+        const a = await verifyCertificate(next.query, token ?? '')
+        r = a.ok ? { ok: true, data: oneResult(a.data) } : a
+      } else {
+        const { checkFiles } = await import('./verify/pipeline')
+        const a = await checkFiles(next.files, (b) => verifyBatch(b, token ?? ''), (s) => { if (!stale()) setStep(s) })
+        r = a.ok ? { ok: true, data: { views: sortViews(a.data.outcomes.map(viewOf)), skipped: a.data.skipped } } : a
+      }
+    } catch {
+      r = { ok: false, code: 'internal_error' }
+    }
+    if (stale()) return
+    setStep(null)
+    if (r.ok) setShown(r.data)
+    else setError(r.code)
+  }
+
+  // From a QR code: check once as soon as the page opens (no refetch on focus; "ลองอีกครั้ง" refetches).
+  const link = useQuery({
+    queryKey: ['verify-link', id],
+    queryFn: async () => verifyCertificate(linkQuery!, (await takeCaptchaWhenReady()) ?? ''),
+    enabled: linkQuery !== null, retry: false, staleTime: Infinity, gcTime: 0,
+  })
+
+  const again = () => {
+    if (id !== undefined) return navigate('/verify', { state: { again: true } })
+    setShown(null)
+    setJob(null)
+    setMode('file')
+    setCode('')
+    setRefocus(true)
+    document.documentElement.scrollTop = 0
+  }
+
+  const answer = link.data?.ok ? oneResult(link.data.data) : shown
+  if (answer) return <Results shown={answer} onAgain={again} />
+
+  if (linkQuery) {
+    const linkError = link.isError ? 'network_error' : link.data && !link.data.ok ? link.data.code : null
+    return (
+      <div className={`${PAGE} flex flex-col gap-6 pt-6 pb-16 md:pt-8`}>
+        <h1 className="text-[1.875rem] font-semibold">ตรวจสอบเกียรติบัตร</h1>
+        <CaptchaWidget />
+        {link.isFetching ? <ResultsLoading /> : (
+          <>
+            <FormError code={linkError} />
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={() => void link.refetch()}>ลองอีกครั้ง</Button>
+              <Button variant="secondary" onClick={again}>ตรวจสอบใบอื่น</Button>
+            </div>
+          </>
+        )}
+      </div>
+    )
+  }
+
+  const pick = (files: File[]) => { if (files.length && !busy) void start({ kind: 'files', files }) }
+  const submitCode = (e: FormEvent) => {
+    e.preventDefault()
+    setJob(null)
+    if (!code.trim()) return setError('verify_code_required')
+    const query = parseCode(code)
+    if (!query) return setError('verify_code_invalid')
+    void start({ kind: 'code', query })
+  }
+  const switchMode = () => {
+    setMode(mode === 'file' ? 'code' : 'file')
+    setJob(null)
+    setError(null)
+  }
+
+  return (
+    <>
+      <section aria-labelledby="verify-title" className="bg-brand">
+        <div className={`${PAGE} grid grid-cols-1 items-center gap-8 py-8 md:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12`}>
+          <div className="flex flex-col items-start gap-5">
+            <h1 id="verify-title" className="text-[1.875rem] font-semibold md:text-[2.75rem]"><span className="block"><KeepWords>เกียรติบัตรใบนี้จริงหรือไม่</KeepWords></span>{' '}<span className="block">รู้ผลได้ที่นี่</span></h1>
+            <p className="max-w-[46ch] text-lg"><KeepWords>ระบบเทียบลายนิ้วมือไฟล์กับบันทึกบนบล็อกเชน ไม่ต้องมีบัญชี</KeepWords></p>
+            <Button variant="secondary" disabled={busy} onClick={switchMode}>{mode === 'file' ? 'กรอกรหัสแทน' : 'เลือกไฟล์แทน'}</Button>
+          </div>
+          <div
+            onDragOver={(e) => { e.preventDefault(); if (mode === 'file' && !busy) setDragging(true) }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => { e.preventDefault(); setDragging(false); if (mode === 'file') pick(Array.from(e.dataTransfer.files)) }}
+            data-dragging={dragging || undefined}
+            className="flex min-w-0 flex-col gap-4 rounded-lg border-2 border-dashed border-field bg-paper p-5 transition-colors duration-150 data-[dragging]:bg-surface-sunk md:p-8">
+            {mode === 'file' ? (
+              <>
+                <label htmlFor="verify-file" className={`flex flex-col items-center gap-3 rounded-md text-center has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus ${busy ? 'cursor-progress' : 'cursor-pointer'}`}>
+                  <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-brand">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V5M7 10l5-5 5 5M5 19h14" /></svg>
+                  </span>
+                  <span className="max-w-full text-xl font-semibold wrap-anywhere">
+                    {busy && job?.kind === 'files' ? job.files.map((f) => f.name).join(', ') : <>เลือกไฟล์ <span className="whitespace-nowrap">หรือลากมาวางที่นี่</span></>}
+                  </span>
+                  <span className="text-ink-soft">PDF, รูปภาพ หรือ ZIP ไม่เกิน 10 ไฟล์</span>
+                  {!busy && <span aria-hidden="true" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-medium text-on-primary">เลือกไฟล์</span>}
+                  <input ref={fileField} id="verify-file" type="file" multiple disabled={busy} aria-label={FILE_LABEL} className="sr-only"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.zip,application/pdf,image/png,image/jpeg,image/webp,application/zip"
+                    onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; pick(files) }} />
+                </label>
+                <p className="text-center text-ink-soft">ไฟล์ไม่ถูกส่งออกจากเครื่องของคุณ</p>
+              </>
+            ) : (
+              <form onSubmit={submitCode} className="flex flex-col gap-4">
+                <TextField label="รหัสตรวจสอบเกียรติบัตร" hint="รหัสหรือลิงก์ที่พิมพ์ใต้คิวอาร์โค้ดบนเกียรติบัตร" value={code} disabled={busy}
+                  onChange={(e) => { setCode(e.target.value); setError(null) }} />
+                <Button type="submit" loading={busy} className="w-full sm:w-auto sm:self-start">ตรวจสอบเกียรติบัตร</Button>
+              </form>
+            )}
+            {/* Only once someone starts: visitors who just open the home page do not load Cloudflare's script. */}
+            {(job !== null || mode === 'code') && <CaptchaWidget />}
+            {busy && <p role="status" className="flex items-center justify-center gap-2 text-center"><span aria-hidden="true" className="spinner" />{step}</p>}
+            <FormError code={error} />
+            {error && job && !WRONG_INPUT.test(error) && <Button variant="secondary" onClick={() => void start(job)} className="self-center">ลองอีกครั้ง</Button>}
+          </div>
+        </div>
+      </section>
+      {children}
+    </>
+  )
+}
