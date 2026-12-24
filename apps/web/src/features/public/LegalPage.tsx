@@ -1,7 +1,8 @@
 import { usePageTitle } from '../../lib/usePageTitle'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { SectionLabel } from '../../components/ui/SectionLabel'
+import { KeepWords } from '../../components/ui/KeepWords'
+import { H1 } from './PublicChrome'
 import { PublicShell } from './PublicShell'
 
 // The project owner fills these in before launch; <Fill> highlights them on the page so none is missed.
@@ -43,7 +44,7 @@ function LegalDocument({ title, intro, sections, other, revised = LEGAL_UPDATED 
   return (
     <PublicShell>
       <header className="flex max-w-[62ch] flex-col gap-4">
-        <SectionLabel as="h1" className="font-display text-4xl md:text-5xl">{title}</SectionLabel>
+        <h1 className={H1}><KeepWords>{title}</KeepWords></h1>
         <p className="text-lg">{intro}</p>
         <p className="text-ink-soft">มีผลใช้บังคับตั้งแต่ {LEGAL_UPDATED} · ปรับปรุงล่าสุด {revised}</p>
         <p>อ่านประกอบกับ <Link to={other.to} className="font-medium underline">{other.label}</Link></p>

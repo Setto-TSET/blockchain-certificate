@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react'
-import { PublicFooter, PublicHeader } from './directory'
+import { BackButton } from '../../components/BackButton'
+import { PAGE, PublicFooter, PublicHeader, type HeaderKind } from './PublicChrome'
 
-/** Header, width and footer for public pages (/verify, /p/:slug). Same header and footer as the home page. */
-export function PublicShell({ children }: { children: ReactNode }) {
+/**
+ * Header, main and footer of every page a visitor can open without an account.
+ * `bleed`: main has no side padding, so a page can run a colour band edge to edge and pad its own parts with PAGE.
+ */
+export function PublicShell({ children, bleed = false, header = 'auto' }: { children: ReactNode; bleed?: boolean; header?: HeaderKind }) {
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1920px] flex-col px-4 md:px-10 xl:px-16">
-      <PublicHeader />
-      <main id="main" className="animate-enter flex flex-1 flex-col gap-10 pt-8 pb-24 md:pt-12">{children}</main>
+    <div className="flex min-h-dvh flex-col">
+      <PublicHeader kind={header} />
+      <div className={`${PAGE} empty:hidden print:hidden`}><BackButton /></div>
+      <main id="main" className={`animate-enter flex flex-1 flex-col ${bleed ? '' : `${PAGE} gap-10 pt-6 pb-16 md:pt-8`}`}>{children}</main>
       <PublicFooter />
     </div>
   )
