@@ -32,7 +32,12 @@ describe('SharedFilePage', () => {
       { id: 'c2', activity_name: 'ใบที่ลบไฟล์แล้ว', institution_name: 'วิทยาลัยตัวอย่าง', status: 'revoked', url: null, mime_type: 'application/pdf', codes: { cert_uid: '0xuid', tx_hash_issue: '0xtxissue', tx_hash_revoke: null, issuer_wallet: '0xwallet', contract_address: '0xcontract', ipfs_cid: 'bafyexample' } },
     ] } })
     renderAt('C'.repeat(22))
-    expect(await screen.findByText('ใบที่ลบไฟล์แล้ว')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'ใบที่ลบไฟล์แล้ว' })).toBeInTheDocument()
+    // The share API does not know about expiry, so a card never claims "ตรวจสอบแล้ว".
+    expect(screen.getByText('บันทึกลงบล็อกเชนแล้ว')).toBeInTheDocument()
+    expect(screen.getByText('ถูกเพิกถอน')).toBeInTheDocument()
+    expect(screen.queryByText('ตรวจสอบแล้ว')).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'ผ่านการยืนยัน' })).not.toBeInTheDocument()
     const links = screen.getAllByRole('link', { name: 'ดาวน์โหลดต้นฉบับ' })
     expect(links).toHaveLength(1)
     expect(screen.getAllByRole('link', { name: /0xtxissue/, hidden: true })[0]).toHaveAttribute('href', expect.stringContaining('/tx/0xtxissue'))

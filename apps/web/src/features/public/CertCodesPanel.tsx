@@ -19,7 +19,7 @@ function Row({ label, value, href }: { label: string; value: string | null; href
 /** The certificate's codes, for whoever holds the owner's share link (D-081). /verify never shows them. */
 export function CertCodesPanel({ id, codes: k }: { id: string; codes: CertCodes }) {
   return (
-    <details className="on-dark group overflow-hidden rounded-md bg-deep text-on-dark">
+    <details className="on-dark group overflow-hidden rounded-md border border-rule bg-deep text-on-dark">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 font-medium [&::-webkit-details-marker]:hidden">
         รายละเอียดทางเทคนิค
         <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-ink transition-transform duration-200 group-open:rotate-45">

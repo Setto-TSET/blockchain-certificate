@@ -1,19 +1,44 @@
-import { usePageTitle } from '../../lib/usePageTitle'
-import { Img } from '../../components/ui/Img'
 import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { CertGlyph, DocMarkBadge } from '../../components/CertThumb'
 import { FormError } from '../../components/ui/FormError'
-import { SectionLabel } from '../../components/ui/SectionLabel'
-import { thaiDate } from '../../lib/format'
-import { CertThumb } from '../../components/CertThumb'
-import { openSharedFile, type SharedBundle } from '../../services/shares'
-import { CertCodesPanel } from './CertCodesPanel'
-import { PublicShell } from './PublicShell'
+import { Img } from '../../components/ui/Img'
 import { SkeletonPage } from '../../components/ui/Skeleton'
+import { thaiDate } from '../../lib/format'
+import { usePageTitle } from '../../lib/usePageTitle'
+import { openSharedFile, type SharedBundle, type SharedFile } from '../../services/shares'
+import { CertCodesPanel } from './CertCodesPanel'
+import { H1 } from './PublicChrome'
+import { PublicShell } from './PublicShell'
 
 const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
+const PRIMARY = 'inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-6 text-center font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover'
+const SECONDARY = 'inline-flex min-h-12 items-center justify-center rounded-full border border-field px-6 text-center font-medium transition-colors duration-150 hover:bg-surface'
 
-/** /s/:token (D-041): one shared portfolio file, no account needed. The file URL is short-lived and re-issued per visit. */
+/** First page of a shared PDF, drawn in the browser from the page's own short-lived link. Null when it cannot be drawn. */
+async function firstPage(url: string): Promise<string | null> {
+  try {
+    const [res, { decode }, { toDataUrl }] = await Promise.all([fetch(url), import('./verify/raster'), import('./verify/pipeline')])
+    if (!res.ok) return null
+    return toDataUrl((await decode(new Uint8Array(await res.arrayBuffer()), 'pdf')).image, 800)
+  } catch {
+    return null
+  }
+}
+
+function Picture({ url, mime, name }: { url: string | null; mime: string | null; name: string }) {
+  const pdf = mime === 'application/pdf'
+  const page = useQuery({ queryKey: ['shared-page', url], queryFn: () => firstPage(url!), enabled: Boolean(url) && pdf, retry: false, staleTime: Infinity })
+  const src = pdf ? page.data : mime?.startsWith('image/') ? url : null
+  return (
+    <div className="grid aspect-[842/595] w-full place-items-center overflow-hidden rounded-md border border-rule bg-surface-sunk">
+      {src ? <Img src={src} alt={`เกียรติบัตร ${name}`} className="size-full object-contain" /> : <CertGlyph />}
+    </div>
+  )
+}
+
+/** /s/:token (D-041): what the owner shared, no account needed. File URLs are short-lived and re-issued per visit. */
 export function SharedFilePage() {
   const { token = '' } = useParams()
   usePageTitle('เอกสารที่แชร์')
@@ -24,81 +49,89 @@ export function SharedFilePage() {
   if (!q.data.ok) {
     return (
       <PublicShell>
-        <SectionLabel as="h1" className="text-[2.25rem] md:text-[2.75rem]">เปิดไฟล์นี้ไม่ได้</SectionLabel>
+        <h1 className={H1}>เปิดไฟล์นี้ไม่ได้</h1>
         <FormError code={q.data.code} />
-        <Link to="/" className="self-start font-medium underline">ไปหน้าแรก</Link>
+        <Link to="/" className="inline-flex min-h-11 items-center self-start font-medium underline">ไปหน้าแรก</Link>
       </PublicShell>
     )
   }
-  if (q.data.data.kind === 'bundle') return <BundleView b={q.data.data} />
-  const f = q.data.data
-  const image = f.mime_type?.startsWith('image/')
+  return q.data.data.kind === 'bundle' ? <BundleView b={q.data.data} /> : <FileView f={q.data.data} />
+}
 
+function Head({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <header className="flex flex-col gap-2">
+      <h1 className={`${H1} wrap-anywhere`}>{title}</h1>
+      <p className="text-lg text-ink-soft">{children}</p>
+    </header>
+  )
+}
+
+function FileView({ f }: { f: SharedFile }) {
   return (
     <PublicShell>
-      <header className="flex flex-col gap-3">
-        <SectionLabel as="h1" className="text-[2.25rem] md:text-[2.75rem]">{f.title}</SectionLabel>
-        <p className="text-lg text-ink-soft">แชร์โดย {f.owner_name} · {thaiDate(f.created_at)} · {size(f.size_bytes)}{f.expires_at ? ` · ลิงก์ใช้ได้ถึง ${thaiDate(f.expires_at)}` : ''}</p>
-      </header>
-      {image ? (
-        <figure className="overflow-hidden rounded-lg bg-paper shadow-card">
-          <img src={f.url} alt={f.title} className="mx-auto max-h-[75dvh] w-auto object-contain" />
-        </figure>
-      ) : (
-        <div className="flex flex-col items-start gap-4 rounded-lg bg-paper p-6 shadow-card md:p-10">
-          <p className="text-lg">ไฟล์นี้เป็นเอกสาร PDF เปิดดูหรือดาวน์โหลดได้จากปุ่มด้านล่าง</p>
-        </div>
-      )}
+      <Head title={f.title}>แชร์โดย {f.owner_name} · {thaiDate(f.created_at)} · {size(f.size_bytes)}{f.expires_at ? ` · ลิงก์ใช้ได้ถึง ${thaiDate(f.expires_at)}` : ''}</Head>
+      {f.mime_type?.startsWith('image/')
+        ? <img src={f.url} alt={f.title} className="max-h-[75dvh] w-auto max-w-full self-start rounded-md border border-rule object-contain" />
+        : <p className="text-lg">ไฟล์นี้เป็นเอกสาร PDF เปิดดูหรือดาวน์โหลดได้จากปุ่มด้านล่าง</p>}
       <div className="flex flex-wrap gap-3">
-        <a href={f.url} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">เปิดไฟล์</a>
-        <a href={f.url} download className="inline-flex min-h-12 items-center rounded-full border border-field px-6 font-medium transition-colors duration-150 hover:bg-surface">ดาวน์โหลด</a>
+        <a href={f.url} target="_blank" rel="noreferrer" className={PRIMARY}>เปิดไฟล์</a>
+        <a href={f.url} download className={SECONDARY}>ดาวน์โหลด</a>
       </div>
       <p className="text-ink-soft">ผลงานนี้อัปโหลดโดยเจ้าของ ไม่ได้บันทึกบนบล็อกเชน ถ้าต้องการตรวจสอบเกียรติบัตร ไปที่ <Link to="/verify" className="underline">ตรวจสอบเกียรติบัตร</Link></p>
     </PublicShell>
   )
 }
 
-/** Book fig 32: what the recipient of a multi-document link sees — certificates (checked on chain via /verify) and files. */
+/** Book fig 32: a link with several documents. */
 function BundleView({ b }: { b: SharedBundle }) {
   return (
     <PublicShell>
-      <header className="flex flex-col gap-3">
-        <SectionLabel as="h1" className="text-[2.25rem] md:text-[2.75rem]">เอกสารที่แชร์</SectionLabel>
-        <p className="text-lg text-ink-soft">แชร์โดย {b.owner_name} · {b.certificates.length + b.files.length} รายการ{b.expires_at ? ` · ลิงก์ใช้ได้ถึง ${thaiDate(b.expires_at)}` : ''}</p>
-      </header>
+      <Head title="เอกสารที่แชร์">แชร์โดย {b.owner_name} · {b.certificates.length + b.files.length} รายการ{b.expires_at ? ` · ลิงก์ใช้ได้ถึง ${thaiDate(b.expires_at)}` : ''}</Head>
       {b.certificates.length > 0 && (
-        <section aria-labelledby="b-certs" className="flex flex-col gap-3">
-          <h2 id="b-certs" className="font-display text-2xl">เกียรติบัตร</h2>
-          <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] items-start gap-4">
+        <section aria-labelledby="b-certs">
+          <h2 id="b-certs" className="mb-4 text-2xl font-semibold">เกียรติบัตร</h2>
+          <ul className="flex flex-col gap-4">
             {b.certificates.map((c) => (
-              <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-paper p-3 shadow-card">
-                <CertThumb src={c.url} mime={c.mime_type} status={c.status} />
-                <span className="font-medium leading-snug">{c.activity_name}</span>
-                <span className="text-ink-soft">{c.institution_name}</span>
-                {c.url && <a href={c.url} className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-4 text-center font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">ดาวน์โหลดต้นฉบับ</a>}
-                <Link to={`/verify/${c.id}`} className="inline-flex min-h-11 items-center font-medium underline">ตรวจสอบเกียรติบัตร</Link>
-                {c.codes && <CertCodesPanel id={c.id} codes={c.codes} />}
+              <li key={c.id} className="grid grid-cols-1 gap-6 rounded-lg bg-paper p-4 shadow-card md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:p-6">
+                <Picture url={c.url} mime={c.mime_type} name={c.activity_name} />
+                <div className="flex min-w-0 flex-col gap-3">
+                  {/* The API answers from the database and sends no expiry date, so this is not the ✓ seal; /verify has the real answer. */}
+                  <p className={`flex items-center gap-2 font-medium ${c.status === 'revoked' ? 'text-void' : 'text-ink-soft'}`}>
+                    {c.status === 'revoked' && <span aria-hidden="true"><DocMarkBadge mark="revoked" size="sm" /></span>}
+                    {c.status === 'revoked' ? 'ถูกเพิกถอน' : 'บันทึกลงบล็อกเชนแล้ว'}
+                  </p>
+                  <div>
+                    <h3 className="text-xl font-semibold wrap-anywhere">{c.activity_name}</h3>
+                    <p className="text-ink-soft">{c.institution_name}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    {c.url && <a href={c.url} className={PRIMARY}>ดาวน์โหลดต้นฉบับ</a>}
+                    <Link to={`/verify/${c.id}`} className={SECONDARY}>ตรวจสอบเกียรติบัตร</Link>
+                  </div>
+                  {c.codes && <CertCodesPanel id={c.id} codes={c.codes} />}
+                </div>
               </li>
             ))}
           </ul>
         </section>
       )}
       {b.files.length > 0 && (
-        <section aria-labelledby="b-files" className="flex flex-col gap-3">
-          <h2 id="b-files" className="font-display text-2xl">ผลงานและ CV</h2>
-          <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-4">
+        <section aria-labelledby="b-files">
+          <h2 id="b-files" className="text-2xl font-semibold">ผลงานและ CV</h2>
+          <p className="text-ink-soft">ผลงานเหล่านี้อัปโหลดโดยเจ้าของ ไม่ได้บันทึกบนบล็อกเชน</p>
+          <ul className="mt-2">
             {b.files.map((f) => (
-              <li key={f.id} className="flex flex-col gap-2 rounded-lg bg-paper p-3 shadow-card">
-                {f.mime_type?.startsWith('image/')
-                  ? <Img src={f.url} alt={f.title} width={400} height={300} className="aspect-[4/3] w-full rounded-md border border-field bg-surface-sunk object-cover" />
-                  : <CertThumb mime={f.mime_type} status={null} />}
-                <span className="font-medium leading-snug">{f.title}</span>
-                <span className="text-ink-soft">{size(f.size_bytes)}</span>
-                <a href={f.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-medium underline">เปิดไฟล์</a>
+              <li key={f.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule py-3">
+                {f.mime_type?.startsWith('image/') && <Img src={f.url} alt="" width={64} height={64} className="size-16 shrink-0 rounded-sm bg-surface-sunk object-cover" />}
+                <span className="flex min-w-0 flex-1 basis-40 flex-col">
+                  <span className="font-medium wrap-anywhere">{f.title}</span>
+                  <span className="text-ink-soft">{size(f.size_bytes)}</span>
+                </span>
+                <a href={f.url} target="_blank" rel="noreferrer" aria-label={`เปิดไฟล์ ${f.title}`} className="inline-flex min-h-11 items-center font-medium underline">เปิดไฟล์</a>
               </li>
             ))}
           </ul>
-          <p className="text-ink-soft">ผลงานเหล่านี้อัปโหลดโดยเจ้าของ ไม่ได้บันทึกบนบล็อกเชน (เครื่องหมาย ?)</p>
         </section>
       )}
     </PublicShell>

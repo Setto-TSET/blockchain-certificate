@@ -26,7 +26,7 @@ export function DocMarkBadge({ mark, size = 'md' }: { mark: DocMark; size?: 'sm'
 }
 
 /** A certificate drawn in the world's line weight, for files without an image preview (PDF). */
-function CertGlyph() {
+export function CertGlyph() {
   return (
     <svg viewBox="0 0 120 84" className="h-auto w-3/4 text-ink" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
       <rect x="4" y="4" width="112" height="70" rx="6" className="fill-paper" />
