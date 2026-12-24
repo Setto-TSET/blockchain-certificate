@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -34,6 +34,8 @@ function renderAt(path: string) {
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[path]}>
         <Link to="/">test-home</Link>
+        <Link to="/verify">test-verify</Link>
+        <Link to="/verify#main">test-skip</Link>
         <Routes>
           <Route path="/" element={<p>HOME</p>} />
           <Route path="/verify" element={<VerifyPage />} />
@@ -163,6 +165,31 @@ describe('/verify', () => {
     await user.click(await screen.findByRole('button', { name: 'ตรวจสอบใบอื่น' }, { timeout: 8000 }))
     expect(screen.getByLabelText(FILE_LABEL)).toHaveFocus()
     expect(screen.queryByRole('heading', { name: 'ตรวจสอบแล้ว' })).not.toBeInTheDocument()
+  })
+
+  it('a header link to /verify starts over; the skip link keeps the answer', async () => {
+    vi.mocked(verifyBatch).mockResolvedValue({ ok: true, data: { hashes: [verified], ids: [] } })
+    const user = userEvent.setup()
+    renderAt('/verify')
+    await user.upload(screen.getByLabelText(FILE_LABEL), new File(['%PDF-1.7 x'], 'cert.pdf'))
+    expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' }, { timeout: 8000 })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'test-skip' }))
+    expect(screen.getByRole('heading', { name: 'ตรวจสอบแล้ว' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'test-verify' }))
+    expect(screen.getByLabelText(FILE_LABEL)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'ตรวจสอบแล้ว' })).not.toBeInTheDocument()
+  })
+
+  it('a failed check leaves the keyboard on "ลองอีกครั้ง", or on the file field when retrying cannot help', async () => {
+    vi.mocked(verifyBatch).mockResolvedValue({ ok: false, code: 'network_error' })
+    const user = userEvent.setup()
+    renderAt('/verify')
+    await user.upload(screen.getByLabelText(FILE_LABEL), new File(['%PDF-1.7 x'], 'cert.pdf'))
+    expect(await screen.findByRole('button', { name: 'ลองอีกครั้ง' }, { timeout: 8000 })).toHaveFocus()
+    // Dropped, so the keyboard is not already on the field.
+    fireEvent.drop(screen.getByLabelText(FILE_LABEL), { dataTransfer: { files: [new File(['hello'], 'note.txt', { type: 'text/plain' })] } })
+    expect(await screen.findByText('ไม่มีไฟล์ที่ตรวจสอบได้')).toBeInTheDocument()
+    expect(screen.getByLabelText(FILE_LABEL)).toHaveFocus()
   })
 
   it('several files: the worst comes first and is open, the rest are closed', async () => {

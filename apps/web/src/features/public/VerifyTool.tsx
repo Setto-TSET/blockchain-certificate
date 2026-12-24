@@ -44,9 +44,15 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
   const fileField = useRef<HTMLInputElement>(null)
   const run = useRef(0) // the newest check; a slower, older answer is dropped
   const busy = step !== null
+  const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => () => { run.current++ }, [])
   useEffect(() => { if (refocus && !shown) fileField.current?.focus() }, [refocus, shown])
+
+  // The field was disabled during the check, which drops keyboard focus: give it somewhere to go.
+  useEffect(() => {
+    if (error && job) (box.current?.querySelector<HTMLElement>('[data-retry]') ?? box.current?.querySelector('input'))?.focus()
+  }, [error, job])
 
   const start = async (next: Job) => {
     const mine = ++run.current
@@ -58,9 +64,9 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
     try {
       const token = await takeCaptchaWhenReady(stale)
       if (stale()) return
+      if (!captchaSiteKey || token) setStep(CHECKING) // the CAPTCHA is done, stop asking for it
       if (captchaSiteKey && !token) r = { ok: false, code: 'captcha_missing' }
       else if (next.kind === 'code') {
-        setStep(CHECKING)
         const a = await verifyCertificate(next.query, token ?? '')
         r = a.ok ? { ok: true, data: oneResult(a.data) } : a
       } else {
@@ -80,7 +86,12 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
   // From a QR code: check once as soon as the page opens (no refetch on focus; "ลองอีกครั้ง" refetches).
   const link = useQuery({
     queryKey: ['verify-link', id],
-    queryFn: async () => verifyCertificate(linkQuery!, (await takeCaptchaWhenReady()) ?? ''),
+    // Leaving the page aborts `signal`: take no token from the next page's widget and send nothing.
+    queryFn: async ({ signal }) => {
+      const token = await takeCaptchaWhenReady(() => signal.aborted)
+      signal.throwIfAborted()
+      return verifyCertificate(linkQuery!, token ?? '')
+    },
     enabled: linkQuery !== null, retry: false, staleTime: Infinity, gcTime: 0,
   })
 
@@ -141,6 +152,7 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
             <Button variant="secondary" disabled={busy} onClick={switchMode}>{mode === 'file' ? 'กรอกรหัสแทน' : 'เลือกไฟล์แทน'}</Button>
           </div>
           <div
+            ref={box}
             onDragOver={(e) => { e.preventDefault(); if (mode === 'file' && !busy) setDragging(true) }}
             onDragLeave={() => setDragging(false)}
             onDrop={(e) => { e.preventDefault(); setDragging(false); if (mode === 'file') pick(Array.from(e.dataTransfer.files)) }}
@@ -174,7 +186,7 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
             {(job !== null || mode === 'code') && <CaptchaWidget />}
             {busy && <p role="status" className="flex items-center justify-center gap-2 text-center"><span aria-hidden="true" className="spinner" />{step}</p>}
             <FormError code={error} />
-            {error && job && !WRONG_INPUT.test(error) && <Button variant="secondary" onClick={() => void start(job)} className="self-center">ลองอีกครั้ง</Button>}
+            {error && job && !WRONG_INPUT.test(error) && <Button data-retry="" variant="secondary" onClick={() => void start(job)} className="self-center">ลองอีกครั้ง</Button>}
           </div>
         </div>
       </section>

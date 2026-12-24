@@ -38,11 +38,18 @@ const toneOf = (v: View) => { const s = sealOf(v); return s ? SEAL_TONE[s] : COP
 /** A round seal for what the chain says; a square sign for a copy, so the two are never confused. */
 function Mark({ v, large = false }: { v: View; large?: boolean }) {
   const seal = sealOf(v)
-  if (seal) return <StatusSeal status={seal} size={large ? 104 : 44} stamp={large} />
+  // Hidden from screen readers: the text beside the mark already says the status.
+  if (seal) return <span aria-hidden="true" className="flex shrink-0"><StatusSeal status={seal} size={large ? 104 : 44} stamp={large} /></span>
   const m = COPY_MARK[v.copy!.level as CopyLevel]
   return (
     <span aria-hidden="true" className={`grid shrink-0 place-items-center border-current font-semibold ${m.tone} ${large ? 'size-24 rounded-lg border-4 text-5xl' : 'size-11 rounded-sm border-2 text-xl'}`}>{m.sign}</span>
   )
+}
+
+/** How a copy compares, next to a revoked or expired seal. A changed copy stays red with "!" whatever the seal says. */
+function CopyLabel({ copy }: { copy: Outcome }) {
+  if (copy.level !== 'mismatch') return levelLabel(copy)
+  return <span className="text-void"><span aria-hidden="true">! </span>{levelLabel(copy)}</span>
 }
 
 function Fact({ label, value }: { label: string; value: string | null | undefined }) {
@@ -125,7 +132,7 @@ function ResultBody({ v, title, actions }: { v: View; title?: ReactNode; actions
     <div className={twoColumns ? 'grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12' : 'flex max-w-3xl flex-col gap-6'}>
       <div className="flex min-w-0 flex-col gap-6">
         {title}
-        {seal && !title && <p>{SEAL_STATUS[seal].detail}</p>}
+        {seal && !title && !v.copy && <p>{SEAL_STATUS[seal].detail}</p>}
         {v.copy && <CopyDetail copy={v.copy} />}
         <Facts result={v.result} />
         {picture.wanted && !picture.pending && !picture.src && <p className="text-ink-soft">แสดงภาพตัวอย่างไม่ได้ในขณะนี้ ผลการตรวจสอบด้านบนยังใช้ได้ตามปกติ</p>}
@@ -151,6 +158,7 @@ function ResultBody({ v, title, actions }: { v: View; title?: ReactNode; actions
 
 function Row({ v, open: initial, id }: { v: View; open: boolean; id: string }) {
   const [open, setOpen] = useState(initial)
+  const seal = sealOf(v)
   return (
     <li className="overflow-hidden rounded-lg bg-paper shadow-card">
       <h2 className="text-base">
@@ -159,7 +167,7 @@ function Row({ v, open: initial, id }: { v: View; open: boolean; id: string }) {
           <Mark v={v} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="font-semibold wrap-anywhere">{v.name}</span>{' '}
-            <span className={toneOf(v)}>{headline(v)}</span>
+            <span className={toneOf(v)}>{seal && v.copy ? <>{SEAL_STATUS[seal].label} · <CopyLabel copy={v.copy} /></> : headline(v)}</span>
           </span>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
             className={`shrink-0 transition-transform duration-200 print:hidden ${open ? 'rotate-180' : ''}`}><path d="M5 8l5 5 5-5" /></svg>
@@ -191,8 +199,8 @@ export function Results({ shown: { views, skipped }, onAgain }: { shown: Shown; 
               <Mark v={one} large />
               <div className="flex min-w-0 flex-col gap-1">
                 <h1 ref={heading} tabIndex={-1} className={`${H1} ${toneOf(one)}`}>{seal ? SEAL_STATUS[seal].label : levelLabel(one.copy!)}</h1>
-                {seal && <p>{SEAL_STATUS[seal].detail}</p>}
-                {seal && one.copy && <p className="font-semibold">{levelLabel(one.copy)}</p>}
+                {seal && !one.copy && <p>{SEAL_STATUS[seal].detail}</p>}
+                {seal && one.copy && <p className="font-semibold"><CopyLabel copy={one.copy} /></p>}
               </div>
             </div>
           }

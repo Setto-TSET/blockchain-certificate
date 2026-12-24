@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { verifyCertificate } from '../../services/verify'
 import { VerifyPage } from './VerifyPage'
@@ -37,3 +37,16 @@ it('asks the visitor to tick the CAPTCHA, then explains when it was never ticked
   expect(verifyCertificate).not.toHaveBeenCalled()
 })
 
+
+it('leaving a /verify/:id link before the CAPTCHA is solved sends nothing', async () => {
+  const { unmount } = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/verify/3f0c2b1a-1111-4222-8333-444455556666']}>
+        <Routes><Route path="/verify/:id" element={<VerifyPage />} /></Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  unmount()
+  await act(async () => release(undefined))
+  expect(verifyCertificate).not.toHaveBeenCalled()
+})
