@@ -89,7 +89,7 @@ test('screenshots', async ({ page }) => {
   // ผู้ใช้ทั่วไป/นักเรียน
   await asRole(page, 'ผู้ใช้ทั่วไป/นักเรียน')
   await visit(page, '/me/documents', '20-learner-documents', true)
-  await visit(page, '/me/upload', '21-learner-upload')
+  await visit(page, '/me/documents?add=1', '21-learner-upload')
   await visit(page, '/me/profile', '22-learner-profile')
   await visit(page, '/me/institutions', '23-learner-institutions')
   await visit(page, '/institution/register', '24-register-institution')

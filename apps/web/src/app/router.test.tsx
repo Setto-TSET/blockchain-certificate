@@ -62,7 +62,7 @@ describe('navigation rules', () => {
 describe('routes', () => {
   it('learner reaches their zone', async () => {
     renderAt('/me/profile', 'learner')
-    expect(await screen.findByRole('tab', { name: 'ข้อมูลส่วนตัว' })).toBeInTheDocument()
+    expect(await screen.findByRole('textbox', { name: 'ชื่อ' })).toBeInTheDocument()
   })
   it('a signed-in person\'s หน้าหลัก is the public home with the menu in a drawer (D-062)', async () => {
     renderAt('/me/dashboard', 'learner')
@@ -83,10 +83,14 @@ describe('routes', () => {
     renderAt('/admin/system', 'platform_admin')
     expect(await screen.findByText('คุณไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeInTheDocument()
   })
-  it('staff can edit their own profile and keep files inside the staff zone', async () => {
-    renderAt('/admin/upload', 'platform_admin')
-    expect(await screen.findByRole('heading', { level: 1, name: 'อัปโหลดไฟล์' })).toBeInTheDocument()
-    expect(visibleNav(ADMIN_NAV, 'platform_admin').map((n) => n.path)).toEqual(expect.arrayContaining(['profile', 'upload', 'documents']))
+  it('staff have their own profile and files inside the staff zone', () => {
+    expect(visibleNav(ADMIN_NAV, 'platform_admin').map((n) => n.path)).toEqual(expect.arrayContaining(['profile', 'documents']))
+  })
+  it.each([['me', 'learner', 'แฟ้มสะสมผลงาน'], ['admin', 'platform_admin', 'ไฟล์ของฉัน']] as const)('the old upload page of /%s opens the add panel of the folder', async (zone, role, title) => {
+    const router = renderAt(`/${zone}/upload`, role)
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    expect(router.state.location.pathname + router.state.location.search).toBe(`/${zone}/documents?add=1`)
+    expect(screen.getByRole('dialog', { name: 'เพิ่มไฟล์' })).toBeInTheDocument()
   })
   it('issuer is forbidden from members page', async () => {
     renderAt('/institution/i1/members', 'educator', [issuerOf('i1')])

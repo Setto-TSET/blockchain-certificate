@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 // Spec W5 E1: institution issues → learner sees it → anyone verifies ✅ → revoke → verify ❌.
 // Demo data lives in memory, so the flow uses SPA navigation only (a reload would wipe it) and switches roles via logout.
 // Screens: the institution side follows D-085 (ออกเกียรติบัตร in three steps, revoking from the activity);
-// the learner's ตรวจสอบเอกสาร grid follows the thesis book (D-042).
+// the learner has one folder, แฟ้มสะสมผลงาน (D-085).
 const ACTIVITY = `ค่ายทดสอบ e2e ${Date.now()}`
 const LEARNER_EMAIL = 'learner@example.ac.th' // demo rule: this address belongs to the sample learner
 
@@ -19,9 +19,9 @@ async function logout(page: Page) {
 
 async function openOwnCertificate(page: Page) {
   await pickRole(page, 'ผู้ใช้ทั่วไป/นักเรียน')
-  await expect(page.getByRole('heading', { level: 1, name: 'ตรวจสอบเอกสาร' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'แฟ้มสะสมผลงาน' })).toBeVisible()
   await page.getByRole('button', { name: new RegExp(ACTIVITY) }).first().click()
-  await page.getByRole('dialog').getByRole('link', { name: 'ตรวจสอบบนบล็อกเชน' }).click()
+  await page.getByRole('dialog').getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' }).click()
   await expect(page).toHaveURL(/\/verify\/[0-9a-f-]{36}/)
 }
 
@@ -42,11 +42,12 @@ test('issue → learner sees it → verify ✅ → revoke → verify ❌', async
   await expect(page.getByText('ออกเกียรติบัตรแล้ว 1 ใบ')).toBeVisible()
   await logout(page)
 
-  // 2–3. learner sees it in ตรวจสอบเอกสาร, and its public verify page says verified
+  // 2–3. learner sees it in แฟ้มสะสมผลงาน, and its public verify page says verified
   await openOwnCertificate(page)
   await expect(page.getByRole('heading', { name: 'ตรวจสอบแล้ว' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(ACTIVITY).first()).toBeVisible()
-  await page.goBack()
+  await page.goBack() // to the open certificate (?doc=)
+  await page.getByRole('dialog').getByRole('button', { name: 'ปิด', exact: true }).click()
   await logout(page)
 
   // 4. issuer revokes it from the activity

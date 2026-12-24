@@ -7,14 +7,13 @@ const INST_ADMINS: MemberRole[] = ['owner', 'admin']
 export const ISSUERS: MemberRole[] = ['owner', 'admin', 'issuer']
 
 // Main menus follow the thesis book (บทที่ 2, รูปที่ 15, 24, 36) word for word; `extra` items sit under "เมนูเพิ่มเติม" (D-042).
-// The institution menu is the exception since D-085.
+// D-085 is the exception: the institution menu, and one folder (แฟ้มสะสมผลงาน / ไฟล์ของฉัน) where the book has two pages.
 // D-074: หน้าหลัก is the public home page (a menu item for staff, the logo for an institution); their overview is ภาพรวม.
 const HOME: NavItem = { path: 'home', label: 'หน้าหลัก', href: '/' }
 export const ME_NAV: NavItem[] = [
   { path: 'dashboard', label: 'หน้าหลัก' },
   { path: 'profile', label: 'ข้อมูลส่วนตัว' },
-  { path: 'upload', label: 'อัปโหลดเกียรติบัตร' },
-  { path: 'documents', label: 'ตรวจสอบเอกสาร' },
+  { path: 'documents', label: 'แฟ้มสะสมผลงาน' },
   { path: 'institutions', label: 'สถาบันของฉัน', extra: true },
   { path: 'settings', label: 'ตั้งค่า', extra: true },
 ]
@@ -35,7 +34,6 @@ export const ADMIN_NAV: NavItem[] = [
   { path: 'users', label: 'รายชื่อสมาชิก' },
   { path: 'requests', label: 'คำขอยืนยันสถานะ' },
   { path: 'profile', label: 'ข้อมูลส่วนตัว', extra: true },
-  { path: 'upload', label: 'อัปโหลดไฟล์', extra: true },
   { path: 'documents', label: 'ไฟล์ของฉัน', extra: true },
   { path: 'settings', label: 'ตั้งค่า', extra: true },
   { path: 'logs', label: 'ประวัติการทำรายการ', extra: true }, // menu keeps one line; the page title says "และรายงาน"

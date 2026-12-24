@@ -13,7 +13,6 @@ const FIGMA: Record<string, string> = { dashboard, people, payments, eventAvaila
 const DRAWN: Record<string, ReactNode> = {
   home: <><path d="M4 10.5L12 4l8 6.5" /><path d="M6 9v10.5h4.5V14h3v5.5H18V9" /></>,
   person: <><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6" /></>,
-  upload: <><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" /><path d="M4.5 15v3.5a1.5 1.5 0 001.5 1.5h12a1.5 1.5 0 001.5-1.5V15" /></>,
   docCheck: <><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5" /><path d="M9 14l2 2 4-4" /></>,
   building: <><path d="M4 20V9l8-5 8 5v11" /><path d="M2.5 20h19M9 20v-5h6v5M8 11h.01M12 11h.01M16 11h.01" /></>,
   revoke: <><circle cx="12" cy="12" r="8.5" /><path d="M6 6l12 12" /></>,
@@ -26,9 +25,9 @@ const DRAWN: Record<string, ReactNode> = {
 
 /** Menu path → icon, per zone (paths repeat across zones with different meanings). */
 const BY_PATH: Record<string, Record<string, string>> = {
-  me: { dashboard: 'home', profile: 'person', upload: 'upload', documents: 'docCheck', institutions: 'building', settings: 'settings' },
+  me: { dashboard: 'home', profile: 'person', documents: 'docCheck', institutions: 'building', settings: 'settings' },
   institution: { dashboard: 'dashboard', certificates: 'docCheck', members: 'people', audit: 'history', info: 'building', revoke: 'revoke', jobs: 'stack' }, // jobs: the skills tile of ProfileHero
-  admin: { home: 'home', profile: 'person', upload: 'upload', documents: 'docCheck', dashboard: 'dashboard', institutions: 'building', users: 'people', requests: 'eventAvailable', logs: 'history', files: 'folder', admins: 'shield', system: 'settings' },
+  admin: { home: 'home', profile: 'person', documents: 'docCheck', dashboard: 'dashboard', institutions: 'building', users: 'people', requests: 'eventAvailable', logs: 'history', files: 'folder', admins: 'shield', system: 'settings' },
 }
 
 export function NavIcon({ zone, path, className = 'size-6' }: { zone: string; path: string; className?: string }) {

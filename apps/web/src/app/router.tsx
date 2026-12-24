@@ -23,7 +23,6 @@ const JoinPage = lazy(() => import('../features/me/JoinPage').then((m) => ({ def
 const DocumentsPage = lazy(() => import('../features/me/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
 const ProfilePage = lazy(() => import('../features/me/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const SettingsPage = lazy(() => import('../features/me/SettingsPage').then((m) => ({ default: m.SettingsPage })))
-const UploadPage = lazy(() => import('../features/me/UploadPage').then((m) => ({ default: m.UploadPage })))
 const MyInstitutionsPage = lazy(() => import('../features/institution/MyInstitutionsPage').then((m) => ({ default: m.MyInstitutionsPage })))
 import { ADMIN_NAV, INSTITUTION_NAV, ISSUERS, ME_NAV, type NavItem } from './nav'
 import { ZoneLayout } from './ZoneLayout'
@@ -58,7 +57,6 @@ type Pages = Partial<Record<string, ReactNode>>
 const ME_PAGES: Pages = {
   dashboard: <Navigate to="/" replace />, // D-062: the public home page is a person's หน้าหลัก
   documents: <DocumentsPage />,
-  upload: <UploadPage />,
   profile: <ProfilePage />,
   institutions: <MyInstitutionsPage />,
   settings: <SettingsPage />,
@@ -74,7 +72,6 @@ const ADMIN_PAGES: Pages = {
   dashboard: <AdminDashboardPage />,
   // Staff keep their own profile and files too (same pages as the learner zone, inside the staff shell).
   profile: <ProfilePage />,
-  upload: <UploadPage />,
   documents: <DocumentsPage />,
   settings: <SettingsPage />,
   users: <UsersPage />,
@@ -85,6 +82,9 @@ const ADMIN_PAGES: Pages = {
   requests: <RequestsPage />,
   institutions: <InstitutionsPage />,
 }
+
+/** The upload pages from before D-085: the zone's folder with the add panel open. */
+const OLD_UPLOAD: RouteObject = { path: 'upload', element: <Navigate to="../documents?add=1" relative="path" replace /> }
 
 function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => ReactNode, pages: Pages = {}): RouteObject[] {
   return [
@@ -112,7 +112,7 @@ export const routes: RouteObject[] = [
   {
     path: '/me',
     element: <RequireRole roles={ME_ROLES}><ZoneLayout zone="me" /></RequireRole>,
-    children: zoneChildren(ME_NAV, (_item, page) => page, ME_PAGES),
+    children: [...zoneChildren(ME_NAV, (_item, page) => page, ME_PAGES), OLD_UPLOAD],
   },
   // Must come before /institution/:instId, or "register" would be read as an institution id.
   { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><Suspense fallback={<PageLoading />}><RegisterInstitutionPage /></Suspense></RequireRole> },
@@ -140,9 +140,9 @@ export const routes: RouteObject[] = [
   {
     path: '/admin',
     element: <RequireRole roles={STAFF}><ZoneLayout zone="admin" /></RequireRole>,
-    children: zoneChildren(ADMIN_NAV, (item, page) =>
+    children: [...zoneChildren(ADMIN_NAV, (item, page) =>
       item.platformRoles ? <RequireRole roles={item.platformRoles}>{page}</RequireRole> : page,
-    ADMIN_PAGES),
+    ADMIN_PAGES), OLD_UPLOAD],
   },
   { path: '/notifications', element: <RequireRole roles={[...ME_ROLES, ...STAFF]}><Suspense fallback={<PageLoading />}><NotificationsPage /></Suspense></RequireRole> },
   { path: '/403', element: <StatusPage code="403" /> },

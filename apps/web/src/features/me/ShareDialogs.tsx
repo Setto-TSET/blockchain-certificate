@@ -1,15 +1,30 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ShareBox } from '../../components/ShareBox'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { thaiDate } from '../../lib/format'
 import { notifyResult } from '../../lib/notify'
+import type { Profile } from '../auth/session'
 import { createBundleShare, createShareLink, listCertShareLinks, listShareLinks, revokeShareLink, type ShareLink } from '../../services/shares'
+import { docKey, docTitle, type Doc } from './docs'
+import { saveWithNewLink } from './shareSlug'
 
 const EXPIRY: { v: 7 | 30 | null; label: string }[] = [{ v: 7, label: '7 วัน' }, { v: 30, label: '30 วัน' }, { v: null, label: 'ไม่หมดอายุ' }]
 const selectClass = 'min-h-12 rounded-md border border-field bg-paper px-4 text-base'
+
+function ExpirySelect({ days, onChange }: { days: 7 | 30 | null; onChange: (days: 7 | 30 | null) => void }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="font-medium">ลิงก์ใช้ได้นาน</span>
+      <select className={selectClass} value={days ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : (Number(e.target.value) as 7 | 30))}>
+        {EXPIRY.map((x) => <option key={x.label} value={x.v ?? ''}>{x.label}</option>)}
+      </select>
+    </label>
+  )
+}
 
 function linkState(l: ShareLink): { label: string; live: boolean } {
   if (l.revoked_at) return { label: 'ยกเลิกแล้ว', live: false }
@@ -52,12 +67,7 @@ function LinkMaker({ linksKey, title, load, make }: {
         <ShareBox url={made} title={title} />
       ) : (
         <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">ลิงก์ใช้ได้นาน</span>
-            <select className={selectClass} value={days ?? ''} onChange={(e) => setDays(e.target.value === '' ? null : (Number(e.target.value) as 7 | 30))}>
-              {EXPIRY.map((x) => <option key={x.label} value={x.v ?? ''}>{x.label}</option>)}
-            </select>
-          </label>
+          <ExpirySelect days={days} onChange={setDays} />
           <Button loading={busy} onClick={() => void create()}>สร้างลิงก์แชร์</Button>
         </div>
       )}
@@ -139,5 +149,83 @@ function CertShare({ cert, owner }: { cert: { id: string; activity_name: string 
         </>
       )}
     </>
+  )
+}
+
+/** Book fig 31: one link for several documents. A failed try keeps the selection; `onClose(true)` once there is a link. */
+export function BundleShareDialog({ open, docs, onClose }: { open: boolean; docs: Doc[]; onClose: (shared: boolean) => void }) {
+  const [days, setDays] = useState<7 | 30 | null>(7)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [link, setLink] = useState<string | null>(null)
+  const close = () => { onClose(link !== null); setLink(null); setError(null) }
+  const create = async () => {
+    setError(null)
+    setBusy(true)
+    const r = await createBundleShare(docs.flatMap((d) => (d.kind === 'item' ? [d.item.id] : [])), docs.flatMap((d) => (d.kind === 'cert' ? [d.cert.id] : [])), days)
+    setBusy(false)
+    if (r.ok) setLink(r.data.url)
+    else setError(r.code)
+  }
+  return (
+    <Dialog open={open} locked={busy} title={`แชร์ ${docs.length} รายการ`} onClose={close}>
+      <ul aria-label="เอกสารที่จะแชร์" className="flex max-h-48 list-disc flex-col gap-1 overflow-y-auto pl-5">
+        {docs.map((d) => <li key={docKey(d)} className="wrap-anywhere">{docTitle(d)}</li>)}
+      </ul>
+      {link ? (
+        <>
+          <p className="text-ink-soft">คนที่มีลิงก์เห็นเฉพาะเอกสารเหล่านี้ และดาวน์โหลดได้ ไม่ต้องมีบัญชี</p>
+          <ShareBox url={link} title="เอกสารที่แชร์" />
+          <a href={link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center self-start font-medium underline">ดูตัวอย่างที่ผู้อื่นจะเห็น</a>
+        </>
+      ) : (
+        <>
+          <ExpirySelect days={days} onChange={setDays} />
+          <FormError code={error} />
+        </>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {!link && <Button loading={busy} onClick={() => void create()}>สร้างลิงก์แชร์</Button>}
+        <Button variant="secondary" disabled={busy} onClick={close}>{link ? 'ปิด' : 'ยกเลิก'}</Button>
+      </div>
+    </Dialog>
+  )
+}
+
+/** The address of the whole folder, when its owner lets others open it. */
+export const folderLink = (p: Profile) => (p.visibility !== 'private' && p.share_slug ? `${window.location.origin}/p/${p.share_slug}` : null)
+
+/** Share the whole folder. The level is never changed here: a private folder only points to the setting.
+ *  A new account may be opened by link but has no link yet (0001 default): it is made when its owner asks for it. */
+export function FolderShareDialog({ open, profile, onClose }: { open: boolean; profile: Profile; onClose: () => void }) {
+  const qc = useQueryClient()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const link = folderLink(profile)
+  const close = () => { setError(null); onClose() }
+  const make = async () => {
+    setError(null)
+    setBusy(true)
+    const r = await saveWithNewLink(profile.id, {})
+    if (r.ok) await qc.invalidateQueries({ queryKey: ['auth-bundle'] })
+    else setError(r.code)
+    setBusy(false)
+  }
+  return (
+    <Dialog open={open} title="แชร์แฟ้ม" onClose={close}>
+      {profile.visibility === 'private' ? (
+        <>
+          <p>แฟ้มตั้งเป็น "เฉพาะฉัน" อยู่ ยังไม่มีใครเปิดได้ ต้องเปลี่ยนระดับก่อนจึงแชร์ได้</p>
+          <Link to="../profile#privacy" relative="path" className="inline-flex min-h-12 items-center self-start rounded-full bg-primary px-6 font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">เปลี่ยนว่าใครเห็นแฟ้มได้</Link>
+        </>
+      ) : (
+        <>
+          <p className="text-ink-soft">คนที่เปิดลิงก์เห็นเกียรติบัตรและผลงานที่คุณเปิดให้แสดง ไม่ต้องมีบัญชี</p>
+          {link ? <ShareBox url={link} title="แฟ้มสะสมผลงาน" /> : <Button className="self-start" loading={busy} onClick={() => void make()}>สร้างลิงก์แชร์</Button>}
+          <FormError code={error} />
+        </>
+      )}
+      <Button variant="secondary" onClick={close} className="self-start">ปิด</Button>
+    </Dialog>
   )
 }
