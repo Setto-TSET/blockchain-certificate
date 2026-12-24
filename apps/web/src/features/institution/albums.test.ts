@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CertStatus, IssuedCert } from '../../services/certificates'
-import { activityKey, albumsOf, coverOf, filterCerts } from './albums'
+import { activityKey, albumsOf, filterCerts } from './albums'
 
 const cert = (id: string, activity_name: string, day: number, status: CertStatus = 'verified', recipient_name = 'สมหญิง ใจดี'): IssuedCert =>
   ({ id, activity_name, status, recipient_name, student_email: null, issued_at: null, created_at: `2026-10-${String(day).padStart(2, '0')}T00:00:00Z` })
@@ -33,7 +33,3 @@ describe('filterCerts', () => {
 })
 
 it('activityKey trims and joins spaces', () => expect(activityKey('  ค่าย \n วิทย์ ')).toBe('ค่าย วิทย์'))
-it('coverOf gives the same name the same colour and uses all four', () => {
-  expect(coverOf('ค่ายวิทย์')).toBe(coverOf('ค่ายวิทย์'))
-  expect(new Set(Array.from({ length: 40 }, (_, i) => coverOf(`กิจกรรม ${i}`)))).toEqual(new Set([1, 2, 3, 4]))
-})

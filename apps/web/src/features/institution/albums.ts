@@ -30,10 +30,3 @@ export function albumsOf(certs: IssuedCert[]): Album[] {
     }
   }).sort((a, b) => (b.latest ?? '').localeCompare(a.latest ?? ''))
 }
-
-/** Cover colour (--album-1..4) from the name, so an activity keeps its colour. It carries no meaning and may repeat. */
-export function coverOf(name: string): 1 | 2 | 3 | 4 {
-  let h = 0
-  for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0
-  return ((h % 4) + 1) as 1 | 2 | 3 | 4
-}

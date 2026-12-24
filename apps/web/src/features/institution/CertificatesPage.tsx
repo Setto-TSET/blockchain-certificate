@@ -12,7 +12,8 @@ import { useUrlState } from '../../lib/useUrlState'
 import { listAllIssued, type CertStatus } from '../../services/certificates'
 import { useAuth } from '../auth/useAuth'
 import { AlbumDetail } from './AlbumDetail'
-import { activityKey, albumsOf, coverOf, filterCerts, type Album } from './albums'
+import { coverOf } from '../../lib/cover'
+import { activityKey, albumsOf, filterCerts, type Album } from './albums'
 
 const STATUSES = ['', ...Object.keys(CERT_STATUS_LABEL)] as ('' | CertStatus)[]
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-x-5 gap-y-8'
