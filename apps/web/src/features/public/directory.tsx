@@ -88,7 +88,7 @@ export function PersonCard({ person }: { person: PublicPerson }) {
             ? <Img src={person.avatar_url} alt="" width={400} height={400} className="size-full object-cover" />
             : <span aria-hidden="true" data-cover={cover} className="grid size-full place-items-center font-display text-[5.5rem] leading-none" style={{ background: `var(--album-${cover})`, color: `var(--album-${cover}-ink)` }}>{initialOf(name)}</span>}
           {person.verified && (
-            <span className="absolute top-3 right-3" title={person.verified_by_label ? `ผ่านการยืนยันโดย ${person.verified_by_label}` : 'ผ่านการยืนยัน'}><DocMarkBadge mark="ok" /></span>
+            <span className="absolute top-3 right-3"><DocMarkBadge mark="ok" label={person.verified_by_label ? `ผ่านการยืนยันโดย ${person.verified_by_label}` : undefined} /></span>
           )}
         </span>
         <span className="flex flex-1 flex-col gap-1 p-4">

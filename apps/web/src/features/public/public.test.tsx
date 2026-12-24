@@ -83,6 +83,14 @@ describe('home page (no account)', () => {
     expect(document.querySelectorAll('a[href^="/org/"]')).toHaveLength(6)
   })
 
+  it('a confirmed person: the badge says who confirmed them', async () => {
+    vi.mocked(searchPeople).mockResolvedValue([person({ verified: true, verified_by_label: 'วิทยาลัยตัวอย่าง' }), person({ slug: 'other', verified: true })])
+    renderAt('/')
+    const badge = await screen.findByRole('img', { name: 'ผ่านการยืนยันโดย วิทยาลัยตัวอย่าง' })
+    expect(badge).toHaveAttribute('title', 'ผ่านการยืนยันโดย วิทยาลัยตัวอย่าง')
+    expect(screen.getByRole('img', { name: 'ผ่านการยืนยัน' })).toBeInTheDocument()
+  })
+
   it('a member never sees their own portfolio, and gets the hint when nothing else is public', async () => {
     renderAt('/', member({ share_slug: 'abc123xyz0' }))
     expect(await screen.findByText(/ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน/)).toBeInTheDocument()

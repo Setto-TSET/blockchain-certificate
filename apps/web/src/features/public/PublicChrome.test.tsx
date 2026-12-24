@@ -27,6 +27,22 @@ it('the phone menu opens, closes with Escape and gives the keyboard back to its 
   expect(button).toHaveFocus()
 })
 
+it('Escape closes the phone menu when the focus is outside it (Safari does not focus a clicked button)', async () => {
+  const user = userEvent.setup()
+  renderHeader()
+  const button = screen.getByRole('button', { name: 'เมนู' })
+  await user.click(button)
+  button.blur()
+  expect(document.body).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  expect(button).toHaveFocus()
+  // Closed: Escape is somebody else's key again.
+  button.blur()
+  await user.keyboard('{Escape}')
+  expect(document.body).toHaveFocus()
+})
+
 it('closes when a link is followed', async () => {
   const user = userEvent.setup()
   renderHeader()

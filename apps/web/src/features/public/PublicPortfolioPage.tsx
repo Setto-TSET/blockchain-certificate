@@ -59,7 +59,7 @@ export function PublicPortfolioPage() {
       <PublicShell>
         <h1 className={H1}>ไม่พบแฟ้มสะสมผลงาน</h1>
         <FormError code={q.data.code === 'not_found' ? 'portfolio_not_found' : q.data.code} />
-        <Link to="/" className="underline">กลับไปหน้าแรก</Link>
+        <Link to="/" className="inline-flex min-h-11 items-center self-start font-medium underline">กลับไปหน้าแรก</Link>
       </PublicShell>
     )
   }

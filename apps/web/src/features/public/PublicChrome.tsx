@@ -1,8 +1,9 @@
-import { useCallback, useContext, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { MenuButton, ZoneNav } from '../../app/ZoneNav'
 import { BrandMark } from '../../components/BrandMark'
 import { ProfileMenu } from '../../components/ProfileMenu'
+import { KeepWords } from '../../components/ui/KeepWords'
 import { IdleWatcher } from '../auth/idle'
 import { isStaff } from '../auth/session'
 import { AuthContext } from '../auth/useAuth'
@@ -25,13 +26,19 @@ function GuestNav() {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const close = () => setOpen(false)
+  // On the window, not the nav: Safari does not focus a clicked button, so the key may arrive outside the menu.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus() } }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
   // On a sign-in page เข้าสู่ระบบ must not forget where the visitor was going.
   const { pathname, state } = useLocation()
   const from = (state as { from?: string } | null)?.from
   const onSignIn = pathname.startsWith('/login') || pathname === '/admin/login'
   return (
-    <nav aria-label="เมนูสาธารณะ" className="contents"
-      onKeyDown={(e) => { if (e.key === 'Escape' && open) { close(); button.current?.focus() } }}>
+    <nav aria-label="เมนูสาธารณะ" className="contents">
       <button ref={button} type="button" aria-expanded={open} aria-controls="public-menu" onClick={() => setOpen((v) => !v)}
         className="inline-flex min-h-11 items-center rounded-full border border-field px-4 font-medium transition-colors duration-150 hover:bg-surface md:hidden">
         เมนู
@@ -65,8 +72,9 @@ export function PublicHeader({ kind = 'auto' }: { kind?: HeaderKind }) {
           </div>
           {member ? (
             <nav aria-label="เมนูสาธารณะ" className="relative flex items-center gap-x-2">
-              <Link to="/verify" className={`${link} px-3`}>ตรวจสอบเกียรติบัตร</Link>
-              <Link to="/search" className={`${link} px-3`}>ค้นหา</Link>
+              {/* One line from 360px; on a narrower phone the first link may break between its two words. */}
+              <Link to="/verify" className={`${link} px-2 md:px-3`}><span><KeepWords>ตรวจสอบเกียรติบัตร</KeepWords></span></Link>
+              <Link to="/search" className={`${link} px-2 whitespace-nowrap md:px-3`}>ค้นหา</Link>
               <NotificationBell />
               <ProfileMenu />
             </nav>

@@ -75,7 +75,7 @@ export function ForgotPasswordPage() {
               resend={() => sendPasswordResetCode(mail)}
               onVerified={() => { setError(null); setStep('password') }}
             />
-            <button type="button" onClick={() => setStep('email')} className="self-start font-medium underline">ใช้อีเมลอื่น</button>
+            <button type="button" onClick={() => setStep('email')} className="inline-flex min-h-11 items-center self-start font-medium underline">ใช้อีเมลอื่น</button>
           </>
         )}
         {step === 'password' && (
