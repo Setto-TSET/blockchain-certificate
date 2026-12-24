@@ -426,8 +426,8 @@ export function PublicHeader({ kind = 'auto' }: { kind?: HeaderKind }) {
           </div>
           {member ? (
             <nav aria-label="เมนูสาธารณะ" className="relative flex items-center gap-x-2">
-              <Link to="/verify" className={`${link} px-3 max-md:hidden`}>ตรวจสอบเกียรติบัตร</Link>
-              <Link to="/search" className={`${link} px-3 max-md:hidden`}>ค้นหา</Link>
+              <Link to="/verify" className={`${link} px-3`}>ตรวจสอบเกียรติบัตร</Link>
+              <Link to="/search" className={`${link} px-3`}>ค้นหา</Link>
               <NotificationBell />
               <ProfileMenu />
             </nav>
@@ -2567,7 +2567,7 @@ Expected: 598 web tests pass, no type or lint errors, the build works, 13 browse
 
 Start `web-demo` (`.claude/launch.json`, port 5176). At 375px and 1280px, in both themes, open `/`, `/verify`, `/verify/00000000-0000-4000-8000-0000000000c1` (verified), `/verify/00000000-0000-4000-8000-0000000000c3` (revoked), `/search`, `/org/00000000-0000-4000-8000-0000000000d1`, `/p/demo0slug2`, `/login`, `/login/forgot`, `/admin/login`, `/register`, `/privacy` and `/terms`. On `/verify` choose `apps/web/e2e/fixtures/verify/signed.jpg` and then `bundle.zip`.
 
-For each page: `document.documentElement.scrollWidth` is not larger than `innerWidth`, the console has no errors, and nothing is cut off. Also open `/` signed in as a learner at 375px: the header is one row.
+For each page: `document.documentElement.scrollWidth` is not larger than `innerWidth`, the console has no errors, and nothing is cut off. Also open `/` signed in as a learner at 375px: the links to `/verify` and `/search` show, on a second row as before.
 
 Share links do not work in demo mode. Look at `/s/<any 22 letters>` in Playwright by replacing the module that reads them:
 
