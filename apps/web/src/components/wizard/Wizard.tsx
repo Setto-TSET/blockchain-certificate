@@ -65,7 +65,8 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
 
   useEffect(() => {
     headingRef.current?.focus()
-  }, [index])
+    // pendingDraft: answering the draft question removes the pressed button, also when the step stays 0.
+  }, [index, pendingDraft])
 
   // A button loses the focus while it is disabled (and a step may open a dialog): give it back when the step refuses.
   useEffect(() => {
@@ -128,7 +129,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   if (pendingDraft) {
     return (
       <section className="flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-card">
-        <h2 className="font-display text-xl">มีข้อมูลที่กรอกค้างไว้</h2>
+        <h2 ref={headingRef} tabIndex={-1} className="font-display text-xl">มีข้อมูลที่กรอกค้างไว้</h2>
         <p>ต้องการทำต่อจากเดิม หรือเริ่มกรอกใหม่</p>
         <div className="flex flex-wrap gap-3">
           <Button

@@ -85,6 +85,15 @@ describe('RegisterPage', () => {
     expect(screen.getByRole('heading', { name: 'กรอกข้อมูล' })).toHaveFocus()
   })
 
+  it('focuses the saved draft question after changing to a kind that has a draft', async () => {
+    sessionStorage.setItem('register-draft-institution', JSON.stringify({ index: 0, data: { institution_name: 'ก' } }))
+    const user = userEvent.setup()
+    renderAt('/register')
+    await user.click(screen.getByRole('link', { name: 'ลงทะเบียนสถาบัน' }))
+    expect(screen.getByRole('heading', { name: 'มีข้อมูลที่กรอกค้างไว้' })).toHaveFocus()
+    sessionStorage.removeItem('register-draft-institution')
+  })
+
   it('never stores passwords in the draft', async () => {
     const user = userEvent.setup()
     renderAt('/register')
