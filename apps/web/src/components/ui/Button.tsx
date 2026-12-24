@@ -45,7 +45,6 @@ export function Button({ variant = 'primary', loading = false, pulse = 0, disabl
       {...rest}
       ref={ref}
       onAnimationEnd={(e) => { if (e.animationName === 'pulse-ok') e.currentTarget.classList.remove('pulse-ok') }}
-      data-button=""
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       onPointerDown={(e) => { ripple(e); onPointerDown?.(e) }}

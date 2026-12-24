@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent, type ReactNode } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { NavIcon } from '../../app/navIcons'
 import { DocMarkBadge } from '../../components/CertThumb'
@@ -9,16 +9,13 @@ import { coverOf } from '../../lib/cover'
 import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
 import { fullName, type PublicInstitution, type PublicPerson } from '../../services/public'
 
-export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultValue?: string; autoFocus?: boolean }) {
+export function SearchBox({ defaultValue = '' }: { defaultValue?: string }) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const field = useRef<HTMLInputElement>(null)
-  // Focus on arrival when the page asks for it (programmatic instead of the autoFocus attribute — Sonar S9379).
-  useEffect(() => { if (autoFocus) field.current?.focus() }, [autoFocus])
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const q = String(new FormData(e.currentTarget).get('q') ?? '').trim()
-    // Keep the chosen tab (on the home page there is none).
+    // A new search keeps the chosen tab.
     const next = new URLSearchParams()
     if (q) next.set('q', q)
     const tab = params.get('tab')
@@ -31,7 +28,7 @@ export function SearchBox({ defaultValue = '', autoFocus = false }: { defaultVal
       <label htmlFor="q" className="font-medium">ค้นหาแฟ้มสะสมผลงานหรือสถาบัน</label>
       <div className="flex gap-2">
         <input
-          ref={field} id="q" name="q" type="search" defaultValue={defaultValue} placeholder="ชื่อ-นามสกุล หรือชื่อสถาบัน"
+          id="q" name="q" type="search" defaultValue={defaultValue} placeholder="ชื่อ-นามสกุล หรือชื่อสถาบัน"
           className="min-h-12 min-w-0 flex-1 rounded-md border border-field bg-paper px-4 text-base"
         />
         <button type="submit" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-medium text-on-primary transition-[background-color,transform] duration-150 ease-out hover:bg-primary-hover active:translate-y-px">
@@ -49,8 +46,8 @@ export function LoadError() {
   return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
 }
 
-export function CardGrid({ loading, error, empty, count, skeletons = 4, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; skeletons?: number; children: ReactNode }) {
-  if (loading) return <SkeletonCards gridClass={GRID} aspect="aspect-square" count={skeletons} />
+export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
+  if (loading) return <SkeletonCards gridClass={GRID} aspect="aspect-square" />
   if (error) return <LoadError />
   if (count === 0) return <div className="text-ink-soft">{empty}</div>
   return <ul className={GRID}>{children}</ul>

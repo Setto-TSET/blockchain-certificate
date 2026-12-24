@@ -177,7 +177,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
     <div className="flex flex-col gap-6">
       <nav aria-label="ขั้นตอน" className="flex flex-col gap-3">
         {/* Positivus step chips: done = ink, current = lime, ahead = outline. Reachable chips are buttons.
-            In the sign-up popup (bare) they are Carousel-style dots instead (Shoppe, D-064): current dot is longer. */}
+            In the sign-up popup (bare) they are small dots instead (D-064), the current one longer. */}
         <ol className={`flex items-center ${bare ? '' : 'gap-1.5'}`}>
           {steps.map((s, i) => {
             const label = `ขั้นที่ ${i + 1}: ${s.title}`
