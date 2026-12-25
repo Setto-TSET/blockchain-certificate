@@ -189,7 +189,7 @@ describe('open document', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''))
     expect(screen.queryByRole('button', { name: /โครงงาน/ })).toBeNull()
     expect(heading()).toHaveFocus()
-    expect(screen.queryByText('ไม่พบเอกสารนี้ในแฟ้ม')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('ไม่พบเอกสารนี้ในแฟ้ม')).toBeNull()) // the address changes just before the page does
   })
 
   it('closing a panel opened here goes back, so no extra entry stays in the history', async () => {
@@ -353,8 +353,10 @@ describe('adding files', () => {
     const { leave, answer } = await sending(pdf('a.pdf'), pdf('b.pdf'))
     await act(() => router.navigate(-1))
     await leave()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await answer({ ok: true, data: { id: 'n', path: 'x' } })
     expect(await screen.findByText('ยังไม่ได้ส่ง 1 ไฟล์')).toBeInTheDocument()
+    expect(uploadPortfolioFile).toHaveBeenCalledTimes(1)
   })
 
   it('a finished upload does not close what was opened meanwhile', async () => {

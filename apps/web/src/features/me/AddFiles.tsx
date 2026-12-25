@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { LeaveGuard } from '../../components/LeaveGuard'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
@@ -32,7 +32,8 @@ export function useUploads(open: boolean, onAll: () => void) {
   const patch = (key: string, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)))
 
   // Leaving during a run, or going Back out of the panel: the file being sent finishes, the rest are not sent.
-  useEffect(() => { openNow.current = open; if (!open) stop.current = true }, [open])
+  // A layout effect: a file that ends just as the panel goes away must not start the next one.
+  useLayoutEffect(() => { openNow.current = open; if (!open) stop.current = true }, [open])
   useEffect(() => () => { stop.current = true; openNow.current = false }, [])
   // Uploaded files are in the folder now; they leave the list when the panel closes.
   useEffect(() => { if (!open && !running) { setPart(null); setRows((rs) => rs.filter((r) => r.state !== 'done')) } }, [open, running])
