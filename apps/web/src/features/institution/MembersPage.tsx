@@ -18,6 +18,7 @@ import {
   createInvitation, listInvitations, listMemberCertificates, listMembers, manageMember,
   type CreatedInvitation, type GrantableRole, type Member, type MemberCertificate,
 } from '../../services/members'
+import { ISSUED } from '../../services/counts'
 import { useAuth } from '../auth/useAuth'
 import { SkeletonRows } from '../../components/ui/Skeleton'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -187,7 +188,7 @@ export function MembersPage() {
                     <span className="font-medium">{c.activity_name}</span>
                     <CertStatusBadge status={c.status} />
                   </span>
-                  <span className="text-ink-soft">ออกเมื่อ {thaiDate(c.issued_at)}</span>
+                  {ISSUED.includes(c.status) && <span className="text-ink-soft">ออกเมื่อ {thaiDate(c.issued_at)}</span>}
                   <CertCode id={c.id} />
                   {(c.status === 'verified' || c.status === 'unclaimed') && (
                     <Button className="w-fit" onClick={() => { setSharing(c); setViewing(null) }}>แชร์</Button>

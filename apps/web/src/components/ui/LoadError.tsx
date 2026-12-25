@@ -19,9 +19,14 @@ export function RetryButton({ onRetry }: { onRetry: () => Promise<unknown> }) {
     waiting.current = true
     setBusy(true)
     await onRetry().catch(() => undefined)
-    waiting.current = false
     setBusy(false)
   }
+  // The answer is here before the page has it: until the page takes the button away, the button has its focus back.
+  useEffect(() => {
+    if (busy || !waiting.current) return
+    waiting.current = false
+    if (!document.activeElement || document.activeElement === document.body) button.current?.focus({ preventScroll: true })
+  }, [busy])
   return <Button variant="secondary" loading={busy} onFocus={(e) => { button.current = e.currentTarget }} onClick={(e) => { button.current = e.currentTarget; void retry() }}>ลองอีกครั้ง</Button>
 }
 

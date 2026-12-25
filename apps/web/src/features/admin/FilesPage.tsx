@@ -71,14 +71,14 @@ export function FilesPage() {
     if (r.ok && r.data.url && tab) { tab.opener = null; tab.location.href = r.data.url }
     else { tab?.close(); notifyResult(r.ok ? { ok: false, code: 'internal_error' } : r, '') }
   }
-  const restore = async (f: LibraryFile) => {
+  const restore = async (f: LibraryFile, from: Element) => {
     if (busy) return // not `disabled`: that would drop the focus
     setBusy(f.id)
     const r = await manageLibraryFile(f.source, f.id, 'restore')
     notifyResult(r, `กู้คืน "${f.name}" แล้ว`)
     if (r.ok) await qc.invalidateQueries({ queryKey: ['library'] })
     setBusy(null)
-    if (r.ok) focusHeading() // its row went with it
+    if (r.ok) focusHeading(from) // its row goes with it, now or in a moment
   }
   const confirmTrash = async () => {
     if (!trashing) return
@@ -121,7 +121,7 @@ export function FilesPage() {
     { head: <span className="sr-only">การทำรายการ</span>, className: 'max-md:basis-full', cell: (f) => (
       <span className="flex flex-wrap gap-x-5 text-ink md:-my-2">
         <button type="button" onClick={() => void open(f)} aria-label={`เปิดไฟล์ ${f.name}`} className={link}>เปิดไฟล์</button>
-        {inTrash ? <button type="button" aria-disabled={busy !== null || undefined} aria-busy={busy === f.id || undefined} onClick={() => void restore(f)} aria-label={`กู้คืน ${f.name}`} className={`${link} aria-disabled:opacity-60`}>{busy === f.id ? 'กำลังกู้คืน…' : 'กู้คืน'}</button>
+        {inTrash ? <button type="button" aria-disabled={busy !== null || undefined} aria-busy={busy === f.id || undefined} onClick={(e) => void restore(f, e.currentTarget)} aria-label={`กู้คืน ${f.name}`} className={`${link} aria-disabled:opacity-60`}>{busy === f.id ? 'กำลังกู้คืน…' : 'กู้คืน'}</button>
           : f.deletable && <button type="button" onClick={() => { setTrashing(f); setError(null) }} aria-label={`ย้าย ${f.name} ไปถังขยะ`} className={link}>ย้ายไปถังขยะ</button>}
       </span>
     ) },

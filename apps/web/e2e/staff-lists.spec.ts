@@ -67,3 +67,38 @@ test('removing staff ends on the page heading', async ({ page }) => {
   await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
   await expect(heading(page)).toBeFocused()
 })
+
+for (const works of [true, false]) {
+  test(`trying a list again by keyboard ends on ${works ? 'the page heading when it loads' : 'the same button when it fails'}`, async ({ page }) => {
+    // Sample data never fails, so the one list that this page reads is made to.
+    await page.route('**/src/lib/demoStaff.ts*', async (route) => {
+      const r = await route.fetch()
+      const body = (await r.text()).replace('async staff() {', 'async staff() { if (!globalThis.listWorks) throw new Error("down");')
+      await route.fulfill({ response: r, body })
+    })
+    await start(page, '/admin/admins')
+    const again = page.getByRole('button', { name: 'ลองอีกครั้ง' })
+    await again.focus()
+    await page.evaluate((v) => { (globalThis as { listWorks?: boolean }).listWorks = v }, works)
+    await page.keyboard.press('Enter')
+    await expect(again).toBeDisabled()
+    if (works) {
+      await expect(page.getByRole('button', { name: /^ถอด / }).first()).toBeVisible()
+      await expect(again).toHaveCount(0)
+      await expect(heading(page)).toBeFocused()
+    } else {
+      await expect(again).toBeEnabled()
+      await expect(again).toBeFocused()
+    }
+  })
+}
+
+test('restoring a file by keyboard ends on the page heading', async ({ page }) => {
+  await start(page, '/admin/files?view=trash')
+  const restore = page.getByRole('button', { name: /^กู้คืน / }).first()
+  const name = (await restore.getAttribute('aria-label'))!
+  await restore.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
+  await expect(heading(page)).toBeFocused()
+})
