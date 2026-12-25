@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { Toaster } from '../../components/ui/Toaster'
 import { lastSeen, memberStatus } from '../../lib/memberStatus'
+import { dismissToast, subscribeToasts } from '../../lib/notify'
 import { getUser, institutionCounts, listInstitutionsForAdmin, listUsers, manageUser, setInstitutionApproval, setUserSuspended, stillWaiting, type AdminInstitution, type AdminUser } from '../../services/admin'
 import { AuthContext, type AuthState } from '../auth/useAuth'
 import type { Profile } from '../auth/session'
@@ -30,13 +31,15 @@ const inst = (over: Partial<AdminInstitution> = {}): AdminInstitution => ({
   status: 'approved', created_at: '2026-10-18T00:00:00Z', approved_at: '2026-10-20T00:00:00Z', wallet_address: '0x1', request: null, ...over,
 })
 
+let client: QueryClient
 function wrap(at: string, role: Profile['role'] = 'platform_admin') {
   const auth: AuthState = { session: { user: { id: 'staff' } } as Session, profile: { id: 'staff', role } as Profile, memberships: [], otpVerified: true, loading: false }
   const router = createMemoryRouter([
     { path: '/admin/users', element: <><UsersPage /><Toaster /></> }, { path: '/admin/institutions', element: <><InstitutionsPage /><Toaster /></> }, { path: '/admin/requests', element: <p>คำขอ</p> },
   ], { initialEntries: [at] })
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>
     </QueryClientProvider>,
   )
@@ -52,6 +55,7 @@ const people = (...rows: AdminUser[]) => {
 }
 
 beforeEach(() => {
+  subscribeToasts((all) => all.forEach((t) => dismissToast(t.id)))() // the store outlives a test
   vi.clearAllMocks()
   ensure.mockResolvedValue(true)
   vi.mocked(stillWaiting).mockResolvedValue(true)
@@ -167,6 +171,86 @@ describe('/admin/users (book figs 41–44)', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''))
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('a panel that was closed before the reply is not closed a second time', async () => {
+    const all = [member(), member({ id: 'm2', name: 'ศิรินทร์ บุญมา' })]
+    people(...all)
+    let done = () => {}
+    vi.mocked(manageUser).mockReturnValue(new Promise((r) => { done = () => { people(all[1]!); r({ ok: true, data: { user_id: all[0]!.id } }) } }))
+    const user = userEvent.setup()
+    const router = wrap('/admin/requests')
+    await act(async () => { await router.navigate('/admin/users') })
+    await press(user, 'ธนกร ศรีวัฒน์')
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ลบบัญชี' }))
+    await user.click(box.getByRole('button', { name: 'ลบบัญชี' }))
+    await user.click(box.getByRole('button', { name: 'ปิด' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await press(user, 'ศิรินทร์ บุญมา')
+    await act(async () => done())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'ธนกร ศรีวัฒน์' })).toBeNull())
+    expect(router.state.location.search).toBe('?id=m2')
+    expect(await panel('ศิรินทร์ บุญมา')).toBeTruthy()
+  })
+
+  it('a second press on the same name opens nothing more', async () => {
+    people(member())
+    const user = userEvent.setup()
+    const router = wrap('/admin/users')
+    await user.dblClick(await screen.findByRole('button', { name: 'ธนกร ศรีวัฒน์' }))
+    await user.click((await panel('ธนกร ศรีวัฒน์')).getByRole('button', { name: 'ปิด' }))
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('never says that there is nobody while another list is on its way', async () => {
+    let done = () => {}
+    vi.mocked(listUsers).mockImplementation(({ search }) => search
+      ? Promise.resolve({ rows: [], total: 0, page: 0 })
+      : new Promise((r) => { done = () => r({ rows: [member()], total: 1, page: 0 }) }))
+    const user = userEvent.setup()
+    wrap('/admin/users?q=xyz')
+    await screen.findByText('ไม่พบสมาชิกที่ตรงกับเงื่อนไข')
+    await user.clear(screen.getByLabelText('ค้นหา'))
+    expect(screen.queryByText('ยังไม่มีสมาชิกในระบบ')).toBeNull() // the search has not been sent yet
+    await waitFor(() => expect(listUsers).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText('ยังไม่มีสมาชิกในระบบ')).toBeNull()
+    await act(async () => done())
+    expect(await screen.findByRole('button', { name: 'ธนกร ศรีวัฒน์' })).toBeInTheDocument()
+  })
+
+  it('a refresh that fails keeps the table', async () => {
+    people(member())
+    wrap('/admin/users')
+    await screen.findByRole('table')
+    vi.mocked(listUsers).mockRejectedValue(new Error('network_error'))
+    await act(async () => { await client.refetchQueries({ queryKey: ['admin-users'] }); await new Promise((r) => setTimeout(r, 20)) })
+    expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+
+  it('a waiting member somebody answered in the meantime is not answered again', async () => {
+    people(member())
+    vi.mocked(stillWaiting).mockResolvedValue(false)
+    const user = userEvent.setup()
+    wrap(`/admin/users?id=${member().id}`)
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ยืนยันสถานะ' }))
+    await user.click(box.getByRole('button', { name: 'ยืนยัน' }))
+    expect(await box.findByText('รายการนี้ถูกตรวจไปแล้ว')).toBeInTheDocument()
+    expect(manageUser).not.toHaveBeenCalled()
+  })
+
+  it('one that was refused before can still be confirmed', async () => {
+    people(member({ verification_rejected_at: '2026-12-01T00:00:00Z' }))
+    vi.mocked(stillWaiting).mockResolvedValue(false)
+    vi.mocked(manageUser).mockResolvedValue({ ok: true, data: { user_id: member().id } })
+    const user = userEvent.setup()
+    wrap(`/admin/users?id=${member().id}`)
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ยืนยันสถานะ' }))
+    await user.click(box.getByRole('button', { name: 'ยืนยัน' }))
+    expect(manageUser).toHaveBeenCalledWith({ action: 'verify', user_id: member().id, approve: true })
   })
 
   it('never offers to suspend or delete yourself, a super admin, or (to staff) other staff', async () => {

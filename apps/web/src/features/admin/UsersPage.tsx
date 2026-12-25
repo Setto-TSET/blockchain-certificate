@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { DataTable, Pager, type Column } from '../../components/ui/DataTable'
@@ -9,7 +9,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { SelectField } from '../../components/ui/SelectField'
 import { SkeletonRows } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
-import { focusHeading } from '../../lib/focus'
+import { focusHeading, useHeadingAfter } from '../../lib/focus'
 import { USER_ROLE_LABEL } from '../../lib/labels'
 import { lastSeen, MEMBER_STATUS_LABEL, type MemberStatus } from '../../lib/memberStatus'
 import { useOpenId, useSettled, useUrlState } from '../../lib/useUrlState'
@@ -37,14 +37,19 @@ export function UsersPage() {
   const at = Math.max(1, Math.floor(Number(page)) || 1) - 1
   const q = useQuery({ queryKey: ['admin-users', 'page', search, role, status, at], queryFn: () => listUsers({ search, role, status, page: at }), placeholderData: keepPreviousData })
   const filtered = Boolean(text.trim() || role || status)
+  /** What is shown is not yet the answer to what is asked. */
+  const late = q.isPlaceholderData || search !== text.trim()
 
   // The panel of a deleted account leaves nothing to return to: its row goes too.
-  const deleted = useRef(false)
-  useLayoutEffect(() => {
-    if (panel.id || !deleted.current) return
-    deleted.current = false
-    document.getElementById('page-heading')?.focus()
-  }, [panel.id])
+  const toHeading = useHeadingAfter(panel.id !== null)
+  /** Deleted after its panel was closed: the focus may be on its row until the list is here without it. */
+  const going = useRef<string | null>(null)
+  useEffect(() => {
+    if (!going.current || q.data?.rows.some((u) => u.id === going.current)) return
+    going.current = null
+    focusHeading()
+  }, [q.data])
+  const deleted = (id: string) => { if (panel.closeIf(id)) toHeading(); else going.current = id }
 
   const columns: Column<AdminUser>[] = [
     { head: 'ชื่อ', lead: true, cell: (u) => (
@@ -76,8 +81,8 @@ export function UsersPage() {
         </SelectField>
       </div>
 
-      {q.isPending ? <SkeletonRows />
-        : q.isError ? <LoadError onRetry={q.refetch} />
+      {q.isPending || (late && q.data?.total === 0) ? <SkeletonRows />
+        : q.isLoadingError ? <LoadError onRetry={q.refetch} />
           : q.data.total === 0 ? (
             <EmptyState title={filtered ? 'ไม่พบสมาชิกที่ตรงกับเงื่อนไข' : 'ยังไม่มีสมาชิกในระบบ'}
               action={filtered && <Button variant="secondary" onClick={(e) => { setParams({}, { replace: true, flushSync: true }); focusHeading(e.currentTarget) }}>ล้างการค้นหา</Button>} />
@@ -88,7 +93,7 @@ export function UsersPage() {
               <Pager caption={TITLE} at={q.data.page} pages={Math.ceil(q.data.total / USERS_PER_PAGE)} total={q.data.total} unit="คน" onPage={(n) => setPage(String(n + 1))} />
             </div>
           )}
-      <UserPanel id={panel.id} row={q.data?.rows.find((u) => u.id === panel.id)} ensure={ensure} onClose={panel.close} onDeleted={() => { deleted.current = true; panel.close() }} />
+      <UserPanel id={panel.id} row={q.data?.rows.find((u) => u.id === panel.id)} ensure={ensure} onClose={panel.close} onDeleted={deleted} />
       {dialog}
     </section>
   )

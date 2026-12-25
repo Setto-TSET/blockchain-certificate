@@ -7,7 +7,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import { SkeletonPage } from '../../components/ui/Skeleton'
 import { thaiDate } from '../../lib/format'
 import { USER_ROLE_LABEL } from '../../lib/labels'
-import { lastSeen } from '../../lib/memberStatus'
+import { lastSeen, memberStatus } from '../../lib/memberStatus'
 import { notifyResult } from '../../lib/notify'
 import { getUser, manageUser, setUserSuspended, shortId, type AdminUser } from '../../services/admin'
 import { useAuth } from '../auth/useAuth'
@@ -15,12 +15,13 @@ import { MemberPill } from './MemberPill'
 import { Face, Facts } from './parts'
 import { Question, useAsk } from './Question'
 import { TEXT } from './RequestDetail'
+import { answer } from './requests'
 
 type Act = 'verify' | 'suspend' | 'delete'
 
 /** One account, also one that is not on the page of the list that is shown (`row`: the one that is). */
 export function UserPanel({ id, row, ensure, onClose, onDeleted }: {
-  id: string | null; row?: AdminUser; ensure: () => Promise<boolean>; onClose: () => void; onDeleted: () => void
+  id: string | null; row?: AdminUser; ensure: () => Promise<boolean>; onClose: () => void; onDeleted: (id: string) => void
 }) {
   const q = useQuery({ queryKey: ['admin-users', 'one', id], queryFn: () => getUser(id!), enabled: id !== null, placeholderData: row })
   return (
@@ -33,7 +34,7 @@ export function UserPanel({ id, row, ensure, onClose, onDeleted }: {
   )
 }
 
-function Account({ user, ensure, onDeleted }: { user: AdminUser; ensure: () => Promise<boolean>; onDeleted: () => void }) {
+function Account({ user, ensure, onDeleted }: { user: AdminUser; ensure: () => Promise<boolean>; onDeleted: (id: string) => void }) {
   const qc = useQueryClient()
   const { profile } = useAuth()
   const { ask, close, opener } = useAsk<Act>()
@@ -46,11 +47,14 @@ function Account({ user, ensure, onDeleted }: { user: AdminUser; ensure: () => P
   const send = async (act: Act) => {
     if (!(await ensure())) return 'reauth_required'
     const r = act === 'suspend' ? await setUserSuspended(user.id, active, reason.trim() || undefined)
-      : await manageUser(act === 'delete' ? { action: 'delete', user_id: user.id } : { action: 'verify', user_id: user.id, approve: true })
-    if (!r.ok) return r.code
-    notifyResult(r, { verify: 'ยืนยันสถานะสมาชิกแล้ว', suspend: active ? 'ระงับบัญชีแล้ว' : 'คืนสถานะบัญชีแล้ว', delete: 'ลบบัญชีแล้ว' }[act])
+      : act === 'delete' ? await manageUser({ action: 'delete', user_id: user.id })
+        // One that waits is answered as on the request page, so an answer somebody gave in the meantime is not written over.
+        : memberStatus(user) === 'pending' ? await answer({ kind: 'member', user }, true, '')
+          : await manageUser({ action: 'verify', user_id: user.id, approve: true })
+    if (!r.ok && r.code !== 'already_reviewed') return r.code
+    notifyResult(r.ok ? { ok: true, data: undefined } : r, { verify: 'ยืนยันสถานะสมาชิกแล้ว', suspend: active ? 'ระงับบัญชีแล้ว' : 'คืนสถานะบัญชีแล้ว', delete: 'ลบบัญชีแล้ว' }[act])
     void qc.invalidateQueries({ queryKey: ['admin-requests'] })
-    if (act === 'delete') { onDeleted(); void qc.invalidateQueries({ queryKey: ['admin-users', 'page'] }); return null }
+    if (act === 'delete') { onDeleted(user.id); void qc.invalidateQueries({ queryKey: ['admin-users', 'page'] }); return null }
     // Awaited, so the panel never shows the old state with its buttons again.
     await qc.invalidateQueries({ queryKey: ['admin-users'] })
     setReason('')

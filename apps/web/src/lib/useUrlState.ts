@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 /**
@@ -39,22 +39,35 @@ export function useOpenId() {
   const location = useLocation()
   const navigate = useNavigate()
   const id = params.get('id')
-  // A second close (a double press, the dialog's own close event) must not go back twice.
+  const fromList = Boolean((location.state as { panel?: boolean } | null)?.panel)
+  // What is open now, for a caller that kept an older `close`, such as an answer that took a while.
+  const now = useRef({ id, fromList })
+  // The router needs a moment. Until the address has changed, a second press opens nothing more and does not go back twice.
+  const opening = useRef<string | null>(null)
   const leaving = useRef(false)
-  useEffect(() => { leaving.current = false }, [id])
+  useLayoutEffect(() => { now.current = { id, fromList } }, [id, fromList])
+  useLayoutEffect(() => { opening.current = null; leaving.current = false }, [location.key])
   const put = (next: string | null) => (p: URLSearchParams) => {
     const n = new URLSearchParams(p)
     if (next) n.set('id', next); else n.delete('id')
     return n
   }
+  const close = () => {
+    if (!now.current.id || leaving.current) return false
+    leaving.current = true
+    if (now.current.fromList) navigate(-1)
+    else setParams(put(null), { replace: true })
+    return true
+  }
   return {
     id,
-    open: (next: string) => setParams(put(next), { state: { panel: true } }),
-    close: () => {
-      if (!id || leaving.current) return
-      leaving.current = true
-      if ((location.state as { panel?: boolean } | null)?.panel) navigate(-1)
-      else setParams(put(null), { replace: true })
+    open: (next: string) => {
+      if (next === now.current.id || next === opening.current) return
+      opening.current = next
+      setParams(put(next), { state: { panel: true } })
     },
+    close: () => { close() },
+    /** Closes the panel only if it still shows this one. Says whether it did. */
+    closeIf: (which: string) => now.current.id === which && close(),
   }
 }
