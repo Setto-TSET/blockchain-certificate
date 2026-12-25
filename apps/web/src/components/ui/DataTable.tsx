@@ -77,7 +77,8 @@ export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, 
   const pager = <Pager caption={caption} at={at} pages={pages} total={unsorted.length} unit={unit} onPage={setPage} />
   if (stack) {
     const brief = stack !== true
-    const lead = Math.max(0, columns.findIndex((c) => c.lead))
+    const marked = columns.findIndex((c) => c.lead)
+    const lead = marked >= 0 ? marked : select ? 1 : 0 // never the checkboxes
     const cellLook = (j: number) => (!brief ? 'max-md:grid max-md:grid-cols-[6rem_minmax(0,1fr)] max-md:gap-3 max-md:py-1 max-md:before:text-ink-soft max-md:before:content-[attr(data-label)]'
       : j !== lead ? 'max-md:text-ink-soft'
         : stack === 'mark' ? 'max-md:order-first max-md:-ml-14 max-md:basis-[calc(100%+3.5rem)]' : 'max-md:order-first max-md:basis-full')
@@ -98,7 +99,7 @@ export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, 
                     const value = c.cell(r)
                     return (
                       <td key={j} role="cell" data-label={typeof c.head === 'string' ? c.head : undefined}
-                        className={`${compact ? 'md:px-4 md:py-3' : 'md:p-4'} align-top ${cellLook(j)} ${brief && value === '—' ? 'max-md:hidden' : ''} ${c.className ?? ''}`}>
+                        className={`${compact ? 'md:px-4 md:py-3' : 'md:p-4'} align-top ${cellLook(j)} ${brief && value === '—' ? 'max-md:sr-only' : ''} ${c.className ?? ''}`}>
                         <div className="wrap-anywhere">{value}</div>
                       </td>
                     )
@@ -147,7 +148,7 @@ function pressRow(e: MouseEvent<HTMLTableRowElement>) {
 /** Where a paged table is, and how much there is. A page that reads its rows from the database one page at a time puts it under the table itself. */
 export function Pager({ caption, at, pages, total, unit, onPage }: { caption: string; at: number; pages: number; total: number; unit?: string; onPage: (at: number) => void }) {
   if (pages <= 1 && !unit) return null
-  const text = [pages > 1 && `หน้า ${at + 1} จาก ${pages.toLocaleString('th-TH')}`, unit && `${total.toLocaleString('th-TH')} ${unit}`].filter(Boolean).join(' · ')
+  const text = [pages > 1 && `หน้า ${(at + 1).toLocaleString('th-TH')} จาก ${pages.toLocaleString('th-TH')}`, unit && `${total.toLocaleString('th-TH')} ${unit}`].filter(Boolean).join(' · ')
   return (
     <nav aria-label={`เลื่อนหน้า ${caption}`} className="flex min-h-12 flex-wrap items-center justify-between gap-3">
       <p aria-live="polite" className="tabular">{text}</p>

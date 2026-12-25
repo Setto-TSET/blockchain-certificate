@@ -192,6 +192,16 @@ describe('ui primitives', () => {
     expect(open).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('navigation', { name: 'เลื่อนหน้า คน' })).toHaveTextContent(/^1 คน$/) // one page: how many, and no buttons
   })
+  it('DataTable brief rows: the checkbox is never the headline, and an empty cell keeps its column', () => {
+    render(<DataTable stack="brief" caption="ใบ" rows={[{ id: 'a' }]} rowKey={(r) => r.id} columns={[{ head: 'ชื่อ', cell: (r) => r.id }, { head: 'วันที่', cell: () => '—' }]}
+      select={{ picked: new Set(), onChange: () => {}, label: (r) => r.id }} />)
+    const [box, name, date] = screen.getAllByRole('cell')
+    expect(box).not.toHaveClass('max-md:order-first')
+    expect(name).toHaveClass('max-md:order-first')
+    expect(date).toHaveClass('max-md:sr-only') // read out, unlike display: none
+    expect(date).not.toHaveClass('max-md:hidden')
+  })
+
   it('DataTable marks ticked rows', () => {
     render(<DataTable caption="ใบ" rows={[{ id: 'a' }, { id: 'b' }]} rowKey={(r) => r.id} columns={[{ head: 'ชื่อ', cell: (r) => r.id }]}
       select={{ picked: new Set(['a']), onChange: () => {}, label: (r) => r.id }} />)
