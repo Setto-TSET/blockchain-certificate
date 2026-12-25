@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 // D-085: the header and the save bar stay on the screen, so what the keyboard reaches must not end up behind them.
-for (const [key, width, height] of [['Shift+Tab', 1280, 800]] as const) {
+for (const [key, width, height] of [['Tab', 375, 812], ['Shift+Tab', 1280, 800]] as const) {
   test(`${key} through the profile form keeps the control in focus clear of both bars`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.addInitScript(() => sessionStorage.setItem('certchain-demo-role', 'learner'))
