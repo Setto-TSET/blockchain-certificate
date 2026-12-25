@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within, waitFor } from '@testing-library/react'
+import { act, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { msgOf } from '../../lib/messages'
+import { subscribeToasts, type Toast } from '../../lib/notify'
 import { listMyInstitutions } from '../../services/institutions'
 import { listJoinRequests, listMemberCertificates, listMembers, listMyRequests, manageMember, requestJoin, type JoinRequest } from '../../services/members'
 import { MembersPage } from './MembersPage'
@@ -17,11 +19,18 @@ vi.mock('../../services/institutions', () => ({ listMyInstitutions: vi.fn(async 
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ session: { user: { id: 'u1' } }, profile: { id: 'u1', role: 'learner' } }) }))
 
 function renderAt(path: string, route: string, el: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}><Routes><Route path={route} element={el} /></Routes></MemoryRouter>
     </QueryClientProvider>,
   )
+  return client
+}
+function toastTitles() {
+  let all: Toast[] = []
+  subscribeToasts((t) => { all = t })()
+  return all.map((t) => t.title)
 }
 const req = (p: Partial<JoinRequest>): JoinRequest => ({ user_id: 'p1', name: 'อ.สมชาย ใจดี', email: 'somchai@x.th', avatar_url: null, university: null, verified_at: null, verified_by_label: null, requested_at: '2026-11-28T00:00:00Z', ...p })
 
@@ -89,7 +98,11 @@ describe('links between the two tabs replace history, so Back leaves the page', 
 })
 
 describe('สถาบันของฉัน: ขอเข้าร่วมสถาบัน (D-051)', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(listMyInstitutions).mockResolvedValue([])
+    vi.mocked(listMyRequests).mockResolvedValue([])
+  })
 
   const inst = (id: string, name: string) => ({ id, name, address: '', contact_email: null, website: null, logo_url: null, approved_at: null })
 
@@ -120,8 +133,73 @@ describe('สถาบันของฉัน: ขอเข้าร่วม�
     vi.mocked(requestJoin).mockResolvedValue({ ok: true, data: { institution_id: 'x', status: 'pending' } })
     renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
     expect(await screen.findByText('สถาบันที่ไม่เปิดให้เข้าร่วมแล้ว')).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'ยกเลิกคำขอ' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'ยกเลิกคำขอ สถาบันที่ไม่เปิดให้เข้าร่วมแล้ว' }))
     expect(requestJoin).toHaveBeenCalledWith('x', 'cancel')
+    await waitFor(() => expect(toastTitles()).toContain('ยกเลิกคำขอเข้าร่วมแล้ว'))
+  })
+
+  it('each cancel button says which request it cancels', async () => {
+    vi.mocked(listMyRequests).mockResolvedValue([{ institution_id: 'a', name: 'มหาวิทยาลัยตัวอย่าง' }, { institution_id: 'b', name: 'วิทยาลัยเทคนิค' }])
+    vi.mocked(listInstitutions).mockResolvedValue([])
+    renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
+    expect(await screen.findByRole('button', { name: 'ยกเลิกคำขอ มหาวิทยาลัยตัวอย่าง' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ยกเลิกคำขอ วิทยาลัยเทคนิค' })).toBeInTheDocument()
+  })
+
+  it('cancelling a request the institution already answered brings the lists up to date', async () => {
+    vi.mocked(listMyInstitutions).mockResolvedValueOnce([]).mockResolvedValue([{ id: 'b', name: 'วิทยาลัยเทคนิค', status: 'approved', member_role: 'member' }])
+    vi.mocked(listMyRequests).mockResolvedValueOnce([{ institution_id: 'b', name: 'วิทยาลัยเทคนิค' }]).mockResolvedValue([])
+    vi.mocked(listInstitutions).mockResolvedValue([])
+    vi.mocked(requestJoin).mockResolvedValue({ ok: false, code: 'member_not_pending' })
+    renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
+    await userEvent.setup().click(await screen.findByRole('button', { name: /^ยกเลิกคำขอ/ }))
+    expect(await screen.findByRole('link', { name: 'เปิดสถาบัน' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^ยกเลิกคำขอ/ })).toBeNull()
+    expect(toastTitles()).toContain(msgOf('member_not_pending').title)
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+  })
+
+  it('a failure that leaves the row there leaves the focus on its button', async () => {
+    vi.mocked(listMyRequests).mockResolvedValue([{ institution_id: 'b', name: 'วิทยาลัยเทคนิค' }])
+    vi.mocked(listInstitutions).mockResolvedValue([])
+    vi.mocked(requestJoin).mockResolvedValue({ ok: false, code: 'network_error' })
+    renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
+    const cancel = await screen.findByRole('button', { name: /^ยกเลิกคำขอ/ })
+    await userEvent.setup().click(cancel)
+    await waitFor(() => expect(listMyRequests).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(cancel).toBeEnabled())
+    expect(cancel).toHaveFocus()
+  })
+
+  it('a second request does not free the first button while it is still being sent', async () => {
+    vi.mocked(listInstitutions).mockResolvedValue([inst('a', 'มหาวิทยาลัยตัวอย่าง'), inst('b', 'วิทยาลัยเทคนิค')])
+    const answer: (() => void)[] = []
+    vi.mocked(requestJoin).mockImplementation((id) => new Promise((done) => { answer.push(() => done({ ok: true, data: { institution_id: id, status: 'pending' } })) }))
+    const user = userEvent.setup()
+    renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
+    const first = await screen.findByRole('button', { name: 'ส่งคำขอเข้าร่วม มหาวิทยาลัยตัวอย่าง' })
+    const second = screen.getByRole('button', { name: 'ส่งคำขอเข้าร่วม วิทยาลัยเทคนิค' })
+    await user.click(first)
+    await user.click(second)
+    expect(first).toBeDisabled()
+    expect(second).toBeDisabled()
+    answer[1]!()
+    await waitFor(() => expect(second).toBeEnabled())
+    expect(first).toBeDisabled()
+    answer[0]!()
+    await waitFor(() => expect(first).toBeEnabled())
+  })
+
+  it('a later refresh that fails does not take away the search or the register link', async () => {
+    vi.mocked(listInstitutions).mockResolvedValue([inst('a', 'มหาวิทยาลัยตัวอย่าง')])
+    const client = renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
+    await screen.findByRole('button', { name: /ส่งคำขอเข้าร่วม/ })
+    vi.mocked(listMyInstitutions).mockRejectedValueOnce(new Error('down'))
+    vi.mocked(listMyRequests).mockRejectedValueOnce(new Error('down'))
+    await act(() => client.refetchQueries())
+    expect(await screen.findByRole('button', { name: 'ลองอีกครั้ง' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /ส่งคำขอเข้าร่วม/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ลงทะเบียนสถาบัน' })).toBeInTheDocument()
   })
 
   it('a retry that fails again leaves the focus on the page heading', async () => {

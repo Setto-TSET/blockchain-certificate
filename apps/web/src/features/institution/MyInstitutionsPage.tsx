@@ -32,22 +32,23 @@ export function MyInstitutionsPage() {
   const asked = useQuery({ queryKey: ['my-requests', userId], queryFn: () => listMyRequests(userId), enabled: Boolean(userId) })
   const [q, setQ] = useState('')
   const found = useQuery({ queryKey: ['join-search', q.trim()], queryFn: () => listInstitutions(q) })
-  const [busy, setBusy] = useState<string | null>(null)
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const ownsActive = mine.data?.some((i) => i.member_role === 'owner' && i.status !== 'suspended') ?? false
   const staff = profile?.role === 'platform_admin' || profile?.role === 'super_admin'
   // Until both lists are here, a search result could offer to join an institution the person is already in.
-  const known = mine.isSuccess && asked.isSuccess
+  const known = mine.data !== undefined && asked.data !== undefined // a failed refresh keeps the data
   const taken = new Set([...(mine.data ?? []).map((i) => i.id), ...(asked.data ?? []).map((r) => r.institution_id)])
   const others = found.data?.filter((i) => !taken.has(i.id))
 
-  const send = async (button: Element, instId: string, name: string, action: 'request' | 'cancel') => {
-    setBusy(instId)
-    const r = notifyResult(await requestJoin(instId, action), action === 'request' ? `ส่งคำขอเข้าร่วม ${name} แล้ว รอสถาบันยืนยัน` : `ยกเลิกคำขอเข้าร่วม ${name} แล้ว`)
-    if (r.ok) {
-      await qc.invalidateQueries({ queryKey: ['my-requests', userId] })
-      focusHeading(button) // its row moved to the other list
-    }
-    setBusy(null)
+  const send = async (button: Element, instId: string, name: string | null, action: 'request' | 'cancel') => {
+    setBusy((ids) => new Set(ids).add(instId))
+    const done = action === 'request' ? `ส่งคำขอเข้าร่วม ${name} แล้ว รอสถาบันยืนยัน` : name ? `ยกเลิกคำขอเข้าร่วม ${name} แล้ว` : 'ยกเลิกคำขอเข้าร่วมแล้ว'
+    const r = notifyResult(await requestJoin(instId, action), done)
+    // Whatever the outcome: a failure can mean the institution answered first, and the row is out of date.
+    await Promise.all(['my-requests', 'my-institutions'].map((key) => qc.invalidateQueries({ queryKey: [key, userId] })))
+    await new Promise((shown) => setTimeout(shown)) // the query cache tells React on a timer
+    if (r.ok || !button.isConnected) focusHeading(button) // its row moved or went away
+    setBusy((ids) => new Set([...ids].filter((id) => id !== instId)))
   }
   const retry = async (button: Element) => {
     await Promise.all([mine.isError ? mine.refetch() : mine, asked.isError ? asked.refetch() : asked])
@@ -83,13 +84,13 @@ export function MyInstitutionsPage() {
                   <p className="font-semibold wrap-anywhere">{r.name ?? GONE}</p>
                   <p className="text-ink-soft">รอสถาบันยืนยัน</p>
                 </div>
-                <Button variant="secondary" className="shrink-0 self-start sm:self-auto" loading={busy === r.institution_id}
-                  onClick={(e) => void send(e.currentTarget, r.institution_id, r.name ?? GONE, 'cancel')}>ยกเลิกคำขอ</Button>
+                <Button variant="secondary" className="shrink-0 self-start sm:self-auto" loading={busy.has(r.institution_id)} aria-label={`ยกเลิกคำขอ ${r.name ?? GONE}`}
+                  onClick={(e) => void send(e.currentTarget, r.institution_id, r.name, 'cancel')}>ยกเลิกคำขอ</Button>
               </li>
             ))}
           </ul>
         )}
-        {!ownsActive && mine.isSuccess && (
+        {!ownsActive && mine.data && (
           <Link to="/institution/register" className="inline-flex min-h-11 w-fit items-center font-medium underline">ลงทะเบียนสถาบัน</Link>
         )}
       </div>
@@ -115,7 +116,7 @@ export function MyInstitutionsPage() {
                       {i.address && <p className="line-clamp-2 text-ink-soft">{i.address}</p>}
                     </div>
                   </div>
-                  <Button variant="secondary" className="shrink-0 self-start sm:self-auto" loading={busy === i.id} aria-label={`ส่งคำขอเข้าร่วม ${i.name}`}
+                  <Button variant="secondary" className="shrink-0 self-start sm:self-auto" loading={busy.has(i.id)} aria-label={`ส่งคำขอเข้าร่วม ${i.name}`}
                     onClick={(e) => void send(e.currentTarget, i.id, i.name, 'request')}>ส่งคำขอเข้าร่วม</Button>
                 </li>
               ))}
