@@ -123,6 +123,7 @@ export async function answer(r: Req, approve: boolean, reason: string): Promise<
   const id = idOf(r)
   try {
     if (r.kind === 'doc') {
+      if (!approve) unsure.delete(id) // whatever comes of it, this document is not one to list as passed
       const res = await reviewFile(id, approve, approve ? undefined : reason)
       if (res.ok) {
         unsure.delete(id)

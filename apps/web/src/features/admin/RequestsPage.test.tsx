@@ -344,6 +344,73 @@ describe('an address of a request in a list that did not load', () => {
   })
 })
 
+describe('after a list that did not load was tried again', () => {
+  const NONE = 'ไม่พบคำขอนี้ในรายการที่รอ'
+  const retry = async (user: ReturnType<typeof userEvent.setup>) => { await screen.findAllByRole('button', { name: 'ลองอีกครั้ง' }); await user.click(screen.getAllByRole('button', { name: 'ลองอีกครั้ง' }).at(-1)!) }
+
+  it('a slower second list does not take the focus from somebody who is typing by then', async () => {
+    let done = (_: AdminUser[]) => {}
+    vi.mocked(listInstitutionsForAdmin).mockRejectedValueOnce(new Error('network_error'))
+    vi.mocked(listVerifyQueue).mockRejectedValueOnce(new Error('network_error')).mockReturnValueOnce(new Promise((r) => { done = r }))
+    const user = userEvent.setup()
+    wrap('/admin/requests?id=i1')
+    await retry(user)
+    expect(await screen.findByRole('heading', { level: 2, name: 'โรงเรียนตัวอย่างวิทยา' })).toHaveFocus()
+    await press(user, 'ปฏิเสธ โรงเรียนตัวอย่างวิทยา')
+    await user.type(screen.getByRole('textbox'), 'ข้อมูล')
+    await act(async () => done([member()]))
+    await reread()
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst({ address: 'เลย' })])
+    await reread()
+    expect(await screen.findByText('เลย')).toBeInTheDocument()
+    expect(screen.getByRole('textbox')).toHaveFocus()
+  })
+
+  it.each([['wide', () => {}], ['on a phone', phone]])('a request that is not there takes the focus once (%s)', async (_, size) => {
+    size()
+    vi.mocked(listInstitutionsForAdmin).mockRejectedValueOnce(new Error('network_error'))
+    const user = userEvent.setup()
+    wrap('/admin/requests?id=gone')
+    await retry(user)
+    await waitFor(() => expect(screen.getByText(NONE)).toHaveFocus())
+    if (size === phone) return
+    const chip = screen.getByRole('button', { name: /^สมาชิก/ })
+    await user.click(chip)
+    expect(await screen.findByRole('heading', { level: 2, name: 'นภัสสร บุญมา' })).toBeInTheDocument()
+    expect(chip).toHaveFocus()
+  })
+})
+
+describe('a request that was not sent', () => {
+  it('goes with its list after a cancelled identity check', async () => {
+    ensure.mockResolvedValue(false)
+    const user = userEvent.setup()
+    wrap('/admin/requests?id=m1')
+    await press(user, 'ยืนยัน นภัสสร บุญมา')
+    await press(user, 'ยืนยัน')
+    await screen.findByRole('alert')
+    vi.mocked(listVerifyQueue).mockResolvedValue([])
+    await reread()
+    expect(await screen.findByText('ไม่พบคำขอนี้ในรายการที่รอ')).toBeInTheDocument()
+  })
+
+  it('stays while its error is shown, and not after another one was opened', async () => {
+    vi.mocked(manageUser).mockResolvedValue({ ok: false, code: 'network_error' })
+    const user = userEvent.setup()
+    const router = wrap('/admin/requests?id=m1')
+    await press(user, 'ยืนยัน นภัสสร บุญมา')
+    await press(user, 'ยืนยัน')
+    await screen.findByRole('alert')
+    vi.mocked(listVerifyQueue).mockResolvedValue([])
+    await reread()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    await press(user, /ค่ายภาษา.*รอ/)
+    await screen.findByRole('heading', { level: 2, name: 'ค่ายภาษา' })
+    await act(async () => { await router.navigate('/admin/requests?id=m1') })
+    expect(await screen.findByText('ไม่พบคำขอนี้ในรายการที่รอ')).toBeInTheDocument()
+  })
+})
+
 describe('on a phone', () => {
   it('a request has the screen, and Back returns to its place in the list', async () => {
     phone()

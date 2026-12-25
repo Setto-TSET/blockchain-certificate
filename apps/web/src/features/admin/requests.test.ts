@@ -65,6 +65,14 @@ describe('one answer', () => {
     expect(await answer(doc('d5'), true, '')).toEqual({ ok: true, data: { unrecorded: 'anchor_failed' } })
     expect(await answer(doc('d5'), true, '')).toEqual({ ok: false, code: 'already_reviewed' })
   })
+
+  it('refused after a pass whose reply was lost: never listed as passed', async () => {
+    vi.mocked(reviewFile).mockResolvedValueOnce({ ok: false, code: 'network_error' }).mockResolvedValue({ ok: false, code: 'network_error' })
+    vi.mocked(listReviewQueue).mockRejectedValue(new Error('network_error'))
+    await answer(doc('d6'), true, '')
+    await answer(doc('d6'), false, 'ไม่ชัด')
+    expect(takeSaved([]).map((s) => s.id)).not.toContain('d6')
+  })
 })
 
 describe('the lists', () => {

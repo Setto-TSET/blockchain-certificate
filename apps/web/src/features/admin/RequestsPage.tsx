@@ -50,6 +50,8 @@ export function RequestsPage() {
   const wanted = params.get('id')
   const shown = q.reqs.filter((r) => tab === 'all' || r.kind === tab)
   const open = q.loading ? null : q.reqs.find((r) => idOf(r) === wanted) ?? (held && idOf(held) === wanted ? held : null)
+  // What was not sent, or failed, stays open only as long as nobody leaves it.
+  if (held && !sending && idOf(held) !== wanted) setHeld(null)
   const isOwn = (r: Req) => r.kind === 'doc' && r.doc.owner_id === profile?.id
   const chosen = q.reqs.filter((r) => picked?.has(idOf(r)))
   const empty = shown.length === 0 && !picked && !open
@@ -74,15 +76,19 @@ export function RequestsPage() {
   useEffect(() => { latest.current = shown })
 
   // Where the focus goes after the page has changed: the opened request, or on a phone back to its row.
-  const toDetail = useRef(false)
+  const toDetail = useRef<boolean | 'if free'>(false)
   const list = useRef({ top: 0, row: '' })
   const pane = useRef<HTMLDivElement>(null)
   const wasOver = useRef(false)
+  /** Nobody has the focus, or it is in the pane: it may be moved within it. */
+  const free = () => { const at = document.activeElement; return !at || at === document.body || Boolean(pane.current?.contains(at)) }
+  const [, setRetried] = useState(0)
   useLayoutEffect(() => {
     if (toDetail.current && document.getElementById('request-name')) {
+      const move = toDetail.current === true || free()
       toDetail.current = false
-      document.getElementById('request-name')?.focus({ preventScroll: true })
-      if (!wide) pane.current?.scrollIntoView?.({ block: 'start' })
+      if (move) document.getElementById('request-name')?.focus({ preventScroll: true })
+      if (move && !wide) pane.current?.scrollIntoView?.({ block: 'start' })
     } else if (toDetail.current && empty) {
       toDetail.current = false
       focusHeading()
@@ -93,7 +99,7 @@ export function RequestsPage() {
       if (row) row.focus({ preventScroll: true }); else focusHeading()
     }
     wasOver.current = over
-  }, [over, open, wide, empty])
+  }, [over, open, wide, empty, q.missing.length])
 
   const addUnrecorded = (more: Unrecorded[]) => setUnrecorded((all) => [...all.filter((x) => !more.some((m) => m.id === x.id)), ...more])
   // A document passed without a reply that has left the queue since: the answer was saved after all.
@@ -104,8 +110,7 @@ export function RequestsPage() {
     addUnrecorded(saved)
     notifyResult({ ok: false, code: 'anchor_failed' }, '')
     if (picked || !saved.some((s) => s.id === wanted)) return
-    const at = document.activeElement
-    toDetail.current = wide && (!at || at === document.body || Boolean(pane.current?.contains(at)))
+    toDetail.current = wide && free()
     go({ id: wide && first ? idOf(first) : null }, { replace: true, state: location.state })
   }) // takeSaved gives each document out once
 
@@ -127,7 +132,7 @@ export function RequestsPage() {
     const id = idOf(r)
     const name = nameOf(r)
     setHeld(r)
-    if (r.kind !== 'doc' && !(await ensure())) return 'reauth_required'
+    if (r.kind !== 'doc' && !(await ensure())) { setHeld(null); return 'reauth_required' }
     setSending(true)
     const res = await answer(r, approve, (reasons[id] ?? '').trim())
     if (!live.current) return null
@@ -148,7 +153,6 @@ export function RequestsPage() {
     go({ id: next ? idOf(next) : null }, { replace: true, state: location.state, flushSync: true })
     if (next) list.current.row = idOf(next)
     setReasons(({ [id]: _, ...others }) => others)
-    setHeld(null)
     if (!next) focusHeading()
     return null
   }
@@ -180,11 +184,12 @@ export function RequestsPage() {
   }
 
   const notLoaded = !q.forbidden && `โหลดคำขอประเภท${q.missing.map((k) => KIND_LABEL[k]).join('และ')}ไม่ได้`
-  /** From the pane: the request it was opened for takes the focus once it is there. */
+  /** From the pane: what comes of it takes the focus once, unless the person has moved on. */
   const retryOpen = async () => {
-    toDetail.current = true
-    const got = await q.retry()
-    toDetail.current = got.every((g) => !g.isError) || got.some((g) => g.data?.reqs.some((r) => idOf(r) === wanted))
+    toDetail.current = 'if free'
+    await q.retry()
+    flushSync(() => setRetried((n) => n + 1)) // shows what was read, which uses the wish up if there is anything to focus
+    if (toDetail.current === 'if free') toDetail.current = false
   }
 
   const hide = over ? 'hidden' : ''
