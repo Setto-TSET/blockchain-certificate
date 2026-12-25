@@ -100,9 +100,9 @@ export async function stillWaiting(kind: 'inst' | 'member', id: string): Promise
     if (error) throw error
     return data?.status === 'pending'
   }
-  const { data, error } = await supabase.from('profiles').select('verified_at, verification_rejected_at').eq('id', id).is('deleted_at', null).maybeSingle()
+  const { data, error } = await supabase.from('profiles').select('is_active, verified_at, verification_rejected_at').eq('id', id).is('deleted_at', null).maybeSingle()
   if (error) throw error
-  return data !== null && !data.verified_at && !data.verification_rejected_at
+  return data !== null && data.is_active && !data.verified_at && !data.verification_rejected_at
 }
 
 /** manage-user (D-042): soft-delete an account, or answer a member's verification request. */

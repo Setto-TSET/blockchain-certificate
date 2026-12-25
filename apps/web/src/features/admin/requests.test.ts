@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listReviewQueue, manageUser, reviewFile, setInstitutionApproval, stillWaiting, type AdminInstitution, type AdminUser, type ReviewItem } from '../../services/admin'
-import { answer, answerAll, daysSince, inOrder, siteOf, type Req } from './requests'
+import { createElement, type ReactNode } from 'react'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { listInstitutionsForAdmin, listReviewQueue, listVerifyQueue, manageUser, reviewFile, setInstitutionApproval, stillWaiting, type AdminInstitution, type AdminUser, type ReviewItem } from '../../services/admin'
+import { answer, answerAll, countText, daysSince, inOrder, siteOf, takeSaved, useRequests, type Req } from './requests'
 
 vi.mock('../../services/admin', async (orig) => ({
   ...(await orig<typeof import('../../services/admin')>()),
-  listReviewQueue: vi.fn(), stillWaiting: vi.fn(), setInstitutionApproval: vi.fn(), manageUser: vi.fn(), reviewFile: vi.fn(),
+  listReviewQueue: vi.fn(), listInstitutionsForAdmin: vi.fn(), listVerifyQueue: vi.fn(), stillWaiting: vi.fn(), setInstitutionApproval: vi.fn(), manageUser: vi.fn(), reviewFile: vi.fn(),
 }))
 
 const member = (id: string): Req => ({ kind: 'member', user: { id } as AdminUser })
@@ -38,6 +41,68 @@ describe('one answer', () => {
     vi.mocked(listReviewQueue).mockResolvedValue([doc('d2').doc])
     expect(await answer(doc('d2'), true, '')).toEqual({ ok: false, code: 'network_error' })
     expect(await answer(doc('d3'), true, '')).toEqual({ ok: true, data: { unrecorded: 'anchor_failed' } })
+  })
+
+  it.each([['pending', 'chain_pending'], ['failed', 'anchor_failed'], ['verified', null], ['unclaimed', null]])('an anchor that is %s: %s', async (status, unrecorded) => {
+    vi.mocked(reviewFile).mockResolvedValue({ ok: true, data: { id: 'd1', review_status: 'verified', anchor: { certificate_id: 'c1', status, tx_hash: null, cid: null, doc_hash: 'h' } } })
+    expect(await answer(doc('d1'), true, '')).toEqual({ ok: true, data: { unrecorded } })
+  })
+
+  it('the reply was lost and the queue cannot be read: found out later, once', async () => {
+    vi.mocked(reviewFile).mockResolvedValue({ ok: false, code: 'network_error' })
+    vi.mocked(listReviewQueue).mockRejectedValue(new Error('network_error'))
+    const lost = (id: string): Req => ({ kind: 'doc', doc: { id, title: 'ค่ายภาษา' } as ReviewItem })
+    expect(await answer(lost('d4'), true, '')).toEqual({ ok: false, code: 'network_error' })
+    expect(takeSaved([lost('d4'), doc('d2')])).toEqual([])
+    expect(takeSaved([doc('d2')])).toEqual([{ id: 'd4', name: 'ค่ายภาษา' }])
+    expect(takeSaved([doc('d2')])).toEqual([])
+  })
+
+  it('answered already, after a lost reply: by this person, and only the recording is left', async () => {
+    vi.mocked(reviewFile).mockResolvedValueOnce({ ok: false, code: 'network_error' }).mockResolvedValue({ ok: false, code: 'already_reviewed' })
+    vi.mocked(listReviewQueue).mockRejectedValue(new Error('network_error'))
+    await answer(doc('d5'), true, '')
+    expect(await answer(doc('d5'), true, '')).toEqual({ ok: true, data: { unrecorded: 'anchor_failed' } })
+    expect(await answer(doc('d5'), true, '')).toEqual({ ok: false, code: 'already_reviewed' })
+  })
+})
+
+describe('the lists', () => {
+  const hook = () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    return renderHook(() => useRequests(), { wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children) })
+  }
+  beforeEach(() => {
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([])
+    vi.mocked(listVerifyQueue).mockResolvedValue([])
+  })
+
+  it('one that failed stays missing, with its reason, while it is read again', async () => {
+    vi.mocked(listReviewQueue).mockRejectedValueOnce(new Error('forbidden'))
+    const { result } = hook()
+    expect(result.current).toMatchObject({ loading: true, missing: [] })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current).toMatchObject({ missing: ['doc'], forbidden: true })
+    let answerNow = (_: ReviewItem[]) => {}
+    vi.mocked(listReviewQueue).mockReturnValueOnce(new Promise((r) => { answerNow = r }))
+    act(() => { void result.current.retry() })
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    expect(listReviewQueue).toHaveBeenCalledTimes(2)
+    expect(result.current).toMatchObject({ loading: false, missing: ['doc'], forbidden: true })
+    await act(async () => answerNow([]))
+    await waitFor(() => expect(result.current).toMatchObject({ loading: false, missing: [], forbidden: false }))
+  })
+
+  it('keeps the "+" after an answer, until the list has been read again', async () => {
+    vi.mocked(listReviewQueue).mockResolvedValueOnce(Array.from({ length: 100 }, (_, i) => doc(`x${i}`).doc))
+    const { result } = hook()
+    await waitFor(() => expect(countText(result.current.count('doc'))).toBe('100+'))
+    let answerNow = (_: ReviewItem[]) => {}
+    vi.mocked(listReviewQueue).mockReturnValueOnce(new Promise((r) => { answerNow = r }))
+    await act(() => result.current.settle(['x0']))
+    await waitFor(() => expect(countText(result.current.count('doc'))).toBe('99+'))
+    await act(async () => answerNow([doc('x1').doc]))
+    await waitFor(() => expect(countText(result.current.count('doc'))).toBe('1'))
   })
 })
 

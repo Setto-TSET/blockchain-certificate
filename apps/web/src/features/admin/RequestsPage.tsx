@@ -16,7 +16,7 @@ import { useWide } from '../../lib/useWide'
 import { anchorFile } from '../../services/admin'
 import { useAuth } from '../auth/useAuth'
 import { useReauth } from '../auth/useReauth'
-import { answer, countText, idOf, KIND_LABEL, nameOf, siteOf, TABS, useRequests, waited, type BatchEnd, type Req, type Tab } from './requests'
+import { answer, countText, idOf, KIND_LABEL, nameOf, notRecorded, siteOf, TABS, takeSaved, useRequests, waited, type BatchEnd, type Req, type Tab } from './requests'
 import { RequestBatch } from './RequestBatch'
 import { RequestDetail } from './RequestDetail'
 import { RequestThumb } from './RequestThumb'
@@ -38,6 +38,8 @@ export function RequestsPage() {
   /** Typed reasons stay with their request until it is answered. */
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
+  /** The request that was sent last. It stays open while the lists change under it, until its answer is handled. */
+  const [held, setHeld] = useState<Req | null>(null)
   const [unrecorded, setUnrecorded] = useState<Unrecorded[]>([])
   const [recording, setRecording] = useState<string | null>(null)
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null)
@@ -47,7 +49,7 @@ export function RequestsPage() {
   const tab = TABS.find((t) => t === params.get('tab')) ?? 'all'
   const wanted = params.get('id')
   const shown = q.reqs.filter((r) => tab === 'all' || r.kind === tab)
-  const open = q.loading ? null : q.reqs.find((r) => idOf(r) === wanted) ?? null
+  const open = q.loading ? null : q.reqs.find((r) => idOf(r) === wanted) ?? (held && idOf(held) === wanted ? held : null)
   const isOwn = (r: Req) => r.kind === 'doc' && r.doc.owner_id === profile?.id
   const chosen = q.reqs.filter((r) => picked?.has(idOf(r)))
   const empty = shown.length === 0 && !picked && !open
@@ -67,6 +69,10 @@ export function RequestsPage() {
     if (wide && !wanted && !picked && !q.loading && first) go({ id: idOf(first) }, { replace: true, state: location.state })
   }) // `go` changes nothing once an id is there
 
+  // What is in the list now, for an answer that comes back after it changed.
+  const latest = useRef(shown)
+  useEffect(() => { latest.current = shown })
+
   // Where the focus goes after the page has changed: the opened request, or on a phone back to its row.
   const toDetail = useRef(false)
   const list = useRef({ top: 0, row: '' })
@@ -77,6 +83,9 @@ export function RequestsPage() {
       toDetail.current = false
       document.getElementById('request-name')?.focus({ preventScroll: true })
       if (!wide) pane.current?.scrollIntoView?.({ block: 'start' })
+    } else if (toDetail.current && empty) {
+      toDetail.current = false
+      focusHeading()
     }
     if (wasOver.current && !over) {
       window.scrollTo?.(0, list.current.top)
@@ -84,7 +93,21 @@ export function RequestsPage() {
       if (row) row.focus({ preventScroll: true }); else focusHeading()
     }
     wasOver.current = over
-  }, [over, open, wide])
+  }, [over, open, wide, empty])
+
+  const addUnrecorded = (more: Unrecorded[]) => setUnrecorded((all) => [...all.filter((x) => !more.some((m) => m.id === x.id)), ...more])
+  // A document passed without a reply that has left the queue since: the answer was saved after all.
+  useEffect(() => {
+    if (sending || !q.docs) return
+    const saved = takeSaved(q.docs)
+    if (saved.length === 0) return
+    addUnrecorded(saved)
+    notifyResult({ ok: false, code: 'anchor_failed' }, '')
+    if (picked || !saved.some((s) => s.id === wanted)) return
+    const at = document.activeElement
+    toDetail.current = wide && (!at || at === document.body || Boolean(pane.current?.contains(at)))
+    go({ id: wide && first ? idOf(first) : null }, { replace: true, state: location.state })
+  }) // takeSaved gives each document out once
 
   const show = (r: Req) => {
     if (!wide) list.current = { top: window.scrollY, row: idOf(r) }
@@ -103,27 +126,29 @@ export function RequestsPage() {
   const send = async (r: Req, approve: boolean): Promise<string | null> => {
     const id = idOf(r)
     const name = nameOf(r)
+    setHeld(r)
     if (r.kind !== 'doc' && !(await ensure())) return 'reauth_required'
     setSending(true)
     const res = await answer(r, approve, (reasons[id] ?? '').trim())
     if (!live.current) return null
-    // The guard has to be gone before the address changes.
-    flushSync(() => setSending(false))
-    if (!res.ok && res.code !== 'already_reviewed') return res.code
+    if (!res.ok && res.code !== 'already_reviewed') { setSending(false); return res.code }
     if (!res.ok) notifyResult(res, '')
     else if (res.data.unrecorded) {
-      setUnrecorded((u) => [...u, { id, name }])
+      addUnrecorded([{ id, name }])
       notifyResult({ ok: false, code: res.data.unrecorded }, '')
     } else notifyResult(res, approve ? `ยืนยัน "${name}" แล้ว${r.kind === 'doc' ? ' และบันทึกลงบล็อกเชนแล้ว' : ''}` : `ปฏิเสธ "${name}" แล้ว`)
-    const at = shown.indexOf(r)
-    const rest = shown.filter((x) => x !== r)
-    const next = rest[Math.max(0, at)] ?? rest[0]
+    // Out of the lists first: while it is the first of them, an address without an id would open it again.
+    await q.settle([id])
+    if (!live.current) return null
+    // The guard has to be gone before the address changes.
+    flushSync(() => setSending(false))
+    const at = shown.findIndex((x) => idOf(x) === id)
+    const next = [...shown.slice(at + 1), ...shown.slice(0, Math.max(0, at))].map((x) => latest.current.find((l) => idOf(l) === idOf(x))).find((x) => x && idOf(x) !== id)
     toDetail.current = next !== undefined
-    // At once: until the address has changed, the answered request is the open one.
     go({ id: next ? idOf(next) : null }, { replace: true, state: location.state, flushSync: true })
     if (next) list.current.row = idOf(next)
     setReasons(({ [id]: _, ...others }) => others)
-    await q.settle([id])
+    setHeld(null)
     if (!next) focusHeading()
     return null
   }
@@ -131,7 +156,8 @@ export function RequestsPage() {
   const endBatch = (end: BatchEnd) => {
     const still = [...end.waiting, ...end.failed.filter((f) => f.code !== 'already_reviewed').map((f) => f.req)].map(idOf)
     setPicked(new Set(still))
-    setUnrecorded((u) => [...u, ...end.unrecorded.map(({ req }) => ({ id: idOf(req), name: nameOf(req) }))])
+    addUnrecorded(end.unrecorded.map(({ req }) => ({ id: idOf(req), name: nameOf(req) })))
+    if (still.length === 0) setReasons(({ batch: _, ...others }) => others)
     void q.settle(chosen.map(idOf).filter((id) => !still.includes(id)))
   }
   const closeBatch = () => {
@@ -144,10 +170,21 @@ export function RequestsPage() {
     setRecording(u.id)
     const r = await anchorFile(u.id).catch(() => ({ ok: false as const, code: 'network_error' }))
     if (!live.current) return
-    setRecording(null)
-    notifyResult(r, `บันทึก "${u.name}" ลงบล็อกเชนแล้ว`)
-    // These two say there is nothing left to record.
-    if (r.ok || r.code === 'not_found' || r.code === 'not_verified') { setUnrecorded((all) => all.filter((x) => x.id !== u.id)); focusHeading(document.activeElement) }
+    const code = r.ok ? notRecorded(r.data) : r.code
+    // The last two say there is nothing left to record.
+    const gone = code === null || code === 'not_found' || code === 'not_verified'
+    // At once, so that the focus is lost by now if the button had it. A person who moved on keeps their place.
+    flushSync(() => { setRecording(null); if (gone) setUnrecorded((all) => all.filter((x) => x.id !== u.id)) })
+    notifyResult(code === null ? { ok: true, data: null } : { ok: false, code }, `บันทึก "${u.name}" ลงบล็อกเชนแล้ว`)
+    if (gone) focusHeading()
+  }
+
+  const notLoaded = !q.forbidden && `โหลดคำขอประเภท${q.missing.map((k) => KIND_LABEL[k]).join('และ')}ไม่ได้`
+  /** From the pane: the request it was opened for takes the focus once it is there. */
+  const retryOpen = async () => {
+    toDetail.current = true
+    const got = await q.retry()
+    toDetail.current = got.every((g) => !g.isError) || got.some((g) => g.data?.reqs.some((r) => idOf(r) === wanted))
   }
 
   const hide = over ? 'hidden' : ''
@@ -160,7 +197,7 @@ export function RequestsPage() {
         <FilterChips label="ประเภทคำขอ" value={tab} onChange={turnTo} disabled={sending} chips={TABS.map((t) => ({ id: t, label: t === 'all' ? 'ทั้งหมด' : KIND_LABEL[t], count: countText(q.count(t)) }))} />
         {q.missing.length > 0 && (
           <div className="flex flex-col gap-2">
-            {!q.forbidden && <p className="font-medium">โหลดคำขอประเภท{q.missing.map((k) => KIND_LABEL[k]).join('และ')}ไม่ได้ {q.reqs.length > 0 && 'รายการด้านล่างจึงยังไม่ครบ'}</p>}
+            {notLoaded && <p className="font-medium">{notLoaded} {q.reqs.length > 0 && 'รายการด้านล่างจึงยังไม่ครบ'}</p>}
             <LoadError code={q.forbidden ? 'forbidden' : 'network_error'} onRetry={q.retry} />
           </div>
         )}
@@ -180,7 +217,7 @@ export function RequestsPage() {
         )}
       </div>
 
-      {q.loading ? <SkeletonRows /> : empty ? (
+      {q.loading || (empty && q.count(tab)?.more) ? <SkeletonRows /> : empty ? (
         q.missing.length === 0 && <EmptyState title={tab === 'all' ? 'ไม่มีคำขอที่รอการยืนยัน' : `ไม่มีคำขอประเภท${KIND_LABEL[tab]}ที่รอการยืนยัน`} />
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]">
@@ -215,9 +252,14 @@ export function RequestsPage() {
               <div key={picked ? 'picked' : open ? idOf(open) : 'none'} className={`${PANE} lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto`}>
                 {picked ? <RequestBatch chosen={chosen} reason={reasons.batch ?? ''} onReason={(v) => setReasons((all) => ({ ...all, batch: v }))} ensure={ensure} onBusy={(b) => flushSync(() => setSending(b))} onEnd={endBatch} onClose={closeBatch} />
                   : open ? <RequestDetail req={open} own={isOwn(open)} reason={reasons[idOf(open)] ?? ''} onReason={(v) => setReasons((all) => ({ ...all, [idOf(open)]: v }))} sending={sending} onSend={(approve) => send(open, approve)} />
-                    : (
+                    : !wanted ? null : q.missing.length > 0 ? (
+                      <div className="flex flex-col gap-2 p-6">
+                        {notLoaded && <p className="font-medium">{notLoaded}</p>}
+                        <LoadError code={q.forbidden ? 'forbidden' : 'network_error'} onRetry={retryOpen} />
+                      </div>
+                    ) : (
                       <div role="status" className="flex flex-col items-start gap-3 p-6">
-                        <p className="font-display text-xl">ไม่พบคำขอนี้ในรายการที่รอ</p>
+                        <p id="request-name" tabIndex={-1} className="font-display text-xl">ไม่พบคำขอนี้ในรายการที่รอ</p>
                         <p className="text-ink-soft">อาจมีเจ้าหน้าที่ตอบไปแล้ว หรือลิงก์ไม่ครบ</p>
                         {first && <Button variant="secondary" onClick={() => show(first)}>เปิดรายการแรก</Button>}
                       </div>

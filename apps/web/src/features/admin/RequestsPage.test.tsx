@@ -30,11 +30,15 @@ const doc = (over: Partial<ReviewItem> = {}): ReviewItem => ({
   id: 'd1', title: 'ค่ายภาษา', mime_type: 'image/png', size_bytes: 2048, created_at: ago(3), owner_id: 'u1', owner_name: 'ธนกร ใจดี', owner_avatar: null, url: 'https://files.example/d1', ...over,
 })
 
+let client: QueryClient
+/** The lists are read again behind the person's back. */
+const reread = () => act(async () => { await client.refetchQueries({ queryKey: ['admin-requests'] }) })
 function wrap(at = '/admin/requests') {
   const auth: AuthState = { session: { user: { id: 'staff' } } as Session, profile: { id: 'staff', role: 'platform_admin' } as Profile, memberships: [], otpVerified: true, loading: false }
   const router = createMemoryRouter([{ path: '/admin/requests', element: <><RequestsPage /><Toaster /></> }, { path: '/admin', element: <p>หน้าอื่น</p> }], { initialEntries: ['/admin', at], initialIndex: 1 })
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>
     </QueryClientProvider>,
   )
@@ -227,9 +231,10 @@ describe('คำขอยืนยันสถานะ: one answer', () => {
 
 describe('a document that passed but is not on the blockchain', () => {
   const passed = { ok: true, data: { id: 'd1', review_status: 'verified', anchor: null, anchor_error: 'chain_unavailable' } } as unknown as Awaited<ReturnType<typeof reviewFile>>
+  const recorded = (status: string) => ({ ok: true, data: { id: 'd1', review_status: 'verified', anchor: { certificate_id: 'c1', status, tx_hash: null, cid: null, doc_hash: 'h' } } }) as Awaited<ReturnType<typeof anchorFile>>
   it('stays above the list until it is recorded, and leaving asks first', async () => {
     vi.mocked(reviewFile).mockResolvedValue(passed)
-    vi.mocked(anchorFile).mockResolvedValueOnce({ ok: false, code: 'chain_unavailable' }).mockResolvedValueOnce({ ok: true, data: { tx_hash: '0x3' } } as unknown as Awaited<ReturnType<typeof anchorFile>>)
+    vi.mocked(anchorFile).mockResolvedValueOnce({ ok: false, code: 'chain_unavailable' }).mockResolvedValueOnce(recorded('pending')).mockResolvedValueOnce(recorded('verified'))
     const user = userEvent.setup()
     const router = wrap()
     await press(user, 'ยืนยัน ค่ายภาษา')
@@ -239,6 +244,9 @@ describe('a document that passed but is not on the blockchain', () => {
     act(() => { void router.navigate('/admin') })
     await press(user, 'อยู่หน้านี้ต่อ')
     await user.click(strip.getByRole('button', { name: 'ลองอีกครั้ง ค่ายภาษา' }))
+    expect(strip.getByText('ค่ายภาษา')).toBeInTheDocument()
+    await user.click(strip.getByRole('button', { name: 'ลองอีกครั้ง ค่ายภาษา' })) // sent, but not confirmed yet
+    expect(await screen.findByText('กำลังบันทึกลงบล็อกเชน')).toBeInTheDocument()
     expect(strip.getByText('ค่ายภาษา')).toBeInTheDocument()
     await user.click(strip.getByRole('button', { name: 'ลองอีกครั้ง ค่ายภาษา' }))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'บันทึกลงบล็อกเชนไม่สำเร็จ' })).toBeNull())
@@ -255,6 +263,84 @@ describe('a document that passed but is not on the blockchain', () => {
     vi.mocked(listReviewQueue).mockResolvedValue([])
     await press(user, 'ยืนยัน')
     expect(await screen.findByRole('region', { name: 'บันทึกลงบล็อกเชนไม่สำเร็จ' })).toHaveTextContent('ค่ายภาษา')
+  })
+
+  it('the reply and the queue were both lost: it goes above the list once the queue is read without it', async () => {
+    vi.mocked(reviewFile).mockResolvedValue({ ok: false, code: 'network_error' })
+    const user = userEvent.setup()
+    const router = wrap()
+    await press(user, 'ยืนยัน ค่ายภาษา')
+    vi.mocked(listReviewQueue).mockRejectedValueOnce(new Error('network_error'))
+    await press(user, 'ยืนยัน')
+    expect(await screen.findByRole('alert')).toHaveTextContent('เชื่อมต่อไม่สำเร็จ')
+    expect(screen.queryByRole('region', { name: 'บันทึกลงบล็อกเชนไม่สำเร็จ' })).toBeNull()
+    vi.mocked(listReviewQueue).mockResolvedValue([])
+    await reread()
+    expect(await screen.findByRole('region', { name: 'บันทึกลงบล็อกเชนไม่สำเร็จ' })).toHaveTextContent('ค่ายภาษา')
+    expect(await screen.findByRole('heading', { level: 2, name: 'โรงเรียนตัวอย่างวิทยา' })).toHaveFocus()
+    expect(router.state.location.search).toBe('?id=i1')
+  })
+
+  it('recording it does not take the focus from somebody who is typing', async () => {
+    vi.mocked(reviewFile).mockResolvedValue(passed)
+    let done = (_: Awaited<ReturnType<typeof anchorFile>>) => {}
+    vi.mocked(anchorFile).mockReturnValue(new Promise((r) => { done = r }))
+    const user = userEvent.setup()
+    wrap()
+    await press(user, 'ยืนยัน ค่ายภาษา')
+    vi.mocked(listReviewQueue).mockResolvedValue([])
+    await press(user, 'ยืนยัน')
+    await press(user, 'ลองอีกครั้ง ค่ายภาษา')
+    await press(user, 'ปฏิเสธ โรงเรียนตัวอย่างวิทยา')
+    const reason = screen.getByLabelText('เหตุผล (ส่งให้ผู้ดูแลสถาบันทางอีเมล)')
+    await user.type(reason, 'ข้อมูล')
+    await act(async () => done(recorded('verified')))
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'บันทึกลงบล็อกเชนไม่สำเร็จ' })).toBeNull())
+    expect(reason).toHaveFocus()
+  })
+})
+
+describe('the lists are read again meanwhile', () => {
+  it('the request being sent stays open, and what went wrong is shown', async () => {
+    let done = (_: Awaited<ReturnType<typeof manageUser>>) => {}
+    vi.mocked(manageUser).mockReturnValue(new Promise((r) => { done = r }))
+    const user = userEvent.setup()
+    wrap('/admin/requests?id=m1')
+    await press(user, 'ยืนยัน นภัสสร บุญมา')
+    await press(user, 'ยืนยัน')
+    vi.mocked(listVerifyQueue).mockResolvedValue([])
+    await reread()
+    await waitFor(() => expect(screen.queryByRole('button', { name: /นภัสสร/ })).toBeNull()) // out of the list
+    expect(screen.getByRole('heading', { level: 2, name: 'นภัสสร บุญมา' })).toBeInTheDocument()
+    expect(screen.queryByText('ไม่พบคำขอนี้ในรายการที่รอ')).toBeNull()
+    await act(async () => done({ ok: false, code: 'network_error' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('เชื่อมต่อไม่สำเร็จ')
+  })
+
+  it('the last answer in a filter leaves no id in the address', async () => {
+    const user = userEvent.setup()
+    const router = wrap('/admin/requests?tab=member&id=m1')
+    const seen: string[] = []
+    router.subscribe((s) => seen.push(s.location.search))
+    await press(user, 'ยืนยัน นภัสสร บุญมา')
+    vi.mocked(listVerifyQueue).mockResolvedValue([])
+    await press(user, 'ยืนยัน')
+    expect(await screen.findByText('ไม่มีคำขอประเภทสมาชิกที่รอการยืนยัน')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?tab=member')
+    expect(seen).not.toContain('?tab=member&id=m1')
+  })
+})
+
+describe('an address of a request in a list that did not load', () => {
+  it.each([['wide', () => {}], ['on a phone', phone]])('says that, not that somebody answered it, and tries again (%s)', async (_, size) => {
+    size()
+    vi.mocked(listInstitutionsForAdmin).mockRejectedValueOnce(new Error('network_error'))
+    const user = userEvent.setup()
+    wrap('/admin/requests?id=i1')
+    await waitFor(() => expect(screen.getAllByText(/โหลดคำขอประเภทสถาบันไม่ได้/)).toHaveLength(2)) // the one above the list is out of view on a phone
+    expect(screen.queryByText('ไม่พบคำขอนี้ในรายการที่รอ')).toBeNull()
+    await user.click(screen.getAllByRole('button', { name: 'ลองอีกครั้ง' }).at(-1)!)
+    expect(await screen.findByRole('heading', { level: 2, name: 'โรงเรียนตัวอย่างวิทยา' })).toHaveFocus()
   })
 })
 
@@ -298,6 +384,26 @@ describe('เลือกหลายรายการ', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b))
     await press(user, 'เรียบร้อย')
     expect(screen.getByRole('checkbox', { name: /โรงเรียน/ })).toBeChecked() // what failed stays ticked
+  })
+
+  it('the reason goes when nothing is left to retry, and stays while something is', async () => {
+    vi.mocked(reviewFile).mockResolvedValueOnce({ ok: false, code: 'forbidden' }).mockResolvedValue({ ok: true, data: { id: 'd1', review_status: 'rejected' } })
+    vi.mocked(listReviewQueue).mockResolvedValue([doc(), doc({ id: 'd2', title: 'ผลสอบ' })])
+    const user = userEvent.setup()
+    wrap()
+    await pick(user, /ค่ายภาษา/)
+    await press(user, 'ปฏิเสธทั้งหมด')
+    await user.type(screen.getByRole('textbox'), 'ภาพไม่ชัด')
+    await press(user, 'ปฏิเสธทั้งหมด')
+    await press(user, 'เรียบร้อย')
+    await press(user, 'ปฏิเสธทั้งหมด')
+    expect(screen.getByRole('textbox')).toHaveValue('ภาพไม่ชัด')
+    vi.mocked(listReviewQueue).mockResolvedValue([doc({ id: 'd2', title: 'ผลสอบ' })])
+    await press(user, 'ปฏิเสธทั้งหมด')
+    await press(user, 'เรียบร้อย')
+    await pick(user, /ผลสอบ/)
+    await press(user, 'ปฏิเสธทั้งหมด')
+    expect(screen.getByRole('textbox')).toHaveValue('')
   })
 
   it('the ticks survive another filter, and the summary counts them all', async () => {
