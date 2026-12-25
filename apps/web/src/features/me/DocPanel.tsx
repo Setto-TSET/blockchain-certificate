@@ -50,7 +50,10 @@ export function DocPanel({ doc, onClose, onDeleted }: { doc: Doc | null; onClose
 
 function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
   const qc = useQueryClient()
-  const [busy, setBusy] = useState<'save' | 'public' | 'delete' | null>(null)
+  // One flag for each: they can run at the same time.
+  const [saving, setSaving] = useState(false)
+  const [switching, setSwitching] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState<string | null>(null) // what went wrong with this document belongs in its panel, not in a toast
@@ -71,11 +74,11 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
 
   const save = async () => {
     setError(null)
-    setBusy('save')
+    setSaving(true)
     const r = await saveDoc(doc)
     if (r.ok) notifyResult(r, 'ดาวน์โหลดแล้ว')
     else fail(r.code)
-    setBusy(null)
+    setSaving(false)
   }
   const view = async (i: PortfolioItem) => {
     setError(null)
@@ -87,23 +90,23 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
     else { tab?.close(); fail(r.ok ? 'internal_error' : r.code) }
   }
   const togglePublic = async (i: PortfolioItem) => {
-    if (busy) return
+    if (switching) return
     setError(null)
-    setBusy('public')
+    setSwitching(true)
     const show = !i.is_public
     const mark = (is_public: boolean) => qc.setQueriesData<PortfolioItem[]>({ queryKey: ['portfolio'] }, (all) => all?.map((x) => (x.id === i.id ? { ...x, is_public } : x)))
     mark(show)
     const r = await setItemPublic(i.id, show)
     if (r.ok) notifyResult(r, show ? 'แสดงผลงานในแฟ้มที่แชร์แล้ว' : 'ซ่อนผลงานจากแฟ้มที่แชร์แล้ว')
     else { mark(!show); fail(r.code) }
-    setBusy(null)
+    setSwitching(false)
     await refresh()
   }
   const remove = async (i: PortfolioItem) => {
     setError(null)
-    setBusy('delete')
+    setDeleting(true)
     const r = await deletePortfolioItem(i)
-    setBusy(null)
+    setDeleting(false)
     setAsking(false)
     if (!r.ok) return fail(r.code)
     notifyResult(r, 'ลบผลงานแล้ว')
@@ -139,7 +142,7 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {canShare && <Button onClick={() => setSharing(true)}>แชร์</Button>}
-        {canSave && <Button variant="secondary" loading={busy === 'save'} onClick={() => void save()}>{anchor ? 'ดาวน์โหลดไฟล์ที่ตรวจสอบได้' : 'ดาวน์โหลด'}</Button>}
+        {canSave && <Button variant="secondary" loading={saving} onClick={() => void save()}>{anchor ? 'ดาวน์โหลดไฟล์ที่ตรวจสอบได้' : 'ดาวน์โหลด'}</Button>}
         {item && <Button variant="secondary" onClick={() => void view(item)}>เปิดดู</Button>}
         {item && <Button variant="secondary" onClick={() => setAsking(true)}>ลบ</Button>}
         {checkId && <Link to={`/verify/${checkId}`} className="inline-flex min-h-12 items-center px-2 font-medium underline">ตรวจสอบเกียรติบัตร</Link>}
@@ -162,11 +165,11 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
 
       <CertShareDialog owner cert={sharing && !(item && !anchor) ? { id: anchor?.id ?? cert!.id, activity_name: docTitle(doc) } : null} onClose={() => setSharing(false)} />
       <ItemShareDialog item={sharing && item && !anchor ? { id: item.id, title: item.title } : null} onClose={() => setSharing(false)} />
-      <Dialog open={asking} title="ลบผลงาน" locked={busy === 'delete'} onClose={() => setAsking(false)}>
+      <Dialog open={asking} title="ลบผลงาน" locked={deleting} onClose={() => setAsking(false)}>
         <p>ลบ <strong className="wrap-anywhere">{docTitle(doc)}</strong> แล้วจะกู้คืนไม่ได้</p>
         <div className="flex flex-wrap gap-3">
-          <Button variant="danger" loading={busy === 'delete'} onClick={() => { if (item) void remove(item) }}>ลบผลงาน</Button>
-          <Button variant="secondary" disabled={busy === 'delete'} onClick={() => setAsking(false)}>ยกเลิก</Button>
+          <Button variant="danger" loading={deleting} onClick={() => { if (item) void remove(item) }}>ลบผลงาน</Button>
+          <Button variant="secondary" disabled={deleting} onClick={() => setAsking(false)}>ยกเลิก</Button>
         </div>
       </Dialog>
     </div>

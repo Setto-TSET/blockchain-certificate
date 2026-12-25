@@ -31,6 +31,8 @@ const cert = (id: string, activity_name: string, over: Partial<ReceivedCert> = {
 const item = (id: string, title: string, over: Partial<PortfolioItem> = {}) =>
   ({ id, title, file_url: `u1/${id}.pdf`, mime_type: 'application/pdf', size_bytes: 2048, is_public: true, created_at: '2026-10-02T00:00:00Z', ...over }) as PortfolioItem
 
+const onChain = { id: 'c9', status: 'verified', ipfs_cid: 'bafy', doc_hash: '0xhash', cert_uid: '0xuid', tx_hash_issue: '0xtx' } as NonNullable<PortfolioItem['certificate']>
+
 let router: ReturnType<typeof createMemoryRouter>
 function show(at: string | string[] = '/me/documents', over: Partial<Profile> = {}) {
   const profile = { id: 'u1', role: 'learner', email: 'a@b.c', first_name: 'สมหญิง', last_name: 'ใจดี', visibility: 'link_only', share_slug: 'abc123xyz0', ...over } as Profile
@@ -172,6 +174,23 @@ describe('open document', () => {
     expect(setItemPublic).toHaveBeenCalledWith('p1', false)
     expect(await panel.findByRole('alert')).toBeInTheDocument()
     expect(panel.getByRole('checkbox', { name: 'แสดงในแฟ้มที่แชร์' })).toBeChecked()
+  })
+
+  it('the switch works while a download runs, and does not end it', async () => {
+    let saved = (_: Result) => {}
+    vi.mocked(saveDoc).mockReturnValue(new Promise((r) => { saved = r }))
+    vi.mocked(setItemPublic).mockResolvedValue({ ok: true, data: undefined })
+    vi.mocked(listPortfolio).mockResolvedValue([item('p1', 'โครงงาน', { certificate: onChain })])
+    const user = show('/me/documents?doc=item-p1')
+    const panel = within(await screen.findByRole('dialog', { name: 'โครงงาน' }))
+    const download = panel.getByRole('button', { name: /ดาวน์โหลดไฟล์ที่ตรวจสอบได้/ })
+    await user.click(download)
+    await user.click(panel.getByRole('checkbox', { name: 'แสดงในแฟ้มที่แชร์' }))
+    expect(setItemPublic).toHaveBeenCalledWith('p1', false)
+    expect(await panel.findByRole('status')).toBeInTheDocument()
+    expect(download).toHaveAttribute('aria-busy', 'true')
+    await act(async () => saved({ ok: true, data: undefined }))
+    expect(download).not.toHaveAttribute('aria-busy')
   })
 
   it('deleting asks first; a failure keeps the panel, success closes it', async () => {
