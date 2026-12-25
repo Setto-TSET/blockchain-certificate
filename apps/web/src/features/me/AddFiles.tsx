@@ -23,7 +23,7 @@ export function useUploads(open: boolean, onAll: () => void) {
   const [rows, setRows] = useState<Row[]>([])
   const [running, setRunning] = useState(false)
   const [all, setAll] = useState(false)
-  // How the last run ended. Shown in the panel: a toast would lie over its buttons, out of reach behind the modal dialog.
+  // How the last run ended. Shown in the panel: there is more to do there, and a toast would lie over its buttons.
   const [error, setError] = useState<string | null>(null)
   const [part, setPart] = useState<{ title: string; detail: string } | null>(null)
   const forget = () => { setError(null); setPart(null) }

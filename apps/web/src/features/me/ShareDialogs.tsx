@@ -55,7 +55,7 @@ function LinkMaker({ linksKey, title, load, make }: {
   const revoke = async (l: ShareLink) => {
     setError(null)
     const r = await revokeShareLink(l.id)
-    if (!r.ok) return setError(r.code) // in the dialog: an error toast stays over its buttons and cannot be closed from here
+    if (!r.ok) return setError(r.code) // in the dialog, where it can be tried again: an error toast would lie over its buttons
     notifyResult(r, 'ยกเลิกลิงก์แล้ว คนที่มีลิงก์นี้จะเปิดไฟล์ไม่ได้อีก')
     if (made === l.url) setMade(null)
     await qc.invalidateQueries({ queryKey: ['share-links', linksKey] })

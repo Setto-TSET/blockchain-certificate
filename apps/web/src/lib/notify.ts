@@ -3,18 +3,20 @@ import type { Result } from '../features/auth/session'
 
 // §8.1 toast level: success disappears after 4 s; failure stays until closed. Modal-level results use <ResultDialog />.
 export type Toast = { id: number; kind: 'success' | 'error'; title: string; detail?: string; action?: string }
-type Listener = (toasts: Toast[]) => void
+/** `top`: the last one to subscribe, so the one in the dialog opened last. */
+type Listener = (toasts: Toast[], top: boolean) => void
 
 let toasts: Toast[] = []
 let seq = 0
 const listeners = new Set<Listener>()
-const emit = () => listeners.forEach((l) => l(toasts))
+const emit = () => [...listeners].forEach((l, i, all) => l(toasts, i === all.length - 1))
 
 export function subscribeToasts(l: Listener): () => void {
   listeners.add(l)
-  l(toasts)
-  return () => listeners.delete(l)
+  emit()
+  return () => { listeners.delete(l); emit() }
 }
+export const lastToastId = () => seq
 
 export function dismissToast(id: number): void {
   toasts = toasts.filter((t) => t.id !== id)

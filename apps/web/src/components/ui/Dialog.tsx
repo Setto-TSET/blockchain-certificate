@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { Toaster } from './Toaster'
 
 // jsdom has no showModal/close; fall back to the attribute so tests see the same content.
 const show = (d: HTMLDialogElement) => {
@@ -60,6 +61,7 @@ export function Dialog({ open, title, onClose, children, side = false, locked = 
             )}
           </div>
           {children}
+          <Toaster />
         </div>
       )}
     </dialog>

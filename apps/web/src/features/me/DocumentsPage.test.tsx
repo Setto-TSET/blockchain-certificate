@@ -232,7 +232,9 @@ describe('open document', () => {
     } else await user.click(panel.getByRole('checkbox', { name: what }))
     await act(() => router.navigate('/me/documents?doc=cert-c1'))
     await act(async () => answer({ ok: false, code: 'network_error' }))
-    expect(await screen.findByText(msgOf('network_error').title)).toBeInTheDocument()
+    const next = within(screen.getByRole('dialog', { name: 'ค่ายวิทย์' })) // an open dialog has its own copy of the messages
+    expect(await next.findByText(msgOf('network_error').title)).toBeInTheDocument()
+    expect(next.getByRole('button', { name: 'ปิดข้อความ' })).toBeInTheDocument()
   })
 
   it('a late answer does not close the document opened meanwhile', async () => {
@@ -365,8 +367,7 @@ describe('adding files', () => {
     await leave()
     await user.click(await card(/ค่ายวิทย์/)) // asked once, on the way out of the panel
     await answer({ ok: true, data: { id: 'n', path: 'x' } })
-    expect(await screen.findByText('อัปโหลดเสร็จสิ้น รอตรวจสอบยืนยัน')).toBeInTheDocument()
-    expect(screen.getByRole('dialog', { name: 'ค่ายวิทย์' })).toBeInTheDocument()
+    expect(await within(screen.getByRole('dialog', { name: 'ค่ายวิทย์' })).findByText('อัปโหลดเสร็จสิ้น รอตรวจสอบยืนยัน')).toBeInTheDocument()
   })
 
   it('once the panel is left, a document opened during the run can be closed', async () => {

@@ -53,7 +53,7 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
   const [busy, setBusy] = useState<'save' | 'public' | 'delete' | null>(null)
   const [sharing, setSharing] = useState(false)
   const [asking, setAsking] = useState(false)
-  const [error, setError] = useState<string | null>(null) // shown here: a toast is out of a screen reader's reach while the panel is open
+  const [error, setError] = useState<string | null>(null) // what went wrong with this document belongs in its panel, not in a toast
   // The person may leave this document while a request runs: its answer must not touch the next one.
   const live = useRef(false)
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
