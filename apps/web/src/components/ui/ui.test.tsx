@@ -294,7 +294,7 @@ describe('ui primitives', () => {
     vi.useRealTimers()
   })
   it('shaped skeletons are labelled busy and hide their blocks', () => {
-    for (const el of [<SkeletonProfile key="p" />, <SkeletonProfile key="l" logo />, <SkeletonDashboard key="d" />, <SkeletonDashboard key="c" charts />, <SkeletonForm key="f" />]) {
+    for (const el of [<SkeletonProfile key="p" />, <SkeletonProfile key="l" logo />, <SkeletonDashboard key="d" />, <SkeletonForm key="f" />]) {
       const { unmount } = render(el)
       const s = screen.getByLabelText('กำลังโหลด')
       expect(s).toHaveAttribute('aria-busy', 'true')

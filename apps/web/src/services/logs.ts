@@ -1,4 +1,5 @@
 import { DEMO } from '../lib/demo'
+import { demoStaff } from '../lib/demoStaff'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { Result } from '../features/auth/session'
@@ -94,6 +95,7 @@ export type SystemStatus = {
   block: number | null; chain: { ok: boolean; ms: number }; ipfs: { ok: boolean; ms: number }; checked_at: string
 }
 export function getSystemStatus(): Promise<Result<SystemStatus>> {
+  if (DEMO) return demoStaff.systemStatus()
   return callApi('system-status', {})
 }
 

@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from 'react'
+import { Fragment, lazy, Suspense, useEffect } from 'react'
 import { Link, NavLink, useLocation, useParams } from 'react-router-dom'
 import { initialOf } from '../components/ProfileCover'
 import { BrandMark } from '../components/BrandMark'
@@ -7,6 +7,9 @@ import { useAuth } from '../features/auth/useAuth'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL } from '../lib/labels'
 import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, visibleNav, type NavItem } from './nav'
 import { NavIcon } from './navIcons'
+
+// Its own piece: the public pages carry this menu too, and need nothing of the staff pages.
+const WaitingCount = lazy(() => import('../features/admin/WaitingCount'))
 
 export type Zone = 'me' | 'institution' | 'admin'
 const NAV = { me: ME_NAV, institution: INSTITUTION_NAV, admin: ADMIN_NAV }
@@ -47,7 +50,7 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
   const name = `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() || profile.email
   const staffOf = memberships.filter((m) => m.member_role !== 'member')
   const joined = memberships.filter((m) => m.member_role === 'member')
-  const groups = [{ label: 'เมนูหลัก', list: items.filter((i) => !i.extra) }, { label: 'เมนูเพิ่มเติม', list: items.filter((i) => i.extra) }].filter((g) => g.list.length > 0)
+  const groups = [...new Set(items.map((i) => i.group))].map((heading) => ({ heading, label: heading ?? 'เมนูหลัก', list: items.filter((i) => i.group === heading) }))
 
   return (
     <>
@@ -63,7 +66,7 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
         {groups.map((g) => (
           <Fragment key={g.label}>
           <nav aria-label={g.label} className="flex w-full flex-col gap-1">
-            {g.label === 'เมนูเพิ่มเติม' && <p className="mt-2 px-3 text-on-dark/60">เมนูเพิ่มเติม</p>}
+            {g.heading && <p className="mt-2 px-3 text-on-dark/60">{g.heading}</p>}
             <ul className="flex flex-col gap-1">
               {g.list.map((item) => (
                 <li key={item.path}>
@@ -75,6 +78,7 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
                         {isActive && <span aria-hidden="true" className="absolute inset-0 rounded-2xl bg-brand [view-transition-name:nav-pill]" />}
                         <span className="relative"><NavIcon zone={zone} path={item.path} /></span>
                         <span className="relative whitespace-nowrap">{item.label}</span>
+                        {zone === 'admin' && item.path === 'requests' && open && <Suspense fallback={null}><WaitingCount /></Suspense>}
                       </>
                     )}
                   </NavLink>
@@ -83,7 +87,7 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
             </ul>
           </nav>
           {/* D-074: institution staff reach their institution's overview from the home page too. */}
-          {zone === 'me' && g.label === 'เมนูหลัก' && staffOf.length > 0 && (
+          {zone === 'me' && !g.heading && staffOf.length > 0 && (
             <nav aria-label="ภาพรวมสถาบัน" className="flex flex-col gap-1">
               {staffOf.map((m) => (
                 <Link key={m.institution_id} to={`/institution/${m.institution_id}/dashboard`}
