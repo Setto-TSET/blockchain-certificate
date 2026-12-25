@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { CertTimeline } from '../../components/CertTimeline'
@@ -13,6 +13,7 @@ import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
 import { thaiDate } from '../../lib/format'
 import { notifyResult } from '../../lib/notify'
 import { deletePortfolioItem, setItemPublic, signedUrl, type PortfolioItem } from '../../services/portfolio'
+import { useAuth } from '../auth/useAuth'
 import { anchorOf, docDate, docKey, docMark, docSource, docStatus, docTitle, saveDoc, type Doc } from './docs'
 import { DocPicture } from './Picture'
 import { CertShareDialog, ItemShareDialog } from './ShareDialogs'
@@ -50,6 +51,7 @@ export function DocPanel({ doc, onClose, onDeleted }: { doc: Doc | null; onClose
 
 function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
   const qc = useQueryClient()
+  const { profile } = useAuth()
   // One flag for each: they can run at the same time.
   const [saving, setSaving] = useState(false)
   const [switching, setSwitching] = useState(false)
@@ -66,6 +68,9 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
   const cert = doc.kind === 'cert' ? doc.cert : null
   const record = doc.kind === 'item' ? doc.item.certificate : doc.cert
   const checkId = record?.status === 'verified' || record?.status === 'revoked' ? record.id : null // revoked: the check shows it
+  // The shared folder shows every certificate on the blockchain, also the one made from an upload that is not shown (publicPortfolio.ts in apps/api).
+  const stays = anchor !== null && profile?.visibility !== 'private'
+  const staysId = useId()
   const canShare = item !== null || cert?.status === 'verified'
   const canSave = anchor ? Boolean(anchor.ipfs_cid) : Boolean(cert?.ipfs_cid)
   // Once the person has left, this panel is gone: only a toast can still reach them.
@@ -97,7 +102,7 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
     const mark = (is_public: boolean) => qc.setQueriesData<PortfolioItem[]>({ queryKey: ['portfolio'] }, (all) => all?.map((x) => (x.id === i.id ? { ...x, is_public } : x)))
     mark(show)
     const r = await setItemPublic(i.id, show)
-    if (r.ok) notifyResult(r, show ? 'แสดงผลงานในแฟ้มที่แชร์แล้ว' : 'ซ่อนผลงานจากแฟ้มที่แชร์แล้ว')
+    if (r.ok) notifyResult(r, show ? 'แสดงผลงานในแฟ้มที่แชร์แล้ว' : stays ? 'ซ่อนไฟล์ผลงานแล้ว เกียรติบัตรบนบล็อกเชนยังแสดงอยู่' : 'ซ่อนผลงานจากแฟ้มที่แชร์แล้ว')
     else { mark(!show); fail(r.code) }
     setSwitching(false)
     await refresh()
@@ -149,10 +154,13 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
       </div>
       <FormError code={error} />
       {item && (
-        <label className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" className="size-5 accent-primary" checked={item.is_public} onChange={() => void togglePublic(item)} />
-          <span>แสดงในแฟ้มที่แชร์</span>
-        </label>
+        <div>
+          <label className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" aria-describedby={stays ? staysId : undefined} className="size-5 accent-primary" checked={item.is_public} onChange={() => void togglePublic(item)} />
+            <span>แสดงในแฟ้มที่แชร์</span>
+          </label>
+          {stays && <p id={staysId} className="text-ink-soft">เกียรติบัตรที่บันทึกบนบล็อกเชนจากไฟล์นี้ยังแสดงในแฟ้มที่แชร์ แม้ไม่ได้ติ๊ก</p>}
+        </div>
       )}
       {cert && <Fold title="ลำดับเหตุการณ์"><CertTimeline cert={cert} heading={false} /></Fold>}
       {codes.length > 0 && (
@@ -167,6 +175,7 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
       <ItemShareDialog item={sharing && item && !anchor ? { id: item.id, title: item.title } : null} onClose={() => setSharing(false)} />
       <Dialog open={asking} title="ลบผลงาน" locked={deleting} onClose={() => setAsking(false)}>
         <p>ลบ <strong className="wrap-anywhere">{docTitle(doc)}</strong> แล้วจะกู้คืนไม่ได้</p>
+        {anchor && <p>เกียรติบัตรที่บันทึกบนบล็อกเชนแล้วจะยังอยู่ในแฟ้มและตรวจสอบได้</p>}
         <div className="flex flex-wrap gap-3">
           <Button variant="danger" loading={deleting} onClick={() => { if (item) void remove(item) }}>ลบผลงาน</Button>
           <Button variant="secondary" disabled={deleting} onClick={() => setAsking(false)}>ยกเลิก</Button>

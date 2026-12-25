@@ -193,6 +193,30 @@ describe('open document', () => {
     expect(download).not.toHaveAttribute('aria-busy')
   })
 
+  // The certificate made from an upload is in the shared folder whatever the switch says (apps/api publicPortfolio.ts).
+  const STAYS = 'เกียรติบัตรที่บันทึกบนบล็อกเชนจากไฟล์นี้ยังแสดงในแฟ้มที่แชร์ แม้ไม่ได้ติ๊ก'
+  const KEPT = 'เกียรติบัตรที่บันทึกบนบล็อกเชนแล้วจะยังอยู่ในแฟ้มและตรวจสอบได้'
+  const HIDDEN = 'ซ่อนผลงานจากแฟ้มที่แชร์แล้ว'
+  it.each([
+    ['a file on the blockchain', { certificate: onChain }, 'link_only', STAYS, 'ซ่อนไฟล์ผลงานแล้ว เกียรติบัตรบนบล็อกเชนยังแสดงอยู่', KEPT],
+    ['the same in a folder nobody else can open', { certificate: onChain }, 'private', '', HIDDEN, KEPT],
+    ['a file that is not on the blockchain', {}, 'link_only', '', HIDDEN, null],
+    ['a file whose certificate is still being recorded', { certificate: { ...onChain, status: 'pending' } }, 'link_only', '', HIDDEN, null],
+  ] as const)('says what others still see: %s', async (_, over, visibility, note, toast, kept) => {
+    vi.mocked(setItemPublic).mockResolvedValue({ ok: true, data: undefined })
+    vi.mocked(listPortfolio).mockResolvedValue([item('p1', 'โครงงาน', over as Partial<PortfolioItem>)])
+    const user = show('/me/documents?doc=item-p1', { visibility })
+    const panel = within(await screen.findByRole('dialog', { name: 'โครงงาน' }))
+    const box = panel.getByRole('checkbox', { name: 'แสดงในแฟ้มที่แชร์' })
+    expect(box).toHaveAccessibleDescription(note)
+    await user.click(box)
+    expect(await panel.findByText(toast)).toBeInTheDocument()
+    await user.click(panel.getByRole('button', { name: 'ลบ' }))
+    const ask = screen.getByRole('dialog', { name: 'ลบผลงาน' })
+    if (kept) expect(ask).toHaveTextContent(kept)
+    else expect(ask).not.toHaveTextContent('บล็อกเชน')
+  })
+
   it('deleting asks first; a failure keeps the panel, success closes it', async () => {
     vi.mocked(deletePortfolioItem).mockResolvedValueOnce({ ok: false, code: 'network_error' }).mockResolvedValue({ ok: true, data: undefined })
     const user = show('/me/documents?doc=item-p1')
