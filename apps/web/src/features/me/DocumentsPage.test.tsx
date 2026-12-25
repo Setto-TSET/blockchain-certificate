@@ -308,6 +308,25 @@ describe('adding files', () => {
     expect(panel.getByRole('link', { name: 'เปิด c.pdf ในแท็บใหม่' })).toBeInTheDocument()
   })
 
+  it('a run that ends in part says so inside the panel, until the list changes or the next run', async () => {
+    const part = 'อัปโหลดเสร็จ 1 ไฟล์ รอตรวจสอบยืนยัน'
+    const once = () => vi.mocked(uploadPortfolioFile).mockResolvedValueOnce({ ok: true, data: { id: 'n1', path: 'x' } }).mockResolvedValueOnce({ ok: false, code: 'network_error' })
+    once()
+    const user = show()
+    const panel = await choose(user, pdf('a.pdf'), pdf('b.pdf'))
+    await user.click(panel.getByRole('button', { name: 'อัปโหลด 2 ไฟล์' }))
+    await waitFor(() => expect(panel.getByRole('status')).toHaveTextContent(`${part}ไม่สำเร็จ 1 ไฟล์ ดูสาเหตุในรายการ`))
+    expect(screen.getAllByText(part)).toHaveLength(1) // no toast over the buttons
+    await user.upload(screen.getAllByLabelText('เลือกไฟล์ผลงาน').at(-1)!, pdf('c.pdf'))
+    expect(screen.queryByText(part)).toBeNull()
+    once()
+    await user.click(panel.getByRole('button', { name: 'อัปโหลด 2 ไฟล์' }))
+    expect(await panel.findByText(part)).toBeInTheDocument()
+    vi.mocked(uploadPortfolioFile).mockReturnValue(new Promise(() => {}))
+    await user.click(panel.getByRole('button', { name: 'อัปโหลด 1 ไฟล์' }))
+    expect(screen.queryByText(part)).toBeNull()
+  })
+
   it('counts as waiting only the files that can be sent', async () => {
     const user = show()
     const panel = await choose(user, pdf('a.pdf'), new File(['<svg/>'], 'รูป.svg', { type: 'image/svg+xml' }))
@@ -318,16 +337,25 @@ describe('adding files', () => {
     expect(screen.queryByText(/ไฟล์รออยู่/)).toBeNull()
   })
 
-  /** Starts a one-file upload that the test answers; `leave` confirms the question a navigation raises during it. */
-  const sending = async () => {
+  /** Starts an upload that the test answers; `leave` confirms the question a navigation raises during it. */
+  const sending = async (...files: File[]) => {
     let answer = (_: Result<{ id: string; path: string }>) => {}
     vi.mocked(uploadPortfolioFile).mockImplementation(() => new Promise((r) => { answer = r }))
     const user = show()
-    const panel = await choose(user, pdf('a.pdf'))
-    await user.click(panel.getByRole('button', { name: 'อัปโหลด 1 ไฟล์' }))
+    if (files.length === 0) files = [pdf('a.pdf')]
+    const panel = await choose(user, ...files)
+    await user.click(panel.getByRole('button', { name: `อัปโหลด ${files.length} ไฟล์` }))
     const leave = async () => user.click(await screen.findByRole('button', { name: /ออกจากหน้านี้/ }))
     return { user, panel, leave, answer: (r: Result<{ id: string; path: string }>) => act(async () => answer(r)) }
   }
+
+  it('a run that ends in part after the person left the panel says so in a toast', async () => {
+    const { leave, answer } = await sending(pdf('a.pdf'), pdf('b.pdf'))
+    await act(() => router.navigate(-1))
+    await leave()
+    await answer({ ok: true, data: { id: 'n', path: 'x' } })
+    expect(await screen.findByText('ยังไม่ได้ส่ง 1 ไฟล์')).toBeInTheDocument()
+  })
 
   it('a finished upload does not close what was opened meanwhile', async () => {
     const { user, leave, answer } = await sending()

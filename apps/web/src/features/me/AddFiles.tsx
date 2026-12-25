@@ -23,8 +23,10 @@ export function useUploads(open: boolean, onAll: () => void) {
   const [rows, setRows] = useState<Row[]>([])
   const [running, setRunning] = useState(false)
   const [all, setAll] = useState(false)
-  // Shown in the panel: an error toast would lie over its buttons, out of reach behind the modal dialog.
+  // How the last run ended. Shown in the panel: a toast would lie over its buttons, out of reach behind the modal dialog.
   const [error, setError] = useState<string | null>(null)
+  const [part, setPart] = useState<{ title: string; detail: string } | null>(null)
+  const forget = () => { setError(null); setPart(null) }
   const stop = useRef(false)
   const openNow = useRef(open) // for the end of a run, which outlives the render that started it
   const patch = (key: string, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)))
@@ -33,7 +35,7 @@ export function useUploads(open: boolean, onAll: () => void) {
   useEffect(() => { openNow.current = open; if (!open) stop.current = true }, [open])
   useEffect(() => () => { stop.current = true; openNow.current = false }, [])
   // Uploaded files are in the folder now; they leave the list when the panel closes.
-  useEffect(() => { if (!open && !running) setRows((rs) => rs.filter((r) => r.state !== 'done')) }, [open, running])
+  useEffect(() => { if (!open && !running) { setPart(null); setRows((rs) => rs.filter((r) => r.state !== 'done')) } }, [open, running])
   // In an effect, so the guard that holds navigation during a run is already gone.
   useEffect(() => { if (all) { setAll(false); if (open) onAll() } }, [all]) // eslint-disable-line react-hooks/exhaustive-deps -- once for each finished run
 
@@ -52,13 +54,13 @@ export function useUploads(open: boolean, onAll: () => void) {
       const code = precheck(file)
       return { key: crypto.randomUUID(), file, title: titleOf(file.name), url: URL.createObjectURL(file), state: code ? 'refused' : 'waiting', code: code ?? undefined, pct: 0 }
     })
-    setError(null)
+    forget()
     setRows((rs) => [...rs, ...added])
   }
 
   const start = async () => {
     stop.current = false
-    setError(null)
+    forget()
     setRunning(true)
     const todo = rows.filter(toSend)
     let ok = 0
@@ -82,13 +84,15 @@ export function useUploads(open: boolean, onAll: () => void) {
       notifySuccess('อัปโหลดเสร็จสิ้น รอตรวจสอบยืนยัน', `${ok} ไฟล์ อยู่ในแฟ้มแล้ว เจ้าหน้าที่จะตรวจสอบให้`)
       return setAll(true)
     }
-    notifySuccess(`อัปโหลดเสร็จ ${ok} ไฟล์ รอตรวจสอบยืนยัน`,
-      [failed && `ไม่สำเร็จ ${failed} ไฟล์ ดูสาเหตุในรายการ`, left && `ยังไม่ได้ส่ง ${left} ไฟล์`].filter(Boolean).join(' · '))
+    const title = `อัปโหลดเสร็จ ${ok} ไฟล์ รอตรวจสอบยืนยัน`
+    const detail = [failed && `ไม่สำเร็จ ${failed} ไฟล์ ดูสาเหตุในรายการ`, left && `ยังไม่ได้ส่ง ${left} ไฟล์`].filter(Boolean).join(' · ')
+    if (openNow.current) setPart({ title, detail })
+    else notifySuccess(title, detail)
   }
 
   return {
-    rows, running, error, add, patch, start,
-    remove: (key: string) => { setError(null); setRows((rs) => rs.filter((r) => r.key !== key)) },
+    rows, running, error, part, add, patch, start,
+    remove: (key: string) => { forget(); setRows((rs) => rs.filter((r) => r.key !== key)) },
     ready: rows.filter(toSend).length,
   }
 }
@@ -126,7 +130,7 @@ export function AddTile({ up, onOpen }: { up: Uploads; onOpen: () => void }) {
 }
 
 export function AddPanel({ up, open, onClose }: { up: Uploads; open: boolean; onClose: () => void }) {
-  const { rows, running, ready, error } = up
+  const { rows, running, ready, error, part } = up
   return (
     <>
       <Dialog side open={open} locked={running} title="เพิ่มไฟล์" onClose={onClose}>
@@ -137,10 +141,21 @@ export function AddPanel({ up, open, onClose }: { up: Uploads; open: boolean; on
           </ul>
         )}
         <FormError code={error} />
-        <div className="flex flex-wrap gap-2">
-          {rows.length > 0 && <Button onClick={() => void up.start()} loading={running} disabled={ready === 0}>{ready > 0 ? `อัปโหลด ${ready} ไฟล์` : 'อัปโหลด'}</Button>}
-          <PickButton id={PICK_ID} onFiles={up.add} disabled={running}>{rows.length > 0 ? 'เลือกไฟล์เพิ่ม' : 'เลือกไฟล์'}</PickButton>
-          <PickButton camera onFiles={up.add} disabled={running} className="md:hidden">ถ่ายรูป</PickButton>
+        <div>
+          {/* Always there: a screen reader reads out what appears in it. */}
+          <div role="status">
+            {part && (
+              <div className="mb-4 flex items-start gap-3 rounded-md border border-field bg-surface-sunk p-3">
+                <span aria-hidden="true" className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-field bg-brand text-ink"><CheckIcon size={16} /></span>
+                <div className="min-w-0"><p className="font-semibold">{part.title}</p><p>{part.detail}</p></div>
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {rows.length > 0 && <Button onClick={() => void up.start()} loading={running} disabled={ready === 0}>{ready > 0 ? `อัปโหลด ${ready} ไฟล์` : 'อัปโหลด'}</Button>}
+            <PickButton id={PICK_ID} onFiles={up.add} disabled={running}>{rows.length > 0 ? 'เลือกไฟล์เพิ่ม' : 'เลือกไฟล์'}</PickButton>
+            <PickButton camera onFiles={up.add} disabled={running} className="md:hidden">ถ่ายรูป</PickButton>
+          </div>
         </div>
       </Dialog>
       {/* Only while the panel is open: once it is left the rest are not sent, and a held close button would stay dead (DocumentsPage `go`). */}
