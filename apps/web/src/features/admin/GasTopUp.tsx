@@ -52,57 +52,52 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
   }
 
   return (
-    <section aria-labelledby="gas-topup" className="flex max-w-5xl flex-col gap-5 rounded-lg bg-paper p-6 shadow-card md:p-8">
-      <div>
-        <h2 id="gas-topup" className="font-display text-2xl">เติมค่าแก๊ส (Sepolia ETH)</h2>
-        <p className="text-ink-soft">ระบบใช้ ETH ทดสอบในกระเป๋านี้จ่ายค่าบันทึกเกียรติบัตรลงบล็อกเชน ไม่มีมูลค่าจริง แต่ faucet แจกจำกัดต่อวัน ควรตุนไว้ก่อนวันเดโม</p>
+    <section id="gas" aria-labelledby="gas-topup" className="flex scroll-mt-24 flex-col gap-5 rounded-lg bg-paper p-5 shadow-card md:p-6">
+      <div className="flex flex-col gap-1">
+        <h2 id="gas-topup" className="text-xl">เติมค่าแก๊ส</h2>
+        <p className="max-w-[70ch] text-ink-soft">ระบบใช้เหรียญทดสอบ Sepolia ETH ในกระเป๋านี้จ่ายค่าบันทึกเกียรติบัตรลงบล็อกเชน ไม่มีมูลค่าจริง แต่ละแหล่งแจกจำกัดต่อวัน ควรเติมไว้ก่อนวันสาธิต</p>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md border border-field px-4 py-2">
+        <code className="min-w-0 break-all" aria-label="ที่อยู่กระเป๋าระบบ">{address}</code>
+        <button type="button" onClick={copy} className="inline-flex min-h-11 items-center font-medium underline">คัดลอกที่อยู่กระเป๋า</button>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[auto_1fr]">
-        <div className="flex flex-col items-center gap-3">
+      <div className="flex flex-col gap-2">
+        <h3 className="text-lg">รับเหรียญทดสอบ</h3>
+        <p className="text-ink-soft">คัดลอกที่อยู่ด้านบน แล้ววางในหน้าที่เปิดขึ้นมา</p>
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          {FAUCETS.map((f) => (
+            <li key={f.name}>
+              <a href={f.url} target="_blank" rel="noreferrer noopener" className="flex h-full min-h-12 flex-col justify-center rounded-md border border-field px-4 py-2 transition-colors duration-150 hover:bg-surface">
+                <span className="font-medium underline">{f.name}</span>
+                <span className="text-ink-soft">{f.note}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <form onSubmit={(e) => void send(e)} className="flex flex-col gap-2">
+        <h3 className="text-lg">โอนจาก MetaMask ของคุณ</h3>
+        {hasWallet ? (
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-40"><TextField label="จำนวน (ETH)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} hint="ไม่เกิน 1 ETH ต่อครั้ง" /></div>
+            <Button type="submit" loading={busy} className="mb-7">เติมจาก MetaMask</Button>
+          </div>
+        ) : (
+          <p className="text-ink-soft">ไม่พบกระเป๋าในเบราว์เซอร์นี้ ติดตั้ง <a href="https://metamask.io/download/" target="_blank" rel="noreferrer noopener" className="underline">MetaMask</a> แล้วรีเฟรชหน้า หรือรับเหรียญทดสอบจากแหล่งด้านบน</p>
+        )}
+        <FormError code={error} />
+        {hash && <p>ส่งแล้ว: <a href={`${explorer}/tx/${hash}`} target="_blank" rel="noreferrer noopener" className="underline">ดูธุรกรรมบน Etherscan</a> · ยอดในหน้านี้จะอัปเดตเองใน 20 วินาที</p>}
+      </form>
+
+      <details className="rounded-md border border-field">
+        <summary className="min-h-12 cursor-pointer rounded-md px-4 py-3 font-medium">แสดงคิวอาร์โค้ด</summary>
+        <div className="flex flex-wrap items-center gap-4 border-t border-rule p-4">
           {qr ? <img src={qr} alt="คิวอาร์โค้ดที่อยู่กระเป๋าระบบสำหรับโอน Sepolia ETH" className="size-44 rounded-md border border-field" /> : <span className="size-44 rounded-md bg-surface" />}
-          <p className="max-w-44 text-center text-ink-soft">สแกนด้วยแอปกระเป๋าบนมือถือเพื่อโอนเข้า</p>
+          <p className="min-w-0 max-w-[32ch] text-ink-soft">สแกนด้วยแอปกระเป๋าบนมือถือเพื่อโอนเข้า</p>
         </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <span className="font-medium">ที่อยู่กระเป๋าระบบ</span>
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="min-w-0 break-all rounded-md bg-surface px-3 py-2 text-sm">{address}</code>
-              <Button variant="secondary" className="min-h-11 px-4" onClick={copy}>คัดลอก</Button>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <span className="font-medium">1. รับฟรีจาก faucet</span>
-            <p className="text-ink-soft">คัดลอกที่อยู่ด้านบน แล้ววางในหน้า faucet (เปิดในแท็บใหม่)</p>
-            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {FAUCETS.map((f) => (
-                <li key={f.name}>
-                  <a href={f.url} target="_blank" rel="noreferrer noopener"
-                    className="group flex min-h-12 flex-col justify-center rounded-[1.75rem] border border-field px-6 py-2 transition-colors duration-150 hover:bg-brand">
-                    <span className="font-medium">{f.name} ↗</span>
-                    <span className="text-ink-soft group-hover:text-ink">{f.note}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <form onSubmit={(e) => void send(e)} className="flex flex-col gap-2">
-            <span className="font-medium">2. โอนจาก MetaMask ของคุณ</span>
-            {hasWallet ? (
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="w-40"><TextField label="จำนวน (ETH)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} hint="ไม่เกิน 1 ETH ต่อครั้ง" /></div>
-                <Button type="submit" loading={busy} className="mb-7">เติมจาก MetaMask</Button>
-              </div>
-            ) : (
-              <p className="text-ink-soft">ไม่พบกระเป๋าในเบราว์เซอร์นี้ ติดตั้ง <a href="https://metamask.io/download/" target="_blank" rel="noreferrer noopener" className="underline">MetaMask</a> แล้วรีเฟรชหน้า หรือใช้วิธีที่ 1 / สแกนคิวอาร์โค้ด</p>
-            )}
-            <FormError code={error} />
-            {hash && <p>ส่งแล้ว: <a href={`${explorer}/tx/${hash}`} target="_blank" rel="noreferrer noopener" className="underline">ดูธุรกรรมบน Etherscan</a> · ยอดในหน้านี้จะอัปเดตเองใน 20 วินาที</p>}
-          </form>
-        </div>
-      </div>
+      </details>
     </section>
   )
 }

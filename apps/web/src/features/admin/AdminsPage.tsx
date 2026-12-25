@@ -1,8 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
+import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
+import { LoadError } from '../../components/ui/LoadError'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { SkeletonRows } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
 import { thaiDate } from '../../lib/format'
 import { USER_ROLE_LABEL } from '../../lib/labels'
@@ -10,61 +13,75 @@ import { notifyResult } from '../../lib/notify'
 import { listStaff, managePlatformAdmin, type AdminUser } from '../../services/admin'
 import { useAuth } from '../auth/useAuth'
 import { useReauth } from '../auth/useReauth'
-import { SkeletonRows } from '../../components/ui/Skeleton'
+import { Face } from './parts'
 
-/** /admin/admins (super_admin, PROJECT_PLAN §8): add or remove platform staff; both need a fresh identity check. */
+/** /admin/admins (super_admin, PROJECT_PLAN §8): who the platform staff are; adding and removing need a fresh identity check. */
 export function AdminsPage() {
   const qc = useQueryClient()
   const { profile } = useAuth()
   const { ensure, dialog } = useReauth()
+  const [adding, setAdding] = useState(false)
   const [email, setEmail] = useState('')
-  const [busy, setBusy] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<AdminUser | null>(null)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const q = useQuery({ queryKey: ['admin-staff'], queryFn: listStaff })
 
+  // The row that opened the question is gone with the person: the focus goes to the page heading.
+  const removed = useRef(false)
+  useLayoutEffect(() => { if (!removing && removed.current) { removed.current = false; document.getElementById('page-heading')?.focus() } }, [removing])
+
   const run = async (action: 'add' | 'remove', mail: string) => {
+    if (busy) return
+    if (!mail) return setError('invalid_email')
     setError(null)
     if (!(await ensure())) return setError('reauth_required')
-    setBusy(`${action}:${mail}`)
+    setBusy(true)
     const r = await managePlatformAdmin(action, mail)
-    setBusy(null)
-    notifyResult(r, action === 'add' ? (r.ok && r.data.invited ? 'เพิ่มเจ้าหน้าที่ระบบแล้ว และส่งอีเมลตั้งรหัสผ่านให้แล้ว' : 'เพิ่มเจ้าหน้าที่ระบบแล้ว') : 'ถอดเจ้าหน้าที่ระบบแล้ว')
-    if (!r.ok) return setError(r.code)
-    if (action === 'add') setEmail('')
-    await qc.invalidateQueries({ queryKey: ['admin-staff'] })
+    if (r.ok) await qc.invalidateQueries({ queryKey: ['admin-staff'] })
+    setBusy(false)
+    if (!r.ok) return setError(r.code) // the panel stays, with what was typed
+    notifyResult(r, action === 'remove' ? 'ถอดเจ้าหน้าที่ระบบแล้ว' : r.data.invited ? 'เพิ่มเจ้าหน้าที่ระบบแล้ว และส่งอีเมลตั้งรหัสผ่านให้แล้ว' : 'เพิ่มเจ้าหน้าที่ระบบแล้ว')
+    if (action === 'add') { setEmail(''); setAdding(false) } else { removed.current = true; setRemoving(null) }
   }
+  const add = (e: FormEvent) => { e.preventDefault(); void run('add', email.trim()) }
 
   return (
-    <section className="flex flex-col gap-8">
-      <PageHeader title="เจ้าหน้าที่ระบบ" lead="เจ้าหน้าที่ระบบอนุมัติสถาบัน ดูแลผู้ใช้ และดูประวัติการทำรายการได้" />
-
-      <form
-        className="flex max-w-2xl flex-col gap-4 rounded-lg bg-paper p-6 shadow-card md:p-8"
-        onSubmit={(e) => { e.preventDefault(); void run('add', email.trim()) }}
-      >
-        <h2 className="text-[1.625rem]">เพิ่มเจ้าหน้าที่ระบบ</h2>
-        <TextField label="อีเมล" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} hint="ถ้ายังไม่มีบัญชี ระบบจะส่งอีเมลให้ตั้งรหัสผ่าน" />
-        <FormError code={error} />
-        <Button type="submit" loading={busy === `add:${email.trim()}`} className="self-start">เพิ่มเจ้าหน้าที่ระบบ</Button>
-      </form>
-
-      {q.isPending && <SkeletonRows />}
-      {q.isError && <FormError code="network_error" />}
-      {q.data && (
-        <ul className="flex flex-col">
-          {q.data.map((u: AdminUser) => (
-            <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-rule py-4 last:border-b">
-              <span className="flex flex-col">
-                <span className="font-medium">{u.name}</span>
-                <span className="text-sm text-ink-soft">{u.email} · {USER_ROLE_LABEL[u.role]} · ตั้งแต่ {thaiDate(u.created_at)}</span>
+    <section className="flex flex-col gap-6">
+      <PageHeader title="เจ้าหน้าที่ระบบ" lead="เจ้าหน้าที่ระบบอนุมัติสถาบัน ดูแลผู้ใช้ และดูประวัติการทำรายการได้" actions={<Button onClick={() => { setError(null); setAdding(true) }}>เพิ่มเจ้าหน้าที่ระบบ</Button>} />
+      {q.isPending ? <SkeletonRows /> : q.isLoadingError ? <LoadError onRetry={q.refetch} /> : (
+        <ul aria-label="เจ้าหน้าที่ระบบ" className="overflow-hidden rounded-lg bg-paper shadow-card">
+          {q.data?.map((u) => (
+            <li key={u.id} className="flex items-center gap-3 border-t border-rule p-4 first:border-t-0 sm:gap-4 sm:px-5">
+              <Face user={u} className="size-13" />
+              <span className="min-w-0 flex-1">
+                <span className="block wrap-anywhere font-medium">{u.name}</span>
+                <span className="block wrap-anywhere text-ink-soft">{u.email}</span>
+                <span className="block">{USER_ROLE_LABEL[u.role]}<span className="max-sm:hidden"> · </span><span className="max-sm:block">ตั้งแต่ {thaiDate(u.created_at)}</span></span>
               </span>
-              {u.role === 'platform_admin' && u.id !== profile?.id && (
-                <Button variant="secondary" loading={busy === `remove:${u.email}`} onClick={() => void run('remove', u.email)}>ถอดเจ้าหน้าที่ระบบ</Button>
-              )}
+              {u.id === profile?.id ? <span className="font-medium">คุณ</span>
+                : u.role === 'platform_admin' && <button type="button" onClick={() => { setError(null); setRemoving(u) }} aria-label={`ถอด ${u.name}`} className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium underline">ถอด</button>}
             </li>
           ))}
         </ul>
       )}
+
+      <Dialog side open={adding} locked={busy} title="เพิ่มเจ้าหน้าที่ระบบ" onClose={() => setAdding(false)}>
+        <form noValidate onSubmit={add} className="flex flex-col gap-4">
+          <TextField label="อีเมล" type="email" autoComplete="off" value={email} readOnly={busy} onChange={(e) => setEmail(e.target.value)} hint="ถ้ายังไม่มีบัญชี ระบบจะส่งอีเมลให้ตั้งรหัสผ่าน" />
+          <FormError code={error} />
+          <Button type="submit" loading={busy} className="self-start">เพิ่มเจ้าหน้าที่ระบบ</Button>
+        </form>
+      </Dialog>
+      <Dialog open={removing !== null} locked={busy} title="ต้องการถอดเจ้าหน้าที่ระบบหรือไม่" onClose={() => setRemoving(null)}>
+        <p><span className="block wrap-anywhere font-medium">{removing?.name}</span><span className="block wrap-anywhere">{removing?.email}</span></p>
+        <p>บัญชียังใช้งานได้ตามปกติ บทบาทจะกลับเป็น "{USER_ROLE_LABEL.learner}" และเข้าหน้าเจ้าหน้าที่ระบบไม่ได้อีก</p>
+        <FormError code={error} />
+        <div className="flex flex-wrap gap-3">
+          <Button loading={busy} onClick={() => { if (removing) void run('remove', removing.email) }}>ถอดเจ้าหน้าที่ระบบ</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => setRemoving(null)}>ยกเลิก</Button>
+        </div>
+      </Dialog>
       {dialog}
     </section>
   )
