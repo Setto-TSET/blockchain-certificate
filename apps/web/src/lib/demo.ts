@@ -17,12 +17,13 @@ import type { VerifyBatchResult, VerifyQuery, VerifyResult } from '../services/v
  */
 export const DEMO = import.meta.env.VITE_DEMO_MODE === 'true' && import.meta.env.VITE_VERCEL_ENV !== 'production'
 
-export type DemoRole = 'learner' | 'issuer' | 'institution_admin' | 'platform_admin'
+export type DemoRole = 'learner' | 'issuer' | 'institution_admin' | 'platform_admin' | 'super_admin'
 export const DEMO_ROLES: { role: DemoRole; label: string; hint: string }[] = [
   { role: 'learner', label: 'ผู้ใช้ทั่วไป/นักเรียน', hint: 'แฟ้มสะสมผลงาน เกียรติบัตรที่ได้รับ อัปโหลดผลงาน' },
   { role: 'issuer', label: 'ผู้มีสิทธิ์ออกเกียรติบัตร', hint: 'ครู/อาจารย์ที่ออกและเพิกถอนเกียรติบัตรได้' },
   { role: 'institution_admin', label: 'ผู้ดูแลสถาบัน', hint: 'ข้อมูลสถาบัน ออกเกียรติบัตร เกียรติบัตรที่ออกแล้ว' },
   { role: 'platform_admin', label: 'เจ้าหน้าที่ระบบ', hint: 'หน้าของเจ้าหน้าที่ระบบ' },
+  { role: 'super_admin', label: 'ผู้ดูแลระบบสูงสุด', hint: 'ทุกหน้า รวมค่าแก๊สและประวัติทุกหมวด' },
 ]
 
 export const DEMO_INST_ID = '00000000-0000-4000-8000-0000000000d1'
@@ -72,10 +73,11 @@ const profiles: Record<DemoRole, Profile> = {
   issuer: profile('educator', 'สุดารัตน์', 'วงศ์ศรี', { position: 'อาจารย์ประจำสาขาวิทยาการคอมพิวเตอร์' }),
   institution_admin: profile('institution_admin', 'วิภาวดี', 'แสงทอง', {}),
   platform_admin: profile('platform_admin', 'ปกรณ์', 'ศรีสุข', {}),
+  super_admin: profile('super_admin', 'อรทัย', 'มั่นคง', {}),
 }
 function profile(role: UserRole, first: string, last: string, over: Partial<Profile>): Profile {
   return {
-    id: `00000000-0000-4000-8000-00000000000${['learner', 'educator', 'institution_admin', 'platform_admin'].indexOf(role) + 1}`,
+    id: `00000000-0000-4000-8000-00000000000${['learner', 'educator', 'institution_admin', 'platform_admin', 'super_admin'].indexOf(role) + 1}`,
     role, email: `${role}@example.ac.th`, first_name: first, last_name: last, avatar_url: null, address: null, bio: null, skills: [],
     university: null, education_level: null, position: null, visibility: 'link_only', share_slug: null, is_active: true,
     two_factor_enabled: false, ...over,
@@ -87,6 +89,7 @@ const memberships: Record<DemoRole, Membership[]> = {
   issuer: [{ institution_id: INST_ID, member_role: 'issuer', institution_name: institution.name }],
   institution_admin: [{ institution_id: INST_ID, member_role: 'owner', institution_name: institution.name }],
   platform_admin: [],
+  super_admin: [],
 }
 
 let issued: IssuedCert[] = [
@@ -111,6 +114,7 @@ const notifications: Record<DemoRole, AppNotification[]> = {
   issuer: [],
   institution_admin: [note('n3', 'มีคำขอเข้าร่วมสถาบันใหม่', institution.name, `/institution/${INST_ID}/requests`, 1)],
   platform_admin: [note('n4', 'คำขออนุมัติสถาบันใหม่', 'ศูนย์ฝึกอบรมทักษะดิจิทัลตัวอย่าง', '/admin/requests', 1), note('n5', 'คำขออนุมัติสถาบันใหม่', 'โรงเรียนมัธยมตัวอย่างวิทยา', '/admin/requests', 2)],
+  super_admin: [],
 }
 
 let portfolio: PortfolioItem[] = [
@@ -120,7 +124,7 @@ let portfolio: PortfolioItem[] = [
 
 // Institutions waiting for staff (admin pages)
 let adminInstitutions: AdminInstitution[] = [
-  { ...institution, created_at: days(60), approved_at: days(58), request: null },
+  { ...institution, created_at: days(60), approved_at: days(58), request: null, wallet_address: '0xdemo' },
   {
     id: '00000000-0000-4000-8000-0000000000d2', name: 'โรงเรียนมัธยมตัวอย่างวิทยา', address: '12 ถนนมิตรภาพ ตำบลในเมือง อำเภอเมือง จังหวัดขอนแก่น 40000',
     contact_email: 'admin@school.example.ac.th', website: null, status: 'pending', created_at: days(2), approved_at: null,
@@ -130,6 +134,18 @@ let adminInstitutions: AdminInstitution[] = [
     id: '00000000-0000-4000-8000-0000000000d3', name: 'ศูนย์ฝึกอบรมทักษะดิจิทัลตัวอย่าง', address: '45 ถนนนิมมานเหมินท์ ตำบลสุเทพ อำเภอเมือง จังหวัดเชียงใหม่ 50200',
     contact_email: 'contact@training.example.com', website: 'https://training.example.com', status: 'pending', created_at: days(1), approved_at: null,
     request: { id: 'r3', created_at: days(1) },
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000d6', name: 'วิทยาลัยการอาชีพตัวอย่าง', address: '7 ถนนเพชรเกษม ตำบลหาดใหญ่ อำเภอหาดใหญ่ จังหวัดสงขลา 90110',
+    contact_email: 'info@college.example.ac.th', website: 'https://college.example.ac.th', status: 'approved', created_at: days(33), approved_at: days(31), request: null, wallet_address: null,
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000d7', name: 'ศูนย์ภาษาตัวอย่าง', address: '101 ถนนสีลม แขวงสีลม เขตบางรัก กรุงเทพฯ 10500',
+    contact_email: 'hello@language.example.com', website: 'https://language.example.com', status: 'suspended', created_at: days(90), approved_at: days(88), request: null, wallet_address: '0xdemo',
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000d8', name: 'ชมรมถ่ายภาพตัวอย่าง', address: '3 ถนนราชดำเนิน ตำบลในเมือง อำเภอเมือง จังหวัดนครราชสีมา 30000',
+    contact_email: 'club@photo.example.com', website: null, status: 'suspended', created_at: days(20), approved_at: null, request: null,
   },
 ]
 
@@ -322,8 +338,12 @@ export const demo = {
   async setInstitutionApproval(id: string, approve: boolean): Promise<Result<ApprovalResult>> {
     await wait(1200)
     const status = approve ? 'approved' : 'suspended'
-    adminInstitutions = adminInstitutions.map((i) => (i.id === id ? { ...i, status, approved_at: approve ? now() : i.approved_at, request: null } : i))
+    adminInstitutions = adminInstitutions.map((i) => (i.id === id ? { ...i, status, approved_at: approve ? now() : i.approved_at, request: null, wallet_address: approve ? '0xdemo' : i.wallet_address } : i))
     return ok({ id, status, tx_hash: '0xdemo' })
+  },
+  async institutionCounts(id: string): Promise<{ certificates: number; members: number }> {
+    await wait(300)
+    return id === INST_ID ? { certificates: issued.filter((c) => c.issued_at).length, members: Object.values(memberships).filter((m) => m.length > 0).length } : { certificates: 0, members: 0 }
   },
   async addShareSlug(slug: string): Promise<Result> {
     await wait()
