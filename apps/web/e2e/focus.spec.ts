@@ -40,6 +40,18 @@ for (const [key, size] of [['Tab', [375, 812]], ['Shift+Tab', [1280, 800]]] as c
   })
 }
 
+for (const size of [[375, 667], [1280, 500]] as const) {
+  test(`Shift+Tab while selecting keeps clear of the bar with the count at ${size[0]}px`, async ({ page }) => {
+    await open(page, '/me/documents', [...size])
+    await page.getByRole('button', { name: 'เลือกหลายรายการ' }).click()
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await page.getByRole('checkbox').last().focus()
+    const { reached, covered } = await walk(page, 'Shift+Tab', 6)
+    expect(covered).toEqual([])
+    expect(reached.length).toBe(6) // two tick boxes, four filters
+  })
+}
+
 test('after a partial upload the refused file is still on the screen', async ({ page }) => {
   await open(page, '/me/documents?add=1', [375, 667])
   const file = (name: string) => fileURLToPath(new URL(name, import.meta.url))
