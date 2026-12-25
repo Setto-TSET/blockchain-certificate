@@ -54,3 +54,22 @@ test('several at once on a phone; a document the blockchain did not take stays u
   await expect(strip).toBeHidden({ timeout: 15_000 })
   await expect(queue(page)).toBeVisible()
 })
+
+test('on a low screen the answers of a document are in view at once, and so is the question they open', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await signIn(page, '/admin/requests?tab=doc')
+  const name = 'เกียรติบัตรอบรมปฐมพยาบาล'
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+  await expect(page.getByRole('button', { name: `ยืนยัน ${name}` })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: `ปฏิเสธ ${name}` })).toBeInViewport({ ratio: 1 })
+
+  // The bar does not cover what the keyboard reaches behind it.
+  const link = page.getByRole('link', { name: /เปิดในแท็บใหม่/ })
+  await link.focus()
+  const [a, b] = [await link.boundingBox(), await page.getByRole('button', { name: `ยืนยัน ${name}` }).boundingBox()]
+  expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y)
+
+  await page.getByRole('button', { name: `ปฏิเสธ ${name}` }).click()
+  await expect(page.getByRole('textbox', { name: /เหตุผล/ })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'ปฏิเสธ', exact: true })).toBeInViewport({ ratio: 1 })
+})

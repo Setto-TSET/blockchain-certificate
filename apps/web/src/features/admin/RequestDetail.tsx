@@ -57,18 +57,20 @@ export function RequestDetail({ req, own, reason, onReason, sending, onSend }: {
         {req.kind === 'inst' && <p className="text-ink-soft">เปิดเว็บไซต์และตรวจที่อยู่ก่อนยืนยันว่าสถาบันมีอยู่จริง</p>}
 
         {own ? <p className="rounded-md bg-surface-sunk p-4">คุณอัปโหลดเอกสารนี้เอง ต้องให้เจ้าหน้าที่คนอื่นตรวจ</p>
-          : text ? (
+          : text && (
             <Question key={ask} title={text.title} yes={ask === 'approve' ? 'ยืนยัน' : 'ปฏิเสธ'} doing={sending ? text.doing : undefined} onNo={close} onYes={() => onSend(ask === 'approve')}
               reason={text.reason ? { label: text.reason, value: reason, onChange: onReason, required: true } : undefined}>
               {text.note && <p>{text.note}</p>}
             </Question>
-          ) : (
-            <div className="flex flex-wrap gap-3">
-              <Button {...opener('approve')} aria-label={`ยืนยัน ${name}`}>ยืนยัน</Button>
-              <Button variant="secondary" {...opener('reject')} aria-label={`ปฏิเสธ ${name}`}>ปฏิเสธ</Button>
-            </div>
           )}
       </div>
+      {/* In the scrolling panel, not in the block above, so that it stays at the bottom however short the panel is. */}
+      {!own && !text && (
+        <div className="flex flex-wrap gap-3 px-4 pb-4 sm:px-6 sm:pb-6 lg:sticky lg:bottom-0 lg:border-t lg:border-rule lg:bg-paper lg:py-4">
+          <Button {...opener('approve')} aria-label={`ยืนยัน ${name}`}>ยืนยัน</Button>
+          <Button variant="secondary" {...opener('reject')} aria-label={`ปฏิเสธ ${name}`}>ปฏิเสธ</Button>
+        </div>
+      )}
     </>
   )
 }

@@ -12,6 +12,7 @@ import { StickyActions } from '../../components/ui/StickyActions'
 import { focusHeading } from '../../lib/focus'
 import { USER_ROLE_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
+import { useRoomBelow } from '../../lib/useRoomBelow'
 import { useWide } from '../../lib/useWide'
 import { anchorFile } from '../../services/admin'
 import { useAuth } from '../auth/useAuth'
@@ -79,6 +80,7 @@ export function RequestsPage() {
   const toDetail = useRef<boolean | 'if free'>(false)
   const list = useRef({ top: 0, row: '' })
   const pane = useRef<HTMLDivElement>(null)
+  useRoomBelow(pane)
   const wasOver = useRef(false)
   /** Nobody has the focus, or it is in the pane: it may be moved within it. */
   const free = () => { const at = document.activeElement; return !at || at === document.body || Boolean(pane.current?.contains(at)) }
@@ -254,7 +256,7 @@ export function RequestsPage() {
                   {!picked && open && shown.includes(open) && <span className="tabular text-ink-soft">{shown.indexOf(open) + 1} จาก {countText(q.count(tab)) ?? shown.length}</span>}
                 </div>
               )}
-              <div key={picked ? 'picked' : open ? idOf(open) : 'none'} className={`${PANE} lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto`}>
+              <div key={picked ? 'picked' : open ? idOf(open) : 'none'} className={`${PANE} lg:max-h-[max(20rem,var(--room,calc(100dvh-8rem)))] lg:scroll-pb-24 lg:overflow-y-auto`}>
                 {picked ? <RequestBatch chosen={chosen} reason={reasons.batch ?? ''} onReason={(v) => setReasons((all) => ({ ...all, batch: v }))} ensure={ensure} onBusy={(b) => flushSync(() => setSending(b))} onEnd={endBatch} onClose={closeBatch} />
                   : open ? <RequestDetail req={open} own={isOwn(open)} reason={reasons[idOf(open)] ?? ''} onReason={(v) => setReasons((all) => ({ ...all, [idOf(open)]: v }))} sending={sending} onSend={(approve) => send(open, approve)} />
                     : !wanted ? null : q.missing.length > 0 ? (

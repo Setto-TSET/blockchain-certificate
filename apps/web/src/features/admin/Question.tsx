@@ -22,7 +22,7 @@ export function Question({ title, children, yes, danger = false, doing, reason, 
   const live = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => { live.current = true; heading.current?.focus(); return () => { live.current = false } }, [])
+  useEffect(() => { live.current = true; heading.current?.focus(); heading.current?.closest('form')?.scrollIntoView?.({ block: 'nearest' }); return () => { live.current = false } }, [])
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (busy) return
