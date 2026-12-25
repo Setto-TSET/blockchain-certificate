@@ -72,3 +72,12 @@ test('after a partial upload the refused file is still on the screen', async ({ 
   await expect(panel.getByRole('button', { name: 'ปิด' })).toBeEnabled() // the run has ended
   await expect(panel.getByRole('button', { name: 'นำ verify-files.spec ออก' })).toBeInViewport()
 })
+
+test('the letter in an empty profile picture is in the middle', async ({ page }) => {
+  await open(page, '/me/profile', [375, 812])
+  const off = await page.locator('main .aspect-\\[4\\/5\\] span').first().evaluate((letter) => {
+    const [a, b] = [letter, letter.closest('.aspect-\\[4\\/5\\]')!].map((e) => e.getBoundingClientRect())
+    return [a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2].map(Math.abs)
+  })
+  expect(Math.max(...off)).toBeLessThan(2)
+})

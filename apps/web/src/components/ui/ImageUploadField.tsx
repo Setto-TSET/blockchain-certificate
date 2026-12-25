@@ -46,7 +46,8 @@ export function ImageUploadField({ target, current, name, label, shape = 'portra
 
   return (
     <div className="flex flex-wrap items-end gap-5">
-      <div className={`overflow-hidden rounded-lg border border-field ${shape === 'portrait' ? 'aspect-[4/5] w-36' : 'aspect-square w-36'}`}>
+      {/* Without a picture ProfileCover is a poster with its mark at the top left, as on the cards; here the mark stands alone, in the middle. */}
+      <div className={`overflow-hidden rounded-lg border border-field [&>div]:items-center [&>div]:justify-center ${shape === 'portrait' ? 'aspect-[4/5] w-36' : 'aspect-square w-36'}`}>
         <ProfileCover name={name} image={current} fit={shape === 'square' ? 'contain' : 'cover'} />
       </div>
       <div className="flex flex-col gap-2">
