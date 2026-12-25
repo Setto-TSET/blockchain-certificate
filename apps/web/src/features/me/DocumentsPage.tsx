@@ -67,7 +67,7 @@ export function DocumentsPage() {
   const up = useUploads(adding, () => { clear(); go(null) })
   const docs = docsOf(certs.data ?? [], items.data ?? [])
   const loading = certs.isPending || items.isPending
-  const failed = certs.isError || items.isError
+  const failed = certs.isLoadingError || items.isLoadingError // nothing to show; a refresh that failed keeps the list
   const wanted = params.get('doc')
   const open = loading ? null : docs.find((d) => docKey(d) === wanted) ?? null
 

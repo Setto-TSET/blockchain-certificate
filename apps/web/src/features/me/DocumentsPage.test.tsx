@@ -91,6 +91,19 @@ describe('folder', () => {
     expect(heading()).toHaveFocus()
   })
 
+  it('a refresh that fails keeps the list, and does not call it incomplete', async () => {
+    vi.mocked(setItemPublic).mockResolvedValue({ ok: true, data: undefined })
+    const user = show('/me/documents?doc=item-p1')
+    const panel = within(await screen.findByRole('dialog', { name: 'โครงงาน' }))
+    vi.mocked(listPortfolio).mockRejectedValue(new Error('down'))
+    await user.click(panel.getByRole('checkbox', { name: 'แสดงในแฟ้มที่แชร์' })) // reads the list again
+    await waitFor(() => expect(listPortfolio).toHaveBeenCalledTimes(2))
+    await act(() => new Promise((r) => setTimeout(r)))
+    expect(cards()).toBe(3)
+    expect(screen.queryByText('รายการด้านล่างยังไม่ครบ')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'ลองอีกครั้ง' })).toBeNull()
+  })
+
   it('a retry that fails again leaves the focus on the heading', async () => {
     vi.mocked(listReceived).mockRejectedValue(new Error('down'))
     vi.mocked(listPortfolio).mockRejectedValue(new Error('down'))
