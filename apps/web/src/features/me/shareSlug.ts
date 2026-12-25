@@ -1,9 +1,9 @@
 import type { Result } from '../auth/session'
-import { newShareSlug, updateProfile, type ProfilePatch } from '../../services/profile'
+import { addShareSlug, newShareSlug, updateProfile, type ProfilePatch } from '../../services/profile'
 
-/** Saves `patch` with a first link for the folder. Only for a profile without one: links already sent must keep working.
- *  A taken code is tried once more. */
+/** Makes the folder's first link if it has none (a taken code is tried once more), then saves `patch`. */
 export async function saveWithNewLink(userId: string, patch: ProfilePatch): Promise<Result> {
-  const r = await updateProfile(userId, { ...patch, share_slug: newShareSlug() })
-  return !r.ok && r.code === 'conflict' ? updateProfile(userId, { ...patch, share_slug: newShareSlug() }) : r
+  let r = await addShareSlug(userId, newShareSlug())
+  if (!r.ok && r.code === 'conflict') r = await addShareSlug(userId, newShareSlug())
+  return r.ok && Object.keys(patch).length > 0 ? updateProfile(userId, patch) : r
 }

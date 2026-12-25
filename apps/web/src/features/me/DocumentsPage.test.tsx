@@ -9,7 +9,7 @@ import type { Result } from '../../features/auth/session'
 import { deletePortfolioItem, listPortfolio, listReceived, setItemPublic, uploadPortfolioFile, type PortfolioItem, type ReceivedCert } from '../../services/portfolio'
 import { msgOf } from '../../lib/messages'
 import { dismissToast, subscribeToasts } from '../../lib/notify'
-import { updateProfile } from '../../services/profile'
+import { addShareSlug, updateProfile } from '../../services/profile'
 import { createBundleShare } from '../../services/shares'
 import type { Profile } from '../auth/session'
 import { AuthContext, type AuthState } from '../auth/useAuth'
@@ -20,7 +20,7 @@ vi.mock('../../services/portfolio', async (orig) => ({
   ...(await orig<typeof import('../../services/portfolio')>()),
   deletePortfolioItem: vi.fn(), listPortfolio: vi.fn(), listReceived: vi.fn(), setItemPublic: vi.fn(), signedUrl: vi.fn(), uploadPortfolioFile: vi.fn(),
 }))
-vi.mock('../../services/profile', async (orig) => ({ ...(await orig<typeof import('../../services/profile')>()), updateProfile: vi.fn() }))
+vi.mock('../../services/profile', async (orig) => ({ ...(await orig<typeof import('../../services/profile')>()), updateProfile: vi.fn(), addShareSlug: vi.fn() }))
 vi.mock('../../services/shares', () => ({
   createBundleShare: vi.fn(), createShareLink: vi.fn(), listCertShareLinks: vi.fn(async () => []), listShareLinks: vi.fn(async () => []), revokeShareLink: vi.fn(),
 }))
@@ -459,10 +459,11 @@ describe('sharing the folder', () => {
     expect(box.getByRole('link', { name: 'เปลี่ยนว่าใครเห็นแฟ้มได้' })).toHaveAttribute('href', '/me/profile#privacy')
   })
   it('a new account makes its first link here, without a change of level', async () => {
-    vi.mocked(updateProfile).mockResolvedValue({ ok: true, data: undefined })
+    vi.mocked(addShareSlug).mockResolvedValue({ ok: true, data: undefined })
     const user = show(undefined, { share_slug: null })
     await user.click(screen.getByRole('button', { name: 'แชร์แฟ้ม' }))
     await user.click(screen.getByRole('button', { name: 'สร้างลิงก์แชร์' }))
-    expect(updateProfile).toHaveBeenCalledWith('u1', { share_slug: expect.stringMatching(/^[a-z0-9]{10}$/) })
+    expect(addShareSlug).toHaveBeenCalledWith('u1', expect.stringMatching(/^[a-z0-9]{10}$/))
+    expect(updateProfile).not.toHaveBeenCalled()
   })
 })

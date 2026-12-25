@@ -325,6 +325,13 @@ export const demo = {
     adminInstitutions = adminInstitutions.map((i) => (i.id === id ? { ...i, status, approved_at: approve ? now() : i.approved_at, request: null } : i))
     return ok({ id, status, tx_hash: '0xdemo' })
   },
+  async addShareSlug(slug: string): Promise<Result> {
+    await wait()
+    const role = demoRole()
+    if (role && !profiles[role].share_slug) profiles[role] = { ...profiles[role], share_slug: slug }
+    emit()
+    return ok(undefined)
+  },
   async updateProfile(patch: ProfilePatch): Promise<Result> {
     await wait()
     const role = demoRole()

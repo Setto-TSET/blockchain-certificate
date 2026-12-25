@@ -23,9 +23,9 @@ type FieldErrors = { first_name?: string; last_name?: string; phone?: string }
 const FIELD_ID = { first_name: 'profile-first', last_name: 'profile-last', phone: 'profile-phone' } as const
 
 const VISIBILITY_HINT: Record<Profile['visibility'], string> = {
-  public: 'สาธารณะ: ใครก็ค้นเจอและเปิดดูผลงานที่คุณเลือกให้แสดงได้',
-  link_only: 'จำกัด: เปิดดูได้เฉพาะคนที่คุณส่งลิงก์ให้',
-  private: 'ส่วนตัว: มีแค่คุณที่เห็น ลิงก์ที่เคยส่งไปจะเปิดไม่ได้',
+  public: 'ใครก็ค้นเจอและเปิดดูผลงานที่คุณเลือกให้แสดงได้',
+  link_only: 'เปิดดูได้เฉพาะคนที่คุณส่งลิงก์ให้',
+  private: 'มีแค่คุณที่เห็น ลิงก์ที่เคยส่งไปจะเปิดไม่ได้',
 }
 
 const isStaff = (p: Profile) => p.role === 'platform_admin' || p.role === 'super_admin'
@@ -100,10 +100,11 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
+    // Only what this save sends: an old value nobody touched must not block, say, making the folder private.
     const bad: FieldErrors = {
-      ...(f.first_name.trim() ? {} : { first_name: 'name_required' }),
-      ...(f.last_name.trim() ? {} : { last_name: 'last_name_required' }),
-      ...(f.phone.trim() && !/^[0-9+\-\s]{6,20}$/.test(f.phone.trim()) ? { phone: 'invalid_phone' } : {}),
+      ...(changes.first_name === '' ? { first_name: 'name_required' } : {}),
+      ...(changes.last_name === '' ? { last_name: 'last_name_required' } : {}),
+      ...(changes.phone && !/^[0-9+\-\s]{6,20}$/.test(changes.phone) ? { phone: 'invalid_phone' } : {}),
     }
     setErrors(bad)
     setError(null)
