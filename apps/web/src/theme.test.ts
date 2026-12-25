@@ -44,5 +44,6 @@ describe('source rules', () => {
   const bad = (re: RegExp) => lines.filter(({ l }) => re.test(l)).map(({ at }) => at)
   it('themes switch by token, never by a dark: class', () => expect(bad(/["'`\s]dark:[a-z[]/)).toEqual([]))
   it('ink is not a background under white text', () => expect(bad(/(?<![\w/-])bg-ink(?![\w/-])[^"'`]*text-on-dark/)).toEqual([]))
+  it('checkboxes and radios take their colour from a token, not the blue of the browser', () => expect(css).toMatch(/^html \{[^}]*accent-color: var\(--primary\)/m))
   it('no solid block shadows', () => expect(bad(/shadow-\[[^\]]*var\(--ink\)/)).toEqual([]))
 })

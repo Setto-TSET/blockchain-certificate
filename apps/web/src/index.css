@@ -134,6 +134,7 @@
 html {
   background: var(--surface);
   color: var(--ink);
+  accent-color: var(--primary); /* checkboxes and radios; blue by default */
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.65;
