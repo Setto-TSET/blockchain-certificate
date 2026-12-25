@@ -1,11 +1,12 @@
 import { formatGasAmount } from '../../lib/wallet'
+import { useLoadFailure } from '../../lib/useLoadFailure'
 import { useUrlState } from '../../lib/useUrlState'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { FilterChips } from '../../components/ui/FilterChips'
-import { LoadError } from '../../components/ui/LoadError'
+import { LoadError, RetryButton } from '../../components/ui/LoadError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { RANGE_LABEL, RangeFilter, rangeSince, type Range } from '../../components/ui/RangeFilter'
 import { StatCard } from '../../components/ui/StatCard'
@@ -89,9 +90,9 @@ const Phone = ({ children }: { children: string }) => <span className="md:hidden
 const Failed = ({ children = 'ไม่สำเร็จ' }: { children?: string }) => <StatusPill mark="bad">{children}</StatusPill>
 
 /** `lead`: the column that is the headline of a row on a phone. */
-function Table({ head, rows, lead, minWidth = '44rem' }: { head: string[]; rows: ReactNode[][]; lead: string; minWidth?: string }) {
+function Table({ title, head, rows, lead, minWidth = '44rem' }: { title: string; head: string[]; rows: ReactNode[][]; lead: string; minWidth?: string }) {
   return (
-    <DataTable compact stack="brief" pageSize={50} unit="รายการ" caption={head.join(' · ')} minWidth={minWidth} rows={rows} rowKey={(_, i) => String(i)}
+    <DataTable compact stack="brief" pageSize={50} unit="รายการ" caption={title} minWidth={minWidth} rows={rows} rowKey={(_, i) => String(i)}
       columns={head.map((h, j) => ({ head: h, lead: h === lead, cell: (r: ReactNode[]) => r[j] }))} />
   )
 }
@@ -116,6 +117,8 @@ export function LogsPage() {
   const site = useQuery({ queryKey: ['logs', 'site', tab, range], queryFn: () => listSiteLog(isSite(tab) ? tab : 'all', since), enabled: isSite(tab) })
   const [flow, setFlow] = useState<'' | 'in' | 'out'>('')
 
+  /** Without the explorer the API sends zeros, which are not known to be true. */
+  const read = wallet.data?.source_ok ?? false
   const out = formatGasAmount(wallet.data?.out_eth ?? '0').split(' ')
 
   const view = useMemo(() => ({
@@ -128,6 +131,7 @@ export function LogsPage() {
   }), [audit.data, logins.data, chain.data, certs.data, wallet.data, site.data, flow, q])
 
   const active = isSite(tab) ? site : { audit, logins, chain, wallet, certificates: certs, summary }[tab]
+  const failure = useLoadFailure(active)
   const exportable = isSite(tab) ? view.site.length > 0 : tab === 'summary' ? Boolean(summary.data)
     : ({ audit: view.audit, logins: view.logins, chain: view.chain, wallet: view.wallet, certificates: view.certs }[tab]?.length ?? 0) > 0
   const exportCsv = <T,>(category: ExportCategory, rows: T[], columns: CsvColumn<T>[]) => {
@@ -176,7 +180,7 @@ export function LogsPage() {
   const list = `${tab} ${range} ${flow} ${q}`
   const empty = q || (tab === 'wallet' && flow) ? (
     <EmptyState title="ไม่พบรายการที่ตรงกับเงื่อนไข" action={<Button variant="secondary" onClick={(e) => { setText(''); setFlow(''); focusHeading(e.currentTarget) }}>ล้างการค้นหา</Button>} />
-  ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" action={range !== 'all' ? <Button variant="secondary" onClick={() => setRange('all')}>ดูทั้งหมด</Button> : undefined} />
+  ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" action={range !== 'all' ? <Button variant="secondary" onClick={(e) => { setRange('all'); focusHeading(e.currentTarget) }}>ดูทั้งหมด</Button> : undefined} />
 
   return (
     <section className="flex flex-col gap-6">
@@ -191,25 +195,24 @@ export function LogsPage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        {active.isPending && <SkeletonRows />}
-        {active.isLoadingError && <LoadError code={active.error.message === 'forbidden' ? 'forbidden' : 'network_error'} onRetry={active.refetch} />}
+        {failure ? <LoadError code={failure} onRetry={active.refetch} /> : active.isPending && <SkeletonRows />}
 
         {isSite(tab) && site.data && (view.site.length ? (
-          <Table key={list} head={tab === 'all' ? ['เวลา', 'หมวด', 'ผู้เกี่ยวข้อง', 'รายการ', 'รายละเอียด', 'สถานะ'] : ['เวลา', 'ผู้เกี่ยวข้อง', 'รายการ', 'รายละเอียด', 'สถานะ']} minWidth="60rem" lead="รายการ" rows={view.site.map((r) => [
+          <Table key={list} title={TAB_LABEL[tab]} head={tab === 'all' ? ['เวลา', 'หมวด', 'ผู้เกี่ยวข้อง', 'รายการ', 'รายละเอียด', 'สถานะ'] : ['เวลา', 'ผู้เกี่ยวข้อง', 'รายการ', 'รายละเอียด', 'สถานะ']} minWidth="60rem" lead="รายการ" rows={view.site.map((r) => [
             <span className="whitespace-nowrap tabular">{when(r.at)}</span>, ...(tab === 'all' ? [SOURCE_LABEL[r.source] ?? r.source] : []), siteWho(r), siteAction(r),
             <span className="line-clamp-3 text-ink-soft">{siteDetail(r) || '—'}</span>, r.status === 'failed' ? <Failed /> : siteStatus(r) || '—',
           ])} />
         ) : empty)}
         {tab === 'audit' && audit.data && (view.audit.length ? <AuditTable key={list} brief rows={view.audit} /> : empty)}
         {tab === 'logins' && logins.data && (view.logins.length ? (
-          <Table key={list} head={['เวลา', 'อีเมล', 'ผล', 'IP', 'อุปกรณ์']} minWidth="52rem" lead="อีเมล" rows={view.logins.map((r) => [
+          <Table key={list} title={TAB_LABEL[tab]} head={['เวลา', 'อีเมล', 'ผล', 'IP', 'อุปกรณ์']} minWidth="52rem" lead="อีเมล" rows={view.logins.map((r) => [
             <span className="whitespace-nowrap tabular">{when(r.created_at)}</span>, r.email ?? '—',
             r.success ? 'สำเร็จ' : <Failed />, <span className="font-mono">{r.ip ?? '—'}</span>,
             <span className="line-clamp-2 text-ink-soft">{r.user_agent ?? '—'}</span>,
           ])} />
         ) : empty)}
         {tab === 'chain' && chain.data && (view.chain.length ? (
-          <Table key={list} head={['เวลา', 'ประเภท', 'tx hash', 'สถานะ', 'gas', 'ลอง']} lead="ประเภท" rows={view.chain.map((r) => [
+          <Table key={list} title={TAB_LABEL[tab]} head={['เวลา', 'ประเภท', 'tx hash', 'สถานะ', 'gas', 'ลอง']} lead="ประเภท" rows={view.chain.map((r) => [
             <span className="whitespace-nowrap tabular">{when(r.created_at)}</span>, TX_KIND[r.kind] ?? r.kind,
             r.tx_hash ? <a href={`${explorer}/tx/${r.tx_hash}`} target="_blank" rel="noreferrer" className="-my-3 inline-flex min-h-11 items-center font-mono underline">{shortValue(r.tx_hash, 10, 6)}</a> : '—',
             r.status === 'failed' ? <Failed /> : TX_STATUS[r.status],
@@ -218,16 +221,21 @@ export function LogsPage() {
         ) : empty)}
         {tab === 'wallet' && wallet.data && (
           <>
-            {!wallet.data.source_ok && <p role="alert" className="rounded-lg border-2 border-field bg-paper p-4">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ) ยอดคงเหลือยังถูกต้อง ลองใหม่ภายหลัง</p>}
+            {!read && (
+              <div className="flex flex-col items-start gap-3 rounded-lg border-2 border-field bg-paper p-4">
+                <p role="alert">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ){wallet.data.balance_eth !== null && ' ยอดคงเหลือยังถูกต้อง'}</p>
+                <RetryButton onRetry={wallet.refetch} />
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard tone="brand" label="ยอดคงเหลือ" value={wallet.data.balance_eth !== null ? eth(wallet.data.balance_eth, 4) : '—'} unit={wallet.data.balance_eth !== null ? 'ETH' : undefined} note="กระเป๋าระบบ (Sepolia)" />
-              <StatCard label="เหรียญเข้า" value={`+${eth(wallet.data.in_eth, 4)}`} unit="ETH" note="เติมจาก faucet หรือโอนเข้า ในช่วงที่เลือก" />
-              <StatCard label="เหรียญออก" value={`−${out[0]}`} unit={out[1]} note={`ค่าแก๊สรวม ${formatGasAmount(wallet.data.fees_eth)} — ค่าแก๊สบน Sepolia ตอนนี้ต่ำมาก ยอดคงเหลือจึงแทบไม่เปลี่ยน`} />
-              <StatCard tone="dark" label="จำนวนรายการ" value={wallet.data.entries.length} note={<a href={`${explorer}/address/${wallet.data.address}`} target="_blank" rel="noreferrer" className="-my-2 inline-flex min-h-11 items-center underline">ดูกระเป๋าบน Etherscan</a>} />
+              <StatCard label="เหรียญเข้า" value={read ? `+${eth(wallet.data.in_eth, 4)}` : '—'} unit={read ? 'ETH' : undefined} note="เติมจาก faucet หรือโอนเข้า ในช่วงที่เลือก" />
+              <StatCard label="เหรียญออก" value={read ? `−${out[0]}` : '—'} unit={read ? out[1] : undefined} note={read && `ค่าแก๊สรวม ${formatGasAmount(wallet.data.fees_eth)} — ค่าแก๊สบน Sepolia ตอนนี้ต่ำมาก ยอดคงเหลือจึงแทบไม่เปลี่ยน`} />
+              <StatCard tone="dark" label="จำนวนรายการ" value={read ? wallet.data.entries.length : '—'} note={<a href={`${explorer}/address/${wallet.data.address}`} target="_blank" rel="noreferrer" className="-my-2 inline-flex min-h-11 items-center underline">ดูกระเป๋าบน Etherscan</a>} />
             </div>
-            <FilterChips label="ทิศทาง" value={flow} onChange={setFlow} chips={[{ id: '', label: 'ทั้งหมด', count: null }, { id: 'in', label: 'เข้า', count: null }, { id: 'out', label: 'ออก', count: null }]} />
+            {read && <FilterChips label="ทิศทาง" value={flow} onChange={setFlow} chips={[{ id: '', label: 'ทั้งหมด', count: null }, { id: 'in', label: 'เข้า', count: null }, { id: 'out', label: 'ออก', count: null }]} />}
             {view.wallet.length ? (
-              <Table key={list} head={['เวลา', 'รายการ', 'คู่ธุรกรรม', 'จำนวน (ETH)', 'ค่าแก๊ส', 'tx hash']} minWidth="56rem" lead="รายการ" rows={view.wallet.map((r) => [
+              <Table key={list} title={TAB_LABEL[tab]} head={['เวลา', 'รายการ', 'คู่ธุรกรรม', 'จำนวน (ETH)', 'ค่าแก๊ส', 'tx hash']} minWidth="56rem" lead="รายการ" rows={view.wallet.map((r) => [
                 <span className="whitespace-nowrap tabular">{when(r.at)}</span>,
                 <span className="inline-flex items-center gap-2">
                   <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border border-field ${r.direction === 'in' ? 'bg-brand' : 'bg-paper'}`}>
@@ -243,11 +251,11 @@ export function LogsPage() {
                 <span className="tabular text-ink-soft"><Phone>ค่าแก๊ส </Phone>{r.direction === 'out' ? formatGasAmount(r.fee_eth) : '—'}</span>,
                 <a href={`${explorer}/tx/${r.hash}`} target="_blank" rel="noreferrer" className="-my-3 inline-flex min-h-11 items-center font-mono underline">{shortValue(r.hash, 10, 6)}</a>,
               ])} />
-            ) : empty}
+            ) : read && empty}
           </>
         )}
         {tab === 'certificates' && certs.data && (view.certs.length ? (
-          <Table key={list} head={['เวลา', 'สถาบัน', 'ผู้ออกเกียรติบัตร', 'ชื่อกิจกรรม/หลักสูตร', 'สถานะ']} minWidth="52rem" lead="ชื่อกิจกรรม/หลักสูตร" rows={view.certs.map((r) => [
+          <Table key={list} title={TAB_LABEL[tab]} head={['เวลา', 'สถาบัน', 'ผู้ออกเกียรติบัตร', 'ชื่อกิจกรรม/หลักสูตร', 'สถานะ']} minWidth="52rem" lead="ชื่อกิจกรรม/หลักสูตร" rows={view.certs.map((r) => [
             <span className="whitespace-nowrap tabular">{when(r.created_at)}</span>, r.institution, r.issuer, r.activity_name, CERT_STATUS_LABEL[r.status],
           ])} />
         ) : empty)}

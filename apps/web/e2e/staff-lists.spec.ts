@@ -45,3 +45,14 @@ for (const to of ['/admin/users', '/admin/institutions']) {
     await expect(page).toHaveURL(new RegExp(`${to}$`))
   })
 }
+
+test('moving a file to the trash ends on the page heading', async ({ page }) => {
+  await start(page, '/admin/files')
+  const move = page.getByRole('button', { name: /^ย้าย .+ ไปถังขยะ$/ }).first()
+  const name = (await move.getAttribute('aria-label'))!
+  await move.click()
+  await dialog(page).getByRole('button', { name: 'ย้ายไปถังขยะ' }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
+  await expect(heading(page)).toBeFocused()
+})

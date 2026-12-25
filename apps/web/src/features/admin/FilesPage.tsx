@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CertStatusBadge } from '../../components/CertStatusBadge'
 import { Button } from '../../components/ui/Button'
@@ -12,9 +12,10 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { SelectField } from '../../components/ui/SelectField'
 import { SkeletonRows } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
-import { focusHeading } from '../../lib/focus'
+import { focusHeading, useHeadingAfter } from '../../lib/focus'
 import { thaiDate } from '../../lib/format'
 import { notifyResult } from '../../lib/notify'
+import { useLoadFailure } from '../../lib/useLoadFailure'
 import { useUrlState } from '../../lib/useUrlState'
 import { LIBRARY_LIMIT, listLibrary, manageLibraryFile, type FileKind, type FileSource, type LibraryFile } from '../../services/files'
 import type { Database } from '../../types/database'
@@ -58,10 +59,10 @@ export function FilesPage() {
   const active = useQuery({ queryKey: ['library', 'active'], queryFn: () => listLibrary('active'), enabled: view === 'active' })
   const trash = useQuery({ queryKey: ['library', 'trash'], queryFn: () => listLibrary('trash') }) // also for the number on its button
   // The row that opened the question is gone with its file: the focus goes to the page heading.
-  const moved = useRef(false)
-  useLayoutEffect(() => { if (!trashing && moved.current) { moved.current = false; document.getElementById('page-heading')?.focus() } }, [trashing])
+  const toHeading = useHeadingAfter(trashing !== null)
   const inTrash = view === 'trash'
   const files = inTrash ? trash : active
+  const failure = useLoadFailure(files)
 
   const open = async (f: LibraryFile) => {
     // Open the tab synchronously (popup blockers), then point it at the short-lived URL.
@@ -71,6 +72,7 @@ export function FilesPage() {
     else { tab?.close(); notifyResult(r.ok ? { ok: false, code: 'internal_error' } : r, '') }
   }
   const restore = async (f: LibraryFile) => {
+    if (busy) return // not `disabled`: that would drop the focus
     setBusy(f.id)
     const r = await manageLibraryFile(f.source, f.id, 'restore')
     notifyResult(r, `กู้คืน "${f.name}" แล้ว`)
@@ -87,7 +89,7 @@ export function FilesPage() {
     if (!r.ok) { setBusy(null); return setError(r.code) }
     notifyResult(r, `ย้าย "${trashing.name}" ไปถังขยะแล้ว กู้คืนได้ภายใน 30 วัน`)
     await qc.invalidateQueries({ queryKey: ['library'] })
-    moved.current = true
+    toHeading()
     setBusy(null)
     setTrashing(null)
   }
@@ -119,7 +121,7 @@ export function FilesPage() {
     { head: <span className="sr-only">การทำรายการ</span>, className: 'max-md:basis-full', cell: (f) => (
       <span className="flex flex-wrap gap-x-5 text-ink md:-my-2">
         <button type="button" onClick={() => void open(f)} aria-label={`เปิดไฟล์ ${f.name}`} className={link}>เปิดไฟล์</button>
-        {inTrash ? <button type="button" disabled={busy !== null} aria-busy={busy === f.id || undefined} onClick={() => void restore(f)} aria-label={`กู้คืน ${f.name}`} className={`${link} disabled:opacity-60`}>{busy === f.id ? 'กำลังกู้คืน…' : 'กู้คืน'}</button>
+        {inTrash ? <button type="button" aria-disabled={busy !== null || undefined} aria-busy={busy === f.id || undefined} onClick={() => void restore(f)} aria-label={`กู้คืน ${f.name}`} className={`${link} aria-disabled:opacity-60`}>{busy === f.id ? 'กำลังกู้คืน…' : 'กู้คืน'}</button>
           : f.deletable && <button type="button" onClick={() => { setTrashing(f); setError(null) }} aria-label={`ย้าย ${f.name} ไปถังขยะ`} className={link}>ย้ายไปถังขยะ</button>}
       </span>
     ) },
@@ -141,8 +143,8 @@ export function FilesPage() {
         </SelectField>
       </div>
 
-      {files.isPending ? <SkeletonRows />
-        : files.isLoadingError ? <LoadError code={files.error.message === 'forbidden' ? 'forbidden' : 'network_error'} onRetry={files.refetch} />
+      {failure ? <LoadError code={failure} onRetry={files.refetch} />
+        : !files.data ? <SkeletonRows />
           : (
             <>
               <div className="flex flex-col gap-1 text-ink-soft empty:hidden">

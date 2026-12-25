@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { institutionCounts } from './admin'
 import { getMonthBars, getRoleCounts, getStaffNumbers, lastMonths, monthBars } from './dashboard'
+import { getSummary } from './logs'
 
 /** Each query as `table.method(arguments)…`, and what it answers. */
 const db = vi.hoisted(() => ({ asked: [] as string[], reply: { data: [], count: 0, error: null } as { data: unknown[]; count: number | null; error: unknown } }))
@@ -10,7 +11,7 @@ vi.mock('../lib/supabase', () => ({
       let text = table
       const q: object = new Proxy({}, {
         get: (_, name) => name === 'then'
-          ? (ok: (v: unknown) => void) => { db.asked.push(text); ok(db.reply) }
+          ? (ok: (v: unknown) => void) => { db.asked.push(text); ok(text.startsWith('chain_txs') ? { data: [], count: 0, error: null } : db.reply) }
           : (...args: unknown[]) => { text += `.${String(name)}(${args.map((a) => JSON.stringify(a)).join(',')})`; return q },
       })
       return q
@@ -41,6 +42,16 @@ describe('the numbers for staff', () => {
     await getMonthBars()
     await institutionCounts('i1')
     expect(db.asked.filter((q) => q.startsWith('certificates'))).toEqual([expect.stringContaining(ISSUED), expect.stringContaining(ISSUED)])
+  })
+
+  it('the summary of the logs counts the same way', async () => {
+    expect(await getSummary('2026-12-01T00:00:00Z')).toMatchObject({ newUsers: 7, newInstitutions: 7, issued: 7, revoked: 7 })
+    const [issued, revoked] = db.asked.filter((q) => q.startsWith('certificates'))
+    expect(issued).toContain(ISSUED)
+    expect(issued).toContain('.gte("issued_at","2026-12-01T00:00:00Z")')
+    expect(revoked).toContain('.gte("revoked_at","2026-12-01T00:00:00Z")')
+    db.reply = { data: [], count: null, error: null }
+    await expect(getSummary()).rejects.toThrow('count missing')
   })
 
   it('a missing count is an error, not 0', async () => {

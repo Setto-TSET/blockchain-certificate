@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -96,6 +96,21 @@ describe('/admin/files', () => {
     expect(await screen.findByText('ถังขยะว่างอยู่')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'กลับไปคลังไฟล์' }))
     expect(await rows()).toHaveLength(2)
+  })
+
+  it('กู้คืน that fails leaves the focus on its button, and a second press meanwhile sends nothing', async () => {
+    let done = () => {}
+    vi.mocked(manageLibraryFile).mockReturnValue(new Promise((r) => { done = () => r({ ok: false, code: 'network_error' }) }))
+    const user = userEvent.setup()
+    wrap('/admin/files?view=trash')
+    const button = await screen.findByRole('button', { name: 'กู้คืน เก่า.png' })
+    await user.dblClick(button)
+    expect(manageLibraryFile).toHaveBeenCalledOnce()
+    expect(button).toBeEnabled() // a browser takes the focus from a button that is disabled
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    await act(async () => done())
+    expect(button).not.toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveFocus()
   })
 
   it('opens the tab before the link is known, and closes it when there is none', async () => {
