@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { notifyResult } from '../../lib/notify'
 import { MAX_IMAGE_BYTES, removeImage, uploadImage, type ImageKind } from '../../services/images'
 import { ProfileCover } from '../ProfileCover'
@@ -12,6 +12,15 @@ export function ImageUploadField({ target, current, name, label, shape = 'portra
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The remove button goes away with the picture, so its focus goes to the button beside it.
+  const buttons = useRef<HTMLDivElement>(null)
+  const removing = useRef(false)
+  useEffect(() => {
+    if (busy || !removing.current) return
+    removing.current = false
+    const at = document.activeElement
+    if (at === document.body || buttons.current?.contains(at)) buttons.current?.querySelector('button')?.focus()
+  }, [busy])
 
   const pick = async (file: File | undefined) => {
     if (!file) return
@@ -27,6 +36,7 @@ export function ImageUploadField({ target, current, name, label, shape = 'portra
     onChanged(r.data.url)
   }
   const clear = async () => {
+    removing.current = true
     setBusy(true)
     const r = await removeImage(target)
     setBusy(false)
@@ -43,7 +53,7 @@ export function ImageUploadField({ target, current, name, label, shape = 'portra
         <p className="font-medium">{label}</p>
         <p className="text-ink-soft">PNG หรือ JPG ไม่เกิน 2 MB แสดงบนหน้าแรกและหน้าสาธารณะ</p>
         <input ref={input} type="file" accept="image/png,image/jpeg" hidden aria-label={label} onChange={(e) => void pick(e.target.files?.[0])} />
-        <div className="flex flex-wrap gap-2">
+        <div ref={buttons} className="flex flex-wrap gap-2">
           <Button type="button" loading={busy} onClick={() => input.current?.click()}>{current ? 'เปลี่ยนรูป' : 'เลือกรูป'}</Button>
           {current && <Button type="button" variant="secondary" disabled={busy} onClick={() => void clear()}>ลบรูป</Button>}
         </div>

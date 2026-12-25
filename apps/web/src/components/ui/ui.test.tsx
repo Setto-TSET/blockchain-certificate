@@ -9,9 +9,12 @@ import { DataTable } from './DataTable'
 import { Dialog } from './Dialog'
 import { EmptyState } from './EmptyState'
 import { HashText, shortHash } from './HashText'
+import { ImageUploadField } from './ImageUploadField'
 import { SkeletonDashboard, SkeletonForm, SkeletonProfile } from './Skeleton'
+import { removeImage } from '../../services/images'
 
 vi.mock('../../lib/clipboard', () => ({ copyText: vi.fn(async () => true) }))
+vi.mock('../../services/images', async (orig) => ({ ...(await orig<typeof import('../../services/images')>()), removeImage: vi.fn() }))
 
 describe('ui primitives', () => {
   it('Button shows busy state and is disabled while loading', () => {
@@ -228,6 +231,16 @@ describe('ui primitives', () => {
       await user.keyboard('{Enter}')
       await waitFor(() => expect(screen.getByRole('heading', { name: 'งาน' })).toHaveFocus())
     } finally { delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).showModal }
+  })
+  it('removing a picture leaves the focus on the button that adds one', async () => {
+    vi.mocked(removeImage).mockResolvedValue({ ok: true, data: { url: null } })
+    function Photo() {
+      const [url, setUrl] = useState<string | null>('data:,x')
+      return <ImageUploadField target={{ kind: 'avatar' }} name="ส" label="รูปโปรไฟล์" current={url} onChanged={setUrl} />
+    }
+    render(<Photo />)
+    await userEvent.click(screen.getByRole('button', { name: 'ลบรูป' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'เลือกรูป' })).toHaveFocus())
   })
   it('EmptyState shows the title, the hint and its one action', () => {
     render(<EmptyState title="ยังไม่มีเอกสาร" action={<Button>อัปโหลด</Button>}>อัปโหลดไฟล์แรกได้เลย</EmptyState>)
