@@ -31,7 +31,7 @@ describe('InstitutionInfoPage (D-075)', () => {
     renderPage()
     expect(await screen.findByRole('heading', { level: 1, name: 'วิทยาลัยทดสอบ' })).toBeInTheDocument()
     expect(await screen.findByText('12')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'ดูหน้าที่ผู้อื่นเห็น' })).toHaveAttribute('href', '/org/i1')
+    expect(screen.getByRole('link', { name: 'ดูแบบที่ผู้อื่นเห็น' })).toHaveAttribute('href', '/org/i1')
     expect(screen.getByRole('tab', { name: 'ข้อมูลสถาบัน' })).toHaveAttribute('aria-selected', 'true')
   })
 

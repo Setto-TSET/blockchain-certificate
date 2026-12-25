@@ -90,7 +90,7 @@ function InfoForm({ inst }: { inst: Institution }) {
     <section className="flex flex-col gap-6">
       <ProfileHero logo name={inst.name} avatarUrl={inst.logo_url} status={<InstStatusLine status={inst.status} />}
         facts={[inst.address]} skills={[]}
-        actions={inst.status === 'approved' ? <Link to={`/org/${inst.id}`} className="inline-flex min-h-11 items-center rounded-full border border-field px-4 font-medium transition-colors duration-150 hover:bg-brand">ดูหน้าที่ผู้อื่นเห็น</Link> : undefined}
+        actions={inst.status === 'approved' ? <Link to={`/org/${inst.id}`} className="inline-flex min-h-11 items-center rounded-full border border-field px-4 font-medium transition-colors duration-150 hover:bg-brand">ดูแบบที่ผู้อื่นเห็น</Link> : undefined}
         stats={institutionStats(dash.data)} />
 
       {/* noValidate: a field may sit in a hidden tab, where the browser could not show its message; save() checks instead. */}

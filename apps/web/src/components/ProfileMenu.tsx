@@ -103,7 +103,7 @@ export function ProfileMenu() {
               <dt className="text-ink-soft">สถานะการยืนยัน</dt>
               <dd className="text-right"><VerifiedStatus verified={Boolean(profile.verified_at)} by={profile.verified_by_label} /></dd>
             </div>
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">การเปิดเผยโปรไฟล์</dt><dd className="text-right font-medium">{VISIBILITY_LABEL[profile.visibility]}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">ใครเห็นแฟ้มได้</dt><dd className="text-right font-medium">{VISIBILITY_LABEL[profile.visibility]}</dd></div>
           </dl>
 
           <ThemePicker />
@@ -117,7 +117,7 @@ export function ProfileMenu() {
               <Link key={m.institution_id} to={`/institution/${m.institution_id}/dashboard`} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ภาพรวม · {m.institution_name}</Link>
             ))}
             <Link to={isStaff(profile.role) ? '/admin/profile' : '/me/profile'} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูและแก้ไขโปรไฟล์</Link>
-            {shareLink && <Link to={shareLink} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูหน้าที่ผู้อื่นเห็น</Link>}
+            {shareLink && <Link to={shareLink} className="flex min-h-11 items-center rounded-md px-3 font-medium transition-colors duration-150 hover:bg-surface">ดูแบบที่ผู้อื่นเห็น</Link>}
             <button type="button" disabled={busy} onClick={() => void logout()}
               className="flex min-h-12 items-center justify-center rounded-full border border-void font-medium text-void transition-colors duration-150 hover:bg-void hover:text-on-void disabled:opacity-60">
               {busy ? 'กำลังออกจากระบบ…' : 'ออกจากระบบ'}
