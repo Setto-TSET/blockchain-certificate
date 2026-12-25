@@ -137,7 +137,7 @@ export function DocumentsPage() {
         <div className="on-dark sticky top-20 z-10 flex flex-wrap items-center gap-3 rounded-lg bg-deep px-5 py-3 text-on-dark">
           <p ref={bar} tabIndex={-1} aria-live="polite" className="mr-auto font-medium">เลือกแล้ว {chosen.length} รายการ{full && ` ครบ ${MAX_SHARE} รายการแล้ว เลือกเพิ่มไม่ได้`}</p>
           <button type="button" disabled={chosen.length === 0} onClick={() => setSharing('picked')} className="inline-flex min-h-12 items-center rounded-full bg-mint px-6 font-medium text-deep disabled:opacity-60">แชร์ที่เลือก</button>
-          <button type="button" disabled={chosen.length === 0 || saving} aria-busy={saving || undefined} onClick={() => void saveAll()} className={ON_DARK}>{saving ? 'กำลังดาวน์โหลด…' : 'ดาวน์โหลด'}</button>
+          <button type="button" disabled={chosen.length === 0} aria-busy={saving || undefined} onClick={saving ? undefined : () => void saveAll()} className={ON_DARK}>{saving ? 'กำลังดาวน์โหลด…' : 'ดาวน์โหลด'}</button>
           <button type="button" onClick={() => setPicked(null)} className={ON_DARK}>ยกเลิก</button>
         </div>
       )}

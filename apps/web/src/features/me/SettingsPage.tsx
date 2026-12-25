@@ -14,14 +14,15 @@ import { twoFactorForced, type Membership, type Profile } from '../auth/session'
 import { useAuth } from '../auth/useAuth'
 import { useReauth } from '../auth/useReauth'
 
-/** Accessible on/off switch: a real button with role="switch", visible focus from the global outline rule. */
+/** Accessible on/off switch: a real button with role="switch", visible focus from the global outline rule.
+ *  While busy it ignores a press instead of being disabled, which would drop the keyboard focus. */
 function Switch({ checked, disabled, busy, label, describedBy, onToggle }: {
   checked: boolean; disabled?: boolean; busy?: boolean; label: string; describedBy?: string; onToggle: () => void
 }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-describedby={describedBy}
-      aria-busy={busy || undefined} disabled={disabled || busy} onClick={onToggle}
-      className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border border-field after:absolute after:-inset-2 after:content-[""] transition-colors duration-150 disabled:opacity-60 ${checked ? 'bg-ink' : 'bg-paper'}`}>
+      aria-busy={busy || undefined} disabled={disabled} onClick={busy ? undefined : onToggle}
+      className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border border-field after:absolute after:-inset-2 after:content-[""] transition-colors duration-150 disabled:opacity-60 aria-busy:opacity-60 ${checked ? 'bg-ink' : 'bg-paper'}`}>
       <span aria-hidden="true" className={`inline-block size-6 rounded-full border border-field transition-transform duration-150 motion-reduce:transition-none ${checked ? 'translate-x-7 bg-brand' : 'translate-x-0.5 bg-surface-sunk'}`} />
     </button>
   )

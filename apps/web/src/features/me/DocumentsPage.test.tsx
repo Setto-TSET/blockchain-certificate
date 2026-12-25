@@ -432,14 +432,20 @@ describe('selecting', () => {
     expect(screen.getByRole('button', { name: 'เลือกหลายรายการ' })).toHaveFocus()
   }, 15_000)
 
-  it('counts what was really downloaded', async () => {
-    vi.mocked(saveDoc).mockResolvedValueOnce({ ok: true, data: undefined }).mockResolvedValue({ ok: false, code: 'file_unavailable' })
+  it('counts what was really downloaded, and the button keeps its place while it works', async () => {
+    let first = (_: { ok: true; data: undefined }) => {}
+    vi.mocked(saveDoc).mockReturnValueOnce(new Promise((r) => { first = r })).mockResolvedValue({ ok: false, code: 'file_unavailable' })
     const user = show()
     await start(user)
     await user.click(screen.getByRole('checkbox', { name: /ค่ายวิทย์/ }))
     await user.click(screen.getByRole('checkbox', { name: /โครงงาน/ }))
     await user.click(screen.getByRole('button', { name: 'ดาวน์โหลด' }))
+    const busy = screen.getByRole('button', { name: 'กำลังดาวน์โหลด…' })
+    expect(busy).toBeEnabled() // a browser drops the focus of a disabled button
+    await user.click(busy)
+    first({ ok: true, data: undefined })
     expect(await screen.findByText('สำเร็จ 1 ไฟล์ ไม่สำเร็จ 1 ไฟล์')).toBeInTheDocument()
+    expect(saveDoc).toHaveBeenCalledTimes(2)
   })
 })
 
