@@ -2,6 +2,7 @@ import { KeepWords } from '../ui/KeepWords'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../ui/Button'
 import { FormError } from '../ui/FormError'
+import { useWholeTextarea } from '../../lib/focus'
 
 export type WizardCtx<T> = {
   data: T
@@ -60,6 +61,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   const [saved, setSaved] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
+  useWholeTextarea()
   const step = steps[index]!
   const omitKey = draftOmit.join(',')
 
@@ -165,7 +167,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
       {step.render(ctx)}
       <FormError code={error} />
       {showControls && (
-        <div className={`sticky bottom-[var(--bar-h,0px)] flex flex-wrap gap-3 py-3 ${bare ? 'z-10 border-t border-ink/15 bg-paper [&>*]:flex-1' : 'bg-paper md:static'}`}>
+        <div data-sticky-actions className={`sticky bottom-[var(--bar-h,0px)] flex flex-wrap gap-3 py-3 ${bare ? 'z-10 border-t border-ink/15 bg-paper [&>*]:flex-1' : 'bg-paper md:static'}`}>
           {reachable(index - 1) && <Button type="button" variant="secondary" className="whitespace-nowrap" onClick={back}>ย้อนกลับ</Button>}
           <Button type="submit" loading={submitting}>{step.nextLabel ?? 'ถัดไป'}</Button>
         </div>

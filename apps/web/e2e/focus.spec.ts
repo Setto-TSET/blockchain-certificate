@@ -52,6 +52,16 @@ for (const size of [[375, 667], [1280, 500]] as const) {
   })
 }
 
+for (const [path, role] of [['/institution/register', 'learner'], ['/institution/00000000-0000-4000-8000-0000000000d1/issue', 'institution_admin']] as const) {
+  test(`Tab through ${path.split('/').pop()} keeps the field in focus clear of the step buttons`, async ({ page }) => {
+    await open(page, path, [375, 667], role)
+    await expect(page.getByRole('button', { name: 'ถัดไป' })).toBeVisible()
+    const { reached, covered } = await walk(page, 'Tab', 24)
+    expect(covered).toEqual([])
+    expect(reached.length).toBeGreaterThan(4)
+  })
+}
+
 test('after a partial upload the refused file is still on the screen', async ({ page }) => {
   await open(page, '/me/documents?add=1', [375, 667])
   const file = (name: string) => fileURLToPath(new URL(name, import.meta.url))
