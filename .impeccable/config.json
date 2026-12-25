@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/ui-candidates.html"
+        ],
+        "createdAt": "2026-12-22T10:41:10.731Z",
+        "reason": "Claude: false positive; .bar is a full-bleed band and its .wrap child has 10px block and at least 16px inline padding, seen in 1200px and 375px screenshots"
+      }
+    ]
+  }
+}
