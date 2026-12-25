@@ -3,6 +3,7 @@ import { demoStaff } from '../lib/demoStaff'
 import { CHECKED_ROLES, ONLINE_WINDOW_MS } from '../lib/memberStatus'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
+import { ISSUED, total } from './counts'
 import type { InstStatus } from './institutions'
 import { readAll } from './readAll'
 
@@ -106,14 +107,6 @@ export function monthBars(rows: { issued_at: string | null; revoked_at: string |
   return [...bars.values()]
 }
 
-type Counted = PromiseLike<{ count: number | null; error: unknown }>
-/** The total of a query with `head: true`. No total is an error, not a zero. */
-async function total(q: Counted): Promise<number> {
-  const { count, error } = await q
-  if (error) throw error
-  if (count === null) throw new Error('count missing')
-  return count
-}
 const accounts = () => supabase.from('profiles').select('id', { count: 'exact', head: true }).is('deleted_at', null)
 
 export async function getStaffNumbers(now = new Date()): Promise<StaffNumbers> {
@@ -122,14 +115,14 @@ export async function getStaffNumbers(now = new Date()): Promise<StaffNumbers> {
     return {
       members: people.filter((u) => u.role === 'learner' || u.role === 'educator').length,
       online: people.filter((u) => u.last_seen_at !== null && now.getTime() - new Date(u.last_seen_at).getTime() < ONLINE_WINDOW_MS).length,
-      institutions: (await demo.adminInstitutions('approved')).length, issued: demoFixtures.issued().filter((c) => c.issued_at).length,
+      institutions: (await demo.adminInstitutions('approved')).length, issued: demoFixtures.issued().filter((c) => ISSUED.includes(c.status)).length,
     }
   }
   const [members, online, institutions, issued] = await Promise.all([
     total(accounts().in('role', CHECKED_ROLES)),
     total(accounts().gte('last_seen_at', new Date(now.getTime() - ONLINE_WINDOW_MS).toISOString())),
     total(supabase.from('institutions').select('id', { count: 'exact', head: true }).eq('status', 'approved')),
-    total(supabase.from('certificates').select('id', { count: 'exact', head: true }).not('issued_at', 'is', null)),
+    total(supabase.from('certificates').select('id', { count: 'exact', head: true }).in('status', ISSUED)),
   ])
   return { members, online, institutions, issued }
 }
@@ -142,8 +135,8 @@ export async function getRoleCounts(): Promise<{ role: UserRole; count: number }
 /** Certificates issued and revoked in each of the last 12 months. */
 export async function getMonthBars(now = new Date()): Promise<MonthBar[]> {
   const months = lastMonths(12, now)
-  if (DEMO) return monthBars(demoFixtures.issued().map((c) => ({ issued_at: c.issued_at, revoked_at: c.revoked_at ?? null })), months)
+  if (DEMO) return monthBars(demoFixtures.issued().filter((c) => ISSUED.includes(c.status)).map((c) => ({ issued_at: c.issued_at, revoked_at: c.revoked_at ?? null })), months)
   const since = `${months[0]}-01T00:00:00Z`
   return monthBars(await readAll((from, to) => supabase.from('certificates').select('issued_at, revoked_at', { count: 'exact' })
-    .or(`issued_at.gte.${since},revoked_at.gte.${since}`).order('created_at').order('id').range(from, to)), months)
+    .in('status', ISSUED).or(`issued_at.gte.${since},revoked_at.gte.${since}`).order('created_at').order('id').range(from, to)), months)
 }

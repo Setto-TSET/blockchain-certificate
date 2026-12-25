@@ -12,6 +12,7 @@ import { TextField } from '../../components/ui/TextField'
 import { focusHeading, useHeadingAfter } from '../../lib/focus'
 import { USER_ROLE_LABEL } from '../../lib/labels'
 import { lastSeen, MEMBER_STATUS_LABEL, type MemberStatus } from '../../lib/memberStatus'
+import { useLoadFailure } from '../../lib/useLoadFailure'
 import { useOpenId, useSettled, useUrlState } from '../../lib/useUrlState'
 import { listUsers, USERS_PER_PAGE, type AdminUser } from '../../services/admin'
 import { useReauth } from '../auth/useReauth'
@@ -36,6 +37,7 @@ export function UsersPage() {
   const search = useSettled(text.trim())
   const at = Math.max(1, Math.floor(Number(page)) || 1) - 1
   const q = useQuery({ queryKey: ['admin-users', 'page', search, role, status, at], queryFn: () => listUsers({ search, role, status, page: at }), placeholderData: keepPreviousData })
+  const failure = useLoadFailure(q)
   const filtered = Boolean(text.trim() || role || status)
   /** What is shown is not yet the answer to what is asked. */
   const late = q.isPlaceholderData || search !== text.trim()
@@ -81,8 +83,8 @@ export function UsersPage() {
         </SelectField>
       </div>
 
-      {q.isPending || (late && q.data?.total === 0) ? <SkeletonRows />
-        : q.isLoadingError ? <LoadError onRetry={q.refetch} />
+      {failure ? <LoadError code={failure} onRetry={q.refetch} />
+        : !q.data || (late && q.data.total === 0) ? <SkeletonRows />
           : q.data.total === 0 ? (
             <EmptyState title={filtered ? 'ไม่พบสมาชิกที่ตรงกับเงื่อนไข' : 'ยังไม่มีสมาชิกในระบบ'}
               action={filtered && <Button variant="secondary" onClick={(e) => { setParams({}, { replace: true, flushSync: true }); focusHeading(e.currentTarget) }}>ล้างการค้นหา</Button>} />

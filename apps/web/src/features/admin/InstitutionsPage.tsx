@@ -12,6 +12,7 @@ import { TextField } from '../../components/ui/TextField'
 import { focusHeading } from '../../lib/focus'
 import { thaiDate } from '../../lib/format'
 import { INST_STATUS_LABEL } from '../../lib/labels'
+import { useLoadFailure } from '../../lib/useLoadFailure'
 import { useOpenId, useUrlState } from '../../lib/useUrlState'
 import { listInstitutionsForAdmin, type AdminInstitution } from '../../services/admin'
 import type { InstStatus } from '../../services/institutions'
@@ -33,6 +34,7 @@ export function InstitutionsPage() {
   const panel = useOpenId()
   const { ensure, dialog } = useReauth()
   const q = useQuery({ queryKey: ['admin-institutions'], queryFn: () => listInstitutionsForAdmin() })
+  const failure = useLoadFailure(q)
   const all = q.data ?? []
   const open = all.find((i) => i.id === panel.id)
 
@@ -60,14 +62,14 @@ export function InstitutionsPage() {
       <PageHeader title={TITLE} />
       <TextField label="ค้นหา" type="search" placeholder="ชื่อสถาบัน เว็บไซต์ หรืออีเมล" value={text} onChange={(e) => setText(e.target.value)} />
       <FilterChips label="กรองตามสถานะ" value={status} onChange={setStatus} chips={FILTERS.map((s) => ({ id: s, label: s === 'all' ? 'ทั้งหมด' : INST_STATUS_LABEL[s], count: q.data ? inStatus(s).length : null }))} />
-      {q.isPending ? <SkeletonRows />
-        : q.isLoadingError ? <LoadError onRetry={q.refetch} />
+      {failure ? <LoadError code={failure} onRetry={q.refetch} />
+        : !q.data ? <SkeletonRows />
           : shown.length === 0 ? (
             <EmptyState title={all.length === 0 ? 'ยังไม่มีสถาบันในระบบ' : 'ไม่พบสถาบันที่ตรงกับเงื่อนไข'}
               action={all.length > 0 && <Button variant="secondary" onClick={(e) => { setParams({}, { replace: true, flushSync: true }); focusHeading(e.currentTarget) }}>ล้างการค้นหา</Button>} />
           ) : <DataTable key={`${status} ${text}`} caption={TITLE} columns={columns} rows={shown} rowKey={(i) => i.id} pageSize={25} unit="แห่ง" compact stack="mark" opens minWidth="36rem" />}
 
-      <Dialog side open={panel.id !== null && !q.isPending && !q.isLoadingError} title={open?.name ?? 'ข้อมูลสถาบัน'} onClose={panel.close}>
+      <Dialog side open={panel.id !== null && q.data !== undefined} title={open?.name ?? 'ข้อมูลสถาบัน'} onClose={panel.close}>
         {open ? <InstitutionPanel key={open.id} inst={open} ensure={ensure} /> : <p role="status">ไม่พบสถาบันนี้ ลิงก์อาจไม่ครบ</p>}
       </Dialog>
       {dialog}

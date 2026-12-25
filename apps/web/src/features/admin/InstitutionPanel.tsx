@@ -6,6 +6,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import { StatCard } from '../../components/ui/StatCard'
 import { thaiDate } from '../../lib/format'
 import { notifyResult } from '../../lib/notify'
+import { useLoadFailure } from '../../lib/useLoadFailure'
 import { institutionCounts, setInstitutionApproval, shortId, type AdminInstitution } from '../../services/admin'
 import { InstitutionPill } from './InstitutionPill'
 import { Face, Facts, Outside } from './parts'
@@ -20,6 +21,7 @@ export function InstitutionPanel({ inst, ensure }: { inst: AdminInstitution; ens
   const [reason, setReason] = useState('')
   const [sending, setSending] = useState(false)
   const counts = useQuery({ queryKey: ['admin-institutions', 'counts', inst.id], queryFn: () => institutionCounts(inst.id) })
+  const failure = useLoadFailure(counts)
   const site = siteOf(inst.website)
   /** Confirmed in the database, but never on the blockchain: confirming again sets the address and gives the right there. */
   const noRight = inst.status === 'approved' && inst.wallet_address === null
@@ -44,7 +46,7 @@ export function InstitutionPanel({ inst, ensure }: { inst: AdminInstitution; ens
   return (
     <>
       <div className="flex items-center gap-3"><Face inst={inst} className="size-16" /><InstitutionPill inst={inst} /></div>
-      {counts.isError ? <LoadError onRetry={counts.refetch} /> : (
+      {failure ? <LoadError code={failure} onRetry={counts.refetch} /> : (
         <div className="grid grid-cols-2 gap-3">
           <StatCard label="เกียรติบัตร" value={counts.data?.certificates ?? '…'} />
           <StatCard label="สมาชิก" value={counts.data?.members ?? '…'} />

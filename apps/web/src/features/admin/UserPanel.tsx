@@ -9,6 +9,7 @@ import { thaiDate } from '../../lib/format'
 import { USER_ROLE_LABEL } from '../../lib/labels'
 import { lastSeen, memberStatus } from '../../lib/memberStatus'
 import { notifyResult } from '../../lib/notify'
+import { useLoadFailure } from '../../lib/useLoadFailure'
 import { getUser, manageUser, setUserSuspended, shortId, type AdminUser } from '../../services/admin'
 import { useAuth } from '../auth/useAuth'
 import { MemberPill } from './MemberPill'
@@ -24,11 +25,12 @@ export function UserPanel({ id, row, ensure, onClose, onDeleted }: {
   id: string | null; row?: AdminUser; ensure: () => Promise<boolean>; onClose: () => void; onDeleted: (id: string) => void
 }) {
   const q = useQuery({ queryKey: ['admin-users', 'one', id], queryFn: () => getUser(id!), enabled: id !== null, placeholderData: row })
+  const failure = useLoadFailure(q)
   return (
     <Dialog side open={id !== null} title={q.data?.name ?? 'ข้อมูลสมาชิก'} onClose={onClose}>
-      {q.data ? <Account key={q.data.id} user={q.data} ensure={ensure} onDeleted={onDeleted} />
-        : q.isPending ? <SkeletonPage />
-          : q.isError ? <LoadError onRetry={q.refetch} />
+      {failure ? <LoadError code={failure} onRetry={q.refetch} />
+        : q.data ? <Account key={q.data.id} user={q.data} ensure={ensure} onDeleted={onDeleted} />
+          : q.isPending ? <SkeletonPage />
             : <p role="status">ไม่พบบัญชีนี้ บัญชีอาจถูกลบไปแล้ว หรือลิงก์ไม่ครบ</p>}
     </Dialog>
   )

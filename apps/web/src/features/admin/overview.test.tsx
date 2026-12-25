@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -22,10 +22,12 @@ const doc = (id: string, days: number): ReviewItem => ({ id, title: id, mime_typ
 const member = (id: string, days: number): AdminUser => ({ id, name: id, email: 't@x.th', role: 'learner', is_active: true, created_at: ago(days), last_seen_at: null, avatar_url: null, verified_at: null, university: null })
 const status = (issues_left: number | null): SystemStatus => ({ network: 'sepolia', contract_address: '0xc', wallet_address: '0xw', balance_eth: '0.004', issues_left, block: 1, chain: { ok: true, ms: 1 }, ipfs: { ok: true, ms: 1 }, checked_at: ago(0) })
 
+let client: QueryClient
 function wrap(role: Profile['role'], el = <AdminDashboardPage />) {
   const auth: AuthState = { session: { user: { id: 'staff' } } as Session, profile: { id: 'staff', role, email: 's@x.th' } as Profile, memberships: [], otpVerified: true, loading: false }
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <AuthContext.Provider value={auth}><MemoryRouter initialEntries={['/admin/dashboard']}>{el}</MemoryRouter></AuthContext.Provider>
     </QueryClientProvider>,
   )
@@ -76,6 +78,35 @@ describe('/admin/dashboard', () => {
     expect(await screen.findByText('1,290')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'ผู้ใช้แยกตามบทบาท' })).getByText('1,200')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'เกียรติบัตรรายเดือน' })).getByRole('button', { name: 'ลองอีกครั้ง' })).toBeInTheDocument()
+  })
+
+  it('a part that keeps failing says so once, and its button keeps the focus', async () => {
+    let fail = () => {}
+    vi.mocked(getMonthBars).mockRejectedValueOnce(new Error('x')).mockImplementation(() => new Promise((_, no) => { fail = () => no(new Error('x')) }))
+    const user = userEvent.setup()
+    wrap('platform_admin')
+    const part = within(await screen.findByRole('region', { name: 'เกียรติบัตรรายเดือน' }))
+    const said = await part.findByRole('alert')
+    const button = part.getByRole('button', { name: 'ลองอีกครั้ง' })
+    button.focus()
+    // as every minute
+    act(() => { void client.refetchQueries({ queryKey: ['admin-dashboard', 'months'] }) })
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    expect(getMonthBars).toHaveBeenCalledTimes(2)
+    expect(part.getByRole('alert')).toBe(said)
+    expect(button).toHaveFocus()
+    await act(async () => fail())
+    expect(part.getByRole('alert')).toBe(said)
+    // by hand
+    await user.click(button)
+    await act(async () => fail())
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(part.getByRole('alert')).toBe(said)
+    expect(button).toHaveFocus()
+    vi.mocked(getMonthBars).mockResolvedValue([{ month: '2026-12', issued: 2, revoked: 0 }])
+    await user.click(button)
+    await waitFor(() => expect(part.queryByRole('alert')).toBeNull())
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
   })
 
   it('warns the super admin about the gas while it is below 20 certificates', async () => {

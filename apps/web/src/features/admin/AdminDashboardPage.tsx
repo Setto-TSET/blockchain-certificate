@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ClockIcon } from '../../components/ui/Icons'
@@ -6,6 +6,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
 import { USER_ROLE_LABEL } from '../../lib/labels'
+import { useLoadFailure } from '../../lib/useLoadFailure'
 import { getMonthBars, getRoleCounts, getStaffNumbers, type MonthBar } from '../../services/dashboard'
 import { useAuth } from '../auth/useAuth'
 import { countText, daysSince, KIND_LABEL, KINDS, sinceOf, useRequests } from './requests'
@@ -45,9 +46,10 @@ const Card = ({ id, title, children }: { id: string; title: string; children: Re
 )
 
 /** A block of the right height until its data is here. A refresh that failed keeps what was shown. */
-function Part<T>({ of: q, height, children }: { of: { data: T | undefined; isError: boolean; refetch: () => Promise<unknown> }; height: string; children: (d: T) => ReactNode }) {
+function Part<T>({ of: q, height, children }: { of: UseQueryResult<T>; height: string; children: (d: T) => ReactNode }) {
+  const failure = useLoadFailure(q)
   if (q.data !== undefined) return children(q.data)
-  return q.isError ? <LoadError onRetry={q.refetch} /> : <div aria-busy="true" aria-label="กำลังโหลด" className={`skeleton skel-block w-full rounded-lg ${height}`} />
+  return failure ? <LoadError code={failure} onRetry={q.refetch} /> : <div aria-busy="true" aria-label="กำลังโหลด" className={`skeleton skel-block w-full rounded-lg ${height}`} />
 }
 
 /** How much waits, and for how long. The same lists as the request page, so an answer there counts here at once. */
@@ -136,9 +138,12 @@ function RoleBars({ rows }: { rows: Awaited<ReturnType<typeof getRoleCounts>> })
   return (
     <dl className="flex flex-col gap-4">
       {rows.map((r) => (
-        <div key={r.role} className="flex flex-col gap-1.5">
-          <div className="flex justify-between gap-4"><dt>{USER_ROLE_LABEL[r.role]}</dt><dd className="font-medium tabular">{n(r.count)}</dd></div>
-          {r.count > 0 && <span aria-hidden="true" className="h-2.5 min-w-1 rounded-full bg-primary" style={{ width: `${(r.count / max) * 100}%` }} />}
+        <div key={r.role} className={`relative flex justify-between gap-4 ${r.count > 0 ? 'pb-4' : ''}`}>
+          <dt>{USER_ROLE_LABEL[r.role]}</dt>
+          <dd className="font-medium tabular">
+            {n(r.count)}
+            {r.count > 0 && <span aria-hidden="true" className="absolute bottom-0 left-0 h-2.5 min-w-1 rounded-full bg-primary" style={{ width: `${(r.count / max) * 100}%` }} />}
+          </dd>
         </div>
       ))}
     </dl>

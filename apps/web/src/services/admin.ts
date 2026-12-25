@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import type { Result } from '../features/auth/session'
 import type { Database } from '../types/database'
 import { callApi } from './api'
+import { ISSUED, total } from './counts'
 import type { InstStatus } from './institutions'
 import { readAll } from './readAll'
 
@@ -35,12 +36,11 @@ export async function listInstitutionsForAdmin(status?: InstStatus): Promise<Adm
 /** Certificates it issued (also those revoked later) and its active members, for the staff panel. */
 export async function institutionCounts(id: string): Promise<{ certificates: number; members: number }> {
   if (DEMO) return demo.institutionCounts(id)
-  const [certs, members] = await Promise.all([
-    supabase.from('certificates').select('id', { count: 'exact', head: true }).eq('institution_id', id).not('issued_at', 'is', null),
-    supabase.from('institution_members').select('user_id', { count: 'exact', head: true }).eq('institution_id', id).eq('status', 'active'),
+  const [certificates, members] = await Promise.all([
+    total(supabase.from('certificates').select('id', { count: 'exact', head: true }).eq('institution_id', id).in('status', ISSUED)),
+    total(supabase.from('institution_members').select('user_id', { count: 'exact', head: true }).eq('institution_id', id).eq('status', 'active')),
   ])
-  for (const r of [certs, members]) if (r.error) throw r.error
-  return { certificates: certs.count ?? 0, members: members.count ?? 0 }
+  return { certificates, members }
 }
 
 /** approve-institution (docs/api.md): approve = false stops the institution (0001 has no "rejected" status, D-030). */

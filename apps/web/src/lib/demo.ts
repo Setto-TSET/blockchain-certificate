@@ -9,6 +9,7 @@ import type { AdminInstitution, ApprovalResult } from '../services/admin'
 import type { PublicPortfolio } from '../services/publicPortfolio'
 import type { PublicInstitution, PublicPerson } from '../services/public'
 import type { VerifyBatchResult, VerifyQuery, VerifyResult } from '../services/verify'
+import { ISSUED } from '../services/counts'
 
 /**
  * Demo mode (D-028): browse every screen without the API or database, for previews and screenshots.
@@ -343,7 +344,7 @@ export const demo = {
   },
   async institutionCounts(id: string): Promise<{ certificates: number; members: number }> {
     await wait(300)
-    return id === INST_ID ? { certificates: issued.filter((c) => c.issued_at).length, members: Object.values(memberships).filter((m) => m.length > 0).length } : { certificates: 0, members: 0 }
+    return id === INST_ID ? { certificates: issued.filter((c) => ISSUED.includes(c.status)).length, members: Object.values(memberships).filter((m) => m.length > 0).length } : { certificates: 0, members: 0 }
   },
   async addShareSlug(slug: string): Promise<Result> {
     await wait()
