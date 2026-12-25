@@ -92,8 +92,8 @@ export function FilesPage() {
     setBusy(trashing.id)
     const r = await manageLibraryFile(trashing.source, trashing.id, 'delete')
     setBusy(null)
-    notifyResult(r, `ย้าย "${trashing.name}" ไปถังขยะแล้ว กู้คืนได้ภายใน 30 วัน`)
     if (!r.ok) return setError(r.code)
+    notifyResult(r, `ย้าย "${trashing.name}" ไปถังขยะแล้ว กู้คืนได้ภายใน 30 วัน`)
     setTrashing(null)
     await refresh()
   }
