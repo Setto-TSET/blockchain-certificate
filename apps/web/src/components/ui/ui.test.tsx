@@ -163,10 +163,12 @@ describe('ui primitives', () => {
   })
   it('closing a dialog inside another one does not close the outer one', () => {
     const onClose = vi.fn()
-    render(<Dialog open title="แผง" side locked onClose={onClose}><Dialog open title="ยืนยัน" onClose={() => {}}>y</Dialog></Dialog>)
+    const nested = (locked: boolean) => <Dialog open title="แผง" side locked={locked} onClose={onClose}><Dialog open title="ยืนยัน" onClose={() => {}}>y</Dialog></Dialog>
+    const { rerender } = render(nested(false))
     const inner = screen.getByRole('dialog', { name: 'ยืนยัน' })
     fireEvent(inner, new Event('close'))
     expect(onClose).not.toHaveBeenCalled()
+    rerender(nested(true))
     const cancel = new Event('cancel', { cancelable: true })
     fireEvent(inner, cancel)
     expect(cancel.defaultPrevented).toBe(false) // the locked outer one does not answer for it
