@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
@@ -8,8 +8,11 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { SkeletonRows } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
 import { thaiDate } from '../../lib/format'
+import { looksLikeEmail } from '../../lib/email'
+import { useHeadingAfter } from '../../lib/focus'
 import { USER_ROLE_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
+import { loadCode, useLoadFailure } from '../../lib/useLoadFailure'
 import { listStaff, managePlatformAdmin, type AdminUser } from '../../services/admin'
 import { useAuth } from '../auth/useAuth'
 import { useReauth } from '../auth/useReauth'
@@ -27,31 +30,44 @@ export function AdminsPage() {
   const [error, setError] = useState<string | null>(null)
   const q = useQuery({ queryKey: ['admin-staff'], queryFn: listStaff })
 
+  const missing = useLoadFailure(q)
+  /** Also when the list could not be read again after a change: the rows stay, but may be old. */
+  const failure = missing ?? (q.isRefetchError ? loadCode(q.error) : null)
+
   // The row that opened the question is gone with the person: the focus goes to the page heading.
-  const removed = useRef(false)
-  useLayoutEffect(() => { if (!removing && removed.current) { removed.current = false; document.getElementById('page-heading')?.focus() } }, [removing])
+  const toHeading = useHeadingAfter(removing !== null)
+  const running = useRef(false) // at once, before the button is disabled
 
   const run = async (action: 'add' | 'remove', mail: string) => {
-    if (busy) return
-    if (!mail) return setError('invalid_email')
+    if (running.current) return
+    if (action === 'add' && !looksLikeEmail(mail)) return setError('invalid_email')
     setError(null)
-    if (!(await ensure())) return setError('reauth_required')
+    running.current = true
     setBusy(true)
+    try {
+      await send(action, mail)
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
+  }
+  const send = async (action: 'add' | 'remove', mail: string) => {
+    if (!(await ensure())) return setError('reauth_required')
     const r = await managePlatformAdmin(action, mail)
     if (r.ok) await qc.invalidateQueries({ queryKey: ['admin-staff'] })
-    setBusy(false)
     if (!r.ok) return setError(r.code) // the panel stays, with what was typed
     notifyResult(r, action === 'remove' ? 'ถอดเจ้าหน้าที่ระบบแล้ว' : r.data.invited ? 'เพิ่มเจ้าหน้าที่ระบบแล้ว และส่งอีเมลตั้งรหัสผ่านให้แล้ว' : 'เพิ่มเจ้าหน้าที่ระบบแล้ว')
-    if (action === 'add') { setEmail(''); setAdding(false) } else { removed.current = true; setRemoving(null) }
+    if (action === 'add') { setEmail(''); setAdding(false) } else { toHeading(); setRemoving(null) }
   }
   const add = (e: FormEvent) => { e.preventDefault(); void run('add', email.trim()) }
 
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="เจ้าหน้าที่ระบบ" lead="เจ้าหน้าที่ระบบอนุมัติสถาบัน ดูแลผู้ใช้ และดูประวัติการทำรายการได้" actions={<Button onClick={() => { setError(null); setAdding(true) }}>เพิ่มเจ้าหน้าที่ระบบ</Button>} />
-      {q.isPending ? <SkeletonRows /> : q.isLoadingError ? <LoadError onRetry={q.refetch} /> : (
+      {failure && <LoadError code={failure} onRetry={q.refetch} />}
+      {!q.data ? !failure && <SkeletonRows /> : (
         <ul aria-label="เจ้าหน้าที่ระบบ" className="overflow-hidden rounded-lg bg-paper shadow-card">
-          {q.data?.map((u) => (
+          {q.data.map((u) => (
             <li key={u.id} className="flex items-center gap-3 border-t border-rule p-4 first:border-t-0 sm:gap-4 sm:px-5">
               <Face user={u} className="size-13" />
               <span className="min-w-0 flex-1">

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -80,7 +80,97 @@ describe('/admin/admins', () => {
   })
 })
 
+describe('/admin/admins: what can go wrong', () => {
+  const removal = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: 'ถอด ศิรินทร์ บุญมา' }))
+    return within(screen.getByRole('dialog', { name: 'ต้องการถอดเจ้าหน้าที่ระบบหรือไม่' }))
+  }
+  const YES = { name: /ถอดเจ้าหน้าที่ระบบ/ }
+
+  it('a removal that fails, or an identity check that was cancelled: the question stays and says why', async () => {
+    vi.mocked(managePlatformAdmin).mockResolvedValue({ ok: false, code: 'network_error' })
+    ensure.mockResolvedValueOnce(false)
+    const user = userEvent.setup()
+    wrap(<AdminsPage />)
+    const box = await removal(user)
+    await user.click(box.getByRole('button', YES))
+    expect(await box.findByText(msgOf('reauth_required').title)).toBeInTheDocument()
+    expect(managePlatformAdmin).not.toHaveBeenCalled()
+    await waitFor(() => expect(box.getByRole('button', YES)).toBeEnabled())
+    await user.click(box.getByRole('button', YES))
+    expect(await box.findByText(msgOf('network_error').title)).toBeInTheDocument()
+    expect(box.getByRole('button', YES)).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'ถอด ศิรินทร์ บุญมา' })).toBeInTheDocument()
+  })
+
+  it('a double click sends once, and there is no way to cancel while the identity is checked', async () => {
+    let confirm = (_ok: boolean) => {}
+    ensure.mockImplementation(() => new Promise((r) => { confirm = r }))
+    vi.mocked(managePlatformAdmin).mockResolvedValue({ ok: true, data: { user_id: 'siri', role: 'learner', invited: false } })
+    const user = userEvent.setup()
+    wrap(<AdminsPage />)
+    const box = await removal(user)
+    await user.dblClick(box.getByRole('button', YES))
+    expect(ensure).toHaveBeenCalledOnce()
+    expect(box.getByRole('button', { name: 'ยกเลิก' })).toBeDisabled()
+    await act(async () => confirm(true))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(managePlatformAdmin).toHaveBeenCalledOnce()
+  })
+
+  it('something that is not an e-mail address goes nowhere', async () => {
+    const user = userEvent.setup()
+    wrap(<AdminsPage />)
+    await user.click(screen.getByRole('button', { name: 'เพิ่มเจ้าหน้าที่ระบบ' }))
+    const box = within(screen.getByRole('dialog', { name: 'เพิ่มเจ้าหน้าที่ระบบ' }))
+    await user.type(box.getByRole('textbox', { name: 'อีเมล' }), 'top@x{Enter}')
+    expect(await box.findByText(msgOf('invalid_email').title)).toBeInTheDocument()
+    expect(ensure).not.toHaveBeenCalled()
+    expect(managePlatformAdmin).not.toHaveBeenCalled()
+  })
+
+  it('a list that cannot be read again after a change keeps its rows and says so', async () => {
+    vi.mocked(managePlatformAdmin).mockImplementation(async () => { vi.mocked(listStaff).mockRejectedValue(new Error('x')); return { ok: true, data: { user_id: 'siri', role: 'learner', invited: false } } })
+    const user = userEvent.setup()
+    wrap(<AdminsPage />)
+    const box = await removal(user)
+    await user.click(box.getByRole('button', YES))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByRole('alert')).toHaveTextContent(msgOf('network_error').title)
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    vi.mocked(listStaff).mockResolvedValue([me, other])
+    await user.click(screen.getByRole('button', { name: 'ลองอีกครั้ง' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+})
+
 describe('/admin/system', () => {
+  it('the wallet is not marked as fine while it is not known for how many certificates it lasts', async () => {
+    vi.mocked(getSystemStatus).mockResolvedValue({ ok: true, data: status({ issues_left: null }) })
+    wrap(<SystemPage />)
+    const tile = (await screen.findByText('ยังคำนวณจำนวนใบไม่ได้')).parentElement!
+    expect(tile.querySelector('.text-seal')).toBeNull()
+    expect(tile.querySelector('.text-amber')).not.toBeNull()
+  })
+
+  it('trying again without luck: the message stays where it is and the button keeps the focus', async () => {
+    let fail = () => {}
+    vi.mocked(getSystemStatus).mockResolvedValueOnce({ ok: false, code: 'network_error' }).mockImplementation(() => new Promise((r) => { fail = () => r({ ok: false, code: 'network_error' }) }))
+    const user = userEvent.setup()
+    wrap(<SystemPage />)
+    const said = await screen.findByRole('alert')
+    const button = screen.getByRole('button', { name: 'ลองอีกครั้ง' })
+    await user.click(button)
+    await waitFor(() => expect(getSystemStatus).toHaveBeenCalledTimes(2))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    expect(screen.getByRole('alert')).toBe(said)
+    await act(async () => fail())
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(screen.getByRole('alert')).toBe(said)
+    expect(button).toHaveFocus()
+  })
+
   it('says what works and what needs care, in words', async () => {
     wrap(<SystemPage />)
     expect(await screen.findByText('พอออกเกียรติบัตรอีกประมาณ 14 ใบ ควรเติมค่าแก๊ส')).toBeInTheDocument()

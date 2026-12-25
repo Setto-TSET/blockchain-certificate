@@ -5,6 +5,7 @@ import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
 import { LoadError } from '../../components/ui/LoadError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
+import { loadCode, useLoadFailure } from '../../lib/useLoadFailure'
 import type { SystemStatus } from '../../services/logs'
 import { GasTopUp } from './GasTopUp'
 import { Facts, Outside } from './parts'
@@ -26,7 +27,7 @@ function Tiles({ s }: { s: SystemStatus }) {
   const left = s.issues_left
   return (
     <div className="grid gap-4 sm:grid-cols-3 sm:gap-5">
-      <Tile name="ค่าแก๊ส" mark={s.balance_eth === null ? 'bad' : left !== null && left < LOW_ISSUES ? 'low' : 'ok'} value={s.balance_eth === null ? '—' : Number(s.balance_eth).toFixed(4)} unit="ETH"
+      <Tile name="ค่าแก๊ส" mark={s.balance_eth === null ? 'bad' : left === null || left < LOW_ISSUES ? 'low' : 'ok'} value={s.balance_eth === null ? '—' : Number(s.balance_eth).toFixed(4)} unit="ETH"
         note={s.balance_eth === null ? 'อ่านยอดไม่ได้' : left === null ? 'ยังคำนวณจำนวนใบไม่ได้' : `พอออกเกียรติบัตรอีกประมาณ ${n(left)} ใบ${left < LOW_ISSUES ? ' ควรเติมค่าแก๊ส' : ''}`} />
       <Tile name="บล็อกเชน" mark={s.chain.ok ? 'ok' : 'bad'} value={s.chain.ok ? n(s.chain.ms) : '—'} unit="ms" note={s.chain.ok ? `เชื่อมต่อได้${s.block !== null ? ` · บล็อกล่าสุด ${n(s.block)}` : ''}` : 'เชื่อมต่อไม่ได้'} />
       <Tile name="ที่เก็บไฟล์ IPFS" mark={s.ipfs.ok ? 'ok' : 'bad'} value={s.ipfs.ok ? n(s.ipfs.ms) : '—'} unit="ms" note={s.ipfs.ok ? 'เชื่อมต่อได้' : 'เชื่อมต่อไม่ได้'} />
@@ -38,6 +39,8 @@ function Tiles({ s }: { s: SystemStatus }) {
 export function SystemPage() {
   const q = useSystemStatus()
   const s = q.data
+  const missing = useLoadFailure(q)
+  const failure = missing ?? (q.isRefetchError ? loadCode(q.error) : null)
   const { hash } = useLocation()
   // The link in ภาพรวม comes here before there is anything to scroll to.
   const ready = s !== undefined
@@ -46,8 +49,8 @@ export function SystemPage() {
     <section className="flex flex-col gap-6">
       <PageHeader title="ตั้งค่าระบบ" lead={s && `ตรวจล่าสุด ${new Date(s.checked_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`}
         actions={<Button variant="secondary" onClick={() => void q.refetch()} loading={q.isFetching}>ตรวจอีกครั้ง</Button>} />
-      {q.isError && <LoadError code={q.error.message === 'forbidden' ? 'forbidden' : 'network_error'} onRetry={q.refetch} />}
-      {!s ? q.isPending && <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton skel-block h-72 w-full rounded-lg" /> : (
+      {failure && <LoadError code={failure} onRetry={q.refetch} />}
+      {!s ? !failure && <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton skel-block h-72 w-full rounded-lg" /> : (
         <>
           <Tiles s={s} />
           <GasTopUp address={s.wallet_address} onSent={() => void q.refetch()} />

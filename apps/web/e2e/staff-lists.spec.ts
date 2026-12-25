@@ -56,3 +56,14 @@ test('moving a file to the trash ends on the page heading', async ({ page }) => 
   await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
   await expect(heading(page)).toBeFocused()
 })
+
+test('removing staff ends on the page heading', async ({ page }) => {
+  await start(page, '/admin/admins')
+  const remove = page.getByRole('button', { name: /^ถอด / }).first()
+  const name = (await remove.getAttribute('aria-label'))!
+  await remove.click()
+  await dialog(page).getByRole('button', { name: 'ถอดเจ้าหน้าที่ระบบ' }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
+  await expect(heading(page)).toBeFocused()
+})
