@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -79,6 +79,66 @@ describe('folder', () => {
     await user.type(await screen.findByLabelText('ค้นหาในแฟ้ม'), 'กิจกรรม 4')
     expect(cards()).toBe(1)
     expect(screen.getByLabelText('เรียงตาม')).toBeInTheDocument()
+  })
+
+  // Ten documents: enough for the search and the order.
+  const many = () => vi.mocked(listReceived).mockResolvedValue(Array.from({ length: 9 }, (_, i) => cert(`n${i}`, `กิจกรรม ${i}`, { issued_at: `2026-10-0${i + 1}T00:00:00Z` })))
+  const chosen = () => ({
+    status: screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent), q: screen.getByLabelText<HTMLInputElement>('ค้นหาในแฟ้ม').value,
+    sort: screen.getByLabelText<HTMLSelectElement>('เรียงตาม').value, first: screen.getAllByRole('button', { name: /^กิจกรรม/ })[0]!.textContent, cards: cards(),
+  })
+  const FILTERED = { status: ['ผ่านการยืนยัน 9'], q: 'กิจกรรม', sort: 'oldest', first: expect.stringContaining('กิจกรรม 0'), cards: 9 }
+
+  it('filter, search and order are in the address, so a reload keeps them', async () => {
+    many()
+    const user = show()
+    await user.type(await screen.findByLabelText('ค้นหาในแฟ้ม'), 'กิจกรรม')
+    await user.click(screen.getByRole('button', { name: 'ผ่านการยืนยัน 9' }))
+    await user.selectOptions(screen.getByLabelText('เรียงตาม'), 'oldest')
+    expect(chosen()).toEqual(FILTERED)
+    const { pathname, search } = router.state.location
+    cleanup()
+    show(pathname + search)
+    await screen.findByLabelText('ค้นหาในแฟ้ม')
+    expect(chosen()).toEqual(FILTERED)
+  })
+
+  it('Back from the check page keeps them, with the document open and after closing it', async () => {
+    many()
+    const user = show(['/elsewhere', '/me/documents'])
+    await user.type(await screen.findByLabelText('ค้นหาในแฟ้ม'), 'กิจกรรม')
+    await user.click(screen.getByRole('button', { name: 'ผ่านการยืนยัน 9' }))
+    await user.selectOptions(screen.getByLabelText('เรียงตาม'), 'oldest')
+    await user.click(await card(/กิจกรรม 3/))
+    await user.click(within(screen.getByRole('dialog', { name: 'กิจกรรม 3' })).getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' }))
+    expect(screen.getByText('หน้าอื่น')).toBeInTheDocument()
+    await act(() => router.navigate(-1))
+    await user.click(within(await screen.findByRole('dialog', { name: 'กิจกรรม 3' })).getByRole('button', { name: 'ปิด' }))
+    expect(chosen()).toEqual(FILTERED)
+    await act(() => router.navigate(-1)) // choosing them made no history of its own
+    expect(screen.getByText('หน้าอื่น')).toBeInTheDocument()
+  })
+
+  it.each([
+    { panel: 'opened here', at: '/me/documents?status=ok&q=กิจกรรม&sort=oldest' },
+    { panel: 'that came with the address', at: '/me/documents?status=ok&q=กิจกรรม&sort=oldest&add=1' },
+  ])('after an upload in a panel $panel the new file is in the list, and one Back leaves the page', async ({ at }) => {
+    many()
+    vi.mocked(uploadPortfolioFile).mockImplementation(async () => {
+      vi.mocked(listPortfolio).mockResolvedValue([item('p1', 'โครงงาน'), item('n1', 'ไฟล์ใหม่')])
+      return { ok: true, data: { id: 'n1', path: 'x' } }
+    })
+    const user = show(['/elsewhere', at])
+    await screen.findByLabelText('ค้นหาในแฟ้ม')
+    expect(screen.queryByRole('button', { name: /โครงงาน/ })).toBeNull()
+    await user.upload(screen.getAllByLabelText('เลือกไฟล์ผลงาน').at(-1)!, new File(['%PDF-1'], 'ไฟล์ใหม่.pdf', { type: 'application/pdf' }))
+    await user.click(await screen.findByRole('button', { name: 'อัปโหลด 1 ไฟล์' }))
+    expect(await card(/ไฟล์ใหม่/)).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.search).toBe('?sort=oldest'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(cards()).toBe(11)
+    await act(() => router.navigate(-1))
+    expect(screen.getByText('หน้าอื่น')).toBeInTheDocument()
   })
 
   it('when one list fails, shows the other and says it is not complete', async () => {
@@ -211,11 +271,11 @@ describe('open document', () => {
   const KEPT = 'เกียรติบัตรที่บันทึกบนบล็อกเชนแล้วจะยังอยู่ในแฟ้มและตรวจสอบได้'
   const HIDDEN = 'ซ่อนผลงานจากแฟ้มที่แชร์แล้ว'
   it.each([
-    ['a file on the blockchain', { certificate: onChain }, 'link_only', STAYS, 'ซ่อนไฟล์ผลงานแล้ว เกียรติบัตรบนบล็อกเชนยังแสดงอยู่', KEPT],
-    ['the same in a folder nobody else can open', { certificate: onChain }, 'private', '', HIDDEN, KEPT],
-    ['a file that is not on the blockchain', {}, 'link_only', '', HIDDEN, null],
-    ['a file whose certificate is still being recorded', { certificate: { ...onChain, status: 'pending' } }, 'link_only', '', HIDDEN, null],
-  ] as const)('says what others still see: %s', async (_, over, visibility, note, toast, kept) => {
+    { what: 'a file on the blockchain', over: { certificate: onChain }, visibility: 'link_only', note: STAYS, toast: 'ซ่อนไฟล์ผลงานแล้ว เกียรติบัตรบนบล็อกเชนยังแสดงอยู่', kept: KEPT },
+    { what: 'the same in a folder nobody else can open', over: { certificate: onChain }, visibility: 'private', note: '', toast: HIDDEN, kept: KEPT },
+    { what: 'a file that is not on the blockchain', over: {}, visibility: 'link_only', note: '', toast: HIDDEN, kept: null },
+    { what: 'a file whose certificate is still being recorded', over: { certificate: { ...onChain, status: 'pending' } }, visibility: 'link_only', note: '', toast: HIDDEN, kept: null },
+  ] as const)('says what others still see: $what', async ({ over, visibility, note, toast, kept }) => {
     vi.mocked(setItemPublic).mockResolvedValue({ ok: true, data: undefined })
     vi.mocked(listPortfolio).mockResolvedValue([item('p1', 'โครงงาน', over as Partial<PortfolioItem>)])
     const user = show('/me/documents?doc=item-p1', { visibility })

@@ -11,6 +11,7 @@ import { TextField } from '../../components/ui/TextField'
 import { focusHeading } from '../../lib/focus'
 import { VISIBILITY_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
+import { useUrlState } from '../../lib/useUrlState'
 import { listPortfolio, listReceived } from '../../services/portfolio'
 import { useAuth } from '../auth/useAuth'
 import { AddPanel, AddTile, useUploads } from './AddFiles'
@@ -23,10 +24,12 @@ const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(13rem
 const FILTERS: { mark: '' | DocMark; label: string }[] = [
   { mark: '', label: 'ทั้งหมด' }, { mark: 'ok', label: 'ผ่านการยืนยัน' }, { mark: 'unknown', label: 'รอตรวจสอบยืนยัน' }, { mark: 'revoked', label: 'ไม่ผ่าน / ถูกเพิกถอน' },
 ]
+const FOUND_BY = ['status', 'q'] // what hides documents; the order does not
+const without = (p: URLSearchParams, ...keys: string[]) => { const next = new URLSearchParams(p); for (const k of keys) next.delete(k); return next }
 const ON_DARK = 'inline-flex min-h-12 items-center rounded-full border border-on-dark px-6 font-medium disabled:opacity-60'
 
 /** /me/documents and /admin/documents: every certificate and upload in one folder. The open document (?doc=) and the add panel (?add=1)
- *  are in the address, so Back closes them. */
+ *  are in the address, so Back closes them; so are the filter, the search and the order, which a panel's entry keeps. */
 export function DocumentsPage() {
   const { session, profile } = useAuth()
   const uid = session?.user.id ?? ''
@@ -37,34 +40,38 @@ export function DocumentsPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const staffZone = location.pathname.startsWith('/admin')
-  const [mark, setMark] = useState<'' | DocMark>('')
-  const [text, setText] = useState('')
-  const [order, setOrder] = useState<Sort>('newest')
+  const [mark, setMark] = useUrlState<'' | DocMark>('status', '', FILTERS.map((f) => f.mark))
+  const [text, setText] = useUrlState<string>('q', '')
+  const [order, setOrder] = useUrlState<Sort>('sort', 'newest', ['newest', 'oldest', 'name'])
   const [sharing, setSharing] = useState<'folder' | 'picked' | null>(null)
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null) // null: not selecting
   const [saving, setSaving] = useState(false)
 
+  const clear = () => setParams((p) => without(p, ...FOUND_BY), { replace: true }) // in one change: a second one in the same moment would undo it
+
   // A panel opened here has its own history entry, marked in its state: closing goes back over it. One that came with the address is
   // closed in place. `leaving`: a second close (a double press, the dialog's own close event) must not go back again.
+  // `fresh`: without filters too. The entry behind the panel has its own copy of them, so they go once it is back.
   const leaving = useRef(false)
-  useEffect(() => { leaving.current = false }, [location.key])
-  const go = (to: { doc: string } | { add: '1' } | null) => {
+  const clearing = useRef(false)
+  useEffect(() => {
+    leaving.current = false
+    if (clearing.current) { clearing.current = false; clear() }
+  }, [location.key]) // eslint-disable-line react-hooks/exhaustive-deps -- once for each entry
+  const go = (to: { doc: string } | { add: '1' } | null, fresh = false) => {
     if (to === null) {
       if (leaving.current || !(params.has('doc') || params.has('add'))) return
-      if ((location.state as { panel?: boolean } | null)?.panel) { leaving.current = true; return void navigate(-1) }
+      if ((location.state as { panel?: boolean } | null)?.panel) { leaving.current = true; clearing.current = fresh; return void navigate(-1) }
     }
     setParams((p) => {
-      const next = new URLSearchParams(p)
-      next.delete('doc')
-      next.delete('add')
+      const next = without(p, 'doc', 'add', ...(fresh ? FOUND_BY : []))
       for (const [k, v] of Object.entries(to ?? {})) next.set(k, v)
       return next
     }, to ? { state: { panel: true } } : { replace: true })
   }
-  const clear = () => { setMark(''); setText('') }
 
   const adding = params.get('add') === '1'
-  const up = useUploads(adding, () => { clear(); go(null) })
+  const up = useUploads(adding, () => go(null, true))
   const docs = docsOf(certs.data ?? [], items.data ?? [])
   const loading = certs.isPending || items.isPending
   const failed = certs.isLoadingError || items.isLoadingError // nothing to show; a refresh that failed keeps the list

@@ -8,11 +8,12 @@ export function useUrlState<T extends string>(key: string, fallback: T, allowed?
   const [params, setParams] = useSearchParams()
   const raw = params.get(key)
   const value = raw !== null && (!allowed || (allowed as readonly string[]).includes(raw)) ? (raw as T) : fallback
+  // flushSync: the router would change the address in a transition, too late for a text box, which then loses letters.
   const set = (v: T) => setParams((p) => {
     const next = new URLSearchParams(p)
     if (v === fallback || v === '') next.delete(key); else next.set(key, v)
     return next
-  }, { replace: true })
+  }, { replace: true, flushSync: true })
   return [value, set]
 }
 
