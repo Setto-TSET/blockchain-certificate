@@ -1,6 +1,6 @@
-import { DEMO, demo, demoFixtures } from '../lib/demo'
+import { DEMO, demo } from '../lib/demo'
 import { demoStaff } from '../lib/demoStaff'
-import { CHECKED_ROLES } from '../lib/memberStatus'
+import { CHECKED_ROLES, type MemberStatus } from '../lib/memberStatus'
 import { supabase } from '../lib/supabase'
 import type { Result } from '../features/auth/session'
 import type { Database } from '../types/database'
@@ -32,6 +32,17 @@ export async function listInstitutionsForAdmin(status?: InstStatus): Promise<Adm
   }).reverse()
 }
 
+/** Certificates it issued (also those revoked later) and its active members, for the staff panel. */
+export async function institutionCounts(id: string): Promise<{ certificates: number; members: number }> {
+  if (DEMO) return demo.institutionCounts(id)
+  const [certs, members] = await Promise.all([
+    supabase.from('certificates').select('id', { count: 'exact', head: true }).eq('institution_id', id).not('issued_at', 'is', null),
+    supabase.from('institution_members').select('user_id', { count: 'exact', head: true }).eq('institution_id', id).eq('status', 'active'),
+  ])
+  for (const r of [certs, members]) if (r.error) throw r.error
+  return { certificates: certs.count ?? 0, members: members.count ?? 0 }
+}
+
 /** approve-institution (docs/api.md): approve = false stops the institution (0001 has no "rejected" status, D-030). */
 export async function setInstitutionApproval(institution_id: string, approve: boolean, reason?: string): Promise<Result<ApprovalResult>> {
   if (DEMO) return demo.setInstitutionApproval(institution_id, approve)
@@ -51,20 +62,45 @@ const USER_COLS = 'id, first_name, last_name, email, role, is_active, created_at
 const toUser = <T extends { first_name: string | null; last_name: string | null; email: string }>({ first_name, last_name, ...u }: T) =>
   ({ ...u, name: [first_name, last_name].filter(Boolean).join(' ') || u.email })
 
-export async function listUsers(opts: { search?: string; role?: UserRole } = {}): Promise<AdminUser[]> {
-  if (DEMO) return demoFixtures.people().map(({ profile: p, joined_at }) => ({ id: p.id, name: `${p.first_name} ${p.last_name}`, email: p.email, role: p.role, is_active: p.is_active, created_at: joined_at, last_seen_at: null })).filter((u) => (!opts.role || u.role === opts.role) && (!opts.search || `${u.name} ${u.email}`.includes(opts.search.trim())))
-  let q = supabase
-    .from('profiles')
-    .select('id, first_name, last_name, email, role, is_active, created_at, last_seen_at, avatar_url, verified_at, university, verified_by_label')
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .limit(300)
-  if (opts.role) q = q.eq('role', opts.role)
-  const s = opts.search?.trim().replace(/[%_,()]/g, ' ')
-  if (s) q = q.or(`email.ilike.%${s}%,first_name.ilike.%${s}%,last_name.ilike.%${s}%`)
-  const { data, error } = await q
-  if (error) throw error
-  return data.map(({ first_name, last_name, ...u }) => ({ ...u, name: [first_name, last_name].filter(Boolean).join(' ') || u.email }))
+export const USERS_PER_PAGE = 25
+export type UserFilter = { search: string; role: UserRole | ''; status: MemberStatus | ''; page: number }
+/** `page` counts from 0 and is the one that was read: the last there is, when the one asked for is past the end. */
+export type UserPage = { rows: AdminUser[]; total: number; page: number }
+
+/** One page of accounts, newest first. Every word of the search must be in the name or the email. */
+export async function listUsers({ search, role, status, page }: UserFilter): Promise<UserPage> {
+  if (DEMO) return demoStaff.users({ search, role, status, page })
+  const read = (at: number) => {
+    let q = supabase.from('profiles').select(USER_COLS, { count: 'exact' }).is('deleted_at', null)
+    if (role) q = q.eq('role', role)
+    if (status) q = q.eq('is_active', status !== 'suspended')
+    if (status === 'verified') q = q.not('verified_at', 'is', null)
+    if (status === 'rejected' || status === 'pending') {
+      q = q.in('role', CHECKED_ROLES).is('verified_at', null)
+      q = status === 'pending' ? q.is('verification_rejected_at', null) : q.not('verification_rejected_at', 'is', null)
+    }
+    // Characters with a meaning in a filter or a pattern are left out.
+    for (const w of search.replace(/[%_*,()"\\]/g, ' ').split(/\s+/).filter(Boolean)) q = q.or(`email.ilike.%${w}%,first_name.ilike.%${w}%,last_name.ilike.%${w}%`)
+    return q.order('created_at', { ascending: false }).order('id').range(at * USERS_PER_PAGE, (at + 1) * USERS_PER_PAGE - 1)
+  }
+  let at = page
+  let r = await read(at)
+  if (at > 0 && (r.error ? r.error.code === 'PGRST103' : r.data.length === 0)) { // PGRST103: PostgREST's answer to a range past the end
+    const first = await read(0)
+    if (first.error) throw first.error
+    at = Math.max(0, Math.ceil((first.count ?? 0) / USERS_PER_PAGE) - 1)
+    r = at === 0 ? first : await read(at)
+  }
+  if (r.error) throw r.error
+  return { rows: r.data.map(toUser), total: r.count ?? 0, page: at }
+}
+
+/** One account whichever page it is on; null when there is none (or it was deleted, or the id is not an id). */
+export async function getUser(id: string): Promise<AdminUser | null> {
+  if (DEMO) return demoStaff.user(id)
+  const { data, error } = await supabase.from('profiles').select(USER_COLS).eq('id', id).is('deleted_at', null).maybeSingle()
+  if (error && error.code !== '22P02') throw error
+  return data && toUser(data)
 }
 
 export async function listStaff(): Promise<AdminUser[]> {
