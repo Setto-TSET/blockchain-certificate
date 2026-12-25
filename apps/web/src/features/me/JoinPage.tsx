@@ -2,10 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { FullPageLoading } from '../../components/FullPageLoading'
 import { FormError } from '../../components/ui/FormError'
-import { SectionLabel } from '../../components/ui/SectionLabel'
 import { MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { acceptInvitation } from '../../services/members'
 import { useAuth } from '../auth/useAuth'
+import { H1 } from '../public/PublicChrome'
 import { PublicShell } from '../public/PublicShell'
 
 /** /join/:code (PROJECT_PLAN §8): accept an invitation; not signed in → sign in first, then come back here. */
@@ -25,7 +25,7 @@ export function JoinPage() {
 
   return (
     <PublicShell>
-      <SectionLabel as="h1" className="text-[2.25rem] md:text-[2.75rem]">เข้าร่วมสถาบัน</SectionLabel>
+      <h1 className={H1}>เข้าร่วมสถาบัน</h1>
       {q.isPending && <p role="status" className="text-lg">กำลังตรวจสอบรหัสเชิญ…</p>}
       {q.isError && <FormError code="network_error" />}
       {q.data && !q.data.ok && (

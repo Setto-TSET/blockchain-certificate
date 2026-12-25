@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import { listJoinRequests, listMemberCertificates, listMembers, manageMember, myMembershipStatus, requestJoin, type JoinRequest } from '../../services/members'
+import { listMyInstitutions } from '../../services/institutions'
+import { listJoinRequests, listMemberCertificates, listMembers, listMyRequests, manageMember, requestJoin, type JoinRequest } from '../../services/members'
 import { MembersPage } from './MembersPage'
 import { listInstitutions } from '../../services/public'
 import { JoinRequestsPage } from './JoinRequestsPage'
 import { MyInstitutionsPage } from './MyInstitutionsPage'
 
-vi.mock('../../services/members', () => ({ listJoinRequests: vi.fn(), manageMember: vi.fn(), myMembershipStatus: vi.fn(), requestJoin: vi.fn(), listMembers: vi.fn(), listInvitations: vi.fn(async () => []), listMemberCertificates: vi.fn(), createInvitation: vi.fn() }))
+vi.mock('../../services/members', () => ({ listJoinRequests: vi.fn(), listMyRequests: vi.fn(async () => []), manageMember: vi.fn(), requestJoin: vi.fn(), listMembers: vi.fn(), listInvitations: vi.fn(async () => []), listMemberCertificates: vi.fn(), createInvitation: vi.fn() }))
 vi.mock('../../services/public', () => ({ listInstitutions: vi.fn() }))
 vi.mock('../../services/institutions', () => ({ listMyInstitutions: vi.fn(async () => []) }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ session: { user: { id: 'u1' } }, profile: { id: 'u1', role: 'learner' } }) }))
@@ -90,21 +91,59 @@ describe('links between the two tabs replace history, so Back leaves the page', 
 describe('สถาบันของฉัน: ขอเข้าร่วมสถาบัน (D-051)', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('shows the right button per institution and sends a request', async () => {
-    vi.mocked(listInstitutions).mockResolvedValue([
-      { id: 'a', name: 'มหาวิทยาลัยตัวอย่าง', address: 'กรุงเทพ', contact_email: null, website: null, logo_url: null, approved_at: null },
-      { id: 'b', name: 'วิทยาลัยเทคนิค', address: '', contact_email: null, website: null, logo_url: null, approved_at: null },
-      { id: 'c', name: 'โรงเรียนสาธิต', address: '', contact_email: null, website: null, logo_url: null, approved_at: null },
-    ])
-    vi.mocked(myMembershipStatus).mockResolvedValue({ b: 'pending', c: 'active' })
+  const inst = (id: string, name: string) => ({ id, name, address: '', contact_email: null, website: null, logo_url: null, approved_at: null })
+
+  it('one card for mine and what waits; the search leaves both out and sends a request', async () => {
+    vi.mocked(listMyInstitutions).mockResolvedValue([{ id: 'c', name: 'โรงเรียนสาธิต', status: 'approved', member_role: 'member' }])
+    vi.mocked(listMyRequests).mockResolvedValue([{ institution_id: 'b', name: 'วิทยาลัยเทคนิค' }])
+    vi.mocked(listInstitutions).mockResolvedValue([inst('a', 'มหาวิทยาลัยตัวอย่าง'), inst('b', 'วิทยาลัยเทคนิค'), inst('c', 'โรงเรียนสาธิต')])
     vi.mocked(requestJoin).mockResolvedValue({ ok: true, data: { institution_id: 'a', status: 'pending' } })
     const user = userEvent.setup()
     renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
-    const a = (await screen.findByText('มหาวิทยาลัยตัวอย่าง')).closest('li')!
-    expect(await within(screen.getByText('วิทยาลัยเทคนิค').closest('li')!).findByText('รอสถาบันยืนยัน')).toBeInTheDocument()
-    expect(within(screen.getByText('โรงเรียนสาธิต').closest('li')!).getByText('เป็นสมาชิกแล้ว')).toBeInTheDocument()
-    await user.click(within(a).getByRole('button', { name: 'ส่งคำขอเข้าร่วม' }))
+    const found = within(await screen.findByRole('list', { name: 'ผลการค้นหาสถาบัน' }))
+    expect(found.getAllByRole('listitem')).toHaveLength(1)
+    const mine = within(screen.getByRole('list', { name: 'สถาบันของฉัน' }))
+    expect(mine.getByRole('link', { name: 'เปิดสถาบัน' })).toHaveAttribute('href', '/institution/c/dashboard')
+    expect(mine.getByText('รอสถาบันยืนยัน')).toBeInTheDocument()
+
+    vi.mocked(listMyRequests).mockResolvedValue([{ institution_id: 'b', name: 'วิทยาลัยเทคนิค' }, { institution_id: 'a', name: 'มหาวิทยาลัยตัวอย่าง' }])
+    await user.click(found.getByRole('button', { name: 'ส่งคำขอเข้าร่วม มหาวิทยาลัยตัวอย่าง' }))
     expect(requestJoin).toHaveBeenCalledWith('a', 'request')
+    expect(await mine.findByText('มหาวิทยาลัยตัวอย่าง')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it('a request to an institution whose name cannot be read can still be cancelled', async () => {
+    vi.mocked(listMyInstitutions).mockResolvedValue([])
+    vi.mocked(listMyRequests).mockResolvedValue([{ institution_id: 'x', name: null }])
+    vi.mocked(listInstitutions).mockResolvedValue([])
+    vi.mocked(requestJoin).mockResolvedValue({ ok: true, data: { institution_id: 'x', status: 'pending' } })
+    renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
+    expect(await screen.findByText('สถาบันที่ไม่เปิดให้เข้าร่วมแล้ว')).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'ยกเลิกคำขอ' }))
+    expect(requestJoin).toHaveBeenCalledWith('x', 'cancel')
+  })
+
+  it('a retry that fails again leaves the focus on the page heading', async () => {
+    vi.mocked(listMyInstitutions).mockResolvedValue([])
+    vi.mocked(listMyRequests).mockRejectedValueOnce(new Error('down')).mockRejectedValueOnce(new Error('down'))
+    vi.mocked(listInstitutions).mockResolvedValue([])
+    renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'ลองอีกครั้ง' }))
+    expect(await screen.findByRole('button', { name: 'ลองอีกครั้ง' })).toBeInTheDocument()
+    expect(listMyRequests).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+  })
+
+  it('does not offer to join while it is not known where the person already is', async () => {
+    vi.mocked(listMyInstitutions).mockResolvedValue([])
+    vi.mocked(listMyRequests).mockRejectedValueOnce(new Error('down')).mockResolvedValue([])
+    vi.mocked(listInstitutions).mockResolvedValue([inst('a', 'มหาวิทยาลัยตัวอย่าง')])
+    renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
+    const again = await screen.findByRole('button', { name: 'ลองอีกครั้ง' })
+    expect(screen.queryByRole('button', { name: /ส่งคำขอเข้าร่วม/ })).toBeNull()
+    await userEvent.setup().click(again)
+    expect(await screen.findByRole('button', { name: /ส่งคำขอเข้าร่วม/ })).toBeInTheDocument()
   })
 })
 

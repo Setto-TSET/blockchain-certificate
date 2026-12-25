@@ -5,7 +5,6 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { SectionLabel } from '../../components/ui/SectionLabel'
 import { TextField } from '../../components/ui/TextField'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
@@ -14,8 +13,6 @@ import { signOut, signOutEverywhere } from '../auth/authService'
 import { twoFactorForced, type Membership, type Profile } from '../auth/session'
 import { useAuth } from '../auth/useAuth'
 import { useReauth } from '../auth/useReauth'
-
-const card = 'flex flex-col gap-4 rounded-lg bg-paper p-5 shadow-card md:p-6'
 
 /** Accessible on/off switch: a real button with role="switch", visible focus from the global outline rule. */
 function Switch({ checked, disabled, busy, label, describedBy, onToggle }: {
@@ -32,12 +29,12 @@ function Switch({ checked, disabled, busy, label, describedBy, onToggle }: {
 
 function Row({ title, children, control }: { title: string; children: ReactNode; control: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-      <div className="flex min-w-0 flex-col gap-2">
-        <SectionLabel as="h2" className="text-xl">{title}</SectionLabel>
+    <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 md:px-6">
+      <div className="flex min-w-0 max-w-[60ch] flex-col gap-1">
+        <h2 className="text-xl">{title}</h2>
         {children}
       </div>
-      <div className="shrink-0">{control}</div>
+      <div className="flex shrink-0 items-center gap-3">{control}</div>
     </div>
   )
 }
@@ -61,7 +58,7 @@ export function SettingsPage() {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const { ensure, dialog: reauthDialog } = useReauth()
-  const ids = { tfa: useId(), tfaWhy: useId(), mail: useId() }
+  const ids = { tfa: useId(), mail: useId() }
   const [busy, setBusy] = useState<'tfa' | 'mail' | 'export' | 'out' | 'delete' | null>(null)
   const [outOpen, setOutOpen] = useState(false)
   const [delOpen, setDelOpen] = useState(false)
@@ -145,60 +142,37 @@ export function SettingsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <PageHeader title="ตั้งค่า" lead="ความปลอดภัยของบัญชี การแจ้งเตือนทางอีเมล และข้อมูลของคุณ" />
+      <PageHeader title="ตั้งค่า" lead="ความปลอดภัย การแจ้งเตือน และข้อมูลของคุณ" />
 
-      <div className={card}>
-        <Row title="การยืนยัน 2 ขั้นตอน" control={
-          <Switch checked={tfaOn} disabled={forced} busy={busy === 'tfa'} label="การยืนยัน 2 ขั้นตอน"
-            describedBy={`${ids.tfa}${forced ? ` ${ids.tfaWhy}` : ''}`} onToggle={() => void toggleTwoFactor()} />
-        }>
-          <p id={ids.tfa} className="max-w-[60ch] text-ink-soft">
-            เมื่อเปิดไว้ ทุกครั้งที่เข้าสู่ระบบ ระบบจะส่งรหัสยืนยัน 6 หลักไปที่อีเมลของคุณเพิ่มจากรหัสผ่าน
-            การเปิดหรือปิดต้องยืนยันตัวตนอีกครั้ง
-          </p>
-          <p className="font-medium">{tfaOn ? 'เปิดอยู่' : 'ปิดอยู่'}</p>
-          {forced && <p id={ids.tfaWhy} className="max-w-[60ch] rounded-md border border-field bg-paper p-3">{forcedReason(profile, memberships)}</p>}
+      <div className="divide-y divide-rule rounded-lg bg-paper shadow-card">
+        <Row title="การยืนยัน 2 ขั้นตอน" control={<>
+          <span aria-hidden="true">{tfaOn ? 'เปิดอยู่' : 'ปิดอยู่'}</span>
+          <Switch checked={tfaOn} disabled={forced} busy={busy === 'tfa'} label="การยืนยัน 2 ขั้นตอน" describedBy={ids.tfa} onToggle={() => void toggleTwoFactor()} />
+        </>}>
+          <div id={ids.tfa}>
+            <p className="text-ink-soft">ส่งรหัส 6 หลักไปที่อีเมลทุกครั้งที่เข้าสู่ระบบ</p>
+            {forced && <p>{forcedReason(profile, memberships)}</p>}
+          </div>
         </Row>
-      </div>
-
-      <div className={card}>
-        <Row title="การแจ้งเตือนทางอีเมล" control={
+        <Row title="การแจ้งเตือนทางอีเมล" control={<>
+          <span aria-hidden="true">{profile.notify_email ? 'เปิดอยู่' : 'ปิดอยู่'}</span>
           <Switch checked={profile.notify_email} busy={busy === 'mail'} label="รับอีเมลแจ้งเตือน" describedBy={ids.mail} onToggle={() => void toggleMail()} />
-        }>
-          <div id={ids.mail} className="flex max-w-[60ch] flex-col gap-2 text-ink-soft">
-            <p>รับอีเมลเมื่อมีเรื่องเกี่ยวกับบัญชีของคุณ เช่น ได้รับเกียรติบัตรใหม่ เกียรติบัตรถูกเพิกถอน หรือผลการพิจารณาสถาบัน ถ้าปิดไว้ยังเห็นการแจ้งเตือนได้ในระบบ</p>
-            <p>อีเมลด้านความปลอดภัย เช่น การเข้าสู่ระบบจากอุปกรณ์ใหม่ ระบบส่งเสมอแม้ปิดตัวเลือกนี้</p>
-          </div>
-          <p className="font-medium">{profile.notify_email ? 'เปิดอยู่' : 'ปิดอยู่'}</p>
+        </>}>
+          <p id={ids.mail} className="text-ink-soft">เกียรติบัตรใหม่ การเพิกถอน และผลการพิจารณาสถาบัน อีเมลด้านความปลอดภัยส่งเสมอแม้ปิดไว้</p>
         </Row>
-      </div>
-
-      <div className={card}>
         <Row title="ออกจากระบบทุกอุปกรณ์" control={<Button variant="secondary" loading={busy === 'out'} onClick={() => setOutOpen(true)}>ออกจากระบบทุกอุปกรณ์</Button>}>
-          <p className="max-w-[60ch] text-ink-soft">ใช้เมื่อลืมออกจากระบบบนเครื่องอื่น หรือสงสัยว่ามีคนอื่นใช้บัญชีของคุณ ทุกเครื่องรวมถึงเครื่องนี้ต้องเข้าสู่ระบบใหม่</p>
+          <p className="text-ink-soft">ใช้เมื่อลืมออกจากระบบบนเครื่องอื่น หรือสงสัยว่ามีคนอื่นใช้บัญชีของคุณ</p>
         </Row>
-      </div>
-
-      <div className={card}>
         <Row title="ส่งออกข้อมูลของฉัน" control={<Button variant="secondary" loading={busy === 'export'} onClick={() => void exportData()}>ดาวน์โหลดข้อมูลของฉัน</Button>}>
-          <p className="max-w-[60ch] text-ink-soft">
-            ไฟล์ JSON ที่มีข้อมูลส่วนตัว รายการผลงาน เกียรติบัตรที่ได้รับ สถาบันที่สังกัด และการแจ้งเตือนของคุณ
-            ไม่รวมตัวไฟล์ผลงานและเกียรติบัตร
-          </p>
+          <p className="text-ink-soft">ไฟล์ JSON ของข้อมูลในบัญชี ไม่รวมตัวไฟล์ผลงานและเกียรติบัตร</p>
         </Row>
-      </div>
-
-      <div className={card}>
         <Row title="ลบบัญชี" control={<Button variant="secondary" loading={busy === 'delete'} onClick={() => setDelOpen(true)}>ลบบัญชี</Button>}>
-          <div className="flex max-w-[60ch] flex-col gap-2 text-ink-soft">
-            <p>ระบบจะปิดบัญชีนี้ทันที และคุณจะเข้าสู่ระบบด้วยบัญชีนี้ไม่ได้อีก การลบบัญชีย้อนกลับเองไม่ได้</p>
-            <p>เกียรติบัตรที่บันทึกบนบล็อกเชนแล้วยังตรวจสอบได้ตามปกติ ถ้าต้องการเก็บข้อมูลไว้ ให้ดาวน์โหลดข้อมูลของฉันก่อน</p>
-          </div>
+          <p className="text-ink-soft">ปิดบัญชีทันทีและย้อนกลับเองไม่ได้</p>
         </Row>
       </div>
 
       <Dialog open={outOpen} title="ต้องการออกจากระบบทุกอุปกรณ์หรือไม่" onClose={() => setOutOpen(false)}>
-        <p>ทุกเครื่องที่เข้าสู่ระบบด้วยบัญชีนี้ รวมถึงเครื่องนี้ จะออกจากระบบทันที</p>
+        <p>ทุกเครื่องที่เข้าสู่ระบบด้วยบัญชีนี้ รวมถึงเครื่องนี้ จะออกจากระบบทันที และต้องเข้าสู่ระบบใหม่</p>
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => void signOutAll()}>ออกจากระบบทุกอุปกรณ์</Button>
           <Button variant="secondary" onClick={() => setOutOpen(false)}>ยกเลิก</Button>
@@ -206,7 +180,8 @@ export function SettingsPage() {
       </Dialog>
 
       <Dialog open={delOpen} title="ต้องการลบบัญชีหรือไม่" onClose={closeDelete}>
-        <p>บัญชี <strong className="break-all">{email}</strong> จะถูกปิดและเข้าสู่ระบบไม่ได้อีก</p>
+        <p>บัญชี <strong className="break-all">{email}</strong> จะถูกปิดทันทีและเข้าสู่ระบบไม่ได้อีก การลบบัญชีย้อนกลับเองไม่ได้</p>
+        <p>เกียรติบัตรที่บันทึกบนบล็อกเชนแล้วยังตรวจสอบได้ตามปกติ ถ้าต้องการเก็บข้อมูลไว้ ให้ดาวน์โหลดข้อมูลของฉันก่อน</p>
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void deleteAccount() }}>
           <TextField label="พิมพ์อีเมลของบัญชีนี้เพื่อยืนยัน" type="email" autoComplete="off" spellCheck={false}
             value={typed} onChange={(e) => setTyped(e.target.value)} />

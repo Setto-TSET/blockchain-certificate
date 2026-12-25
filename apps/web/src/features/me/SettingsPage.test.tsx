@@ -155,6 +155,8 @@ describe('SettingsPage', () => {
     renderPage()
     await userEvent.click(screen.getByRole('button', { name: 'ลบบัญชี' }))
     const dlg = screen.getByRole('dialog', { name: 'ต้องการลบบัญชีหรือไม่' })
+    expect(dlg).toHaveTextContent('การลบบัญชีย้อนกลับเองไม่ได้')
+    expect(dlg).toHaveTextContent('เกียรติบัตรที่บันทึกบนบล็อกเชนแล้วยังตรวจสอบได้ตามปกติ')
     const confirm = within(dlg).getByRole('button', { name: 'ลบบัญชี' })
     expect(confirm).toBeDisabled()
     await userEvent.type(within(dlg).getByLabelText('พิมพ์อีเมลของบัญชีนี้เพื่อยืนยัน'), 'someone@else.com')

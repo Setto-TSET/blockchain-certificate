@@ -1,23 +1,27 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { DocMarkBadge } from '../../components/CertThumb'
-import { ProfileCover, toneAt } from '../../components/ProfileCover'
+import { ProfileCover } from '../../components/ProfileCover'
 import { Button } from '../../components/ui/Button'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { SkeletonCards, SkeletonRows } from '../../components/ui/Skeleton'
+import { SkeletonRows } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
+import { focusHeading } from '../../lib/focus'
 import { INST_STATUS_LABEL, MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
 import { listMyInstitutions } from '../../services/institutions'
-import { myMembershipStatus, requestJoin } from '../../services/members'
+import { listMyRequests, requestJoin } from '../../services/members'
 import { listInstitutions } from '../../services/public'
 import { useAuth } from '../auth/useAuth'
-import { EmptyState } from '../../components/ui/EmptyState'
+
+const card = 'divide-y divide-rule rounded-lg bg-paper shadow-card'
+const row = 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 md:px-6'
+const GONE = 'สถาบันที่ไม่เปิดให้เข้าร่วมแล้ว'
 
 /**
- * /me/institutions: the institutions I belong to, and (D-051) a search over approved institutions to ask to join.
+ * /me/institutions: the institutions I belong to or asked to join, and (D-051) a search over the other approved ones.
  * Until the institution confirms, the account stays a general user.
  */
 export function MyInstitutionsPage() {
@@ -25,80 +29,96 @@ export function MyInstitutionsPage() {
   const qc = useQueryClient()
   const userId = session?.user.id ?? ''
   const mine = useQuery({ queryKey: ['my-institutions', userId], queryFn: () => listMyInstitutions(userId), enabled: Boolean(userId) })
-  const status = useQuery({ queryKey: ['my-membership-status', userId], queryFn: () => myMembershipStatus(userId), enabled: Boolean(userId) })
+  const asked = useQuery({ queryKey: ['my-requests', userId], queryFn: () => listMyRequests(userId), enabled: Boolean(userId) })
   const [q, setQ] = useState('')
   const found = useQuery({ queryKey: ['join-search', q.trim()], queryFn: () => listInstitutions(q) })
   const [busy, setBusy] = useState<string | null>(null)
   const ownsActive = mine.data?.some((i) => i.member_role === 'owner' && i.status !== 'suspended') ?? false
   const staff = profile?.role === 'platform_admin' || profile?.role === 'super_admin'
+  // Until both lists are here, a search result could offer to join an institution the person is already in.
+  const known = mine.isSuccess && asked.isSuccess
+  const taken = new Set([...(mine.data ?? []).map((i) => i.id), ...(asked.data ?? []).map((r) => r.institution_id)])
+  const others = found.data?.filter((i) => !taken.has(i.id))
 
-  const send = async (instId: string, name: string, action: 'request' | 'cancel') => {
+  const send = async (button: Element, instId: string, name: string, action: 'request' | 'cancel') => {
     setBusy(instId)
-    const r = await requestJoin(instId, action)
+    const r = notifyResult(await requestJoin(instId, action), action === 'request' ? `ส่งคำขอเข้าร่วม ${name} แล้ว รอสถาบันยืนยัน` : `ยกเลิกคำขอเข้าร่วม ${name} แล้ว`)
+    if (r.ok) {
+      await qc.invalidateQueries({ queryKey: ['my-requests', userId] })
+      focusHeading(button) // its row moved to the other list
+    }
     setBusy(null)
-    notifyResult(r, action === 'request' ? `ส่งคำขอเข้าร่วม ${name} แล้ว รอสถาบันยืนยัน` : `ยกเลิกคำขอเข้าร่วม ${name} แล้ว`)
-    if (r.ok) await qc.invalidateQueries({ queryKey: ['my-membership-status', userId] })
+  }
+  const retry = async (button: Element) => {
+    await Promise.all([mine.isError ? mine.refetch() : mine, asked.isError ? asked.refetch() : asked])
+    focusHeading(button) // failed again too: a list without data goes back to loading, and the button with it
   }
 
   return (
     <section className="flex flex-col gap-8">
       <PageHeader title="สถาบันของฉัน" />
-      <div className="flex flex-col gap-3">
-        {mine.isPending && <SkeletonRows />}
-        {mine.isError && <FormError code="network_error" />}
-        {mine.data?.length === 0 && <p>คุณยังไม่ได้อยู่ในสถาบันใด ค้นหาสถาบันด้านล่างแล้วส่งคำขอเข้าร่วม</p>}
-        <ul className="flex flex-col gap-3">
-          {mine.data?.map((i) => (
-            <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper p-4 shadow-card">
-              <div>
-                <p className="font-semibold">{i.name}</p>
-                <p className="text-ink-soft">{MEMBER_ROLE_LABEL[i.member_role]} · {INST_STATUS_LABEL[i.status]}</p>
-              </div>
-              <Link to={`/institution/${i.id}/dashboard`} className="inline-flex min-h-11 items-center underline">เปิดสถาบัน</Link>
-            </li>
-          ))}
-        </ul>
+      <div className="flex flex-col gap-4">
+        {(mine.isPending || asked.isPending) && <SkeletonRows />}
+        {(mine.isError || asked.isError) && (
+          <div className="flex flex-col gap-3">
+            <FormError code="network_error" />
+            <Button variant="secondary" className="self-start" onClick={(e) => void retry(e.currentTarget)}>ลองอีกครั้ง</Button>
+          </div>
+        )}
+        {known && taken.size === 0 && <p>{staff ? 'คุณยังไม่ได้อยู่ในสถาบันใด' : 'คุณยังไม่ได้อยู่ในสถาบันใด ค้นหาสถาบันด้านล่างแล้วส่งคำขอเข้าร่วม'}</p>}
+        {taken.size > 0 && (
+          <ul aria-label="สถาบันของฉัน" className={card}>
+            {mine.data?.map((i) => (
+              <li key={i.id} className={row}>
+                <div className="min-w-0">
+                  <p className="font-semibold wrap-anywhere">{i.name}</p>
+                  <p className="text-ink-soft">{MEMBER_ROLE_LABEL[i.member_role]} · {INST_STATUS_LABEL[i.status]}</p>
+                </div>
+                <Link to={`/institution/${i.id}/dashboard`} className="inline-flex min-h-11 shrink-0 items-center self-start font-medium underline sm:self-auto">เปิดสถาบัน</Link>
+              </li>
+            ))}
+            {asked.data?.map((r) => (
+              <li key={r.institution_id} className={row}>
+                <div className="min-w-0">
+                  <p className="font-semibold wrap-anywhere">{r.name ?? GONE}</p>
+                  <p className="text-ink-soft">รอสถาบันยืนยัน</p>
+                </div>
+                <Button variant="secondary" className="shrink-0 self-start sm:self-auto" loading={busy === r.institution_id}
+                  onClick={(e) => void send(e.currentTarget, r.institution_id, r.name ?? GONE, 'cancel')}>ยกเลิกคำขอ</Button>
+              </li>
+            ))}
+          </ul>
+        )}
         {!ownsActive && mine.isSuccess && (
-          <Link to="/institution/register" className="inline-flex min-h-11 w-fit items-center rounded-full bg-primary px-4 text-on-primary">ลงทะเบียนสถาบัน</Link>
+          <Link to="/institution/register" className="inline-flex min-h-11 w-fit items-center font-medium underline">ลงทะเบียนสถาบัน</Link>
         )}
       </div>
 
-      {!staff && (
+      {!staff && known && (
         <section aria-labelledby="join" className="flex flex-col gap-4">
           <div>
             <h2 id="join" className="text-[1.625rem]">ขอเข้าร่วมสถาบัน</h2>
-            <p className="text-ink-soft">ครู อาจารย์ หรือนักเรียนของสถาบัน ค้นหาสถาบันแล้วกดส่งคำขอ เมื่อสถาบันยืนยันจะเป็นสมาชิกของสถาบันนั้น</p>
+            <p className="text-ink-soft">เป็นสมาชิกเมื่อสถาบันยืนยันคำขอ</p>
           </div>
-          <TextField label="ค้นหาสถาบัน" type="search" placeholder="ชื่อสถาบัน" value={q} onChange={(e) => setQ(e.target.value)} />
-          {found.isPending && <SkeletonCards gridClass="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" framed />}
+          <div className="max-w-xl"><TextField label="ค้นหาสถาบัน" type="search" placeholder="ชื่อสถาบัน" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          {found.isPending && <SkeletonRows />}
           {found.isError && <FormError code="network_error" />}
-          {found.data?.length === 0 && <EmptyState title={q.trim() ? `ไม่พบสถาบันที่ตรงกับ “${q.trim()}”` : 'ยังไม่มีสถาบันที่เข้าร่วมระบบ'} />}
-          {found.data && found.data.length > 0 && (
-            <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {found.data.map((i, n) => {
-                const st = status.data?.[i.id]
-                return (
-                  <li key={i.id} className="flex flex-col overflow-hidden rounded-lg bg-paper shadow-card">
-                    <div className="relative aspect-[4/3] overflow-hidden border-b border-rule">
-                      <ProfileCover name={i.name} image={i.logo_url} fit="contain" tone={toneAt(n + 1)} />
-                      <span className="absolute right-2 top-2"><DocMarkBadge mark="ok" /></span>
+          {others?.length === 0 && <EmptyState title={q.trim() ? `ไม่พบสถาบันอื่นที่ตรงกับ “${q.trim()}”` : 'ยังไม่มีสถาบันอื่นที่เข้าร่วมระบบ'} />}
+          {others && others.length > 0 && (
+            <ul aria-label="ผลการค้นหาสถาบัน" className={card}>
+              {others.map((i) => (
+                <li key={i.id} className={row}>
+                  <div className="flex min-w-0 items-center gap-4">
+                    <span className="size-14 shrink-0 overflow-hidden rounded-md border border-rule"><ProfileCover small name={i.name} image={i.logo_url} fit="contain" /></span>
+                    <div className="min-w-0">
+                      <p className="font-semibold wrap-anywhere">{i.name}</p>
+                      {i.address && <p className="line-clamp-2 text-ink-soft">{i.address}</p>}
                     </div>
-                    <div className="flex flex-1 flex-col gap-1 p-4">
-                      <span className="font-medium leading-snug">{i.name}</span>
-                      {i.address && <span className="line-clamp-2 text-ink-soft">{i.address}</span>}
-                      <div className="mt-auto pt-3">
-                        {st === 'active' ? <span className="font-medium">เป็นสมาชิกแล้ว</span>
-                          : st === 'pending' ? (
-                            <div className="flex flex-col gap-2">
-                              <span className="font-medium">รอสถาบันยืนยัน</span>
-                              <Button variant="secondary" loading={busy === i.id} onClick={() => void send(i.id, i.name, 'cancel')}>ยกเลิกคำขอ</Button>
-                            </div>
-                          ) : <Button loading={busy === i.id} onClick={() => void send(i.id, i.name, 'request')}>ส่งคำขอเข้าร่วม</Button>}
-                      </div>
-                    </div>
-                  </li>
-                )
-              })}
+                  </div>
+                  <Button variant="secondary" className="shrink-0 self-start sm:self-auto" loading={busy === i.id} aria-label={`ส่งคำขอเข้าร่วม ${i.name}`}
+                    onClick={(e) => void send(e.currentTarget, i.id, i.name, 'request')}>ส่งคำขอเข้าร่วม</Button>
+                </li>
+              ))}
             </ul>
           )}
         </section>
