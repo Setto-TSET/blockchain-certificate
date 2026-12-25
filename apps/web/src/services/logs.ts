@@ -1,4 +1,4 @@
-import { DEMO } from '../lib/demo'
+import { DEMO, demoFixtures } from '../lib/demo'
 import { demoStaff } from '../lib/demoStaff'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
@@ -6,15 +6,16 @@ import type { Result } from '../features/auth/session'
 import type { Range } from '../components/ui/RangeFilter'
 import { callApi } from './api'
 import { actorNames } from './audit'
+import { readAll } from './readAll'
 
 // /admin/logs (PROJECT_PLAN §12.14). Staff read each source table through RLS "staff read"; 0010 hides super_admin logins from platform_admin.
-const LIMIT = 1000
+export const LIMIT = 1000
 type TxStatus = Database['public']['Enums']['tx_status']
 type CertStatus = Database['public']['Enums']['cert_status']
 
 export type LoginRow = { id: number; created_at: string | null; email: string | null; success: boolean; ip: string | null; user_agent: string | null }
 export async function listLogins(since?: string): Promise<LoginRow[]> {
-  if (DEMO) return []
+  if (DEMO) return demoStaff.logins()
   let q = supabase.from('login_events').select('id, created_at, email, success, ip, user_agent').order('created_at', { ascending: false }).limit(LIMIT)
   if (since) q = q.gte('created_at', since)
   const { data, error } = await q
@@ -24,7 +25,7 @@ export async function listLogins(since?: string): Promise<LoginRow[]> {
 
 export type TxRow = { id: string; created_at: string | null; kind: string; tx_hash: string | null; status: TxStatus; gas_used: number | null; attempts: number | null; confirmed_at: string | null }
 export async function listChainTxs(since?: string): Promise<TxRow[]> {
-  if (DEMO) return []
+  if (DEMO) return demoStaff.chainTxs()
   let q = supabase.from('chain_txs').select('id, created_at, kind, tx_hash, status, gas_used, attempts, confirmed_at').order('created_at', { ascending: false }).limit(LIMIT)
   if (since) q = q.gte('created_at', since)
   const { data, error } = await q
@@ -34,7 +35,7 @@ export async function listChainTxs(since?: string): Promise<TxRow[]> {
 
 export type CertLogRow = { id: string; created_at: string | null; institution: string; issuer: string; activity_name: string; status: CertStatus }
 export async function listCertLog(since?: string): Promise<CertLogRow[]> {
-  if (DEMO) return []
+  if (DEMO) return demoStaff.certLog()
   let q = supabase.from('certificates').select('id, created_at, issued_by, activity_name, status, institutions(name)').order('created_at', { ascending: false }).limit(LIMIT)
   if (since) q = q.gte('created_at', since)
   const { data, error } = await q
@@ -51,7 +52,7 @@ export async function listCertLog(since?: string): Promise<CertLogRow[]> {
 export type SiteLogSource = 'all' | 'notification' | 'share' | 'upload' | 'request' | 'job' | 'verify' | 'deletion'
 export type SiteLogRow = { id: string; at: string | null; source: string; who: string | null; action: string; target: string | null; status: string | null; meta: Record<string, unknown> }
 export async function listSiteLog(source: SiteLogSource, since?: string): Promise<SiteLogRow[]> {
-  if (DEMO) return []
+  if (DEMO) return demoStaff.siteLog(source)
   const { data, error } = await supabase.rpc('super_admin_log', since ? { p_source: source, p_since: since } : { p_source: source })
   if (error) throw error
   return data.map((r) => ({ ...r, meta: typeof r.meta === 'object' && r.meta !== null && !Array.isArray(r.meta) ? r.meta : {} }))
@@ -59,7 +60,11 @@ export async function listSiteLog(source: SiteLogSource, since?: string): Promis
 
 export type Summary = { newUsers: number; newInstitutions: number; issued: number; revoked: number; txConfirmed: number; txFailed: number; gasUsed: number }
 export async function getSummary(since?: string): Promise<Summary> {
-  if (DEMO) return { newUsers: 0, newInstitutions: 0, issued: 0, revoked: 0, txConfirmed: 0, txFailed: 0, gasUsed: 0 }
+  if (DEMO) {
+    const certs = demoFixtures.issued(), txs = demoStaff.chainTxs()
+    return { newUsers: demoStaff.people().length, newInstitutions: 3, issued: certs.filter((c) => c.issued_at).length, revoked: certs.filter((c) => c.status === 'revoked').length,
+      txConfirmed: txs.filter((t) => t.status === 'confirmed').length, txFailed: txs.filter((t) => t.status === 'failed').length, gasUsed: txs.reduce((a, t) => a + (t.gas_used ?? 0), 0) }
+  }
   const count = (table: 'profiles' | 'institutions', col = 'created_at') => {
     let q = supabase.from(table).select('id', { count: 'exact', head: true })
     if (since) q = q.gte(col, since)
@@ -70,16 +75,17 @@ export async function getSummary(since?: string): Promise<Summary> {
     if (since) q = q.gte(col, since)
     return q
   }
-  let txq = supabase.from('chain_txs').select('status, gas_used').limit(50000)
-  if (since) txq = txq.gte('created_at', since)
-  const [u, i, iss, rev, tx] = await Promise.all([count('profiles'), count('institutions'), certCount('issued_at'), certCount('revoked_at'), txq])
-  for (const r of [u, i, iss, rev, tx]) if (r.error) throw r.error
-  const txs = tx.data ?? []
+  const txs = readAll((from, to) => {
+    const q = supabase.from('chain_txs').select('status, gas_used', { count: 'exact' })
+    return (since ? q.gte('created_at', since) : q).order('created_at').order('id').range(from, to)
+  })
+  const [u, i, iss, rev, tx] = await Promise.all([count('profiles'), count('institutions'), certCount('issued_at'), certCount('revoked_at'), txs])
+  for (const r of [u, i, iss, rev]) if (r.error) throw r.error
   return {
     newUsers: u.count ?? 0, newInstitutions: i.count ?? 0, issued: iss.count ?? 0, revoked: rev.count ?? 0,
-    txConfirmed: txs.filter((t) => t.status === 'confirmed').length,
-    txFailed: txs.filter((t) => t.status === 'failed').length,
-    gasUsed: txs.reduce((a, t) => a + (t.gas_used ?? 0), 0),
+    txConfirmed: tx.filter((t) => t.status === 'confirmed').length,
+    txFailed: tx.filter((t) => t.status === 'failed').length,
+    gasUsed: tx.reduce((a, t) => a + (t.gas_used ?? 0), 0),
   }
 }
 
@@ -103,6 +109,7 @@ export function getSystemStatus(): Promise<Result<SystemStatus>> {
 export type WalletEntry = { hash: string; at: string; direction: 'in' | 'out'; counterparty: string; value_eth: string; fee_eth: string; ok: boolean; purpose: string | null }
 export type WalletHistory = { address: string; balance_eth: string | null; in_eth: string; out_eth: string; fees_eth: string; entries: WalletEntry[]; source_ok: boolean }
 export async function getWalletHistory(since: string | null): Promise<WalletHistory> {
+  if (DEMO) return demoStaff.walletHistory()
   const r = await callApi<WalletHistory>('wallet-history', since ? { since } : {})
   if (!r.ok) throw new Error(r.code)
   return r.data

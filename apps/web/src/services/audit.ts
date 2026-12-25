@@ -1,4 +1,5 @@
 import { DEMO } from '../lib/demo'
+import { demoStaff } from '../lib/demoStaff'
 import { supabase } from '../lib/supabase'
 import type { Json } from '../types/database'
 
@@ -74,7 +75,7 @@ export async function listInstitutionAudit(instId: string, sinceIso?: string, li
 
 /** /admin/logs "การกระทำในระบบ" — staff read every row (0001 "staff read"). */
 export async function listAllAudit(sinceIso?: string, limit = 1000): Promise<AuditRow[]> {
-  if (DEMO) return []
+  if (DEMO) return demoStaff.audit()
   let q = supabase.from('audit_logs').select(COLS).order('created_at', { ascending: false }).limit(limit)
   if (sinceIso) q = q.gte('created_at', sinceIso)
   const { data, error } = await q

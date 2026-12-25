@@ -51,12 +51,13 @@ export function AuditPage() {
   )
 }
 
-export function AuditTable({ rows }: { rows: AuditRow[] }) {
+/** `brief`: as the other tables of ประวัติการทำรายการและรายงาน, 50 rows at a time and two-line rows on a phone. */
+export function AuditTable({ rows, brief = false }: { rows: AuditRow[]; brief?: boolean }) {
   return (
-    <DataTable compact stack caption="ประวัติการทำรายการ" minWidth="40rem" rows={rows} rowKey={(r) => String(r.id)} columns={[
+    <DataTable compact stack={brief ? 'brief' : true} {...(brief ? { pageSize: 50, unit: 'รายการ' } : {})} caption="ประวัติการทำรายการ" minWidth="40rem" rows={rows} rowKey={(r) => String(r.id)} columns={[
       { head: 'เวลา', className: 'whitespace-nowrap tabular', cell: (r) => when(r.created_at) },
       { head: 'ผู้ทำรายการ', cell: (r) => r.actor_name },
-      { head: 'การทำรายการ', cell: (r) => auditActionLabel(r.action) },
+      { head: 'การทำรายการ', lead: true, cell: (r) => auditActionLabel(r.action) },
       { head: 'รายการที่เกี่ยวข้อง', className: 'text-ink-soft', cell: (r) => r.target_label },
     ]} />
   )
