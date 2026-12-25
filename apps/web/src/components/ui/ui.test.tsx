@@ -232,15 +232,16 @@ describe('ui primitives', () => {
       await waitFor(() => expect(screen.getByRole('heading', { name: 'งาน' })).toHaveFocus())
     } finally { delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).showModal }
   })
-  it('removing a picture leaves the focus on the button that adds one', async () => {
-    vi.mocked(removeImage).mockResolvedValue({ ok: true, data: { url: null } })
+  it.each([['removed', 'เลือกรูป'], ['kept, because that failed', 'ลบรูป']])('a picture is %s: the focus is on "%s"', async (what, name) => {
+    vi.mocked(removeImage).mockResolvedValue(what === 'removed' ? { ok: true, data: { url: null } } : { ok: false, code: 'network_error' })
     function Photo() {
       const [url, setUrl] = useState<string | null>('data:,x')
       return <ImageUploadField target={{ kind: 'avatar' }} name="ส" label="รูปโปรไฟล์" current={url} onChanged={setUrl} />
     }
     render(<Photo />)
     await userEvent.click(screen.getByRole('button', { name: 'ลบรูป' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'เลือกรูป' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled())
+    expect(screen.getByRole('button', { name })).toHaveFocus()
   })
   it('EmptyState shows the title, the hint and its one action', () => {
     render(<EmptyState title="ยังไม่มีเอกสาร" action={<Button>อัปโหลด</Button>}>อัปโหลดไฟล์แรกได้เลย</EmptyState>)
