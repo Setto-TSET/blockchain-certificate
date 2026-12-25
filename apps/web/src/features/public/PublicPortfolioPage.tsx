@@ -85,7 +85,7 @@ export function PublicPortfolioPage() {
 
   return (
     <PublicShell>
-      {/* D-068: the same header card the owner sees on /me/profile. */}
+      {/* D-068: the header card, also used for an institution and in the staff pages. */}
       <ProfileHero name={name} avatarUrl={p.avatar_url} status={<VerifiedStatus verified={Boolean(p.verified)} by={p.verified_by_label} />}
         facts={about} skills={skills} moreSkills={moreSkills}
         stats={[
