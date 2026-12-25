@@ -20,6 +20,34 @@ describe('ui primitives', () => {
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute('aria-busy', 'true')
   })
+  // Chrome drops the focus of a button that gets disabled; jsdom keeps it, so these tests drop it themselves.
+  const loadingWithoutFocus = () => {
+    const ui = (loading: boolean) => <><Button loading={loading}>บันทึก</Button><input aria-label="ช่องอื่น" /></>
+    const { rerender } = render(ui(false))
+    const button = screen.getByRole('button')
+    const other = screen.getByRole('textbox')
+    act(() => button.focus())
+    rerender(ui(true))
+    act(() => { other.focus(); other.blur() })
+    expect(document.body).toHaveFocus()
+    return { button, other, done: () => rerender(ui(false)) }
+  }
+  it('Button takes the focus back when loading ends', () => {
+    const { button, done } = loadingWithoutFocus()
+    done()
+    expect(button).toHaveFocus()
+  })
+  it('Button leaves the focus where the person moved it while loading', () => {
+    const { other, done } = loadingWithoutFocus()
+    act(() => other.focus())
+    done()
+    expect(other).toHaveFocus()
+  })
+  it('Button that did not have the focus does not take it when loading ends', () => {
+    const { rerender } = render(<Button loading>บันทึก</Button>)
+    rerender(<Button>บันทึก</Button>)
+    expect(document.body).toHaveFocus()
+  })
   it('Button keeps its label and shows a spinner while loading (no width jump)', () => {
     render(<Button loading>บันทึก</Button>)
     const button = screen.getByRole('button')

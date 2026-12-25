@@ -162,10 +162,16 @@ describe('สถาบันของฉัน: ขอเข้าร่วม�
   it('a failure that leaves the row there leaves the focus on its button', async () => {
     vi.mocked(listMyRequests).mockResolvedValue([{ institution_id: 'b', name: 'วิทยาลัยเทคนิค' }])
     vi.mocked(listInstitutions).mockResolvedValue([])
-    vi.mocked(requestJoin).mockResolvedValue({ ok: false, code: 'network_error' })
+    let fail = () => {}
+    vi.mocked(requestJoin).mockImplementation(() => new Promise((done) => { fail = () => done({ ok: false, code: 'network_error' }) }))
     renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
     const cancel = await screen.findByRole('button', { name: /^ยกเลิกคำขอ/ })
     await userEvent.setup().click(cancel)
+    // Chrome drops the focus of a button that gets disabled; jsdom keeps it, so the test drops it itself.
+    const other = screen.getByRole('searchbox')
+    act(() => { other.focus(); other.blur() })
+    expect(document.body).toHaveFocus()
+    fail()
     await waitFor(() => expect(listMyRequests).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(cancel).toBeEnabled())
     expect(cancel).toHaveFocus()

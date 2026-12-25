@@ -31,7 +31,7 @@ function ripple(e: PointerEvent<HTMLButtonElement>) {
   b.appendChild(s)
 }
 
-export function Button({ variant = 'primary', loading = false, pulse = 0, disabled, className = '', children, onPointerDown, ...rest }: Props) {
+export function Button({ variant = 'primary', loading = false, pulse = 0, disabled, className = '', children, onPointerDown, onFocus, onBlur, ...rest }: Props) {
   const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const b = ref.current
@@ -40,12 +40,23 @@ export function Button({ variant = 'primary', loading = false, pulse = 0, disabl
     void b.offsetWidth // restart the animation when saved twice in a row
     b.classList.add('pulse-ok')
   }, [pulse])
+  // Disabling a focused button drops the focus to body, so it is taken back when loading ends and nobody moved on.
+  // A blur while disabled is that drop, not the person leaving.
+  const focused = useRef(false)
+  useEffect(() => {
+    const b = ref.current
+    if (loading || !b) return
+    if (focused.current && !b.disabled && document.activeElement === document.body) b.focus({ preventScroll: true })
+    focused.current = document.activeElement === b
+  }, [loading])
   return (
     <button
       {...rest}
       ref={ref}
       onAnimationEnd={(e) => { if (e.animationName === 'pulse-ok') e.currentTarget.classList.remove('pulse-ok') }}
       disabled={disabled || loading}
+      onFocus={(e) => { focused.current = true; onFocus?.(e) }}
+      onBlur={(e) => { if (!e.currentTarget.disabled) focused.current = false; onBlur?.(e) }}
       aria-busy={loading || undefined}
       onPointerDown={(e) => { ripple(e); onPointerDown?.(e) }}
       className={`relative isolate overflow-hidden inline-flex min-h-12 min-w-min max-w-full items-center justify-center gap-2 rounded-full px-6 py-2 text-center text-base text-balance sm:whitespace-nowrap [td_&]:whitespace-nowrap font-medium transition-[background-color,transform,box-shadow] duration-150 ease-out enabled:active:translate-y-px disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-ink-soft disabled:bg-surface-sunk disabled:text-ink-soft disabled:shadow-none aria-disabled:cursor-not-allowed aria-disabled:border aria-disabled:border-dashed aria-disabled:border-ink-soft aria-disabled:bg-surface-sunk! aria-disabled:text-ink-soft aria-disabled:shadow-none aria-disabled:active:translate-y-0! ${LOOK[variant]} ${className}`}
