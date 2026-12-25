@@ -1,7 +1,7 @@
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Button } from './Button'
 import { FormError } from './FormError'
 import { TextField } from './TextField'
@@ -213,6 +213,21 @@ describe('ui primitives', () => {
   it('a locked side panel cannot be closed from the top', () => {
     render(<Dialog open title="แผง" side locked onClose={() => {}}>x</Dialog>)
     expect(screen.getByRole('button', { name: 'ปิด' })).toBeDisabled()
+  })
+  it.each(['goes away', 'ends up disabled'])('a button that %s with what it did leaves the focus on the title of its dialog', async (how) => {
+    const user = userEvent.setup()
+    function Once() {
+      const [done, setDone] = useState(false)
+      return done && how === 'goes away' ? <p>เสร็จ</p> : <button type="button" disabled={done} onClick={() => setDone(true)}>ทำ</button>
+    }
+    // As a browser does (jsdom has no showModal): the first control has the focus from the start.
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); this.querySelector('button')?.focus() }
+    try {
+      render(<Dialog open title="งาน" onClose={() => {}}><Once /></Dialog>)
+      expect(screen.getByRole('button', { name: 'ทำ' })).toHaveFocus()
+      await user.keyboard('{Enter}')
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'งาน' })).toHaveFocus())
+    } finally { delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).showModal }
   })
   it('EmptyState shows the title, the hint and its one action', () => {
     render(<EmptyState title="ยังไม่มีเอกสาร" action={<Button>อัปโหลด</Button>}>อัปโหลดไฟล์แรกได้เลย</EmptyState>)

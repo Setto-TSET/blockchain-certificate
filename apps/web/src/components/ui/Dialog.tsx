@@ -21,6 +21,24 @@ export function Dialog({ open, title, onClose, children, side = false, locked = 
       else d.removeAttribute('open')
     }
   }, [open])
+  // A button that goes away with what it did, or ends up disabled, would drop the focus to the page behind: the title takes it.
+  useEffect(() => {
+    const d = ref.current
+    if (!open || !d) return
+    let last = d.contains(document.activeElement) ? document.activeElement : null // opening already gave it to a control
+    const onFocus = (e: FocusEvent) => { last = e.target as Element }
+    const watch = new MutationObserver(() => {
+      if (!last || (last.isConnected && !last.matches(':disabled:not([aria-busy])'))) return
+      const at = document.activeElement
+      const heading = document.getElementById(titleId)
+      if (!heading || (at !== last && at !== document.body)) return
+      heading.tabIndex = -1 // only now: a dialog that opens gives the focus to its first control
+      heading.focus()
+    })
+    d.addEventListener('focusin', onFocus)
+    watch.observe(d, { subtree: true, childList: true, attributeFilter: ['disabled', 'aria-busy'] })
+    return () => { d.removeEventListener('focusin', onFocus); watch.disconnect() }
+  }, [open, titleId])
   return (
     <dialog ref={ref} aria-labelledby={titleId}
       // React bubbles both events up the component tree: a dialog nested in this one answers for itself.
