@@ -174,4 +174,4 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
 }
 
 const CidLink = ({ cid }: { cid: string }) =>
-  <a href={`${gateway}/${cid}`} target="_blank" rel="noreferrer" className="block truncate py-2 font-mono underline">{cid}</a>
+  <a href={`${gateway}/${cid}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center font-mono underline"><span className="truncate">{cid}</span></a>

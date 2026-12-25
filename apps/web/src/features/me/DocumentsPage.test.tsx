@@ -151,6 +151,7 @@ describe('open document', () => {
     expect(panel.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'))).toEqual(expect.arrayContaining(['แชร์', 'ดาวน์โหลดไฟล์ที่ตรวจสอบได้', 'เปิดดู', 'ลบ']))
     expect(panel.getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveAttribute('href', '/verify/c9')
     expect(panel.getByRole('link', { name: 'ดูธุรกรรม', hidden: true })).toHaveAttribute('href', expect.stringMatching(/\/tx\/0xtx$/))
+    for (const name of ['ดูธุรกรรม', 'bafy']) expect(panel.getByRole('link', { name, hidden: true })).toHaveClass('min-h-11') // 44px to press
   })
 
   it('an upload revoked on chain says so and can be checked', async () => {
