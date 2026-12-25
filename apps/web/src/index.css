@@ -153,6 +153,8 @@ p, li { text-wrap: pretty; }
 [tabindex="-1"]:not(a, button, input, select, textarea):focus { outline: none; box-shadow: none; }
 /* A field reached with the keyboard must not end up behind the buttons at the bottom (StickyActions). */
 :root:has([data-sticky-actions]) { scroll-padding-bottom: calc(var(--bar-h, 0px) + 6rem); }
+/* Nor behind the header that stays at the top, on the way back up (ZoneLayout). */
+:root:has([data-sticky-header]) { scroll-padding-top: 5rem; }
 ::selection { background: var(--brand); color: var(--ink); }
 body { font-size: 1rem; }
 @media (min-width: 768px) { body { font-size: 1.125rem; } }

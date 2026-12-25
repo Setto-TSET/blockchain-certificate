@@ -39,7 +39,7 @@ export function ZoneLayout({ zone }: { zone: Zone }) {
       <ZoneNav zone={zone} open={drawer} onClose={close} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-[var(--demo-h)] z-20 flex items-center gap-3 border-b border-ink/10 bg-paper px-4 py-3 md:top-0 md:px-8">
+        <header data-sticky-header className="sticky top-[var(--demo-h)] z-20 flex items-center gap-3 border-b border-ink/10 bg-paper px-4 py-3 md:top-0 md:px-8">
           <MenuButton open={drawer} onClick={() => setDrawer((v) => !v)} />
           <form role="search" onSubmit={search} className="relative min-w-0 max-w-xl flex-1">
             <label htmlFor="zone-q" className="sr-only">ค้นหาแฟ้มสะสมผลงานและสถาบัน</label>
@@ -80,7 +80,7 @@ function InstitutionShell({ items, hrefOf, title, issuing }: Pick<ReturnType<typ
     <div className="min-h-[calc(100dvh-var(--demo-h))] bg-surface">
       <IdleWatcher />
       <a href="#main" className="sr-only focus:not-sr-only focus:p-2">ข้ามไปเนื้อหาหลัก</a>
-      <header className="sticky top-[var(--demo-h)] z-20 flex items-center gap-x-2 border-b border-rule bg-paper px-4 py-2 md:top-0 md:px-8 lg:gap-x-4 print:hidden">
+      <header data-sticky-header className="sticky top-[var(--demo-h)] z-20 flex items-center gap-x-2 border-b border-rule bg-paper px-4 py-2 md:top-0 md:px-8 lg:gap-x-4 print:hidden">
         <Link to="/" aria-label="CertChain หน้าแรก" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 font-serif text-3xl italic">
           <BrandMark className="size-8 shrink-0" /><span className="hidden min-[23rem]:inline md:hidden lg:inline">CertChain</span>
         </Link>

@@ -63,8 +63,8 @@ export function ProfilePage() {
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="grid scroll-mt-24 grid-cols-1 gap-4 border-b border-rule p-5 last:border-0 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-8 md:p-8">
-      <h2 id={id} tabIndex={-1} className="scroll-mt-24 text-xl">{title}</h2>
+    <section aria-labelledby={id} className="grid grid-cols-1 gap-4 border-b border-rule p-5 last:border-0 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-8 md:p-8">
+      <h2 id={id} tabIndex={-1} className="text-xl">{title}</h2>
       <div className="flex min-w-0 flex-col gap-4">{children}</div>
     </section>
   )
