@@ -617,7 +617,7 @@ describe('leaving while sending', () => {
     renderPage()
     await send(user)
     await screen.findByText('สรุปผล')
-    expect(leaving()).toBe(false)
+    await vi.waitFor(() => expect(leaving()).toBe(false))
     await act(() => router.navigate('/before'))
     expect(path()).toBe('/before')
   })

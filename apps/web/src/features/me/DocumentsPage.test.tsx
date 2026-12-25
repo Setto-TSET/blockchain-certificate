@@ -46,6 +46,8 @@ function show(at: string | string[] = '/me/documents', over: Partial<Profile> = 
   return userEvent.setup({ applyAccept: false }) // dropping a file bypasses the accept filter
 }
 const card = (name: RegExp) => screen.findByRole('button', { name })
+/** Whether closing the tab is held. The page's guard comes and goes in the same step, a moment after what the screen shows. */
+const leaving = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
 const cards = () => within(screen.getByRole('list', { name: 'เอกสารในแฟ้ม' })).getAllByRole('listitem').length - 1 // without the add card
 const heading = () => screen.getByRole('heading', { level: 1 })
 const pdf = (name: string) => new File(['%PDF-1'], name, { type: 'application/pdf' })
@@ -137,6 +139,7 @@ describe('folder', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?sort=oldest'))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(cards()).toBe(11)
+    await waitFor(() => expect(leaving()).toBe(false))
     await act(() => router.navigate(-1))
     expect(screen.getByText('หน้าอื่น')).toBeInTheDocument()
   })

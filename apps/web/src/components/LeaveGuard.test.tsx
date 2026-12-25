@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { act, render } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { IDLE_SIGN_OUT, LeaveGuard } from './LeaveGuard'
 
@@ -14,4 +14,15 @@ it('lets the idle sign-out through, but not a later visit to the history entry i
   expect(router.state.location.pathname).toBe('/run')
   await go(() => router.navigate('/', { replace: true, state: IDLE_SIGN_OUT }))
   expect(router.state.location.pathname).toBe('/')
+})
+
+it('with a document still to be recorded, the filters of the page stay free and leaving it asks', async () => {
+  const router = createMemoryRouter([{ path: '/requests', element: <LeaveGuard canLeave why="unrecorded" /> }, { path: '*', element: null }], { initialEntries: ['/requests'] })
+  render(<RouterProvider router={router} />)
+  await act(() => router.navigate('/requests?tab=doc'))
+  expect(router.state.location.search).toBe('?tab=doc')
+  await act(() => router.navigate('/home'))
+  expect(router.state.location.pathname).toBe('/requests')
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'มีเอกสารที่ยังบันทึกลงบล็อกเชนไม่สำเร็จ' })).getByRole('button', { name: 'ออกจากหน้านี้' }))
+  expect(router.state.location.pathname).toBe('/home')
 })
