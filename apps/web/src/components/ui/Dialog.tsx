@@ -33,7 +33,7 @@ export function Dialog({ open, title, onClose, children, side = false, locked = 
       const heading = document.getElementById(titleId)
       if (!heading || (at !== last && at !== document.body)) return
       heading.tabIndex = -1 // only now: a dialog that opens gives the focus to its first control
-      heading.focus()
+      heading.focus({ preventScroll: true }) // the person stays at the place where they worked
     })
     d.addEventListener('focusin', onFocus)
     watch.observe(d, { subtree: true, childList: true, attributeFilter: ['disabled', 'aria-busy'] })

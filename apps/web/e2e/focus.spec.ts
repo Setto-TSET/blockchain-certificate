@@ -1,30 +1,52 @@
-import { expect, test } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+import { expect, test, type Page } from '@playwright/test'
 
-// D-085: the header and the save bar stay on the screen, so what the keyboard reaches must not end up behind them.
-for (const [key, width, height] of [['Tab', 375, 812], ['Shift+Tab', 1280, 800]] as const) {
+// D-085: some bars stay on the screen, so what the keyboard reaches must not end up behind them.
+const open = async (page: Page, path: string, size: [number, number], role = 'learner') => {
+  await page.setViewportSize({ width: size[0], height: size[1] })
+  await page.addInitScript((r) => sessionStorage.setItem('certchain-demo-role', r), role)
+  await page.goto(path)
+}
+
+/** Presses the key again and again. Each control of the page that gets the focus, and those a bar covers. */
+async function walk(page: Page, key: 'Tab' | 'Shift+Tab', times: number) {
+  const reached: string[] = []
+  const covered: string[] = []
+  for (let i = 0; i < times; i++) {
+    await page.keyboard.press(key)
+    const at = await page.evaluate(() => {
+      const on = document.activeElement!
+      const bars = [...document.querySelectorAll('header, main *')].filter((b) => getComputedStyle(b).position === 'sticky')
+      if (!on.closest('main') || on.matches('[role=tabpanel]') || bars.some((b) => b.contains(on))) return null
+      const box = on.getBoundingClientRect()
+      const over = bars.map((b) => b.getBoundingClientRect()).find((b) => box.top < b.bottom && box.bottom > b.top)
+      return { what: `${on.tagName} ${on.id || on.textContent}: ${box.top} to ${box.bottom}`, over: over && `bar ${over.top} to ${over.bottom}` }
+    })
+    if (at) reached.push(at.what)
+    if (at?.over) covered.push(`${at.what}, ${at.over}`)
+  }
+  return { reached, covered }
+}
+
+for (const [key, size] of [['Tab', [375, 812]], ['Shift+Tab', [1280, 800]]] as const) {
   test(`${key} through the profile form keeps the control in focus clear of both bars`, async ({ page }) => {
-    await page.setViewportSize({ width, height })
-    await page.addInitScript(() => sessionStorage.setItem('certchain-demo-role', 'learner'))
-    await page.goto('/me/profile')
+    await open(page, '/me/profile', [...size])
     const save = page.getByRole('button', { name: 'บันทึก' })
     await expect(save).toBeVisible()
     if (key === 'Shift+Tab') await save.focus()
-    const hidden: string[] = []
-    let reached = 0
-    for (let i = 0; i < 24; i++) {
-      await page.keyboard.press(key)
-      const at = await page.evaluate(() => {
-        const on = document.activeElement!
-        if (!on.closest('main') || on.closest('[data-sticky-actions]')) return null
-        const { top, bottom } = on.getBoundingClientRect()
-        const header = document.querySelector('header')!.getBoundingClientRect().bottom
-        const bar = document.querySelector('[data-sticky-actions]')!.getBoundingClientRect().top
-        return { hidden: top < header || bottom > bar, what: `${on.tagName} ${on.id}: ${top} to ${bottom}, free ${header} to ${bar}` }
-      })
-      if (at) reached++
-      if (at?.hidden) hidden.push(at.what)
-    }
-    expect(hidden).toEqual([])
-    expect(reached).toBeGreaterThan(12)
+    const { reached, covered } = await walk(page, key, 24)
+    expect(covered).toEqual([])
+    expect(reached.length).toBeGreaterThan(12)
   })
 }
+
+test('after a partial upload the refused file is still on the screen', async ({ page }) => {
+  await open(page, '/me/documents?add=1', [375, 667])
+  const file = (name: string) => fileURLToPath(new URL(name, import.meta.url))
+  const panel = page.getByRole('dialog')
+  await panel.getByLabel('เลือกไฟล์ผลงาน').setInputFiles([file('fixtures/verify/original.pdf'), ...['core-flow', 'focus', 'screenshots', 'verify-files'].map((n) => file(`${n}.spec.ts`))])
+  await panel.getByRole('button', { name: 'อัปโหลด 1 ไฟล์' }).click()
+  await expect(panel.getByText('อัปโหลดแล้ว')).toBeAttached()
+  await expect(panel.getByRole('button', { name: 'ปิด' })).toBeEnabled() // the run has ended
+  await expect(panel.getByRole('button', { name: 'นำ verify-files.spec ออก' })).toBeInViewport()
+})
