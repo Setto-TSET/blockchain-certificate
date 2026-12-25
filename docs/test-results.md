@@ -79,6 +79,8 @@ xychart-beta
 | component กลาง | `ui.test.tsx`, `Wizard.test.tsx` | 9 |
 | ข้อความ / เดโม / แจ้งเตือน | `messages.test.ts`, `demo.test.ts`, `notify.test.ts` | 8 |
 
+ตารางนี้เป็นผลของ commit ที่ระบุไว้ต้นไฟล์ หลังจากนั้น `admin.test.tsx` ถูกแทนด้วย `requests.test.ts`, `RequestsPage.test.tsx`, `lists.test.tsx`, `overview.test.tsx`, `files.test.tsx`, `logs.test.tsx` และ `system.test.tsx` ใน `features/admin` (D-085 ชุดที่ 4)
+
 `messages.test.ts` ตรวจว่าข้อความที่ผู้ใช้เห็นไม่มีศัพท์ต้องห้ามตาม GLOSSARY (เช่น "เกียรติบัตร", "OTP", "hash", "token")
 
 ### 2.3 ฐานข้อมูล (pgTAP, 9 ไฟล์)
