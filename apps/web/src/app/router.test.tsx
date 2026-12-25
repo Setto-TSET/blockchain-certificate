@@ -75,6 +75,13 @@ describe('routes', () => {
     expect(within(drawer).getByRole('link', { name: 'ข้อมูลส่วนตัว' })).toHaveAttribute('href', '/me/profile')
     expect(within(drawer).getByRole('link', { name: 'หน้าหลัก' })).toHaveAttribute('href', '/')
   })
+  it('the personal zone names its folder once: the breadcrumb starts at หน้าหลัก, the menu has no title line', async () => {
+    renderAt('/me/profile', 'learner')
+    const crumbs = within(await screen.findByRole('navigation', { name: 'ตำแหน่งหน้า' }))
+    expect(crumbs.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['หน้าหลัก', 'ข้อมูลส่วนตัว'])
+    expect(crumbs.getByRole('link', { name: 'หน้าหลัก' })).toHaveAttribute('href', '/')
+    expect(within(document.getElementById('zone-nav')!).getAllByText(/แฟ้มสะสมผลงาน/)).toHaveLength(1)
+  })
   it('learner is forbidden from /admin', async () => {
     renderAt('/admin/dashboard', 'learner')
     expect(await screen.findByText('คุณไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeInTheDocument()

@@ -20,7 +20,8 @@ export function useZone(zone: Zone) {
   const base = zone === 'institution' ? `/institution/${instId}` : `/${zone}`
   // D-062: a signed-in person's "หน้าหลัก" is the public home page itself.
   const hrefOf = (item: NavItem) => item.href ?? (zone === 'me' && item.path === 'dashboard' ? '/' : `${base}/${item.path}`)
-  const title = zone === 'admin' ? 'ระบบเจ้าหน้าที่' : zone === 'institution' ? membership?.institution_name ?? '' : 'แฟ้มสะสมผลงานของฉัน'
+  // None for the personal zone: its home is หน้าหลัก, and the folder is one of its pages.
+  const title = zone === 'admin' ? 'ระบบเจ้าหน้าที่' : membership?.institution_name ?? ''
   const roleLabel = membership ? MEMBER_ROLE_LABEL[membership.member_role] : profile ? USER_ROLE_LABEL[profile.role] : ''
   return { items, hrefOf, home: hrefOf({ path: 'dashboard', label: '' }), title, roleLabel }
 }
@@ -57,7 +58,7 @@ export function ZoneNav({ zone, open, onClose }: { zone: Zone; open: boolean; on
         <Link to="/" className="flex min-h-12 items-center gap-2 px-2 font-serif text-3xl italic" aria-label="CertChain หน้าแรก">
           <BrandMark className="size-8 shrink-0" /><span>CertChain</span>
         </Link>
-        <p className="rounded-md bg-on-dark/10 px-3 py-2 font-display leading-snug">{title}</p>
+        {title && <p className="rounded-md bg-on-dark/10 px-3 py-2 font-display leading-snug">{title}</p>}
 
         {groups.map((g) => (
           <Fragment key={g.label}>
