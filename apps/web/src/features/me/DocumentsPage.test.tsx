@@ -464,7 +464,8 @@ describe('adding files', () => {
     const panel = await choose(user, ...files)
     await user.click(panel.getByRole('button', { name: `อัปโหลด ${files.length} ไฟล์` }))
     const leave = async () => user.click(await screen.findByRole('button', { name: /ออกจากหน้านี้/ }))
-    return { user, panel, leave, answer: (r: Result<{ id: string; path: string }>) => act(async () => answer(r)) }
+    const end = (r: Result<{ id: string; path: string }>) => answer(r)
+    return { user, panel, leave, end, answer: (r: Result<{ id: string; path: string }>) => act(async () => end(r)) }
   }
 
   it('a run that ends in part after the person left the panel says so in a toast', async () => {
@@ -473,6 +474,20 @@ describe('adding files', () => {
     await leave()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await answer({ ok: true, data: { id: 'n', path: 'x' } })
+    expect(await screen.findByText('ยังไม่ได้ส่ง 1 ไฟล์')).toBeInTheDocument()
+    expect(uploadPortfolioFile).toHaveBeenCalledTimes(1)
+  })
+
+  it('a file that ends in the moment the panel goes away does not start the next one', async () => {
+    const { leave, end } = await sending(pdf('a.pdf'), pdf('b.pdf'))
+    await act(() => router.navigate(-1))
+    const gone = new MutationObserver(() => {
+      if (screen.queryByRole('list', { name: 'ไฟล์ที่เลือก' })) return
+      gone.disconnect()
+      end({ ok: true, data: { id: 'n', path: 'x' } }) // after the panel left the page, before React runs its passive effects
+    })
+    gone.observe(document.body, { childList: true, subtree: true })
+    await leave()
     expect(await screen.findByText('ยังไม่ได้ส่ง 1 ไฟล์')).toBeInTheDocument()
     expect(uploadPortfolioFile).toHaveBeenCalledTimes(1)
   })
