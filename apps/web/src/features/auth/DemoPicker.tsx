@@ -6,12 +6,13 @@ const START: Record<DemoRole, string> = {
   issuer: `/institution/${DEMO_INST_ID}/certificates/issue`,
   institution_admin: `/institution/${DEMO_INST_ID}/certificates`,
   platform_admin: '/admin/dashboard',
+  super_admin: '/admin/dashboard',
 }
 
 /** D-028: replaces the login form in demo mode. Picking a role signs in as sample data; nothing is checked or stored server-side. */
 export function DemoPicker({ staffOnly = false }: { staffOnly?: boolean }) {
   const navigate = useNavigate()
-  const roles = DEMO_ROLES.filter((r) => (staffOnly ? r.role === 'platform_admin' : r.role !== 'platform_admin'))
+  const roles = DEMO_ROLES.filter((r) => START[r.role].startsWith('/admin/') === staffOnly)
   return (
     <div className="flex flex-col gap-4">
       <p>โหมดเดโมไม่ต้องใช้รหัสผ่าน เลือกบทบาทเพื่อเข้าดูหน้าจอด้วยข้อมูลตัวอย่าง</p>
