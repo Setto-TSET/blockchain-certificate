@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
+import { notifyResult } from '../../lib/notify'
 
 /** Which question is open in a panel. Closing it unanswered gives the focus back to the button that opened it (`autoFocus`). */
 export function useAsk<K extends string>() {
@@ -30,7 +31,10 @@ export function Question({ title, children, yes, danger = false, doing, reason, 
     setError(null)
     setBusy(true)
     const code = await onYes().catch(() => 'internal_error')
-    if (!live.current) return // answered: the question is gone
+    if (!live.current) { // answered, or its panel was closed on the way: what went wrong is then told on the page
+      if (code) notifyResult({ ok: false, code }, '')
+      return
+    }
     setBusy(false)
     setError(code)
   }

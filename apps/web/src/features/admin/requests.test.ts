@@ -100,7 +100,7 @@ describe('one answer', () => {
 describe('several answers', () => {
   const three = ['m1', 'm2', 'm3'].map(member)
 
-  it('documents come last: they need no identity check, so they cannot outlive one', () => {
+  it('documents come last: the API asks for no identity check with them, so it cannot run out on one', () => {
     expect(inOrder([doc('d1'), inst, member('m1')]).map((r) => r.kind)).toEqual(['member', 'inst', 'doc'])
   })
 

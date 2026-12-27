@@ -54,8 +54,9 @@ export type Count = { n: number; more: boolean }
 /** Null, so that nothing is shown, while a total is not known: a zero would say there is no work. */
 export const countText = (c: Count | null) => (c ? `${c.n.toLocaleString('th-TH')}${c.more ? '+' : ''}` : null)
 
-/** Everything that waits, longest first. The menu, ภาพรวม and the page itself share what was loaded. */
-export function useRequests(enabled = true) {
+/** Everything that waits, longest first. The menu, ภาพรวม and the page itself share what was loaded.
+ *  `held`: an answer that is on its way. The API saves it before it replies, so a list read in between has it no more; here it stays. */
+export function useRequests(enabled = true, held?: Req) {
   const qc = useQueryClient()
   const often = { enabled, staleTime: EVERY, refetchInterval: EVERY, refetchOnWindowFocus: true }
   const parts = {
@@ -63,11 +64,14 @@ export function useRequests(enabled = true) {
     inst: useQuery<Part>({ queryKey: keyFor('inst'), queryFn: async () => ({ reqs: (await listInstitutionsForAdmin('pending')).map((inst): Req => ({ kind: 'inst', inst })), full: false }), ...often }),
     member: useQuery<Part>({ queryKey: keyFor('member'), queryFn: async () => ({ reqs: (await listVerifyQueue()).map((user): Req => ({ kind: 'member', user })), full: false }), ...often }),
   }
-  const reqs = KINDS.flatMap((k) => parts[k].data?.reqs ?? []).sort((a, b) => (sinceOf(a) ?? '').localeCompare(sinceOf(b) ?? ''))
-  /** Not loaded, and nothing older to show instead. Or a re-read failed after a full list was emptied: more may wait, and nothing is shown. */
+  const reqs = KINDS.flatMap((k) => parts[k].data?.reqs ?? [])
+  if (held && !reqs.some((r) => idOf(r) === idOf(held))) reqs.push(held)
+  reqs.sort((a, b) => (sinceOf(a) ?? '').localeCompare(sinceOf(b) ?? ''))
+  /** Not loaded, and nothing older to show instead, also while it is tried again (TanStack then says pending, as before the first try).
+   *  Or a re-read failed after a full list was emptied: more may wait, and nothing is shown. */
   const missing = KINDS.filter((k) => {
     const d = parts[k].data
-    return parts[k].isLoadingError || (parts[k].isRefetchError && d?.full === true && d.reqs.length === 0)
+    return (!d && parts[k].errorUpdateCount > 0) || (parts[k].isRefetchError && d?.full === true && d.reqs.length === 0)
   })
   const count = (tab: Tab): Count | null => {
     if (KINDS.some((k) => (tab === 'all' || tab === k) && !parts[k].data)) return null
@@ -79,7 +83,7 @@ export function useRequests(enabled = true) {
   }
   return {
     reqs, missing, count,
-    loading: KINDS.some((k) => parts[k].isPending),
+    loading: KINDS.some((k) => parts[k].isPending && parts[k].errorUpdateCount === 0),
     forbidden: missing.some((k) => parts[k].error?.message === 'forbidden'),
     retry: () => Promise.all(missing.map((k) => parts[k].refetch())),
     /** Takes answered requests out at once, then reads the lists again. */
@@ -127,7 +131,7 @@ export async function answer(r: Req, approve: boolean, reason: string): Promise<
 
 export type BatchEnd = { done: number; failed: { req: Req; code: string }[]; unrecorded: { req: Req; code: string }[]; waiting: Req[] }
 const ORDER: Record<Kind, number> = { member: 0, inst: 1, doc: 2 }
-/** Documents last: they need no identity check, so they cannot outlive one. */
+/** Documents last: every run starts with the identity confirmed, but the API asks for it only with members and institutions. So it cannot run out on a document. */
 export const inOrder = (list: Req[]) => [...list].sort((a, b) => ORDER[a.kind] - ORDER[b.kind])
 
 /** Answers one request after the other. Call it with the identity confirmed; when that runs out on the way it is asked for again. */

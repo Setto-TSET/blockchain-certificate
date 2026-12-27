@@ -62,7 +62,7 @@ export function RequestDetail({ req, own, reason, onReason, sending, onSend }: {
               reason={text.reason ? { label: text.reason, value: reason, onChange: onReason, required: true } : undefined}>
               {text.note && <p>{text.note}</p>}
             </Question>
-          ) : (
+          ) : sending ? <p role="status" className="font-medium">กำลังบันทึก…</p> : ( // its question was closed on the way, and the request opened again
             <div className="flex flex-wrap gap-3">
               <Button {...opener('approve')} aria-label={`ยืนยัน ${name}`}>ยืนยัน</Button>
               <Button variant="secondary" {...opener('reject')} aria-label={`ปฏิเสธ ${name}`}>ปฏิเสธ</Button>
