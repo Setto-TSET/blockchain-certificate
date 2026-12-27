@@ -143,7 +143,7 @@ describe('folder', () => {
     await waitFor(() => expect(leaving()).toBe(false))
     await act(() => router.navigate(-1))
     expect(screen.getByText('หน้าอื่น')).toBeInTheDocument()
-  })
+  }, 15_000) // the 5 s wait above runs inside this budget; the default 5 s would cut it off
 
   it('when one list fails, shows the other and says it is not complete', async () => {
     vi.mocked(listReceived).mockRejectedValueOnce(new Error('down'))
