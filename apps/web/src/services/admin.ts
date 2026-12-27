@@ -1,5 +1,6 @@
 import { DEMO, demo } from '../lib/demo'
 import { demoStaff } from '../lib/demoStaff'
+import { ISSUED_STATUSES } from '../lib/labels'
 import { CHECKED_ROLES, type MemberStatus } from '../lib/memberStatus'
 import { supabase } from '../lib/supabase'
 import type { Result } from '../features/auth/session'
@@ -36,7 +37,7 @@ export async function listInstitutionsForAdmin(status?: InstStatus): Promise<Adm
 export async function institutionCounts(id: string): Promise<{ certificates: number; members: number }> {
   if (DEMO) return demo.institutionCounts(id)
   const [certs, members] = await Promise.all([
-    supabase.from('certificates').select('id', { count: 'exact', head: true }).eq('institution_id', id).not('issued_at', 'is', null),
+    supabase.from('certificates').select('id', { count: 'exact', head: true }).eq('institution_id', id).in('status', ISSUED_STATUSES),
     supabase.from('institution_members').select('user_id', { count: 'exact', head: true }).eq('institution_id', id).eq('status', 'active'),
   ])
   for (const r of [certs, members]) if (r.error) throw r.error

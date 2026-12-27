@@ -37,6 +37,9 @@ export const MEMBER_ROLE_LABEL: Record<MemberRole, string> = {
 }
 
 // GLOSSARY.md §2 + §7
+/** A certificate with one of these was issued. Not by `issued_at`: a retry writes it before it has worked, so a failed row has one too. */
+export const ISSUED_STATUSES: CertStatus[] = ['verified', 'unclaimed', 'revoked']
+
 export const CERT_STATUS_LABEL: Record<CertStatus, string> = {
   verified: 'ตรวจสอบแล้ว',
   revoked: 'ถูกเพิกถอน',

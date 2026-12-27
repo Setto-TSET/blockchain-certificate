@@ -9,7 +9,8 @@ import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, visibleNav, type NavItem } from './
 import { NavIcon } from './navIcons'
 
 // Its own piece: the public pages carry this menu too, and need nothing of the staff pages.
-const WaitingCount = lazy(() => import('../features/admin/WaitingCount'))
+// The number is optional: a piece that cannot be loaded must not take the page down with it.
+const WaitingCount = lazy(() => import('../features/admin/WaitingCount').catch(() => ({ default: () => null })))
 
 export type Zone = 'me' | 'institution' | 'admin'
 const NAV = { me: ME_NAV, institution: INSTITUTION_NAV, admin: ADMIN_NAV }

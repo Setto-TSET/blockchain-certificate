@@ -68,11 +68,13 @@ function Waiting() {
           const count = countText(q.count(k))
           const first = q.reqs.find((r) => r.kind === k) // the longest wait comes first
           const days = first && daysSince(sinceOf(first))
+          // A number can be unknown with nothing failed (a full list that was just emptied): then no line.
+          const line = !count ? (q.missing.includes(k) ? 'โหลดไม่ได้' : null) : days === undefined ? 'ไม่มีรายการรอ' : days === 0 ? 'เข้ามาวันนี้' : `รอนานที่สุด ${n(days)} วัน`
           return (
             <li key={k}>
               <Link to={`/admin/requests?tab=${k}`} className="flex h-full flex-col gap-1 rounded-md bg-paper p-4 transition-colors duration-150 hover:bg-surface">
                 <span className="flex items-baseline justify-between gap-3"><span className="font-medium">{KIND_LABEL[k]}</span>{count && <span className="font-serif text-4xl leading-tight italic tabular">{count}</span>}</span>
-                <span className="text-ink-soft">{!count ? 'โหลดไม่ได้' : days === undefined ? 'ไม่มีรายการรอ' : days === 0 ? 'เข้ามาวันนี้' : `รอนานที่สุด ${n(days)} วัน`}</span>
+                {line && <span className="text-ink-soft">{line}</span>}
               </Link>
             </li>
           )

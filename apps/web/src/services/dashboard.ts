@@ -1,5 +1,6 @@
 import { DEMO, demo, demoFixtures } from '../lib/demo'
 import { demoStaff } from '../lib/demoStaff'
+import { ISSUED_STATUSES } from '../lib/labels'
 import { CHECKED_ROLES, ONLINE_WINDOW_MS } from '../lib/memberStatus'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
@@ -89,19 +90,19 @@ export type MonthBar = { month: string; issued: number; revoked: number }
 export type StaffNumbers = { members: number; online: number; institutions: number; issued: number }
 const ROLES: UserRole[] = ['learner', 'educator', 'institution_admin', 'platform_admin', 'super_admin']
 
+/** YYYY-MM in local time, the calendar the people who read it live by. */
+const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+
 /** The last `n` calendar months as YYYY-MM keys, oldest first. */
 export function lastMonths(n: number, now = new Date()): string[] {
-  return Array.from({ length: n }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - (n - 1 - i), 1)
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-  })
+  return Array.from({ length: n }, (_, i) => monthOf(new Date(now.getFullYear(), now.getMonth() - (n - 1 - i), 1)))
 }
 
-export function monthBars(rows: { issued_at: string | null; revoked_at: string | null }[], months: string[]): MonthBar[] {
+export function monthBars(rows: { status: CertStatus; issued_at: string | null; revoked_at: string | null }[], months: string[]): MonthBar[] {
   const bars = new Map(months.map((m) => [m, { month: m, issued: 0, revoked: 0 }]))
   for (const r of rows) {
-    if (r.issued_at) { const b = bars.get(r.issued_at.slice(0, 7)); if (b) b.issued += 1 }
-    if (r.revoked_at) { const b = bars.get(r.revoked_at.slice(0, 7)); if (b) b.revoked += 1 }
+    if (r.issued_at && ISSUED_STATUSES.includes(r.status)) { const b = bars.get(monthOf(new Date(r.issued_at))); if (b) b.issued += 1 }
+    if (r.revoked_at) { const b = bars.get(monthOf(new Date(r.revoked_at))); if (b) b.revoked += 1 }
   }
   return [...bars.values()]
 }
@@ -122,14 +123,14 @@ export async function getStaffNumbers(now = new Date()): Promise<StaffNumbers> {
     return {
       members: people.filter((u) => u.role === 'learner' || u.role === 'educator').length,
       online: people.filter((u) => u.last_seen_at !== null && now.getTime() - new Date(u.last_seen_at).getTime() < ONLINE_WINDOW_MS).length,
-      institutions: (await demo.adminInstitutions('approved')).length, issued: demoFixtures.issued().filter((c) => c.issued_at).length,
+      institutions: (await demo.adminInstitutions('approved')).length, issued: demoFixtures.issued().filter((c) => ISSUED_STATUSES.includes(c.status)).length,
     }
   }
   const [members, online, institutions, issued] = await Promise.all([
     total(accounts().in('role', CHECKED_ROLES)),
     total(accounts().gte('last_seen_at', new Date(now.getTime() - ONLINE_WINDOW_MS).toISOString())),
     total(supabase.from('institutions').select('id', { count: 'exact', head: true }).eq('status', 'approved')),
-    total(supabase.from('certificates').select('id', { count: 'exact', head: true }).not('issued_at', 'is', null)),
+    total(supabase.from('certificates').select('id', { count: 'exact', head: true }).in('status', ISSUED_STATUSES)),
   ])
   return { members, online, institutions, issued }
 }
@@ -142,8 +143,8 @@ export async function getRoleCounts(): Promise<{ role: UserRole; count: number }
 /** Certificates issued and revoked in each of the last 12 months. */
 export async function getMonthBars(now = new Date()): Promise<MonthBar[]> {
   const months = lastMonths(12, now)
-  if (DEMO) return monthBars(demoFixtures.issued().map((c) => ({ issued_at: c.issued_at, revoked_at: c.revoked_at ?? null })), months)
-  const since = `${months[0]}-01T00:00:00Z`
-  return monthBars(await readAll((from, to) => supabase.from('certificates').select('issued_at, revoked_at', { count: 'exact' })
+  if (DEMO) return monthBars(demoFixtures.issued().map((c) => ({ status: c.status, issued_at: c.issued_at, revoked_at: c.revoked_at ?? null })), months)
+  const since = new Date(`${months[0]}-01T00:00:00`).toISOString() // no Z: the local start of the month
+  return monthBars(await readAll((from, to) => supabase.from('certificates').select('issued_at, revoked_at, status', { count: 'exact' })
     .or(`issued_at.gte.${since},revoked_at.gte.${since}`).order('created_at').order('id').range(from, to)), months)
 }

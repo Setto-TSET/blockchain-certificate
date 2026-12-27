@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
+import { ISSUED_STATUSES } from './labels'
 import type { Membership, MemberRole, Profile, Result, UserRole } from '../features/auth/session'
 import type { CertStatus, IssuedCert, IssueInput, IssueResult } from '../services/certificates'
 import type { Institution, MyInstitution, RegisterInput, TemplateDefaults } from '../services/institutions'
@@ -343,7 +344,7 @@ export const demo = {
   },
   async institutionCounts(id: string): Promise<{ certificates: number; members: number }> {
     await wait(300)
-    return id === INST_ID ? { certificates: issued.filter((c) => c.issued_at).length, members: Object.values(memberships).filter((m) => m.length > 0).length } : { certificates: 0, members: 0 }
+    return id === INST_ID ? { certificates: issued.filter((c) => ISSUED_STATUSES.includes(c.status)).length, members: Object.values(memberships).filter((m) => m.length > 0).length } : { certificates: 0, members: 0 }
   },
   async addShareSlug(slug: string): Promise<Result> {
     await wait()

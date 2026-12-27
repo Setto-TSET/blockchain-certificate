@@ -1,5 +1,6 @@
 import { DEMO } from '../lib/demo'
 import { demoStaff } from '../lib/demoStaff'
+import { ISSUED_STATUSES } from '../lib/labels'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { Result } from '../features/auth/session'
@@ -68,7 +69,7 @@ export async function getSummary(since?: string): Promise<Summary> {
   const certCount = (col: 'issued_at' | 'revoked_at') => {
     let q = supabase.from('certificates').select('id', { count: 'exact', head: true }).not(col, 'is', null)
     if (since) q = q.gte(col, since)
-    return q
+    return col === 'issued_at' ? q.in('status', ISSUED_STATUSES) : q
   }
   let txq = supabase.from('chain_txs').select('status, gas_used').limit(50000)
   if (since) txq = txq.gte('created_at', since)

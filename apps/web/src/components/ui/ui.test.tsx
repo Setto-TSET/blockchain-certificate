@@ -32,6 +32,36 @@ describe('ui primitives', () => {
     expect(again).toHaveBeenCalledTimes(1)
     expect(send).not.toHaveBeenCalled()
   })
+  const failedPart = (retry: () => Promise<unknown> = async () => {}) => {
+    const ui = (failed: boolean) => <><h1 id="page-heading" tabIndex={-1}>หัวข้อ</h1>{failed && <LoadError onRetry={retry} />}<input aria-label="ช่องอื่น" /></>
+    const { rerender } = render(ui(true))
+    return { button: screen.getByRole('button', { name: 'ลองอีกครั้ง' }), arrive: () => rerender(ui(false)) }
+  }
+  it('LoadError: data that arrives by itself takes the focus on its button to the page heading', () => {
+    const { button, arrive } = failedPart()
+    button.focus()
+    arrive()
+    expect(screen.getByRole('heading')).toHaveFocus()
+  })
+  it('LoadError: a retry that fails again leaves the focus on its button', async () => {
+    const { button } = failedPart()
+    await userEvent.click(button)
+    expect(button).toHaveFocus()
+  })
+  it('LoadError: data that arrives during a retry, after the busy button lost the focus, moves it to the heading', async () => {
+    const { button, arrive } = failedPart(() => new Promise(() => {}))
+    await userEvent.click(button)
+    button.blur() // what Chrome does to a button that gets disabled
+    arrive()
+    expect(screen.getByRole('heading')).toHaveFocus()
+  })
+  it('LoadError: a person who moved on keeps their place', async () => {
+    const { button, arrive } = failedPart(() => new Promise(() => {}))
+    await userEvent.click(button)
+    screen.getByRole('textbox').focus()
+    arrive()
+    expect(screen.getByRole('textbox')).toHaveFocus()
+  })
   // Chrome drops the focus of a button that gets disabled; jsdom keeps it, so these tests drop it themselves.
   const loadingWithoutFocus = () => {
     const ui = (loading: boolean) => <><Button loading={loading}>บันทึก</Button><input aria-label="ช่องอื่น" /></>

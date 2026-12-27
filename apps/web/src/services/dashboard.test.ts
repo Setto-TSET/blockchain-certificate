@@ -9,9 +9,9 @@ describe('dashboard months', () => {
   it('buckets issued and revoked dates into their month, ignoring months outside the window', () => {
     const bars = monthBars(
       [
-        { issued_at: '2026-01-05T10:00:00Z', revoked_at: null },
-        { issued_at: '2026-01-20T10:00:00Z', revoked_at: '2026-02-01T10:00:00Z' },
-        { issued_at: '2024-01-01T00:00:00Z', revoked_at: null },
+        { status: 'verified', issued_at: '2026-01-05T10:00:00Z', revoked_at: null },
+        { status: 'revoked', issued_at: '2026-01-20T10:00:00Z', revoked_at: '2026-02-01T10:00:00Z' },
+        { status: 'verified', issued_at: '2024-01-01T00:00:00Z', revoked_at: null },
       ],
       ['2026-01', '2026-02'],
     )

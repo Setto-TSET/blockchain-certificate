@@ -72,6 +72,14 @@ describe('/admin/dashboard', () => {
     expect(await screen.findByRole('region', { name: 'รอตรวจ 3 รายการ' })).toBeInTheDocument()
   })
 
+  it('a full list that was emptied and not read again yet is not called failed', async () => {
+    const client = wrap('platform_admin')
+    const work = within(await screen.findByRole('region', { name: 'รอตรวจ 3 รายการ' }))
+    act(() => { client.setQueryData(['admin-requests', 'doc'], { reqs: [], full: true }) })
+    const tile = work.getByRole('link', { name: /เอกสาร/ })
+    await vi.waitFor(() => expect(tile).toHaveTextContent(/^เอกสาร$/))
+  })
+
   it('one part that fails leaves the others standing', async () => {
     vi.mocked(getMonthBars).mockRejectedValue(new Error('x'))
     wrap('platform_admin')
