@@ -1,7 +1,10 @@
-import { DEMO, demoFixtures } from '../lib/demo'
+import { DEMO, demo, demoFixtures } from '../lib/demo'
+import { demoStaff } from '../lib/demoStaff'
+import { CHECKED_ROLES, ONLINE_WINDOW_MS } from '../lib/memberStatus'
 import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { InstStatus } from './institutions'
+import { readAll } from './readAll'
 
 type CertStatus = Database['public']['Enums']['cert_status']
 type UserRole = Database['public']['Enums']['user_role']
@@ -82,16 +85,9 @@ export async function getInstitutionDashboard(instId: string): Promise<Instituti
 // ===== /admin/dashboard (PROJECT_PLAN §8) — staff read every table through RLS "staff read" =====
 
 export type MonthBar = { month: string; issued: number; revoked: number }
-export type AdminDashboard = {
-  users: Record<UserRole, number>
-  online: number
-  institutions: Record<InstStatus, number>
-  certs: CertCounts
-  months: MonthBar[]
-}
-const ZERO_ROLES: Record<UserRole, number> = { learner: 0, educator: 0, institution_admin: 0, platform_admin: 0, super_admin: 0 }
-const ZERO_INST: Record<InstStatus, number> = { pending: 0, approved: 0, suspended: 0 }
-export const ONLINE_WINDOW_MS = 5 * 60_000
+/** `members`: learners and educators. `issued`: every certificate issued, also those revoked later. */
+export type StaffNumbers = { members: number; online: number; institutions: number; issued: number }
+const ROLES: UserRole[] = ['learner', 'educator', 'institution_admin', 'platform_admin', 'super_admin']
 
 /** The last `n` calendar months as YYYY-MM keys, oldest first. */
 export function lastMonths(n: number, now = new Date()): string[] {
@@ -110,34 +106,44 @@ export function monthBars(rows: { issued_at: string | null; revoked_at: string |
   return [...bars.values()]
 }
 
-export async function getAdminDashboard(now = new Date()): Promise<AdminDashboard> {
-  const months = lastMonths(12, now)
+type Counted = PromiseLike<{ count: number | null; error: unknown }>
+/** The total of a query with `head: true`. No total is an error, not a zero. */
+async function total(q: Counted): Promise<number> {
+  const { count, error } = await q
+  if (error) throw error
+  if (count === null) throw new Error('count missing')
+  return count
+}
+const accounts = () => supabase.from('profiles').select('id', { count: 'exact', head: true }).is('deleted_at', null)
+
+export async function getStaffNumbers(now = new Date()): Promise<StaffNumbers> {
   if (DEMO) {
-    const certs = demoFixtures.issued()
-    const inst = demoFixtures.institution()
+    const people = demoStaff.people()
     return {
-      users: countBy(demoFixtures.people().map((p) => p.profile), 'role', ZERO_ROLES),
-      online: 1,
-      institutions: { ...ZERO_INST, [inst.status]: 1 },
-      certs: countBy(certs, 'status', ZERO_CERTS),
-      months: monthBars(certs.map((c) => ({ issued_at: c.issued_at, revoked_at: c.status === 'revoked' ? c.issued_at : null })), months),
+      members: people.filter((u) => u.role === 'learner' || u.role === 'educator').length,
+      online: people.filter((u) => u.last_seen_at !== null && now.getTime() - new Date(u.last_seen_at).getTime() < ONLINE_WINDOW_MS).length,
+      institutions: (await demo.adminInstitutions('approved')).length, issued: demoFixtures.issued().filter((c) => c.issued_at).length,
     }
   }
-  const since = `${months[0]}-01T00:00:00Z`
-  const onlineSince = new Date(now.getTime() - ONLINE_WINDOW_MS).toISOString()
-  const [users, online, insts, certs, dated] = await Promise.all([
-    supabase.from('profiles').select('role').is('deleted_at', null).limit(20000),
-    supabase.from('profiles').select('id', { count: 'exact', head: true }).gte('last_seen_at', onlineSince),
-    supabase.from('institutions').select('status').limit(10000),
-    supabase.from('certificates').select('status').limit(50000),
-    supabase.from('certificates').select('issued_at, revoked_at').or(`issued_at.gte.${since},revoked_at.gte.${since}`).limit(50000),
+  const [members, online, institutions, issued] = await Promise.all([
+    total(accounts().in('role', CHECKED_ROLES)),
+    total(accounts().gte('last_seen_at', new Date(now.getTime() - ONLINE_WINDOW_MS).toISOString())),
+    total(supabase.from('institutions').select('id', { count: 'exact', head: true }).eq('status', 'approved')),
+    total(supabase.from('certificates').select('id', { count: 'exact', head: true }).not('issued_at', 'is', null)),
   ])
-  for (const r of [users, online, insts, certs, dated]) if (r.error) throw r.error
-  return {
-    users: countBy(users.data ?? [], 'role', ZERO_ROLES),
-    online: online.count ?? 0,
-    institutions: countBy(insts.data ?? [], 'status', ZERO_INST),
-    certs: countBy(certs.data ?? [], 'status', ZERO_CERTS),
-    months: monthBars(dated.data ?? [], months),
-  }
+  return { members, online, institutions, issued }
+}
+
+export async function getRoleCounts(): Promise<{ role: UserRole; count: number }[]> {
+  if (DEMO) return ROLES.map((role) => ({ role, count: demoStaff.people().filter((u) => u.role === role).length }))
+  return Promise.all(ROLES.map(async (role) => ({ role, count: await total(accounts().eq('role', role)) })))
+}
+
+/** Certificates issued and revoked in each of the last 12 months. */
+export async function getMonthBars(now = new Date()): Promise<MonthBar[]> {
+  const months = lastMonths(12, now)
+  if (DEMO) return monthBars(demoFixtures.issued().map((c) => ({ issued_at: c.issued_at, revoked_at: c.revoked_at ?? null })), months)
+  const since = `${months[0]}-01T00:00:00Z`
+  return monthBars(await readAll((from, to) => supabase.from('certificates').select('issued_at, revoked_at', { count: 'exact' })
+    .or(`issued_at.gte.${since},revoked_at.gte.${since}`).order('created_at').order('id').range(from, to)), months)
 }

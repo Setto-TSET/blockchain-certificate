@@ -45,17 +45,15 @@ export function SkeletonProfile({ logo = false }: { logo?: boolean }) {
   )
 }
 
-/** A dashboard (D-067): page title, then the four number tiles (or two chart panels) and a list, as the real page lays them out. */
-export function SkeletonDashboard({ charts = false }: { charts?: boolean }) {
+/** A dashboard (D-067): page title, then the four number tiles and a list, as the real page lays them out. */
+export function SkeletonDashboard() {
   return (
     <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton flex flex-col gap-8">
       <div aria-hidden="true" className="flex flex-col gap-3">
         <div className="skel-block h-12 w-56 max-w-full rounded-sm" />
         <div className="skel-block h-5 w-80 max-w-full rounded-sm" />
       </div>
-      {charts
-        ? <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-2">{[0, 1].map((i) => <div key={i} className="skel-block h-64 w-full rounded-lg" />)}</div>
-        : <div aria-hidden="true" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skel-block h-36 w-full rounded-lg" />)}</div>}
+      <div aria-hidden="true" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skel-block h-36 w-full rounded-lg" />)}</div>
       <div aria-hidden="true" className="skel-block h-48 w-full rounded-lg" />
     </div>
   )
