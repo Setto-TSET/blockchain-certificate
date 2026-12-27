@@ -14,7 +14,7 @@ export function LoadError({ code = 'network_error', onRetry }: { code?: string; 
     <div className="flex flex-col items-start gap-3">
       <FormError code={code} />
       {/* forbidden stays forbidden however often it is tried */}
-      {code !== 'forbidden' && <Button variant="secondary" loading={busy} onClick={(e) => again(e.currentTarget)}>ลองอีกครั้ง</Button>}
+      {code !== 'forbidden' && <Button type="button" variant="secondary" loading={busy} onClick={(e) => again(e.currentTarget)}>ลองอีกครั้ง</Button>}
     </div>
   )
 }

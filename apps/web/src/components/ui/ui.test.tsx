@@ -10,6 +10,7 @@ import { Dialog } from './Dialog'
 import { EmptyState } from './EmptyState'
 import { HashText, shortHash } from './HashText'
 import { ImageUploadField } from './ImageUploadField'
+import { LoadError } from './LoadError'
 import { SkeletonDashboard, SkeletonForm, SkeletonProfile } from './Skeleton'
 import { removeImage } from '../../services/images'
 
@@ -22,6 +23,14 @@ describe('ui primitives', () => {
     const button = screen.getByRole('button')
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute('aria-busy', 'true')
+  })
+  it('LoadError inside a form: trying again does not send the form', async () => {
+    const send = vi.fn((e: { preventDefault: () => void }) => e.preventDefault())
+    const again = vi.fn(async () => {})
+    render(<form onSubmit={send}><LoadError onRetry={again} /></form>)
+    await userEvent.click(screen.getByRole('button', { name: 'ลองอีกครั้ง' }))
+    expect(again).toHaveBeenCalledTimes(1)
+    expect(send).not.toHaveBeenCalled()
   })
   // Chrome drops the focus of a button that gets disabled; jsdom keeps it, so these tests drop it themselves.
   const loadingWithoutFocus = () => {

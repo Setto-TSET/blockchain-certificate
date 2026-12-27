@@ -407,6 +407,51 @@ describe('the page changes while one answer is on its way', () => {
     expect(leaving()).toBe(false)
   })
 
+  it('its owner deleted it: told with the name, and it leaves the list', async () => {
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([])
+    vi.mocked(listVerifyQueue).mockResolvedValue([])
+    vi.mocked(reviewFile).mockResolvedValue({ ok: false, code: 'not_found' })
+    const user = userEvent.setup()
+    const router = wrap()
+    await press(user, 'ยืนยัน ค่ายภาษา')
+    vi.mocked(listReviewQueue).mockResolvedValue([])
+    await press(user, 'ยืนยัน')
+    expect(await screen.findByText('ไม่มีคำขอที่รอการยืนยัน')).toBeInTheDocument()
+    expect(said()).toMatch(/ไม่พบรายการ.*ยืนยัน "ค่ายภาษา" ไม่สำเร็จ/)
+    expect(router.state.location.search).toBe('')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it('it failed, another one was opened, and the list is read again without it: it is gone from the list and the counts', async () => {
+    vi.mocked(manageUser).mockResolvedValue({ ok: false, code: 'network_error' })
+    const user = userEvent.setup()
+    wrap('/admin/requests?id=m1')
+    await press(user, 'ยืนยัน นภัสสร บุญมา')
+    await press(user, 'ยืนยัน')
+    expect(await screen.findByRole('alert')).toHaveTextContent('เชื่อมต่อไม่สำเร็จ')
+    await press(user, 'ยกเลิก')
+    await user.click(within(await list()).getByRole('button', { name: /ค่ายภาษา/ }))
+    vi.mocked(listVerifyQueue).mockResolvedValue([]) // a colleague answered it, or the answer was saved after all
+    await comeBack(6)
+    await waitFor(async () => expect(within(await list()).queryByText('นภัสสร บุญมา')).toBeNull())
+    expect(screen.getByRole('button', { name: /^สมาชิก/ })).toHaveTextContent('สมาชิก0')
+  })
+
+  it('the row of the open request was pressed: a reason typed after that keeps the caret when the list is read again', async () => {
+    const user = userEvent.setup()
+    wrap()
+    await screen.findByRole('heading', { level: 2, name: 'ค่ายภาษา' })
+    await user.click(within(await list()).getByRole('button', { name: /ค่ายภาษา/ }))
+    expect(screen.getByRole('heading', { level: 2, name: 'ค่ายภาษา' })).toHaveFocus()
+    await press(user, 'ปฏิเสธ ค่ายภาษา')
+    const box = screen.getByLabelText('เหตุผล (เจ้าของจะเห็นข้อความนี้)')
+    await user.type(box, 'ภาพ')
+    vi.mocked(listReviewQueue).mockResolvedValue([doc({ url: 'https://files.example/d1?new' })]) // every read signs a new link
+    await comeBack(6)
+    expect(listReviewQueue).toHaveBeenCalledTimes(2)
+    expect(box).toHaveFocus()
+  })
+
   it('the next request comes from the list as it is then, not as it was', async () => {
     const { reply, come } = later<Reviewed>()
     vi.mocked(reviewFile).mockReturnValue(reply)
@@ -732,6 +777,72 @@ describe('the page changes while several answers are on their way', () => {
     expect(document.body).not.toHaveFocus()
   })
 
+  it('the window got narrow and an open request takes the screen at the end: the focus goes to its name', async () => {
+    const turn = turnable()
+    const { reply, come } = later<Managed>()
+    vi.mocked(manageUser).mockReturnValue(reply)
+    const user = userEvent.setup()
+    const router = wrap()
+    await waitFor(() => expect(router.state.location.search).toBe('?id=d1'))
+    await start(user, /นภัสสร/, /โรงเรียน/)
+    turn(false)
+    await come({ ok: true, data: { user_id: 'm1' } })
+    expect(await screen.findByText('ยืนยันแล้ว 2 รายการ')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'ค่ายภาษา' })).toHaveFocus() // the page heading is out of view
+  })
+
+  it('narrow, with a request in the address: cancelling the selection puts the focus on its name', async () => {
+    const turn = turnable()
+    const user = userEvent.setup()
+    const router = wrap()
+    await waitFor(() => expect(router.state.location.search).toBe('?id=d1'))
+    await press(user, 'เลือกหลายรายการ')
+    turn(false)
+    await press(user, 'ยกเลิกการเลือก')
+    expect(screen.getByRole('heading', { level: 2, name: 'ค่ายภาษา' })).toHaveFocus()
+  })
+
+  it('the skip link to the content does not stop the run', async () => {
+    const { reply, come } = later<Managed>()
+    vi.mocked(manageUser).mockReturnValue(reply)
+    const user = userEvent.setup()
+    const router = wrap()
+    await start(user, /นภัสสร/, /โรงเรียน/)
+    await held()
+    await act(() => router.navigate({ pathname: '/admin/requests', search: router.state.location.search, hash: '#main' }))
+    expect(router.state.location.hash).toBe('#main') // the guard does not ask about it
+    await come({ ok: true, data: { user_id: 'm1' } })
+    expect(await screen.findByRole('heading', { name: 'ยืนยันแล้ว 2 รายการ' })).toBeInTheDocument()
+    expect(setInstitutionApproval).toHaveBeenCalledTimes(1)
+  })
+
+  it('answered by somebody else already, and nothing is left: the notice does not say to pick the rest', async () => {
+    const turn = turnable()
+    const { reply, come } = later<boolean>()
+    vi.mocked(stillWaiting).mockReturnValueOnce(reply)
+    const user = userEvent.setup()
+    wrap()
+    await start(user, /นภัสสร/, /โรงเรียน/)
+    turn(false)
+    await come(false)
+    await waitFor(() => expect(said()).toMatch(/รายการนี้ถูกตรวจไปแล้ว.*ยืนยันแล้ว 1 รายการ ไม่สำเร็จ 1 รายการ/))
+    expect(said()).not.toContain('เลือกรายการที่เหลือ')
+    expect(screen.getByRole('button', { name: 'เลือกหลายรายการ', hidden: true })).toBeInTheDocument()
+  })
+
+  it('a document its owner deleted is named in the summary, and does not stay ticked', async () => {
+    vi.mocked(reviewFile).mockResolvedValue({ ok: false, code: 'not_found' })
+    const user = userEvent.setup()
+    wrap()
+    await list()
+    vi.mocked(listReviewQueue).mockReturnValue(new Promise(() => {})) // the next read takes its time
+    await start(user, /ค่ายภาษา/)
+    expect(await screen.findByText('ค่ายภาษา: ไม่พบรายการ')).toBeInTheDocument()
+    await press(user, 'เรียบร้อย')
+    expect(screen.getByRole('button', { name: 'เลือกหลายรายการ' })).toBeInTheDocument()
+    expect(within(await list()).queryByText('ค่ายภาษา')).toBeNull()
+  })
+
   it('narrow and wide again: the panel shows how far it is, offers no second run, and then the summary', async () => {
     const turn = turnable()
     const { reply, come } = later<Managed>()
@@ -807,6 +918,21 @@ describe('เลือกหลายรายการ: the identity check and 
     await press(user, 'เลือกหลายรายการ')
     await tick(user, /แข่งขันหุ่นยนต์/)
     await press(user, 'ปฏิเสธทั้งหมด')
+    expect(screen.getByLabelText(REASON)).toHaveValue('')
+  })
+
+  it('somebody else answers the ticked one while its reason is typed: the next one ticked starts with none', async () => {
+    const user = userEvent.setup()
+    wrap()
+    await press(user, 'เลือกหลายรายการ')
+    await tick(user, /ค่ายภาษา/)
+    await press(user, 'ปฏิเสธทั้งหมด')
+    await user.type(screen.getByLabelText(REASON), 'ภาพไม่ชัด')
+    vi.mocked(listReviewQueue).mockResolvedValue([second])
+    await comeBack(6)
+    await waitFor(async () => expect(within(await list()).queryByText('ค่ายภาษา')).toBeNull())
+    await tick(user, /แข่งขันหุ่นยนต์/)
+    if (!screen.queryByLabelText(REASON)) await press(user, 'ปฏิเสธทั้งหมด')
     expect(screen.getByLabelText(REASON)).toHaveValue('')
   })
 

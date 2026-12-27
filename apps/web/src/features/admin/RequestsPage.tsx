@@ -24,33 +24,36 @@ import { RequestThumb } from './RequestThumb'
 const ROWS = 50
 const PANE = 'min-w-0 rounded-lg bg-paper shadow-card'
 const NO_REASON = { text: '', ids: [] as string[] }
+/** Answers that say the request no longer waits: somebody else answered it, or its owner deleted it. */
+const GONE = new Set(['already_reviewed', 'not_found'])
 
 /** The message of the code alone knows neither which document it is about nor that it passed. */
 const tellUnrecorded = (list: BatchEnd['unrecorded']) =>
   notifyResult({ ok: false, code: list[0].code }, '', `${list.map((u) => `"${nameOf(u.req)}"`).join(', ')} ผ่านการตรวจสอบแล้ว แต่บันทึกลงบล็อกเชนไม่สำเร็จ`)
 
-/** What came of several answers, when the panel with the summary is not on the screen. */
-const tellBatch = (approve: boolean, { done, failed, waiting, unrecorded }: BatchEnd) => {
+/** What came of several answers, when the panel with the summary is not on the screen. `rest`: some stay ticked, to be tried again. */
+const tellBatch = (approve: boolean, { done, failed, waiting, unrecorded }: BatchEnd, rest: boolean) => {
   const text = `${approve ? 'ยืนยัน' : 'ปฏิเสธ'}แล้ว ${done} รายการ${failed.length > 0 ? ` ไม่สำเร็จ ${failed.length} รายการ` : ''}${waiting.length > 0 ? ` ยังไม่ได้ทำ ${waiting.length} รายการ` : ''}`
-  notifyResult(failed.length + waiting.length === 0 ? { ok: true, data: null } : { ok: false, code: 'batch_partial' }, text, text)
+  notifyResult(failed.length + waiting.length === 0 ? { ok: true, data: null } : { ok: false, code: rest ? 'batch_partial' : failed[0].code }, text, text)
   if (unrecorded.length > 0) tellUnrecorded(unrecorded)
 }
 
 /** /admin/requests — book figs 45–48: what waits for staff on the left, longest first, and the open request on the right (its own screen on a phone). */
 export function RequestsPage() {
-  /** The request that was answered from here last. Until the answer is known to be in, it stays in the list, and open. */
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get('id')
+  /** The request that was answered from here last. While its answer is on its way it stays in the list; after a failure only as long as it is open. */
   const [sent, setSent] = useState<{ req: Req; busy: boolean } | null>(null)
   /** Several answers on their way, and what came of them. The page has both, because the panel that shows them can go away in between. */
   const [run, setRun] = useState<{ list: Req[]; n: number } | null>(null)
   const [end, setEnd] = useState<{ approve: boolean; end: BatchEnd } | null>(null)
   const sending = run !== null || sent?.busy === true
-  const q = useRequests(true, sent?.req)
+  const q = useRequests(true, sent && (sent.busy || idOf(sent.req) === wanted) ? sent.req : undefined)
   const { profile } = useAuth()
   const { ensure, dialog } = useReauth()
   const wide = useWide()
   const navigate = useNavigate()
   const location = useLocation()
-  const [params, setParams] = useSearchParams()
   const [rows, setRows] = useState(ROWS)
   /** Typed reasons stay with their request until it is answered. */
   const [reasons, setReasons] = useState<Record<string, string>>({})
@@ -61,13 +64,12 @@ export function RequestsPage() {
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null)
 
   const tab = TABS.find((t) => t === params.get('tab')) ?? 'all'
-  const wanted = params.get('id')
   const shown = q.reqs.filter((r) => tab === 'all' || r.kind === tab)
   const open = q.loading ? null : q.reqs.find((r) => idOf(r) === wanted) ?? null
   const isOwn = (r: Req) => r.kind === 'doc' && r.doc.owner_id === profile?.id
   const chosen = run?.list ?? q.reqs.filter((r) => picked?.has(idOf(r)))
   const doing = run ? `กำลังดำเนินการ ${run.n}/${run.list.length}` : undefined
-  const reasonForAll = forAll.ids.some((id) => picked?.has(id)) ? forAll.text : ''
+  const reasonForAll = chosen.some((r) => forAll.ids.includes(idOf(r))) ? forAll.text : ''
   const empty = shown.length === 0 && !picked && !open
   /** Read to the end. The API gives at most 100 documents: all answered, more may wait, and it is not known until the list is read again. */
   const nothing = empty && q.missing.length === 0 && q.count(tab) !== null
@@ -82,7 +84,7 @@ export function RequestsPage() {
   }, { replace: true, state: location.state, ...how })
 
   // An answer can take a minute, and the page changes in that time: what comes after it goes by the page as it is then. Null once the page is left.
-  const page = { open, shown, wanted, key: location.key, panel: wide || over, go, ensure }
+  const page = { open, shown, wanted, address: location.pathname + location.search, panel: wide || over, go, ensure }
   const now = useRef<typeof page | null>(null)
   useLayoutEffect(() => { now.current = page; return () => { now.current = null } })
 
@@ -101,9 +103,12 @@ export function RequestsPage() {
   const pane = useRef<HTMLDivElement>(null)
   const wasOver = useRef(false)
   useLayoutEffect(() => {
-    if (toDetail.current && document.getElementById('request-name')) {
+    const name = document.getElementById('request-name')
+    // A request can also take the screen by itself, when the ticking ends in a window that got narrow. What had the focus is then out of view.
+    const outOfView = over && !wasOver.current && document.activeElement?.closest('.hidden')
+    if (name && (toDetail.current || outOfView)) {
       toDetail.current = false
-      document.getElementById('request-name')?.focus({ preventScroll: true })
+      name.focus({ preventScroll: true })
       if (!wide) pane.current?.scrollIntoView?.({ block: 'start' })
     }
     if (wasOver.current && !over) {
@@ -116,9 +121,9 @@ export function RequestsPage() {
 
   const show = (r: Req) => {
     if (!wide) list.current = { top: window.scrollY, row: idOf(r) }
+    if (r === open) return document.getElementById('request-name')?.focus()
     toDetail.current = true
-    if (r === open) document.getElementById('request-name')?.focus()
-    else go({ id: idOf(r) }, wide ? {} : { replace: false, state: { list: true } })
+    go({ id: idOf(r) }, wide ? {} : { replace: false, state: { list: true } })
   }
   const showPicked = () => {
     list.current = { top: window.scrollY, row: '' }
@@ -139,13 +144,13 @@ export function RequestsPage() {
     const at = shown.findIndex((x) => idOf(x) === id)
     setSent({ req: r, busy: true })
     const res = await answer(r, approve, (reasons[id] ?? '').trim())
-    const answered = res.ok || res.code === 'already_reviewed'
+    const answered = res.ok || GONE.has(res.code)
     if (answered) await q.settle([id]) // also when the page was left: it can be opened again before the list is old
     const still = isOpen()
     // The guard has to be gone before the address changes.
     flushSync(() => setSent(answered ? null : { req: r, busy: false }))
     if (!answered && still) return res.code // shown in the question
-    if (!res.ok) notifyResult(res, '', still ? undefined : `${what} ไม่สำเร็จ`)
+    if (!res.ok) notifyResult(res, '', still && res.code === 'already_reviewed' ? undefined : `${what} ไม่สำเร็จ`)
     else if (res.data.unrecorded) {
       setUnrecorded((u) => [...u, r])
       tellUnrecorded([{ req: r, code: res.data.unrecorded }])
@@ -163,7 +168,7 @@ export function RequestsPage() {
 
   const sendAll = async (approve: boolean): Promise<string | null> => {
     // The guard lets the address change only for a person who chose to leave. A panel that goes away by itself (a narrower window) stops nothing.
-    const left = () => now.current?.key !== location.key
+    const left = () => now.current?.address !== page.address
     const order = inOrder(chosen)
     const sure = await ensure()
     if (left()) return null
@@ -173,11 +178,12 @@ export function RequestsPage() {
       stopped: left,
       onStep: (n) => setRun({ list: order, n }),
     })
-    const still = new Set([...got.waiting, ...got.failed.filter((f) => f.code !== 'already_reviewed').map((f) => f.req)].map(idOf))
+    const still = new Set([...got.waiting, ...got.failed.filter((f) => !GONE.has(f.code)).map((f) => f.req)].map(idOf))
     const answered = order.map(idOf).filter((id) => !still.has(id))
     await q.settle(answered)
     const panel = now.current?.panel === true
     toDetail.current = panel
+    if (now.current && !panel) focusHeading()
     flushSync(() => {
       setRun(null)
       setSent((s) => (s && answered.includes(idOf(s.req)) ? null : s))
@@ -186,10 +192,8 @@ export function RequestsPage() {
       if (still.size === 0) setForAll(NO_REASON)
       setUnrecorded((u) => [...u, ...got.unrecorded.map((x) => x.req)])
     })
-    if (!panel) tellBatch(approve, got)
-    if (!now.current) return null
-    if (now.current.wanted && answered.includes(now.current.wanted)) now.current.go({ id: null })
-    if (!panel) focusHeading()
+    if (!panel) tellBatch(approve, got, still.size > 0)
+    if (now.current?.wanted && answered.includes(now.current.wanted)) now.current.go({ id: null }, { flushSync: true })
     return null
   }
   const closeBatch = () => {
