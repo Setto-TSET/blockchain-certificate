@@ -141,6 +141,35 @@ it('the preview follows the ticks, and a cancelled choice is gone when the dialo
   expect(updateProfile).not.toHaveBeenCalled()
 })
 
+it('the preview says what it is, and shows the level of study with the education tick', async () => {
+  const user = show()
+  const box = await openPrivacy(user)
+  expect(box.getByText('แบบที่ผู้อื่นเห็น')).toBeInTheDocument()
+  expect(box.getByText('อุดมศึกษา')).toBeInTheDocument()
+  await user.click(box.getByRole('checkbox', { name: 'ประวัติการศึกษา' }))
+  expect(box.queryByText('อุดมศึกษา')).toBeNull()
+})
+
+it('the preview of a person with no name says so, as the public page does', async () => {
+  const user = show({ first_name: '', last_name: null })
+  const box = await openPrivacy(user)
+  expect(box.getByText('ไม่เปิดเผยชื่อ')).toBeInTheDocument()
+})
+
+it('a choice put back to the saved one is not held: a later change made elsewhere shows and is not undone', async () => {
+  const user = show({ share_slug: 'abc123xyz0', visibility: 'public' })
+  const box = await openPrivacy(user)
+  await user.click(box.getByRole('radio', { name: 'เฉพาะคนที่มีลิงก์' }))
+  await user.click(box.getByRole('radio', { name: 'เปิดให้ทุกคน' }))
+  await user.click(box.getByRole('checkbox', { name: 'ที่อยู่' }))
+  await user.click(box.getByRole('checkbox', { name: 'ที่อยู่' }))
+  refetched({ visibility: 'private', privacy: { name: true, address: true, phone: false, email: false, education: true } })
+  expect(box.getByRole('radio', { name: 'เฉพาะฉัน' })).toBeChecked()
+  expect(box.getByRole('checkbox', { name: 'ที่อยู่' })).toBeChecked()
+  await user.click(box.getByRole('button', { name: 'บันทึก' }))
+  expect(updateProfile).not.toHaveBeenCalled()
+})
+
 it('the header card counts what the folder page shows', async () => {
   vi.mocked(listReceived).mockResolvedValue([
     { id: 'c1', status: 'verified' }, { id: 'c2', status: 'failed' }, { id: 'c3', status: 'verified' },

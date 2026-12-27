@@ -14,7 +14,7 @@ import { PillTabs, type PillTab } from '../../components/ui/PillTabs'
 import { SkeletonForm, SkeletonRows } from '../../components/ui/Skeleton'
 import { StickyActions } from '../../components/ui/StickyActions'
 import { TextField } from '../../components/ui/TextField'
-import { VISIBILITY_LABEL } from '../../lib/labels'
+import { EDUCATION_LEVEL_LABEL, VISIBILITY_LABEL } from '../../lib/labels'
 import { notifyResult, notifySuccess } from '../../lib/notify'
 import { PRIVACY_FIELDS, privacyOf, type Privacy } from '../../lib/privacy'
 import { listPortfolio, listReceived } from '../../services/portfolio'
@@ -219,11 +219,8 @@ function ProfileForm({ profile }: { profile: Profile }) {
           <div {...panel('files')}>
             <h2 className="font-display text-xl">ไฟล์ที่อัปโหลด</h2>
             {files.isPending ? <SkeletonRows rows={3} /> : files.isLoadingError ? (
-              // LoadError's button has no type, so inside this form a press would also save.
-              <div onClick={(e) => e.preventDefault()}>
-                {/* The button goes away while the list is read again: the panel keeps the focus. */}
-                <LoadError onRetry={() => { document.getElementById('profile-panel-files')?.focus(); return files.refetch() }} />
-              </div>
+              // The button goes away while the list is read again: the panel keeps the focus.
+              <LoadError onRetry={() => { document.getElementById('profile-panel-files')?.focus(); return files.refetch() }} />
             ) : files.data.length === 0 ? <p className="text-ink-soft">ยังไม่มีไฟล์ที่อัปโหลด</p> : (
               <ul className="flex flex-col gap-1">
                 {files.data.map((i) => (
@@ -254,15 +251,17 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
 /** What others see, given the privacy choices (book figs 26–27). */
 function PublicPreview({ profile, privacy }: { profile: Profile; privacy: Privacy }) {
-  const name = privacy.name ? `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() : 'ไม่เปิดเผยชื่อ'
+  const name = (privacy.name && `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim()) || 'ไม่เปิดเผยชื่อ'
   const lines = [
     privacy.education && profile.university,
+    privacy.education && profile.education_level && EDUCATION_LEVEL_LABEL[profile.education_level],
     privacy.address && profile.address,
     privacy.phone && profile.phone,
     privacy.email && profile.email,
   ].filter((v): v is string => typeof v === 'string' && v !== '')
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-deep p-5 text-on-dark">
+      <p className="font-medium">แบบที่ผู้อื่นเห็น</p>
       <span className="block size-24 overflow-hidden rounded-full border-2 border-paper"><ProfileCover small name={name} image={profile.avatar_url} /></span>
       <p className="font-display text-xl wrap-anywhere">{name}</p>
       {lines.map((l, i) => <p key={i} className="wrap-anywhere">{l}</p>)}
@@ -291,6 +290,12 @@ function PrivacyForm({ profile, onClose, onSaved, busy, setBusy }: DialogProps &
   const saved = privacyOf(profile.privacy)
   const choice = visibility ?? profile.visibility
   const privacy = { ...saved, ...ticks }
+  // Put back to the saved value is not a choice, as in the page's rebase().
+  const tick = (key: keyof Privacy, on: boolean) => setTicks((t) => {
+    const next: Partial<Privacy> = { ...t, [key]: on }
+    if (on === saved[key]) delete next[key]
+    return next
+  })
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
@@ -319,7 +324,7 @@ function PrivacyForm({ profile, onClose, onSaved, busy, setBusy }: DialogProps &
         <legend className="mb-1 font-medium">ข้อมูลที่ผู้อื่นเห็น</legend>
         {PRIVACY_FIELDS.map(({ key, label }) => (
           <label key={key} className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" className="size-5 accent-primary" checked={privacy[key]} onChange={(e) => setTicks((t) => ({ ...t, [key]: e.target.checked }))} />
+            <input type="checkbox" className="size-5 accent-primary" checked={privacy[key]} onChange={(e) => tick(key, e.target.checked)} />
             <span>{label}</span>
           </label>
         ))}
@@ -328,7 +333,7 @@ function PrivacyForm({ profile, onClose, onSaved, busy, setBusy }: DialogProps &
         <legend className="mb-1 font-medium">ใครเห็นแฟ้มได้</legend>
         {(['public', 'link_only', 'private'] as const).map((v) => (
           <label key={v} className="flex min-h-11 items-start gap-3">
-            <input type="radio" name="visibility" className="mt-1 size-5 shrink-0 accent-primary" checked={choice === v} onChange={() => setVisibility(v)}
+            <input type="radio" name="visibility" className="mt-1 size-5 shrink-0 accent-primary" checked={choice === v} onChange={() => setVisibility(v === profile.visibility ? null : v)}
               aria-label={VISIBILITY_LABEL[v]} aria-describedby={`vis-hint-${v}`} />
             <span><strong>{VISIBILITY_LABEL[v]}</strong><br /><span id={`vis-hint-${v}`} className="text-ink-soft">{VISIBILITY_HINT[v]}</span></span>
           </label>
