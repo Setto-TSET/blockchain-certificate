@@ -135,7 +135,8 @@ describe('folder', () => {
     expect(screen.queryByRole('button', { name: /โครงงาน/ })).toBeNull()
     await user.upload(screen.getAllByLabelText('เลือกไฟล์ผลงาน').at(-1)!, new File(['%PDF-1'], 'ไฟล์ใหม่.pdf', { type: 'application/pdf' }))
     await user.click(await screen.findByRole('button', { name: 'อัปโหลด 1 ไฟล์' }))
-    expect(await card(/ไฟล์ใหม่/)).toBeInTheDocument()
+    // The refetch after the upload can pass the 1 s default of findBy on a busy computer (seen under load); this one wait gets 5 s.
+    expect(await screen.findByRole('button', { name: /ไฟล์ใหม่/ }, { timeout: 5000 })).toBeInTheDocument()
     await waitFor(() => expect(router.state.location.search).toBe('?sort=oldest'))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(cards()).toBe(11)
