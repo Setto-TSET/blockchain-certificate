@@ -52,7 +52,7 @@ export function HomePage() {
             <ol className="grid grid-cols-1 gap-8 md:grid-cols-3">
               {STEPS.map((s, i) => (
                 <li key={s.title} className="flex gap-4 md:flex-col md:gap-2">
-                  <span aria-hidden="true" className="font-serif text-5xl leading-none text-seal italic">{i + 1}</span>
+                  <span aria-hidden="true" className="font-serif text-5xl leading-none text-primary italic">{i + 1}</span>
                   <div>
                     <h3 className="text-xl font-semibold"><KeepWords>{s.title}</KeepWords></h3>
                     <p className="text-ink-soft"><KeepWords>{s.body}</KeepWords></p>

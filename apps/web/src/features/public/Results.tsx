@@ -83,7 +83,7 @@ function CopyPicture({ copy }: { copy: Outcome }) {
       <div className="relative">
         <img src={copy.preview.copy} alt="ไฟล์ที่ตรวจสอบ วางให้ตรงกับต้นฉบับ" className="w-full rounded-md border border-rule" />
         {differs.map((t) => (
-          <span key={`${t.col}-${t.row}`} aria-hidden="true" className="absolute border-2 border-dashed border-[#A3182C]"
+          <span key={`${t.col}-${t.row}`} aria-hidden="true" data-theme="light" className="absolute border-2 border-dashed border-void"
             style={{ left: `${(t.col / GRID.cols) * 100}%`, top: `${(t.row / GRID.rows) * 100}%`, width: `${100 / GRID.cols}%`, height: `${100 / GRID.rows}%` }} />
         ))}
       </div>

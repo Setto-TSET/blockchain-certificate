@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
-export type Slice = { label: string; value: number; tone: 'brand' | 'ink' | 'grey' | 'seal' }
-const FILL: Record<Slice['tone'], string> = { brand: 'fill-brand', ink: 'fill-ink', grey: 'fill-surface-sunk', seal: 'fill-seal' }
-const SWATCH: Record<Slice['tone'], string> = { brand: 'bg-brand', ink: 'bg-ink', grey: 'bg-surface-sunk', seal: 'bg-seal' }
+export type Slice = { label: string; value: number; tone: 'brand' | 'ink' | 'grey' }
+const FILL: Record<Slice['tone'], string> = { brand: 'fill-brand', ink: 'fill-ink', grey: 'fill-surface-sunk' }
+const SWATCH: Record<Slice['tone'], string> = { brand: 'bg-brand', ink: 'bg-ink', grey: 'bg-surface-sunk' }
 
 function arc(cx: number, cy: number, r0: number, r1: number, a0: number, a1: number) {
   const p = (r: number, a: number) => `${cx + r * Math.sin(a)} ${cy - r * Math.cos(a)}`

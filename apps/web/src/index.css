@@ -17,27 +17,27 @@
 /* Logo and large numerals only (DESIGN_SYSTEM §3): it has no Thai. */
 @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url("./assets/fonts/instrument-serif-latin-italic.woff2") format("woff2"); }
 
-/* DESIGN_SYSTEM.md §2: the only place colour values live (Teal Mint, D-085). theme.test.ts checks every pair. */
+/* DESIGN_SYSTEM.md §2: the only place colour values live (teal acts, lilac labels, blue is "verified": D-086). theme.test.ts checks every pair. */
 :root, [data-theme="light"] {
   color-scheme: light;
-  --surface: #F0FDFA;       /* page ground */
+  --surface: #F7F6FC;       /* page ground */
   --paper: #FFFFFF;         /* cards, tables, inputs */
-  --surface-sunk: #DDF3EE;
-  --ink: #0B3D3B;
-  --ink-soft: #3A6663;      /* not on brand or picked: 4.35:1 there */
-  --muted: #3A6663;
-  --rule: #C5E8E3;          /* dividers */
-  --field: #2F827B;         /* input and control borders */
-  --primary: #115E59;
+  --surface-sunk: #E9E6F6;
+  --ink: #0F2F2E;
+  --ink-soft: #4A5A63;      /* not on brand: 4.43:1 there */
+  --muted: #4A5A63;
+  --rule: #DAD6EC;          /* dividers */
+  --field: #6F6A93;         /* input and control borders */
+  --primary: #0E5A55;
   --primary-hover: #0B3D3B;
   --on-primary: #FFFFFF;
-  --brand: #5EEAD4;         /* heading bands, selected tab */
-  --picked: #CFFAFE;        /* ticked rows */
-  --seal: #115E59;          /* verified */
+  --brand: #CFC4FF;         /* heading bands, selected tab */
+  --picked: #DFF5F1;        /* ticked rows */
+  --seal: #1A66A0;          /* verified */
   --amber: #8A5300;
   --void: #A3182C;
   --on-void: #FFFFFF;
-  --focus: #0B3D3B;
+  --focus: #0F2F2E;
   --focus-gap: #FFFFFF;
   --shadow-soft: 0 1px 2px rgb(11 61 59 / 0.06), 0 8px 24px rgb(11 61 59 / 0.07);
 }
@@ -45,25 +45,25 @@
 @media screen {
   [data-theme="dark"] {
     color-scheme: dark;
-    --surface: #062423;
-    --paper: #0B3D3B;
-    --surface-sunk: #0F4A47;
-    --ink: #F0FDFA;
-    --ink-soft: #A5CFCA;
-    --muted: #A5CFCA;
-    --rule: #1F5B57;
-    --field: #5AA39B;
+    --surface: #0D1A1C;
+    --paper: #14282A;
+    --surface-sunk: #1E3437;
+    --ink: #F1F4F8;
+    --ink-soft: #AEBCC4;
+    --muted: #AEBCC4;
+    --rule: #2B4347;
+    --field: #8480AC;
     --primary: #5EEAD4;
     --primary-hover: #99F6E4;
     --on-primary: #0B3D3B;
-    --brand: #115E59;
-    --picked: #115E59;
-    --seal: #5EEAD4;
+    --brand: #4A3D8C;
+    --picked: #16504C;
+    --seal: #6FC3FF;
     --amber: #F5C669;
     --void: #FFA3A3;
     --on-void: #3D0710;
-    --focus: #F0FDFA;
-    --focus-gap: #062423;
+    --focus: #F1F4F8;
+    --focus-gap: #0D1A1C;
     --shadow-soft: 0 8px 24px rgb(0 0 0 / 0.28);
   }
 }
@@ -73,10 +73,10 @@
   --on-dark: #FFFFFF;
   --mint: #5EEAD4;          /* accent on deep */
   --veil: rgb(4 26 25 / 0.55);
-  --album-1: #5EEAD4; --album-1-ink: #0B3D3B;
-  --album-2: #CFFAFE; --album-2-ink: #0B3D3B;
-  --album-3: #14B8A6; --album-3-ink: #0B3D3B;
-  --album-4: #115E59; --album-4-ink: #FFFFFF;
+  --album-1: #5EEAD4; --album-1-ink: #0F2F2E;
+  --album-2: #CFC4FF; --album-2-ink: #0F2F2E;
+  --album-3: #4A3D8C; --album-3-ink: #FFFFFF;
+  --album-4: #0E5A55; --album-4-ink: #FFFFFF;
   --r-sm: 8px;
   --r-md: 12px;             /* inputs; buttons are capsules */
   --r-lg: 18px;             /* cards */

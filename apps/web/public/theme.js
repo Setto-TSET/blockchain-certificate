@@ -9,7 +9,7 @@
     var theme = choice === 'light' || choice === 'dark' ? choice : device.matches ? 'dark' : 'light'
     document.documentElement.dataset.theme = theme
     var bar = document.querySelector('meta[name="theme-color"]')
-    if (bar) bar.setAttribute('content', theme === 'dark' ? '#062423' : '#F0FDFA')
+    if (bar) bar.setAttribute('content', theme === 'dark' ? '#0D1A1C' : '#F7F6FC')
   }
   apply()
   device.addEventListener('change', apply)

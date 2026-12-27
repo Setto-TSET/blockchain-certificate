@@ -68,7 +68,7 @@ export function AdminDashboardPage() {
           { label: 'สมาชิก', value: d.users.learner + d.users.educator, tone: 'brand' },
         ]} />
         <Donut title="กำลังใช้งาน" slices={[
-          { label: 'ออนไลน์', value: d.online, tone: 'seal' },
+          { label: 'ออนไลน์', value: d.online, tone: 'ink' },
           { label: 'ออฟไลน์', value: Math.max(0, totalUsers - d.online), tone: 'grey' },
         ]} />
       </div>

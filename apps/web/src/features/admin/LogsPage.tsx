@@ -259,7 +259,7 @@ export function LogsPage() {
                   <span>{r.direction === 'in' ? 'เข้า' : 'ออก'} · {r.purpose ? PURPOSE[r.purpose] ?? r.purpose : 'ไม่ทราบ'}{!r.ok && <strong> (ไม่สำเร็จ)</strong>}</span>
                 </span>,
                 <span className="font-mono text-sm">{shortValue(r.counterparty, 8, 6)}</span>,
-                <span className={`tabular font-medium ${r.direction === 'in' ? 'text-seal' : ''}`}>{r.direction === 'in' ? '+' : '−'}{eth(r.value_eth)}</span>,
+                <span className="tabular font-medium">{r.direction === 'in' ? '+' : '−'}{eth(r.value_eth)}</span>,
                 <span className="tabular text-ink-soft">{r.direction === 'out' ? formatGasAmount(r.fee_eth) : '—'}</span>,
                 <a href={`${explorer}/tx/${r.hash}`} target="_blank" rel="noreferrer" className="font-mono text-sm underline">{shortValue(r.hash, 10, 6)}</a>,
               ])} />

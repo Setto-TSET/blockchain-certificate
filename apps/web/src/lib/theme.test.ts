@@ -34,7 +34,7 @@ describe('theme', () => {
     setTheme('light')
     expect(shown()).toBe('light')
     expect(getTheme()).toBe('light')
-    expect(document.querySelector('meta[name=theme-color]')).toHaveAttribute('content', '#F0FDFA')
+    expect(document.querySelector('meta[name=theme-color]')).toHaveAttribute('content', '#F7F6FC')
     runScript() // the next visit
     expect(shown()).toBe('light')
     setTheme('system')

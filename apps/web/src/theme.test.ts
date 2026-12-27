@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import css from './index.css?raw'
+import html from '../index.html?raw'
+import script from '../public/theme.js?raw'
 
 const sources = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true })
 
@@ -37,7 +39,11 @@ describe.each(Object.keys(themes))('%s theme', (name) => {
     expect(ratio(t.field!, t[bg]!)).toBeGreaterThanOrEqual(3)
     expect(ratio(t.focus!, t[bg]!)).toBeGreaterThanOrEqual(3)
   })
+  // D-086: one meaning, one colour. "Verified" was the colour of the main button, and a ticked row the colour of a heading band.
+  it.each([['seal', 'primary'], ['picked', 'brand']])('%s and %s are different colours', (a, b) => expect(t[a]).not.toBe(t[b]))
+  it('the bar of the browser has the colour of the page', () => expect(script).toContain(t.surface))
 })
+it('the bar of the browser starts in the light colour', () => expect(html).toContain(`name="theme-color" content="${light.surface}"`))
 
 describe('source rules', () => {
   const lines = Object.entries(sources).filter(([f]) => !f.includes('.test.')).flatMap(([f, s]) => s.split('\n').map((l, i) => ({ at: `${f}:${i + 1}`, l })))
@@ -45,5 +51,6 @@ describe('source rules', () => {
   it('themes switch by token, never by a dark: class', () => expect(bad(/["'`\s]dark:[a-z[]/)).toEqual([]))
   it('ink is not a background under white text', () => expect(bad(/(?<![\w/-])bg-ink(?![\w/-])[^"'`]*text-on-dark/)).toEqual([]))
   it('checkboxes and radios take their colour from a token, not the blue of the browser', () => expect(css).toMatch(/^html \{[^}]*accent-color: var\(--primary\)/m))
+  it('a component never writes a colour value of its own', () => expect(bad(/\[#[0-9a-f]{3,8}\]/i)).toEqual([]))
   it('no solid block shadows', () => expect(bad(/shadow-\[[^\]]*var\(--ink\)/)).toEqual([]))
 })
