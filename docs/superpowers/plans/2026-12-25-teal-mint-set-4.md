@@ -47,6 +47,8 @@ Looked at in Chrome with demo data: every page of the zone at 375px and 1280px, 
 
 The full test run needs a computer that is not busy. In the last full run of the finished state, with other heavy programs open, 13 of the 804 tests failed because their waits ran out, in six files outside `features/admin`. Those six files passed when they ran on their own (191 tests). Do the same before looking for a fault in the code.
 
+The colours changed after this plan was written (D-086, 2026-12-27). That work added 8 web tests, so add 8 to every total of the web suite named below (746 is 754, 804 is 812). Use `--seal` only for a document status or a task that worked, never as decoration.
+
 **Not tried:** the real API and database (paging of members, counts, `PGRST103` past the last page, the identity check that runs out during a run), a real document going on chain, MetaMask, Safari, a phone, and a screen reader. Task 8 lists them for `PROGRESS.md`.
 
 **Choices the spec leaves open**, made here and recorded in `DECISIONS.md` by Task 8:
@@ -4905,7 +4907,7 @@ export function LogsPage() {
                   {!r.ok && <Failed />}
                 </span>,
                 <span className="font-mono">{shortValue(r.counterparty, 8, 6)}</span>,
-                <span className={`tabular font-medium ${r.direction === 'in' ? 'text-seal' : ''}`}>{r.direction === 'in' ? '+' : '−'}{eth(r.value_eth)}<Phone> ETH</Phone></span>,
+                <span className="tabular font-medium">{r.direction === 'in' ? '+' : '−'}{eth(r.value_eth)}<Phone> ETH</Phone></span>,
                 <span className="tabular text-ink-soft"><Phone>ค่าแก๊ส </Phone>{r.direction === 'out' ? formatGasAmount(r.fee_eth) : '—'}</span>,
                 <a href={`${explorer}/tx/${r.hash}`} target="_blank" rel="noreferrer" className="-my-3 inline-flex min-h-11 items-center font-mono underline">{shortValue(r.hash, 10, 6)}</a>,
               ])} />
