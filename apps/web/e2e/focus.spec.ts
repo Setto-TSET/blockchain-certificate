@@ -36,7 +36,7 @@ for (const [key, size] of [['Tab', [375, 812]], ['Shift+Tab', [1280, 800]]] as c
     if (key === 'Shift+Tab') await save.focus()
     const { reached, covered } = await walk(page, key, 24)
     expect(covered).toEqual([])
-    expect(reached.length).toBeGreaterThan(12)
+    expect(reached.length).toBeGreaterThan(10) // only the open tab of the form is in the Tab order
   })
 }
 

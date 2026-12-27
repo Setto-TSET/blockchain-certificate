@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ShareBox } from '../../components/ShareBox'
 import { Button } from '../../components/ui/Button'
@@ -197,7 +197,11 @@ export const folderLink = (p: Profile) => (p.visibility !== 'private' && p.share
 
 /** Share the whole folder. The level is never changed here: a private folder only points to the setting.
  *  A new account may be opened by link but has no link yet (0001 default): it is made when its owner asks for it. */
-export function FolderShareDialog({ open, profile, onClose }: { open: boolean; profile: Profile; onClose: () => void }) {
+export function FolderShareDialog({ open, profile, onClose, children }: {
+  open: boolean; profile: Profile; onClose: () => void
+  /** Shown first: the profile page puts the preview of what others see here. */
+  children?: ReactNode
+}) {
   const qc = useQueryClient()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -213,6 +217,7 @@ export function FolderShareDialog({ open, profile, onClose }: { open: boolean; p
   }
   return (
     <Dialog open={open} title="แชร์แฟ้ม" onClose={close}>
+      {children}
       {profile.visibility === 'private' ? (
         <>
           <p>แฟ้มตั้งเป็น "เฉพาะฉัน" อยู่ ยังไม่มีใครเปิดได้ ต้องเปลี่ยนระดับก่อนจึงแชร์ได้</p>
