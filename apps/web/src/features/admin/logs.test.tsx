@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { downloadCsv } from '../../lib/csv'
 import { listAllAudit } from '../../services/audit'
 import { listSiteLog } from '../../services/logs'
 import { LogsPage } from './LogsPage'
@@ -10,7 +11,8 @@ import { LogsPage } from './LogsPage'
 const role = vi.hoisted(() => ({ value: 'super_admin' }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ profile: { id: 'u1', role: role.value } }) }))
 vi.mock('../../services/audit', () => ({ listAllAudit: vi.fn() }))
-vi.mock('../../services/logs', async (orig) => ({ ...(await orig<typeof import('../../services/logs')>()), listSiteLog: vi.fn() }))
+vi.mock('../../services/logs', async (orig) => ({ ...(await orig<typeof import('../../services/logs')>()), listSiteLog: vi.fn(), recordExport: vi.fn() }))
+vi.mock('../../lib/csv', () => ({ downloadCsv: vi.fn() }))
 
 const show = () => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><LogsPage /></MemoryRouter></QueryClientProvider>)
 
@@ -36,6 +38,7 @@ describe('LogsPage (D-082)', () => {
     expect(rows[0]).toHaveTextContent('a@x.test')
     expect(rows[0]).toHaveTextContent('IP 10.0.0.1 · Chrome')
     expect(rows[0]).toHaveTextContent('ไม่สำเร็จ')
+    expect(screen.getByText('5 รายการ')).toBeInTheDocument()
     expect(rows[1]).toHaveTextContent('ระบบ')
     expect(rows[1]).toHaveTextContent('ลบไฟล์ถาวร')
     expect(rows[2]).toHaveTextContent('เปิดดู 3 ครั้ง · ไม่มีวันหมดอายุ')
@@ -44,7 +47,7 @@ describe('LogsPage (D-082)', () => {
     expect(rows[3]).toHaveTextContent('ตรวจสอบแล้ว')
     expect(rows[4]).toHaveTextContent('ลบผลงาน')
     expect(rows[4]).toHaveTextContent('ผลงานของ ธนกร · image/png')
-    await userEvent.setup().selectOptions(screen.getByLabelText('หมวดบันทึก', { selector: 'select' }), 'share')
+    await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'หมวดบันทึก' }), 'share')
     expect(listSiteLog).toHaveBeenLastCalledWith('share', expect.any(String))
   })
 
@@ -52,8 +55,34 @@ describe('LogsPage (D-082)', () => {
     role.value = 'platform_admin'
     show()
     expect(await screen.findByText('ไม่มีรายการในช่วงเวลานี้')).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'ทั้งหมด' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: 'ลิงก์แชร์' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['สรุปภาพรวม', 'ประวัติการเข้าสู่ระบบ', 'การกระทำในระบบ', 'การออกเกียรติบัตร', 'ธุรกรรมบล็อกเชน', 'เหรียญเข้า-ออก'])
+    expect(screen.getAllByRole('group').map((g) => g.getAttribute('label') ?? g.getAttribute('aria-label'))).toEqual(['ทุกรายการ', 'ผู้ใช้และการเข้าถึง', 'เกียรติบัตรและเอกสาร', 'บล็อกเชน', 'ช่วงเวลา'])
     expect(listSiteLog).not.toHaveBeenCalled()
+  })
+
+  it('50 rows at a time; the CSV has every row that matches, also those on other pages', async () => {
+    role.value = 'super_admin'
+    const one = (await listSiteLog('all'))[1]!
+    vi.mocked(listSiteLog).mockResolvedValue(Array.from({ length: 120 }, (_, i) => ({ ...one, id: `r${i}`, who: i < 60 ? 'ธนกร' : 'ศิรินทร์' })))
+    const user = userEvent.setup()
+    show()
+    expect(within(await screen.findByRole('table')).getAllByRole('row')).toHaveLength(51)
+    await user.click(screen.getByRole('button', { name: 'ถัดไป' }))
+    expect(screen.getByText('หน้า 2 จาก 3 · 120 รายการ')).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox', { name: 'ค้นหาในตาราง' }), 'ธนกร')
+    expect(screen.getByText('หน้า 1 จาก 2 · 60 รายการ')).toBeInTheDocument() // another list starts at its first page
+    await user.click(screen.getByRole('button', { name: 'ส่งออก CSV' }))
+    expect(vi.mocked(downloadCsv).mock.calls[0]![1]).toHaveLength(60)
+  })
+
+  it('a search that finds nothing can be cleared', async () => {
+    role.value = 'super_admin'
+    const user = userEvent.setup()
+    show()
+    await screen.findByRole('table')
+    await user.type(screen.getByRole('searchbox', { name: 'ค้นหาในตาราง' }), 'ไม่มีคำนี้')
+    await user.click(screen.getByRole('button', { name: 'ล้างการค้นหา' }))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'ค้นหาในตาราง' })).toHaveValue('')
   })
 })
