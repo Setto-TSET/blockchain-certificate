@@ -37,6 +37,12 @@ describe('ui primitives', () => {
     const { rerender } = render(ui(true))
     return { button: screen.getByRole('button', { name: 'ลองอีกครั้ง' }), arrive: () => rerender(ui(false)) }
   }
+  // What Chrome does to a button that gets disabled. jsdom keeps the focus, and ignores blur() on a disabled button.
+  const dropFocus = () => {
+    const other = screen.getByRole('textbox')
+    act(() => { other.focus(); other.blur() })
+    expect(document.body).toHaveFocus()
+  }
   it('LoadError: data that arrives by itself takes the focus on its button to the page heading', () => {
     const { button, arrive } = failedPart()
     button.focus()
@@ -51,7 +57,7 @@ describe('ui primitives', () => {
   it('LoadError: data that arrives during a retry, after the busy button lost the focus, moves it to the heading', async () => {
     const { button, arrive } = failedPart(() => new Promise(() => {}))
     await userEvent.click(button)
-    button.blur() // what Chrome does to a button that gets disabled
+    dropFocus()
     arrive()
     expect(screen.getByRole('heading')).toHaveFocus()
   })
@@ -61,6 +67,22 @@ describe('ui primitives', () => {
     screen.getByRole('textbox').focus()
     arrive()
     expect(screen.getByRole('textbox')).toHaveFocus()
+  })
+  // The real order of a retry that succeeds: the promise of refetch() resolves first, and React hears of the data afterwards.
+  it('LoadError: a retry that resolves before its data is shown still moves the focus to the heading', async () => {
+    let resolve: () => void = () => undefined
+    const { button, arrive } = failedPart(() => new Promise<void>((done) => { resolve = done }))
+    await userEvent.click(button)
+    dropFocus()
+    await act(async () => { resolve(); await Promise.resolve(); arrive() })
+    expect(screen.getByRole('heading')).toHaveFocus()
+  })
+  it('LoadError: a retry that comes back forbidden takes the focus from its button to the heading', () => {
+    const ui = (code: string) => <><h1 id="page-heading" tabIndex={-1}>หัวข้อ</h1><LoadError code={code} onRetry={async () => {}} /></>
+    const { rerender } = render(ui('network_error'))
+    screen.getByRole('button', { name: 'ลองอีกครั้ง' }).focus()
+    rerender(ui('forbidden'))
+    expect(screen.getByRole('heading')).toHaveFocus()
   })
   // Chrome drops the focus of a button that gets disabled; jsdom keeps it, so these tests drop it themselves.
   const loadingWithoutFocus = () => {

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { focusHeading } from '../../lib/focus'
 import { Button } from './Button'
 import { FormError } from './FormError'
@@ -17,10 +17,19 @@ export function LoadError({ code = 'network_error', onRetry }: { code?: string; 
       else if (trying.current) focusHeading() // the busy button had dropped it to body (Chrome)
     }
   }, [])
+  // Not reset where the promise resolves: it does so before React hears of the data. This does not run when the data and
+  // the end of busy remove this in one go.
+  useEffect(() => { if (!busy) trying.current = false }, [busy])
+  // forbidden takes the button away while this stays.
+  const shown = useRef(code)
+  useLayoutEffect(() => {
+    if (shown.current !== code && code === 'forbidden') focusHeading()
+    shown.current = code
+  }, [code])
   const again = () => {
     setBusy(true)
     trying.current = true
-    void onRetry().then(() => { setBusy(false); trying.current = false })
+    void onRetry().then(() => setBusy(false))
   }
   return (
     <div ref={box} className="flex flex-col items-start gap-3">
