@@ -1,6 +1,7 @@
 # DESIGN_SYSTEM.md — CertChain UI/UX
 
 > ใช้คู่กับ `PROJECT_PLAN.md` §8 (routes), §8.1 (การแจ้งผล), §8.2 (wizard)
+> งานนอกหน้าเว็บ (สไลด์ โปสเตอร์ เล่ม) และไฟล์โลโก้: `docs/brand-guide.html`, `docs/brand/`
 > **สถานะ: แนวทาง ปรับได้ตามหน้างาน** — แต่ token, ตราสถานะ, และกฎ Thai typography ให้ยึดไว้ เพราะกระทบความน่าเชื่อถือและการเข้าถึง
 
 ---
