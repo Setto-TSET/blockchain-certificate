@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { CertGlyph } from '../../components/CertThumb'
 import { Img } from '../../components/ui/Img'
 import { coverOf } from '../../lib/cover'
@@ -20,8 +20,11 @@ function useNear(box: RefObject<HTMLElement | null>) {
 }
 
 /** The document itself: an image as it is, a PDF as its first page. Loaded only near the screen, because each file is up to 4 MB.
- *  Until then, and when it cannot be shown, a drawing on the document's own colour. */
-export function Picture({ id, title, mime, source, className = '' }: { id: string; title: string; mime: string | null; source: () => Promise<Result<string | Blob>>; className?: string }) {
+ *  Until then, and when it cannot be shown, a drawing on the document's own colour, or `failed` where a person has to know.
+ *  `linkLife`: how long the link of `source` lasts. */
+export function Picture({ id, title, mime, source, className = '', failed, linkLife = 50 * 60_000 }: {
+  id: string; title: string; mime: string | null; source: () => Promise<Result<string | Blob>>; className?: string; failed?: ReactNode; linkLife?: number
+}) {
   const box = useRef<HTMLSpanElement>(null)
   const near = useNear(box)
   const pdf = mime === 'application/pdf'
@@ -36,14 +39,14 @@ export function Picture({ id, title, mime, source, className = '' }: { id: strin
     },
     enabled: near && (pdf || Boolean(mime?.startsWith('image/'))),
     retry: false, gcTime: Infinity, meta: { quiet: true },
-    staleTime: pdf ? Infinity : 50 * 60_000, // an image is shown from its own link, which lasts an hour
+    staleTime: pdf ? Infinity : linkLife, // an image is shown from its own link
   })
   const [broken, setBroken] = useState<string>()
   return (
     <span ref={box} className={`grid aspect-[4/3] w-full place-items-center overflow-hidden ${className}`} style={{ background: `var(--album-${coverOf(title)})` }}>
       {q.data && q.data !== broken
         ? <Img src={q.data} alt="" onError={() => setBroken(q.data)} className="size-full bg-surface-sunk object-contain" />
-        : <CertGlyph />}
+        : (q.isError || q.data) && failed ? failed : <CertGlyph />}
     </span>
   )
 }

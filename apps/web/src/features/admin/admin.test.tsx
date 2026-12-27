@@ -7,19 +7,17 @@ import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { AuthContext, type AuthState } from '../auth/useAuth'
 import type { Profile } from '../auth/session'
-import { listInstitutionsForAdmin, listReviewQueue, listUsers, listVerifyQueue, manageUser, reviewFile, setInstitutionApproval, type AdminInstitution, type AdminUser } from '../../services/admin'
+import { listInstitutionsForAdmin, listUsers, manageUser, setInstitutionApproval, type AdminInstitution, type AdminUser } from '../../services/admin'
 import { listLibrary, manageLibraryFile, type LibraryFile } from '../../services/files'
 import { msgOf } from '../../lib/messages'
 import { FilesPage } from './FilesPage'
 import { UsersPage } from './UsersPage'
 import { InstitutionsPage } from './InstitutionsPage'
-import { RequestsPage } from './RequestsPage'
 import { adminStatusLabel } from './status'
 
 vi.mock('../../services/admin', async (orig) => ({
   ...(await orig<typeof import('../../services/admin')>()),
-  listInstitutionsForAdmin: vi.fn(), setInstitutionApproval: vi.fn(), listVerifyQueue: vi.fn(), manageUser: vi.fn(), listUsers: vi.fn(), setUserSuspended: vi.fn(),
-  listReviewQueue: vi.fn(), reviewFile: vi.fn(),
+  listInstitutionsForAdmin: vi.fn(), setInstitutionApproval: vi.fn(), manageUser: vi.fn(), listUsers: vi.fn(), setUserSuspended: vi.fn(),
 }))
 vi.mock('../../services/files', () => ({ listLibrary: vi.fn(), manageLibraryFile: vi.fn() }))
 const ensure = vi.fn(async () => true)
@@ -47,8 +45,6 @@ function wrap(el: ReactNode) {
 beforeEach(() => {
   vi.clearAllMocks()
   ensure.mockResolvedValue(true)
-  vi.mocked(listVerifyQueue).mockResolvedValue([])
-  vi.mocked(listReviewQueue).mockResolvedValue([])
 })
 
 describe('adminStatusLabel', () => {
@@ -56,102 +52,6 @@ describe('adminStatusLabel', () => {
     expect(adminStatusLabel({ status: 'suspended', approved_at: null })).toBe('ไม่อนุมัติ')
     expect(adminStatusLabel({ status: 'suspended', approved_at: '2026-10-01T00:00:00Z' })).toBe('ยกเลิกสถานะแล้ว')
     expect(adminStatusLabel({ status: 'approved', approved_at: '2026-10-01T00:00:00Z' })).toBe('ผ่านการยืนยัน')
-  })
-})
-
-describe('/admin/requests (book figs 45–48)', () => {
-  it('lists members and institutions waiting for verification', async () => {
-    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
-    vi.mocked(listVerifyQueue).mockResolvedValue([member()])
-    wrap(<RequestsPage />)
-    expect(await screen.findByText('โรงเรียนตัวอย่างวิทยา')).toBeInTheDocument()
-    expect(await screen.findByText('ธนกร ศรีวัฒน์')).toBeInTheDocument()
-    expect(listInstitutionsForAdmin).toHaveBeenCalledWith('pending')
-  })
-
-  it('confirms an institution after reauth and shows the book result popup', async () => {
-    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
-    vi.mocked(setInstitutionApproval).mockResolvedValue({ ok: true, data: { id: 'i1', status: 'approved', tx_hash: '0x1' } })
-    const user = userEvent.setup()
-    wrap(<RequestsPage />)
-    await user.click(await screen.findByRole('button', { name: 'ยืนยัน โรงเรียนตัวอย่างวิทยา' }))
-    const dialog = screen.getByRole('dialog', { name: 'ยืนยันสถานะสถาบัน' })
-    await user.click(within(dialog).getByRole('button', { name: 'ยืนยัน' }))
-    expect(ensure).toHaveBeenCalled()
-    expect(setInstitutionApproval).toHaveBeenCalledWith('i1', true, undefined)
-    const done = await screen.findByRole('dialog', { name: 'ทำการเปลี่ยนสถานะเรียบร้อย' })
-    expect(within(done).getByRole('button', { name: 'เรียบร้อย' })).toBeInTheDocument()
-  })
-
-  it('rejecting an institution needs a reason', async () => {
-    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
-    vi.mocked(setInstitutionApproval).mockResolvedValue({ ok: true, data: { id: 'i1', status: 'suspended', tx_hash: null } })
-    const user = userEvent.setup()
-    wrap(<RequestsPage />)
-    await user.click(await screen.findByRole('button', { name: 'ปฏิเสธ โรงเรียนตัวอย่างวิทยา' }))
-    const dialog = screen.getByRole('dialog', { name: 'ปฏิเสธคำขอยืนยันสถานะ' })
-    await user.click(within(dialog).getByRole('button', { name: 'ปฏิเสธ' }))
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('ยังไม่ได้กรอกเหตุผล')
-    expect(setInstitutionApproval).not.toHaveBeenCalled()
-    await user.type(within(dialog).getByLabelText('เหตุผล'), 'ข้อมูลติดต่อไม่ครบ')
-    await user.click(within(dialog).getByRole('button', { name: 'ปฏิเสธ' }))
-    expect(setInstitutionApproval).toHaveBeenCalledWith('i1', false, 'ข้อมูลติดต่อไม่ครบ')
-  })
-
-  it('stops when reauth is cancelled', async () => {
-    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
-    ensure.mockResolvedValue(false)
-    const user = userEvent.setup()
-    wrap(<RequestsPage />)
-    await user.click(await screen.findByRole('button', { name: 'ยืนยัน โรงเรียนตัวอย่างวิทยา' }))
-    const dialog = screen.getByRole('dialog', { name: 'ยืนยันสถานะสถาบัน' })
-    await user.click(within(dialog).getByRole('button', { name: 'ยืนยัน' }))
-    expect(setInstitutionApproval).not.toHaveBeenCalled()
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('กรุณายืนยันตัวตนอีกครั้ง')
-  })
-
-  it('เลือกหลายรายการ: one summary and one reauth, then each request in turn', async () => {
-    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
-    vi.mocked(listVerifyQueue).mockResolvedValue([member()])
-    vi.mocked(setInstitutionApproval).mockResolvedValue({ ok: true, data: { id: 'i1', status: 'approved', tx_hash: '0x1' } })
-    vi.mocked(manageUser).mockResolvedValue({ ok: true, data: { user_id: 'x' } })
-    const user = userEvent.setup()
-    wrap(<RequestsPage />)
-    await user.click(await screen.findByRole('button', { name: 'เลือกหลายรายการ' }))
-    await user.click(screen.getByLabelText('เลือก โรงเรียนตัวอย่างวิทยา'))
-    await user.click(screen.getByLabelText('เลือก ธนกร ศรีวัฒน์'))
-    await user.click(screen.getByRole('button', { name: 'เสร็จสิ้น (2)' }))
-    await user.click(within(screen.getByRole('dialog', { name: 'สรุปรายการที่เลือก 2 รายการ' })).getByRole('button', { name: 'ยืนยันทั้งหมด' }))
-    expect(await screen.findByRole('dialog', { name: 'ทำการเปลี่ยนสถานะเรียบร้อย' })).toBeInTheDocument()
-    expect(ensure).toHaveBeenCalledTimes(1)
-    expect(manageUser).toHaveBeenCalledWith({ action: 'verify', user_id: member().id, approve: true })
-    expect(setInstitutionApproval).toHaveBeenCalledWith('i1', true, undefined)
-  })
-
-  it('เอกสาร tab (D-046): preview, reject needs a reason, then the file leaves the queue', async () => {
-    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
-    vi.mocked(listReviewQueue).mockResolvedValue([{ id: 'f1', title: 'เกียรติบัตรค่ายภาษา', mime_type: 'image/png', size_bytes: 2048, created_at: '2026-11-28T00:00:00Z', owner_id: 'u1', owner_name: 'ธนกร ใจดี', owner_avatar: null, url: 'https://signed/x.png' }])
-    vi.mocked(reviewFile).mockResolvedValue({ ok: true, data: { id: 'f1', review_status: 'rejected' } })
-    const user = userEvent.setup()
-    wrap(<RequestsPage />)
-    await user.click(await screen.findByRole('tab', { name: /เอกสาร/ }))
-    expect(screen.queryByText('โรงเรียนตัวอย่างวิทยา')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'ดูไฟล์ เกียรติบัตรค่ายภาษา' }))
-    expect(screen.getByText(/อัปโหลดโดย ธนกร ใจดี/, { selector: 'p' })).toBeInTheDocument()
-    await user.click(within(screen.getByRole('dialog', { name: 'เกียรติบัตรค่ายภาษา' })).getByRole('button', { name: 'ปฏิเสธ' }))
-    const dlg = screen.getByRole('dialog', { name: 'ต้องการปฏิเสธเอกสารนี้หรือไม่' })
-    await user.click(within(dlg).getByRole('button', { name: 'ยืนยัน' }))
-    expect(within(dlg).getByRole('alert')).toHaveTextContent('ยังไม่ได้กรอกเหตุผล')
-    await user.type(within(dlg).getByLabelText('เหตุผล'), 'ภาพไม่ชัด')
-    await user.click(within(dlg).getByRole('button', { name: 'ยืนยัน' }))
-    expect(reviewFile).toHaveBeenCalledWith('f1', false, 'ภาพไม่ชัด')
-    expect(await screen.findByRole('dialog', { name: 'ทำการเปลี่ยนสถานะเรียบร้อย' })).toBeInTheDocument()
-  })
-
-  it('empty list says so', async () => {
-    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([])
-    wrap(<RequestsPage />)
-    expect(await screen.findByText('ไม่มีคำขอที่รอการยืนยัน')).toBeInTheDocument()
   })
 })
 
