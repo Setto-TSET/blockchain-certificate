@@ -40,7 +40,15 @@ export function siteOf(website: string | null): { href: string; host: string } |
 const EVERY = 5 * 60_000
 const LINK_LIFE = 9 * 60_000
 const keyFor = (kind: Kind) => ['admin-requests', kind]
-const docQuery = { queryKey: keyFor('doc'), queryFn: async () => (await listReviewQueue()).map((doc): Req => ({ kind: 'doc', doc })) }
+/** `full`: the API stopped at its limit, so more may wait behind these. Only the document read can be full. */
+type Part = { reqs: Req[]; full: boolean }
+const docQuery = {
+  queryKey: keyFor('doc'),
+  queryFn: async (): Promise<Part> => {
+    const list = await listReviewQueue()
+    return { reqs: list.map((doc): Req => ({ kind: 'doc', doc })), full: list.length >= REVIEW_LIMIT }
+  },
+}
 
 export type Count = { n: number; more: boolean }
 /** Null, so that nothing is shown, while a total is not known: a zero would say there is no work. */
@@ -52,15 +60,22 @@ export function useRequests(enabled = true) {
   const often = { enabled, staleTime: EVERY, refetchInterval: EVERY, refetchOnWindowFocus: true }
   const parts = {
     doc: useQuery({ ...docQuery, ...often }),
-    inst: useQuery({ queryKey: keyFor('inst'), queryFn: async () => (await listInstitutionsForAdmin('pending')).map((inst): Req => ({ kind: 'inst', inst })), ...often }),
-    member: useQuery({ queryKey: keyFor('member'), queryFn: async () => (await listVerifyQueue()).map((user): Req => ({ kind: 'member', user })), ...often }),
+    inst: useQuery<Part>({ queryKey: keyFor('inst'), queryFn: async () => ({ reqs: (await listInstitutionsForAdmin('pending')).map((inst): Req => ({ kind: 'inst', inst })), full: false }), ...often }),
+    member: useQuery<Part>({ queryKey: keyFor('member'), queryFn: async () => ({ reqs: (await listVerifyQueue()).map((user): Req => ({ kind: 'member', user })), full: false }), ...often }),
   }
-  const reqs = KINDS.flatMap((k) => parts[k].data ?? []).sort((a, b) => (sinceOf(a) ?? '').localeCompare(sinceOf(b) ?? ''))
-  /** Not loaded, and nothing older to show instead. */
-  const missing = KINDS.filter((k) => parts[k].isLoadingError)
+  const reqs = KINDS.flatMap((k) => parts[k].data?.reqs ?? []).sort((a, b) => (sinceOf(a) ?? '').localeCompare(sinceOf(b) ?? ''))
+  /** Not loaded, and nothing older to show instead. Or a re-read failed after a full list was emptied: more may wait, and nothing is shown. */
+  const missing = KINDS.filter((k) => {
+    const d = parts[k].data
+    return parts[k].isLoadingError || (parts[k].isRefetchError && d?.full === true && d.reqs.length === 0)
+  })
   const count = (tab: Tab): Count | null => {
     if (KINDS.some((k) => (tab === 'all' || tab === k) && !parts[k].data)) return null
-    return { n: reqs.filter((r) => tab === 'all' || r.kind === tab).length, more: tab !== 'inst' && tab !== 'member' && (parts.doc.data?.length ?? 0) >= REVIEW_LIMIT }
+    const more = (tab === 'all' || tab === 'doc') && parts.doc.data?.full === true
+    const n = reqs.filter((r) => tab === 'all' || r.kind === tab).length
+    // Nothing left to count, but the list was cut at its limit: the number is not known, and a zero would say there is no work.
+    if (n === 0 && more) return null
+    return { n, more }
   }
   return {
     reqs, missing, count,
@@ -70,7 +85,7 @@ export function useRequests(enabled = true) {
     /** Takes answered requests out at once, then reads the lists again. */
     settle: async (ids: string[]) => {
       await qc.cancelQueries({ queryKey: ['admin-requests'] })
-      qc.setQueriesData<Req[]>({ queryKey: ['admin-requests'] }, (all) => all?.filter((r) => !ids.includes(idOf(r))))
+      qc.setQueriesData<Part>({ queryKey: ['admin-requests'] }, (p) => p && { ...p, reqs: p.reqs.filter((r) => !ids.includes(idOf(r))) })
       void qc.invalidateQueries({ queryKey: ['admin-requests'] })
     },
   }
@@ -79,7 +94,7 @@ export function useRequests(enabled = true) {
 /** The link to a waiting document's file, asked for again when it is about to run out. */
 export async function freshUrl(qc: QueryClient, id: string): Promise<Result<string>> {
   const all = await qc.fetchQuery({ ...docQuery, staleTime: LINK_LIFE })
-  const url = all.find((r) => idOf(r) === id)
+  const url = all.reqs.find((r) => idOf(r) === id)
   return url?.kind === 'doc' && url.doc.url ? { ok: true, data: url.doc.url } : { ok: false, code: 'file_unavailable' }
 }
 

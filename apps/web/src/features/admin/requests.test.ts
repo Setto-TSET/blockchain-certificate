@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listReviewQueue, manageUser, reviewFile, setInstitutionApproval, stillWaiting, type AdminInstitution, type AdminUser, type ReviewItem } from '../../services/admin'
-import { answer, answerAll, daysSince, inOrder, siteOf, type Req } from './requests'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createElement, type ReactNode } from 'react'
+import { listInstitutionsForAdmin, listReviewQueue, listVerifyQueue, manageUser, reviewFile, setInstitutionApproval, stillWaiting, type AdminInstitution, type AdminUser, type ReviewItem } from '../../services/admin'
+import { answer, answerAll, countText, daysSince, inOrder, siteOf, useRequests, type Req } from './requests'
 
 vi.mock('../../services/admin', async (orig) => ({
   ...(await orig<typeof import('../../services/admin')>()),
-  listReviewQueue: vi.fn(), stillWaiting: vi.fn(), setInstitutionApproval: vi.fn(), manageUser: vi.fn(), reviewFile: vi.fn(),
+  listInstitutionsForAdmin: vi.fn(), listVerifyQueue: vi.fn(), listReviewQueue: vi.fn(), stillWaiting: vi.fn(), setInstitutionApproval: vi.fn(), manageUser: vi.fn(), reviewFile: vi.fn(),
 }))
 
 const member = (id: string): Req => ({ kind: 'member', user: { id } as AdminUser })
@@ -16,7 +19,60 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(stillWaiting).mockResolvedValue(true)
   vi.mocked(listReviewQueue).mockResolvedValue([])
+  vi.mocked(listInstitutionsForAdmin).mockResolvedValue([])
+  vi.mocked(listVerifyQueue).mockResolvedValue([])
   vi.mocked(manageUser).mockResolvedValue({ ok: true, data: { user_id: 'm1' } })
+})
+
+// The list of documents as the API sends it: a full read of REVIEW_LIMIT (100) means more may wait behind it.
+const docs = (n: number): ReviewItem[] => Array.from({ length: n }, (_, i) => ({ id: `d${i}`, title: `ไฟล์ ${i}` }) as ReviewItem)
+const hang = () => new Promise<never>(() => {})
+const hook = () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children)
+  return renderHook(() => useRequests(), { wrapper })
+}
+// settle changes the cache at once; the hook's returned value follows on its next render, so assertions wait for it.
+const settleAll = async (result: { current: ReturnType<typeof useRequests> }, ids: string[]) => {
+  await act(() => result.current.settle(ids))
+}
+
+describe('what is left after answers', () => {
+  it('a full list with one answered still says more waits: 99+, not an exact 99', async () => {
+    vi.mocked(listReviewQueue).mockResolvedValueOnce(docs(100)).mockImplementation(hang)
+    const { result } = hook()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await settleAll(result, ['d0'])
+    await waitFor(() => expect(result.current.reqs).toHaveLength(99))
+    expect(countText(result.current.count('doc'))).toBe('99+')
+  })
+
+  it('a full list all answered, re-read still running: no complete zero, the count is not known', async () => {
+    vi.mocked(listReviewQueue).mockResolvedValueOnce(docs(100)).mockImplementation(hang)
+    const { result } = hook()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await settleAll(result, docs(100).map((d) => d.id))
+    await waitFor(() => expect(result.current.reqs).toHaveLength(0))
+    expect(result.current.count('doc')).toBeNull()
+    expect(result.current.count('all')).toBeNull()
+  })
+
+  it('the re-read fails after a full list was answered out: the document list is named as missing', async () => {
+    vi.mocked(listReviewQueue).mockResolvedValueOnce(docs(100)).mockRejectedValue(new Error('network'))
+    const { result } = hook()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await settleAll(result, docs(100).map((d) => d.id))
+    await waitFor(() => expect(result.current.missing).toContain('doc'))
+  })
+
+  it('a short list answered to nothing is a complete zero', async () => {
+    vi.mocked(listReviewQueue).mockResolvedValueOnce(docs(3)).mockImplementation(hang)
+    const { result } = hook()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await settleAll(result, docs(3).map((d) => d.id))
+    await waitFor(() => expect(result.current.reqs).toHaveLength(0))
+    expect(countText(result.current.count('doc'))).toBe('0')
+  })
 })
 
 describe('one answer', () => {
