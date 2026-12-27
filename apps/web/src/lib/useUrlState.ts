@@ -1,10 +1,12 @@
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 /**
  * A filter value kept in the URL (`?key=value`) so a filtered list survives reload, back and a shared link (D-061).
  * The default is left out of the URL. Pass `allowed` for a fixed set of values: anything else typed into the URL reads as the default.
+ * `resets`: another key that a change takes out with it, such as the page number of a list that is now a different one.
  */
-export function useUrlState<T extends string>(key: string, fallback: T, allowed?: readonly T[]): [T, (v: T) => void] {
+export function useUrlState<T extends string>(key: string, fallback: T, allowed?: readonly T[], resets?: string): [T, (v: T) => void] {
   const [params, setParams] = useSearchParams()
   const raw = params.get(key)
   const value = raw !== null && (!allowed || (allowed as readonly string[]).includes(raw)) ? (raw as T) : fallback
@@ -12,23 +14,47 @@ export function useUrlState<T extends string>(key: string, fallback: T, allowed?
   const set = (v: T) => setParams((p) => {
     const next = new URLSearchParams(p)
     if (v === fallback || v === '') next.delete(key); else next.set(key, v)
+    if (resets) next.delete(resets)
     return next
   }, { replace: true, flushSync: true })
   return [value, set]
 }
 
+/** `value` once it has not changed for a moment: a search that asks the server waits for the end of the word. */
+export function useSettled<T>(value: T, ms = 300): T {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(value), ms)
+    return () => clearTimeout(t)
+  }, [value, ms])
+  return settled
+}
+
 /**
- * The list item opened as a detail view, kept as `?id=` (D-075). Opening pushes a history entry, so the zone's
- * ย้อนกลับ and the browser's back return to the list; closing in code (after an action) replaces it.
+ * The item whose panel is open, kept as `?id=`. Opening adds a history entry, so Back closes the panel; closing goes back over that entry,
+ * and a panel that came with the address is closed in place.
  */
-export function useOpenItem<T extends { id: string }>(list: T[] | undefined): [T | null, (item: T | null) => void] {
+export function useOpenId() {
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
   const id = params.get('id')
-  const open = (id && list?.find((i) => i.id === id)) || null
-  const set = (item: T | null) => setParams((p) => {
-    const next = new URLSearchParams(p)
-    if (item) next.set('id', item.id); else next.delete('id')
-    return next
-  }, { replace: !item })
-  return [open, set]
+  // A second close (a double press, the dialog's own close event) must not go back twice.
+  const leaving = useRef(false)
+  useEffect(() => { leaving.current = false }, [id])
+  const put = (next: string | null) => (p: URLSearchParams) => {
+    const n = new URLSearchParams(p)
+    if (next) n.set('id', next); else n.delete('id')
+    return n
+  }
+  return {
+    id,
+    open: (next: string) => setParams(put(next), { state: { panel: true } }),
+    close: () => {
+      if (!id || leaving.current) return
+      leaving.current = true
+      if ((location.state as { panel?: boolean } | null)?.panel) navigate(-1)
+      else setParams(put(null), { replace: true })
+    },
+  }
 }

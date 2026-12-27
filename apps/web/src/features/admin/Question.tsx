@@ -15,9 +15,9 @@ export function useAsk<K extends string>() {
 
 type Reason = { label: string; value: string; onChange: (v: string) => void; required?: boolean }
 
-/** A question in the page or panel it is about, with no dialog on top. Its heading takes the focus; `onYes` answers with the code of what went wrong. */
+/** A question in the page or panel it is about, with no dialog on top. Its heading takes the focus; `onYes` answers with the code of what went wrong; `still()` says whether the question is still on the screen. */
 export function Question({ title, children, yes, danger = false, doing, reason, onYes, onNo }: {
-  title: string; children?: ReactNode; yes: string; danger?: boolean; doing?: string; reason?: Reason; onYes: () => Promise<string | null>; onNo: () => void
+  title: string; children?: ReactNode; yes: string; danger?: boolean; doing?: string; reason?: Reason; onYes: (still: () => boolean) => Promise<string | null>; onNo: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const live = useRef(false)
@@ -30,7 +30,7 @@ export function Question({ title, children, yes, danger = false, doing, reason, 
     if (reason?.required && !reason.value.trim()) return setError('reject_reason_required')
     setError(null)
     setBusy(true)
-    const code = await onYes().catch(() => 'internal_error')
+    const code = await onYes(() => live.current).catch(() => 'internal_error')
     if (!live.current) { // answered, or its panel was closed on the way: what went wrong is then told on the page
       if (code) notifyResult({ ok: false, code }, '')
       return

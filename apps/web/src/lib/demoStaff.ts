@@ -1,5 +1,5 @@
 import type { Result } from '../features/auth/session'
-import type { AdminUser, ReviewItem, ReviewOutcome } from '../services/admin'
+import type { AdminUser, ReviewItem, ReviewOutcome, UserFilter, UserPage } from '../services/admin'
 import type { AuditRow } from '../services/audit'
 import type { LibraryFile } from '../services/files'
 import type { CertLogRow, LoginRow, SiteLogRow, SystemStatus, TxRow, WalletHistory } from '../services/logs'
@@ -78,6 +78,15 @@ const SITE: [source: string, who: string | null, action: string, target: string 
 const times = <T,>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i))
 
 export const demoStaff = {
+  async users({ search, role, status, page }: UserFilter): Promise<UserPage> {
+    await wait()
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean)
+    const rows = people.filter((u) => (!role || u.role === role) && (!status || memberStatus(u) === status) && words.every((w) => `${u.name} ${u.email}`.toLowerCase().includes(w)))
+      .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
+    const at = Math.min(page, Math.max(0, Math.ceil(rows.length / 25) - 1))
+    return { rows: rows.slice(at * 25, at * 25 + 25), total: rows.length, page: at }
+  },
+  async user(id: string): Promise<AdminUser | null> { await wait(); return people.find((u) => u.id === id) ?? null },
   async staff(): Promise<AdminUser[]> { await wait(); return people.filter((u) => u.role === 'super_admin' || u.role === 'platform_admin').sort((a, b) => b.role.localeCompare(a.role)) },
   async verifyQueue(): Promise<AdminUser[]> { await wait(); return people.filter((u) => memberStatus(u) === 'pending').sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? '')) },
   async stillWaiting(kind: 'inst' | 'member', id: string): Promise<boolean> {
