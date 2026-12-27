@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -6,6 +6,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { Toaster } from '../../components/ui/Toaster'
 import { lastSeen, memberStatus } from '../../lib/memberStatus'
+import { msgOf } from '../../lib/messages'
+import { dismissToast, subscribeToasts } from '../../lib/notify'
 import { getUser, institutionCounts, listInstitutionsForAdmin, listUsers, manageUser, setInstitutionApproval, setUserSuspended, stillWaiting, type AdminInstitution, type AdminUser } from '../../services/admin'
 import { AuthContext, type AuthState } from '../auth/useAuth'
 import type { Profile } from '../auth/session'
@@ -30,13 +32,15 @@ const inst = (over: Partial<AdminInstitution> = {}): AdminInstitution => ({
   status: 'approved', created_at: '2026-10-18T00:00:00Z', approved_at: '2026-10-20T00:00:00Z', wallet_address: '0x1', request: null, ...over,
 })
 
+let client: QueryClient
 function wrap(at: string, role: Profile['role'] = 'platform_admin') {
   const auth: AuthState = { session: { user: { id: 'staff' } } as Session, profile: { id: 'staff', role } as Profile, memberships: [], otpVerified: true, loading: false }
   const router = createMemoryRouter([
     { path: '/admin/users', element: <><UsersPage /><Toaster /></> }, { path: '/admin/institutions', element: <><InstitutionsPage /><Toaster /></> }, { path: '/admin/requests', element: <p>คำขอ</p> },
   ], { initialEntries: [at] })
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>
     </QueryClientProvider>,
   )
@@ -52,6 +56,10 @@ const people = (...rows: AdminUser[]) => {
 }
 
 beforeEach(() => {
+  // Messages are kept outside React, and a failure stays until it is closed.
+  let left: number[] = []
+  subscribeToasts((all) => { left = all.map((t) => t.id) })()
+  left.forEach(dismissToast)
   vi.clearAllMocks()
   ensure.mockResolvedValue(true)
   vi.mocked(stillWaiting).mockResolvedValue(true)
@@ -340,5 +348,263 @@ describe('/admin/institutions (book figs 37–40)', () => {
     await act(() => router.navigate(-1))
     await act(async () => done(true))
     expect(setInstitutionApproval).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * jsdom has no showModal. This one does what a browser does with the focus: while a dialog is modal nothing outside it can take the focus,
+ * and close() gives the focus back to where it was.
+ */
+function nativeDialog() {
+  const focus = HTMLElement.prototype.focus
+  const from = new WeakMap<HTMLDialogElement, Element | null>()
+  beforeAll(() => {
+    HTMLElement.prototype.focus = function (o?: FocusOptions) {
+      const modal = document.querySelector('dialog[open]')
+      if (!modal || modal.contains(this)) focus.call(this, o)
+    }
+    HTMLDialogElement.prototype.showModal = function () {
+      from.set(this, document.activeElement)
+      this.setAttribute('open', '')
+      this.querySelector('button')?.focus()
+    }
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open')
+      const back = from.get(this)
+      if (back instanceof HTMLElement && back.isConnected) back.focus()
+    }
+  })
+  afterAll(() => {
+    HTMLElement.prototype.focus = focus
+    delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).showModal
+    delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).close
+  })
+}
+
+const heading = () => screen.getByRole('heading', { level: 1 })
+const confirm = async (user: User, name: string) => {
+  await press(user, name)
+  const box = await panel(name)
+  await user.click(await box.findByRole('button', { name: 'ยืนยันสถานะ' }))
+  await user.click(box.getByRole('button', { name: 'ยืนยัน' }))
+  return box
+}
+
+describe('the focus after a panel, with a native dialog', () => {
+  nativeDialog()
+
+  /** A deleted account is gone from the list the next time it is read. */
+  const deletable = (sent: Promise<void> = Promise.resolve()) => {
+    people(member())
+    vi.mocked(manageUser).mockImplementation(async () => { await sent; people(); return { ok: true, data: { user_id: member().id } } })
+  }
+  const askDelete = async (user: User) => {
+    await press(user, 'ธนกร ศรีวัฒน์')
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ลบบัญชี' }))
+    await user.click(box.getByRole('button', { name: 'ลบบัญชี' }))
+  }
+
+  it('a deletion: the page heading has it, also after the list was read again', async () => {
+    deletable()
+    const user = userEvent.setup()
+    wrap('/admin/users')
+    await askDelete(user)
+    await screen.findByText('ยังไม่มีสมาชิกในระบบ')
+    await waitFor(() => expect(heading()).toHaveFocus())
+  })
+
+  it('Back during a deletion: the page heading has it once the row is gone', async () => {
+    let done!: () => void
+    deletable(new Promise<void>((r) => { done = r }))
+    const user = userEvent.setup()
+    const router = wrap('/admin/users')
+    await askDelete(user)
+    await act(() => router.navigate(-1))
+    await act(async () => done())
+    await screen.findByText('ยังไม่มีสมาชิกในระบบ')
+    await waitFor(() => expect(heading()).toHaveFocus())
+  })
+
+  it('a member confirmed out of a filtered list: closing the panel goes to the heading', async () => {
+    let rows = [member()]
+    vi.mocked(listUsers).mockImplementation(async ({ page }) => ({ rows, total: rows.length, page }))
+    vi.mocked(getUser).mockImplementation(async () => member(rows.length ? {} : { verified_at: '2026-12-25T00:00:00Z' }))
+    vi.mocked(manageUser).mockImplementation(async () => { rows = []; return { ok: true, data: { user_id: member().id } } })
+    const user = userEvent.setup()
+    wrap('/admin/users?status=pending')
+    const box = await confirm(user, 'ธนกร ศรีวัฒน์')
+    await screen.findByText('ไม่พบสมาชิกที่ตรงกับเงื่อนไข')
+    await user.click(box.getByRole('button', { name: 'ปิด' }))
+    await waitFor(() => expect(heading()).toHaveFocus())
+  })
+
+  it('an institution confirmed out of a filtered list: the same', async () => {
+    const waiting = inst({ status: 'pending', approved_at: null, wallet_address: null })
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([waiting])
+    vi.mocked(setInstitutionApproval).mockImplementation(async () => {
+      vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
+      return { ok: true, data: { id: 'i1', status: 'approved', tx_hash: '0x2' } }
+    })
+    const user = userEvent.setup()
+    wrap('/admin/institutions?status=pending')
+    const box = await confirm(user, waiting.name)
+    await screen.findByText('ไม่พบสถาบันที่ตรงกับเงื่อนไข')
+    await user.click(box.getByRole('button', { name: 'ปิด' }))
+    await waitFor(() => expect(heading()).toHaveFocus())
+  })
+})
+
+describe('what is on the screen is what is so', () => {
+  it('no empty state while the list that was asked for is still being read', async () => {
+    vi.mocked(listUsers).mockImplementation(({ search }) => (search ? Promise.resolve({ rows: [], total: 0, page: 0 }) : new Promise(() => {})))
+    const user = userEvent.setup()
+    wrap('/admin/users?q=xyz')
+    await press(user, 'ล้างการค้นหา')
+    await waitFor(() => expect(listUsers).toHaveBeenLastCalledWith({ search: '', role: '', status: '', page: 0 }))
+    expect(screen.queryByText(/ยังไม่มีสมาชิกในระบบ|ไม่พบสมาชิก/)).toBeNull()
+  })
+
+  it('nor for a word that was not asked yet', async () => {
+    vi.mocked(listUsers).mockResolvedValue({ rows: [], total: 0, page: 0 })
+    const user = userEvent.setup()
+    wrap('/admin/users')
+    await screen.findByText('ยังไม่มีสมาชิกในระบบ')
+    await user.type(screen.getByLabelText('ค้นหา'), 'ก')
+    expect(screen.queryByText(/ยังไม่มีสมาชิกในระบบ|ไม่พบสมาชิก/)).toBeNull()
+  })
+
+  const held = <T,>() => {
+    let done!: (v: T) => void
+    return { promise: new Promise<T>((r) => { done = r }), done }
+  }
+  const notices = (text: string) => screen.queryAllByText(text).length
+  /** A message with this title, whose own lines name `about`. */
+  const told = (title: string, about: string) => screen.queryAllByText(title).some((p) => p.parentElement?.textContent?.includes(about))
+
+  it.each([
+    ['a success', { ok: true, data: { user_id: member().id, is_active: false } } as const, 'ระงับบัญชีแล้ว', 'ธนกร ศรีวัฒน์'],
+    ['a failure', { ok: false, code: 'network_error' } as const, msgOf('network_error').title, '"ธนกร ศรีวัฒน์" ไม่สำเร็จ'],
+  ])('%s that arrives after the panel was closed says whose it is', async (_, result, title, detail) => {
+    people(member())
+    const sent = held<Awaited<ReturnType<typeof setUserSuspended>>>()
+    vi.mocked(setUserSuspended).mockReturnValue(sent.promise)
+    const user = userEvent.setup()
+    const router = wrap('/admin/requests')
+    await act(() => router.navigate('/admin/users'))
+    await press(user, 'ธนกร ศรีวัฒน์')
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ระงับบัญชี' }))
+    await user.click(box.getByRole('button', { name: 'ระงับบัญชี' }))
+    await act(() => router.navigate(-1))
+    await act(async () => sent.done(result))
+    expect(told(title, detail)).toBe(true)
+  })
+
+  it.each([
+    ['a success', { ok: true, data: { id: 'i1', status: 'suspended', tx_hash: '0x2' } } as const, 'ยกเลิกสถานะสถาบันแล้ว', 'โรงเรียนตัวอย่างวิทยา'],
+    ['a failure', { ok: false, code: 'network_error' } as const, msgOf('network_error').title, '"โรงเรียนตัวอย่างวิทยา" ไม่สำเร็จ'],
+  ])('%s about an institution does too', async (_, result, title, detail) => {
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
+    const sent = held<Awaited<ReturnType<typeof setInstitutionApproval>>>()
+    vi.mocked(setInstitutionApproval).mockReturnValue(sent.promise)
+    const user = userEvent.setup()
+    const router = wrap('/admin/requests')
+    await act(() => router.navigate('/admin/institutions'))
+    await press(user, 'โรงเรียนตัวอย่างวิทยา')
+    const box = await panel('โรงเรียนตัวอย่างวิทยา')
+    await user.click(box.getByRole('button', { name: 'ยกเลิกสถานะ' }))
+    await user.type(box.getByLabelText('เหตุผล'), 'ทดสอบ')
+    await user.click(box.getByRole('button', { name: 'ยกเลิกสถานะ' }))
+    await act(() => router.navigate(-1))
+    await act(async () => sent.done(result))
+    expect(told(title, detail)).toBe(true)
+  })
+
+  it.each(['network_error', 'not_found'])('after %s the institution is read again, and the question that no longer fits goes, told', async (code) => {
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
+    vi.mocked(setInstitutionApproval).mockImplementation(async () => {
+      vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst({ status: 'suspended' })])
+      return { ok: false, code }
+    })
+    const user = userEvent.setup()
+    wrap('/admin/institutions?id=i1')
+    const box = await panel('โรงเรียนตัวอย่างวิทยา')
+    await user.click(box.getByRole('button', { name: 'ยกเลิกสถานะ' }))
+    await user.type(box.getByLabelText('เหตุผล'), 'ทดสอบ')
+    await user.click(box.getByRole('button', { name: 'ยกเลิกสถานะ' }))
+    expect(await box.findByText('ยกเลิกสถานะแล้ว')).toBeInTheDocument()
+    expect(box.queryByText('ต้องการยกเลิกสถานะหรือไม่')).toBeNull()
+    expect(notices(msgOf(code).title)).toBeGreaterThan(0)
+  })
+
+  it('after a failure from the API the account is read again', async () => {
+    people(member())
+    vi.mocked(setUserSuspended).mockImplementation(async () => { people(member({ is_active: false })); return { ok: false, code: 'network_error' } })
+    const user = userEvent.setup()
+    wrap(`/admin/users?id=${member().id}`)
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ระงับบัญชี' }))
+    await user.click(box.getByRole('button', { name: 'ระงับบัญชี' }))
+    expect(await box.findByRole('button', { name: 'คืนสถานะ' })).toBeInTheDocument()
+    expect(notices(msgOf('network_error').title)).toBeGreaterThan(0)
+  })
+
+  it.each([
+    ['ระงับบัญชี', { is_active: false }],
+    ['คืนสถานะ', { is_active: true }],
+    ['ยืนยันสถานะ', { verified_at: '2026-12-25T00:00:00Z' }],
+  ])('the question of %s closes, and never turns round, when the account says otherwise', async (opener, now) => {
+    const row = member({ is_active: opener !== 'คืนสถานะ' })
+    people(row)
+    const read = held<AdminUser | null>()
+    vi.mocked(getUser).mockReturnValue(read.promise)
+    const user = userEvent.setup()
+    wrap(`/admin/users`)
+    await press(user, 'ธนกร ศรีวัฒน์')
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(box.getByRole('button', { name: opener }))
+    await act(async () => read.done({ ...row, ...now }))
+    await waitFor(() => expect(box.queryByRole('button', { name: 'ยกเลิก' })).toBeNull())
+    expect(box.queryByRole('heading', { level: 3 })).toBeNull()
+  })
+
+  it.each([
+    ['ยกเลิกสถานะ', inst(), inst({ status: 'suspended' })],
+    ['ยืนยันสถานะ', inst({ status: 'suspended' }), inst()],
+  ])('the question of %s for an institution closes too', async (opener, before, after) => {
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([before])
+    const user = userEvent.setup()
+    wrap('/admin/institutions?id=i1')
+    const box = await panel(before.name)
+    await user.click(box.getByRole('button', { name: opener }))
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([after])
+    await act(() => client.invalidateQueries({ queryKey: ['admin-institutions'] }))
+    await waitFor(() => expect(box.queryByRole('heading', { level: 3 })).toBeNull())
+  })
+
+  it('a failed read of the account keeps the row, and the question, on the screen', async () => {
+    people(member())
+    vi.mocked(getUser).mockRejectedValue(new Error('network_error'))
+    const user = userEvent.setup()
+    wrap('/admin/users')
+    await press(user, 'ธนกร ศรีวัฒน์')
+    const box = await panel('ธนกร ศรีวัฒน์')
+    expect(await box.findByRole('button', { name: 'ลองอีกครั้ง' })).toBeInTheDocument()
+    expect(box.getByRole('button', { name: 'ระงับบัญชี' })).toBeInTheDocument()
+  })
+
+  it('a success is on the screen also when reading it again fails', async () => {
+    people(member())
+    vi.mocked(setUserSuspended).mockImplementation(async () => {
+      vi.mocked(getUser).mockRejectedValue(new Error('network_error'))
+      return { ok: true, data: { user_id: member().id, is_active: false } }
+    })
+    const user = userEvent.setup()
+    wrap(`/admin/users?id=${member().id}`)
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ระงับบัญชี' }))
+    await user.click(box.getByRole('button', { name: 'ระงับบัญชี' }))
+    expect(await box.findByRole('button', { name: 'คืนสถานะ' })).toBeInTheDocument()
   })
 })

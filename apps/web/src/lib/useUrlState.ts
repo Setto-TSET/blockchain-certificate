@@ -38,10 +38,10 @@ export function useOpenId() {
   const [params, setParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const id = params.get('id')
+  const id = params.get('id') || null
   // A second close (a double press, the dialog's own close event) must not go back twice.
   const leaving = useRef(false)
-  useEffect(() => { leaving.current = false }, [id])
+  useEffect(() => { leaving.current = false }, [location.key]) // each entry: two can have the same id
   const put = (next: string | null) => (p: URLSearchParams) => {
     const n = new URLSearchParams(p)
     if (next) n.set('id', next); else n.delete('id')
@@ -49,7 +49,7 @@ export function useOpenId() {
   }
   return {
     id,
-    open: (next: string) => setParams(put(next), { state: { panel: true } }),
+    open: (next: string) => { if (next !== id) setParams(put(next), { state: { panel: true }, flushSync: true }) },
     close: () => {
       if (!id || leaving.current) return
       leaving.current = true

@@ -9,7 +9,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { SkeletonRows } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
-import { focusHeading } from '../../lib/focus'
+import { focusHeading, useHeadingAfterPanel } from '../../lib/focus'
 import { thaiDate } from '../../lib/format'
 import { INST_STATUS_LABEL } from '../../lib/labels'
 import { useOpenId, useUrlState } from '../../lib/useUrlState'
@@ -40,6 +40,7 @@ export function InstitutionsPage() {
   const found = all.filter((i) => { const own = `${i.name} ${i.website ?? ''} ${i.contact_email ?? ''}`.toLocaleLowerCase('th'); return words.every((w) => own.includes(w)) })
   const inStatus = (s: InstStatus | 'all') => found.filter((i) => s === 'all' || i.status === s)
   const shown = inStatus(status)
+  useHeadingAfterPanel(panel.id, q.data && shown)
 
   const columns: Column<AdminInstitution>[] = [
     { head: 'สถาบัน', lead: true, cell: (i) => (

@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { LoadError } from '../../components/ui/LoadError'
 import { StatCard } from '../../components/ui/StatCard'
 import { thaiDate } from '../../lib/format'
-import { notifyResult } from '../../lib/notify'
+import { notifyResult, notifySuccess } from '../../lib/notify'
 import { institutionCounts, setInstitutionApproval, shortId, type AdminInstitution } from '../../services/admin'
 import { InstitutionPill } from './InstitutionPill'
 import { Face, Facts, Outside } from './parts'
@@ -23,6 +23,13 @@ export function InstitutionPanel({ inst, ensure }: { inst: AdminInstitution; ens
   const site = siteOf(inst.website)
   /** Confirmed in the database, but never on the blockchain: confirming again sets the address and gives the right there. */
   const noRight = inst.status === 'approved' && inst.wallet_address === null
+  const can = { approve: inst.status !== 'approved' || noRight, suspend: inst.status === 'approved' }
+  const about = { failed: `"${inst.name}" ไม่สำเร็จ`, moot: ask !== null && !can[ask], onNo: close }
+  /** After any answer of the API, also a failure: the reply may be all that was lost. */
+  const reread = () => {
+    void qc.invalidateQueries({ queryKey: ['admin-requests'] })
+    return qc.invalidateQueries({ queryKey: ['admin-institutions'] })
+  }
 
   const send = async (approve: boolean, still: () => boolean) => {
     if (!(await ensure())) return 'reauth_required'
@@ -31,12 +38,18 @@ export function InstitutionPanel({ inst, ensure }: { inst: AdminInstitution; ens
     // A request is answered as on its own page, so an answer somebody gave in the meantime is not written over.
     const r = inst.status === 'pending' ? await answer({ kind: 'inst', inst }, approve, '') : await setInstitutionApproval(inst.id, approve, approve ? undefined : reason.trim())
     setSending(false)
-    if (r.ok) notifyResult({ ok: true, data: undefined }, approve ? 'ยืนยันสถานะสถาบันแล้ว' : 'ยกเลิกสถานะสถาบันแล้ว')
-    else if (r.code !== 'already_reviewed') return r.code
-    else notifyResult(r, '')
-    void qc.invalidateQueries({ queryKey: ['admin-requests'] })
-    // Awaited, so the panel never shows the old state with its buttons again.
-    await qc.invalidateQueries({ queryKey: ['admin-institutions'] })
+    if (!r.ok && r.code !== 'already_reviewed') { void reread(); return r.code }
+    if (r.ok) {
+      notifySuccess(approve ? 'ยืนยันสถานะสถาบันแล้ว' : 'ยกเลิกสถานะสถาบันแล้ว', inst.name)
+      // What is now so goes in first: it stays on the screen if reading again fails. The address of the wallet is not in the reply;
+      // '' only says that there is one.
+      const now = approve
+        ? { status: 'approved' as const, approved_at: inst.approved_at ?? new Date().toISOString(), wallet_address: inst.wallet_address ?? '', request: null }
+        : { status: 'suspended' as const }
+      qc.setQueryData<AdminInstitution[]>(['admin-institutions'], (all) => all?.map((i) => (i.id === inst.id ? { ...i, ...now } : i)))
+    } else notifyResult(r, '', `"${inst.name}"`)
+    // Awaited, so the question does not give way to buttons of the old state.
+    await reread()
     setReason('')
     close()
     return null
@@ -45,21 +58,21 @@ export function InstitutionPanel({ inst, ensure }: { inst: AdminInstitution; ens
   return (
     <>
       <div className="flex items-center gap-3"><Face inst={inst} className="size-16" /><InstitutionPill inst={inst} /></div>
-      {counts.isError ? <LoadError onRetry={counts.refetch} /> : (
+      {counts.isLoadingError ? <LoadError onRetry={counts.refetch} /> : (
         <div className="grid grid-cols-2 gap-3">
           <StatCard label="เกียรติบัตร" value={counts.data?.certificates ?? '…'} />
           <StatCard label="สมาชิก" value={counts.data?.members ?? '…'} />
         </div>
       )}
       <Facts rows={[
-        ['ที่อยู่', inst.address], ['เว็บไซต์', site ? <Outside href={site.href}>{site.host}</Outside> : inst.website || 'ไม่มีเว็บไซต์'],
+        ['ที่อยู่', inst.address], ['เว็บไซต์', site ? <Outside key="site" href={site.href}>{site.host}</Outside> : inst.website || 'ไม่มีเว็บไซต์'],
         ['อีเมล', inst.contact_email ?? '—'], ['ลงทะเบียนเมื่อ', thaiDate(inst.created_at)], ['ID', shortId(inst.id)],
       ]} />
       {noRight && <p role="status" className="rounded-md border border-field p-4">สถาบันนี้ยังไม่ได้รับสิทธิ์ออกเกียรติบัตรบนบล็อกเชน จึงออกเกียรติบัตรไม่ได้ กด "ยืนยันสถานะ" เพื่อให้สิทธิ์</p>}
       {ask === 'approve' ? (
-        <Question key={ask} title={TEXT.inst.approve.title} yes="ยืนยัน" doing={sending ? TEXT.inst.approve.doing : undefined} onNo={close} onYes={(still) => send(true, still)}><p>{TEXT.inst.approve.note}</p></Question>
+        <Question key={ask} {...about} title={TEXT.inst.approve.title} yes="ยืนยัน" doing={sending ? TEXT.inst.approve.doing : undefined} onYes={(still) => send(true, still)}><p>{TEXT.inst.approve.note}</p></Question>
       ) : ask === 'suspend' ? (
-        <Question key={ask} title="ต้องการยกเลิกสถานะหรือไม่" yes="ยกเลิกสถานะ" danger doing={sending ? 'กำลังยกเลิกสิทธิ์บนบล็อกเชน…' : undefined} onNo={close} onYes={(still) => send(false, still)}
+        <Question key={ask} {...about} title="ต้องการยกเลิกสถานะหรือไม่" yes="ยกเลิกสถานะ" danger doing={sending ? 'กำลังยกเลิกสิทธิ์บนบล็อกเชน…' : undefined} onYes={(still) => send(false, still)}
           reason={{ label: 'เหตุผล', value: reason, onChange: setReason, required: true }}>
           <p>ระบบจะยกเลิกสิทธิ์ของสถาบันบนบล็อกเชน เกียรติบัตรที่ออกไปแล้วจะแสดงเป็น "ถูกเพิกถอน" จนกว่าจะยืนยันสถานะอีกครั้ง</p>
         </Question>

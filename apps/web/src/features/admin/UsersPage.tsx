@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { DataTable, Pager, type Column } from '../../components/ui/DataTable'
@@ -9,7 +9,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { SelectField } from '../../components/ui/SelectField'
 import { SkeletonRows } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
-import { focusHeading } from '../../lib/focus'
+import { focusHeading, useHeadingAfterPanel } from '../../lib/focus'
 import { USER_ROLE_LABEL } from '../../lib/labels'
 import { lastSeen, MEMBER_STATUS_LABEL, type MemberStatus } from '../../lib/memberStatus'
 import { useOpenId, useSettled, useUrlState } from '../../lib/useUrlState'
@@ -37,10 +37,14 @@ export function UsersPage() {
   const at = Math.max(1, Math.floor(Number(page)) || 1) - 1
   const q = useQuery({ queryKey: ['admin-users', 'page', search, role, status, at], queryFn: () => listUsers({ search, role, status, page: at }), placeholderData: keepPreviousData })
   const filtered = Boolean(text.trim() || role || status)
+  // Nothing found is said only of what is asked now, not of the answer kept from the search before.
+  const asked = !q.isPlaceholderData && search === text.trim()
+  useHeadingAfterPanel(panel.id, q.data?.rows)
 
-  // The panel of a deleted account leaves nothing to return to: its row goes too.
+  // The panel of a deleted account leaves nothing to return to: its row goes too. After the dialog's own effect has closed it: until then
+  // the heading cannot take the focus.
   const deleted = useRef(false)
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (panel.id || !deleted.current) return
     deleted.current = false
     document.getElementById('page-heading')?.focus()
@@ -78,7 +82,7 @@ export function UsersPage() {
 
       {q.isPending ? <SkeletonRows />
         : q.isLoadingError ? <LoadError onRetry={q.refetch} />
-          : q.data.total === 0 ? (
+          : q.data.total === 0 ? (!asked ? <SkeletonRows /> :
             <EmptyState title={filtered ? 'ไม่พบสมาชิกที่ตรงกับเงื่อนไข' : 'ยังไม่มีสมาชิกในระบบ'}
               action={filtered && <Button variant="secondary" onClick={(e) => { setParams({}, { replace: true, flushSync: true }); focusHeading(e.currentTarget) }}>ล้างการค้นหา</Button>} />
           ) : (

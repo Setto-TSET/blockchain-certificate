@@ -41,7 +41,8 @@ export async function institutionCounts(id: string): Promise<{ certificates: num
     supabase.from('institution_members').select('user_id', { count: 'exact', head: true }).eq('institution_id', id).eq('status', 'active'),
   ])
   for (const r of [certs, members]) if (r.error) throw r.error
-  return { certificates: certs.count ?? 0, members: members.count ?? 0 }
+  if (certs.count === null || members.count === null) throw new Error('list incomplete') // never a 0 for a number that is not known
+  return { certificates: certs.count, members: members.count }
 }
 
 /** approve-institution (docs/api.md): approve = false stops the institution (0001 has no "rejected" status, D-030). */
@@ -89,11 +90,13 @@ export async function listUsers({ search, role, status, page }: UserFilter): Pro
   if (at > 0 && (r.error ? r.error.code === 'PGRST103' : r.data.length === 0)) { // PGRST103: PostgREST's answer to a range past the end
     const first = await read(0)
     if (first.error) throw first.error
-    at = Math.max(0, Math.ceil((first.count ?? 0) / USERS_PER_PAGE) - 1)
+    if (first.count === null) throw new Error('list incomplete')
+    at = Math.max(0, Math.ceil(first.count / USERS_PER_PAGE) - 1)
     r = at === 0 ? first : await read(at)
   }
   if (r.error) throw r.error
-  return { rows: r.data.map(toUser), total: r.count ?? 0, page: at }
+  if (r.count === null) throw new Error('list incomplete')
+  return { rows: r.data.map(toUser), total: r.count, page: at }
 }
 
 /** One account whichever page it is on; null when there is none (or it was deleted, or the id is not an id). */

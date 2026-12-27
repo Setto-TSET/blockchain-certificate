@@ -15,15 +15,25 @@ export function useAsk<K extends string>() {
 
 type Reason = { label: string; value: string; onChange: (v: string) => void; required?: boolean }
 
-/** A question in the page or panel it is about, with no dialog on top. Its heading takes the focus; `onYes` answers with the code of what went wrong; `still()` says whether the question is still on the screen. */
-export function Question({ title, children, yes, danger = false, doing, reason, onYes, onNo }: {
-  title: string; children?: ReactNode; yes: string; danger?: boolean; doing?: string; reason?: Reason; onYes: (still: () => boolean) => Promise<string | null>; onNo: () => void
+/**
+ * A question in the page or panel it is about, with no dialog on top. Its heading takes the focus. `onYes` answers with the code of what went
+ * wrong; `still()` says whether the question is still on the screen. What went wrong is told here when the question can no longer show it,
+ * with `failed` to say what it was about. `moot`: what it asks no longer fits, so it closes once nothing is being sent.
+ */
+export function Question({ title, children, yes, danger = false, doing, reason, failed, moot = false, onYes, onNo }: {
+  title: string; children?: ReactNode; yes: string; danger?: boolean; doing?: string; reason?: Reason; failed?: string; moot?: boolean; onYes: (still: () => boolean) => Promise<string | null>; onNo: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const live = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => { live.current = true; heading.current?.focus(); return () => { live.current = false } }, [])
+  const tell = (code: string) => notifyResult({ ok: false, code }, '', failed)
+  useEffect(() => {
+    if (!moot || busy) return
+    if (error) tell(error)
+    onNo()
+  }, [moot, busy]) // eslint-disable-line react-hooks/exhaustive-deps -- once, when it stops fitting
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (busy) return
@@ -32,7 +42,7 @@ export function Question({ title, children, yes, danger = false, doing, reason, 
     setBusy(true)
     const code = await onYes(() => live.current).catch(() => 'internal_error')
     if (!live.current) { // answered, or its panel was closed on the way: what went wrong is then told on the page
-      if (code) notifyResult({ ok: false, code }, '')
+      if (code) tell(code)
       return
     }
     setBusy(false)
