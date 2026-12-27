@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { Result } from '../features/auth/session'
 import { callApi, callApiBlob, callApiForm } from './api'
+import { readAll } from './readAll'
 
 export type CertStatus = Database['public']['Enums']['cert_status']
 export type CertCategory = Database['public']['Enums']['cert_category']
@@ -33,25 +34,15 @@ function toIssued({ metadata, ...r }: Omit<IssuedCert, 'recipient_name'> & { met
   return { ...r, recipient_name: typeof name === 'string' ? name : '' }
 }
 
-/** PostgREST returns at most 1,000 rows a call (supabase/config.toml max_rows). */
-const READ_ROWS = 1000
-
 /**
  * Every certificate of the institution this person may see (RLS: issuers only their own), newest first.
- * Reads oldest first so a certificate issued meanwhile lands at the end and shifts no page. Throws rather than return part of the list.
  * ponytail: fine for a few thousand per institution; group in the database beyond that (spec §5.1).
  */
 export async function listAllIssued(institutionId: string): Promise<IssuedCert[]> {
   if (DEMO) return demo.listAllIssued()
-  const rows: IssuedCert[] = []
-  for (;;) {
-    const { data, error, count } = await supabase.from('certificates').select(ISSUED_FIELDS, { count: 'exact' }).eq('institution_id', institutionId)
-      .order('created_at', { ascending: true }).order('id', { ascending: true }).range(rows.length, rows.length + READ_ROWS - 1)
-    if (error) throw error
-    rows.push(...data.map(toIssued))
-    if (count !== null && rows.length >= count) return rows.reverse()
-    if (count === null || data.length === 0) throw new Error('issued list incomplete')
-  }
+  const rows = await readAll((from, to) => supabase.from('certificates').select(ISSUED_FIELDS, { count: 'exact' }).eq('institution_id', institutionId)
+    .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to))
+  return rows.map(toIssued).reverse()
 }
 
 /** Without a file the system renders the PDF; with one, the institution's own file is anchored as-is (book fig 19, D-042). */

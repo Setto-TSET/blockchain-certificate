@@ -160,7 +160,7 @@ export function AddPanel({ up, open, onClose }: { up: Uploads; open: boolean; on
         </div>
       </Dialog>
       {/* Only while the panel is open: once it is left the rest are not sent, and a held close button would stay dead (DocumentsPage `go`). */}
-      {running && open && <LeaveGuard canLeave uploading />}
+      {running && open && <LeaveGuard canLeave why="uploading" />}
     </>
   )
 }

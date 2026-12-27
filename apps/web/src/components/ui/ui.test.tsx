@@ -178,7 +178,19 @@ describe('ui primitives', () => {
     expect(cells()).toEqual(['a', 'b'])
     await user.click(screen.getByRole('button', { name: 'ถัดไป' }))
     expect(cells()).toEqual(['c'])
-    expect(screen.getByText('หน้า 2 / 2')).toBeInTheDocument()
+    expect(screen.getByText('หน้า 2 จาก 2')).toBeInTheDocument()
+  })
+  it('DataTable opens: a press on a row presses its first button, a press on a link in it does not', async () => {
+    const user = userEvent.setup()
+    const open = vi.fn()
+    render(<DataTable opens stack="brief" unit="คน" caption="คน" rows={[{ id: 'a' }]} rowKey={(r) => r.id} columns={[
+      { head: 'อีเมล', cell: (r) => <a href="#x">{r.id}@x.th</a> }, { head: 'ชื่อ', lead: true, cell: (r) => <button type="button" onClick={() => open(r.id)}>{r.id}</button> }, { head: 'บทบาท', cell: () => 'ครู' }]} />)
+    await user.click(screen.getByText('ครู'))
+    expect(open).toHaveBeenCalledExactlyOnceWith('a')
+    expect(screen.getByRole('button', { name: 'a' })).toHaveFocus() // a panel that closes gives the focus back to it
+    await user.click(screen.getByRole('link', { name: 'a@x.th' }))
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('navigation', { name: 'เลื่อนหน้า คน' })).toHaveTextContent(/^1 คน$/) // one page: how many, and no buttons
   })
   it('DataTable marks ticked rows', () => {
     render(<DataTable caption="ใบ" rows={[{ id: 'a' }, { id: 'b' }]} rowKey={(r) => r.id} columns={[{ head: 'ชื่อ', cell: (r) => r.id }]}

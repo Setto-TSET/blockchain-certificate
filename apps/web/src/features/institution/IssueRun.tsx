@@ -136,7 +136,7 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
     <div className="flex flex-col gap-5 rounded-lg bg-paper p-6 shadow-card">
       {/* A paused run, or one with unknown outcomes, still holds the idempotency keys that make a resend safe: leaving loses them. */}
       {!dropped && (busy || (phase === 'paused' && resume.length > 0) || (phase === 'done' && unknown > 0))
-        && <LeaveGuard canLeave paused={phase === 'paused'} unknown={phase === 'done'} />}
+        && <LeaveGuard canLeave why={phase === 'paused' ? 'paused' : phase === 'done' ? 'unknown' : 'sending'} />}
       <LeaveDialog open={asking} why="unknown" onStay={() => setAsking(false)}
         onLeave={() => { flushSync(() => { setAsking(false); setDropped(true) }); onAgain() }} />
       <h2 ref={heading} tabIndex={-1} className="text-2xl">ความคืบหน้า</h2>
