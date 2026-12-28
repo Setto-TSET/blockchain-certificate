@@ -1,67 +1,67 @@
-import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
-import { FormError } from '../../components/ui/FormError'
+import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
+import { LoadError } from '../../components/ui/LoadError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
-import { getSystemStatus } from '../../services/logs'
+import type { SystemStatus } from '../../services/logs'
 import { GasTopUp } from './GasTopUp'
+import { Facts, Outside } from './parts'
+import { LOW_ISSUES, useSystemStatus } from './systemStatus'
 
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
+const n = (v: number) => v.toLocaleString('th-TH')
 
-function Health({ label, ok, ms }: { label: string; ok: boolean; ms: number }) {
+/** The icon beside the name says the same as the words under the figure, so nothing depends on the colour. */
+function Tile({ name, mark, value, unit, note }: { name: string; mark: 'ok' | 'low' | 'bad'; value: string; unit: string; note: string }) {
+  const Icon = { ok: CheckIcon, low: ClockIcon, bad: CrossIcon }[mark]
   return (
-    <li className="flex items-center justify-between gap-4 border-t border-rule py-4 last:border-b">
-      <span className="font-medium">{label}</span>
-      <span className="inline-flex items-center gap-2">
-        {/* Shape and word as well as colour: a filled lime dot with a tick vs. an empty ring with a cross. */}
-        <span aria-hidden="true" className={`grid size-6 place-items-center rounded-full border border-field ${ok ? 'bg-brand' : 'bg-paper'}`}>
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            {ok ? <path d="M2.5 6.5l2.2 2.2L9.5 3.5" /> : <path d="M3 3l6 6M9 3L3 9" />}
-          </svg>
-        </span>
-        {ok ? `เชื่อมต่อได้ (${ms} ms)` : 'เชื่อมต่อไม่ได้'}
-      </span>
-    </li>
+    <StatCard value={value} unit={value === '—' ? undefined : unit} note={note}
+      label={<span className="inline-flex items-center gap-2"><Icon className={`shrink-0 ${{ ok: 'text-seal', low: 'text-amber', bad: 'text-void' }[mark]}`} />{name}</span>} />
   )
 }
 
-/** /admin/system (super_admin, PROJECT_PLAN §8): contract, system wallet balance and a live connectivity test. */
-export function SystemPage() {
-  const q = useQuery({
-    queryKey: ['system-status'],
-    queryFn: async () => { const r = await getSystemStatus(); if (!r.ok) throw new Error(r.code); return r.data },
-    staleTime: 30_000,
-  })
-  const s = q.data
-  const low = s?.issues_left !== null && s?.issues_left !== undefined && s.issues_left < 20
-
+function Tiles({ s }: { s: SystemStatus }) {
+  const left = s.issues_left
   return (
-    <section className="flex flex-col gap-8">
-      <PageHeader
-        title="ตั้งค่าระบบ"
-        lead="สถานะการเชื่อมต่อบล็อกเชน Sepolia และที่จัดเก็บไฟล์ IPFS ของระบบ"
-        actions={<Button onClick={() => void q.refetch()} loading={q.isFetching}>ทดสอบเชื่อมต่ออีกครั้ง</Button>}
-      />
-      {q.isPending && <p>กำลังทดสอบการเชื่อมต่อ…</p>}
-      {q.isError && <FormError code={q.error.message === 'forbidden' ? 'forbidden' : 'network_error'} />}
-      {s && (
+    <div className="grid gap-4 sm:grid-cols-3 sm:gap-5">
+      <Tile name="ค่าแก๊ส" mark={s.balance_eth === null ? 'bad' : left !== null && left < LOW_ISSUES ? 'low' : 'ok'} value={s.balance_eth === null ? '—' : Number(s.balance_eth).toFixed(4)} unit="ETH"
+        note={s.balance_eth === null ? 'อ่านยอดไม่ได้' : left === null ? 'ยังคำนวณจำนวนใบไม่ได้' : `พอออกเกียรติบัตรอีกประมาณ ${n(left)} ใบ${left < LOW_ISSUES ? ' ควรเติมค่าแก๊ส' : ''}`} />
+      <Tile name="บล็อกเชน" mark={s.chain.ok ? 'ok' : 'bad'} value={s.chain.ok ? n(s.chain.ms) : '—'} unit="ms" note={s.chain.ok ? `เชื่อมต่อได้${s.block !== null ? ` · บล็อกล่าสุด ${n(s.block)}` : ''}` : 'เชื่อมต่อไม่ได้'} />
+      <Tile name="ที่เก็บไฟล์ IPFS" mark={s.ipfs.ok ? 'ok' : 'bad'} value={s.ipfs.ok ? n(s.ipfs.ms) : '—'} unit="ms" note={s.ipfs.ok ? 'เชื่อมต่อได้' : 'เชื่อมต่อไม่ได้'} />
+    </div>
+  )
+}
+
+/** /admin/system (super_admin, PROJECT_PLAN §8): does everything answer, is there enough gas, and how to get more. */
+export function SystemPage() {
+  const q = useSystemStatus()
+  const s = q.data
+  const { hash } = useLocation()
+  // The link in ภาพรวม comes here before there is anything to scroll to.
+  const ready = s !== undefined
+  useEffect(() => { if (ready && hash === '#gas') document.getElementById('gas')?.scrollIntoView?.() }, [ready, hash])
+  return (
+    <section className="flex flex-col gap-6">
+      <PageHeader title="ตั้งค่าระบบ" lead={s && `ตรวจล่าสุด ${new Date(s.checked_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`}
+        actions={<Button variant="secondary" onClick={() => void q.refetch()} loading={q.isFetching}>ตรวจอีกครั้ง</Button>} />
+      {q.isError && <LoadError code={q.error.message === 'forbidden' ? 'forbidden' : 'network_error'} onRetry={q.refetch} />}
+      {!s ? q.isPending && <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton skel-block h-72 w-full rounded-lg" /> : (
         <>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <StatCard tone={low ? 'dark' : 'brand'} label="ยอดคงเหลือในกระเป๋าระบบ" value={s.balance_eth !== null ? `${Number(s.balance_eth).toFixed(4)} ETH` : '—'}
-              note={s.issues_left !== null ? `ออกเกียรติบัตรได้อีกประมาณ ${s.issues_left.toLocaleString('th-TH')} ใบที่ค่าแก๊สตอนนี้${low ? ' ควรเติมค่าแก๊สด้านล่าง' : ''}` : undefined} />
-            <StatCard label="บล็อกล่าสุด" value={s.block ?? '—'} note="เครือข่าย Sepolia (ทดสอบ)" />
-            <StatCard label="ตรวจล่าสุด" value={new Date(s.checked_at).toLocaleTimeString('th-TH', { timeStyle: 'short' })} />
-          </div>
-          <div id="gas"><GasTopUp address={s.wallet_address} onSent={() => void q.refetch()} /></div>
-          <ul className="flex max-w-3xl flex-col">
-            <Health label="บล็อกเชน (Sepolia ผ่าน RPC)" ok={s.chain.ok} ms={s.chain.ms} />
-            <Health label="ที่จัดเก็บไฟล์แบบกระจาย (IPFS gateway)" ok={s.ipfs.ok} ms={s.ipfs.ms} />
-          </ul>
-          <dl className="grid max-w-3xl gap-4 rounded-lg bg-paper p-6 font-mono text-sm shadow-card md:p-8">
-            <div><dt className="font-sans text-ink-soft">โปรแกรมบนบล็อกเชน (contract)</dt><dd><a href={`${explorer}/address/${s.contract_address}`} target="_blank" rel="noreferrer" className="break-all underline">{s.contract_address}</a></dd></div>
-            <div><dt className="font-sans text-ink-soft">กระเป๋าระบบ (system wallet)</dt><dd><a href={`${explorer}/address/${s.wallet_address}`} target="_blank" rel="noreferrer" className="break-all underline">{s.wallet_address}</a></dd></div>
-          </dl>
-          <p className="max-w-3xl text-ink-soft">การตั้งค่าอีเมล (SMTP) และจำนวนครั้งที่จำกัดต่อชั่วโมง ตั้งที่หน้า Authentication ของ Supabase Dashboard โดยตรง</p>
+          <Tiles s={s} />
+          <GasTopUp address={s.wallet_address} onSent={() => void q.refetch()} />
+          <details className="rounded-lg bg-paper shadow-card">
+            <summary className="min-h-12 cursor-pointer rounded-lg px-5 py-3 font-medium md:px-6">รายละเอียดทางเทคนิค</summary>
+            <div className="flex flex-col gap-4 border-t border-rule p-5 md:p-6">
+              <Facts rows={[
+                ['Contract', <span className="font-mono"><Outside href={`${explorer}/address/${s.contract_address}`}>{s.contract_address}</Outside></span>],
+                ['กระเป๋าระบบ', <span className="font-mono"><Outside href={`${explorer}/address/${s.wallet_address}`}>{s.wallet_address}</Outside></span>],
+                ['เครือข่าย', 'Sepolia (ทดสอบ)'],
+              ]} />
+              <p className="text-ink-soft">การตั้งค่าอีเมล (SMTP) และจำนวนครั้งที่จำกัดต่อชั่วโมง ตั้งที่หน้า Authentication ของ Supabase Dashboard โดยตรง</p>
+            </div>
+          </details>
         </>
       )}
     </section>
