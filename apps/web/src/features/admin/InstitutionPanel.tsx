@@ -21,7 +21,7 @@ export function InstitutionPanel({ inst, ensure }: { inst: AdminInstitution; ens
   const [sending, setSending] = useState(false)
   const counts = useQuery({ queryKey: ['admin-institutions', 'counts', inst.id], queryFn: () => institutionCounts(inst.id) })
   const site = siteOf(inst.website)
-  // The API saves the address before it gives the right, so after a failure an address says nothing: remembered here until one succeeds.
+  // The API takes the address back after a failure, but not while a transaction still waits: remembered here until one succeeds.
   const [rightFailed, setRightFailed] = useState(false)
   /** Confirmed in the database, but without the right on the blockchain: confirming again gives it there. */
   const noRight = inst.status === 'approved' && (inst.wallet_address === null || rightFailed)

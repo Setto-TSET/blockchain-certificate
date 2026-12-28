@@ -74,6 +74,7 @@ export async function reconcileTxs(d: Deps) {
       } else if (now.getTime() - new Date(t.created_at).getTime() > FAIL_AFTER_MS) {
         await d.store.markTx(t.id, { status: "failed", error: "reconcile: no on-chain effect after 15 min" });
         if (t.kind === "issue") await d.store.updateCert(t.ref_id, { status: "failed" }, ["pending"]);
+        if (t.kind === "approve_issuer") await d.store.releaseInstWallet(t.ref_id, t.created_at);
         out.failed++;
       } else {
         out.waiting++;

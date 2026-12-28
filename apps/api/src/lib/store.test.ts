@@ -75,6 +75,18 @@ describe("supabaseStore", () => {
     expect(await s.claimInstWallet("i1", "0xdef")).toBe("0xabc");
     expect(seen).toContainEqual(["is", "wallet_address", null]);
   });
+  it("releaseInstWallet clears only an approved institution, never the platform, and nothing while a transaction waits or went through since then", async () => {
+    const seen: unknown[][] = [];
+    await supabaseStore(db({ data: [], error: null }, seen) as never).releaseInstWallet("i1", "2026-12-28T00:00:00Z");
+    // One confirmed before belongs to an earlier address or contract, so it does not count.
+    expect(seen).toContainEqual(["or", "status.eq.pending,and(status.eq.confirmed,created_at.gte.2026-12-28T00:00:00Z)"]);
+    expect(seen).toContainEqual(["update", { wallet_address: null }]);
+    expect(seen).toContainEqual(["eq", "status", "approved"]);
+    expect(seen).toContainEqual(["eq", "is_platform", false]);
+    const kept: unknown[][] = [];
+    await supabaseStore(db({ data: [{ id: "t1" }], error: null }, kept) as never).releaseInstWallet("i1", "2026-12-28T00:00:00Z");
+    expect(kept.some(([m]) => m === "update")).toBe(false);
+  });
   it("confirmedTxHash selects the latest confirmed tx for the ref and kind", async () => {
     const seen: unknown[][] = [];
     const s = supabaseStore(db({ data: [{ tx_hash: "0xprev" }], error: null }, seen) as never);

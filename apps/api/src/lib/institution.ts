@@ -13,8 +13,11 @@ type Deps = { store: Store; reg: Registry; send: typeof sendTx; newAddress?: () 
 const randomAddress = () => Wallet.createRandom().address;
 
 export async function setInstitutionApproval(c: Caller, input: z.infer<typeof approvalSchema>, d: Deps) {
+  const since = new Date(Date.now() - 60_000).toISOString(); // before the read below, with a minute for clocks that differ
   const inst = await d.store.institution(input.institution_id);
   if (!inst) throw new ApiError(404, "not_found");
+  // Every document approved by staff is issued under it: suspending it would show all of them as revoked.
+  if (inst.is_platform && !input.approve) throw new ApiError(403, "forbidden");
   if (await d.store.hasPendingTx(inst.id)) throw new ApiError(409, "chain_pending");
   let txHash: string | null = null;
   // A conditional write that matches nothing means status moved under us (e.g. reconcile): report chain_pending, caller retries.
@@ -22,7 +25,14 @@ export async function setInstitutionApproval(c: Caller, input: z.infer<typeof ap
 
   if (input.approve) {
     const addr = inst.wallet_address ?? (await d.store.claimInstWallet(inst.id, (d.newAddress ?? randomAddress)()));
-    const onChain = await d.reg.isApprovedIssuer(addr);
+    // Staff read "approved with an address" as "may issue", so an address claimed here goes back when the chain step fails.
+    const orRelease = <T>(step: Promise<T>) => step.catch(async (e) => {
+      if (inst.status === "approved" && !inst.wallet_address) {
+        await d.store.releaseInstWallet(inst.id, since).catch(() => console.error(`address of institution ${inst.id} not released`));
+      }
+      throw e;
+    });
+    const onChain = await orRelease(d.reg.isApprovedIssuer(addr));
     if (inst.status === "approved" && onChain) {
       // Already done: still close pending requests (idempotent) and backfill approved_by if it was never set.
       await d.store.closeRequests(inst.id, "approved", c.id, undefined);
@@ -32,7 +42,7 @@ export async function setInstitutionApproval(c: Caller, input: z.infer<typeof ap
     }
     if (!onChain) {
       await d.store.audit({ actor_id: c.id, action: "institution.approve.requested", target_type: "institution", target_id: inst.id });
-      ({ txHash } = await d.send("approve_issuer", inst.id, d.reg.issuerPlan(addr, true)));
+      ({ txHash } = await orRelease(d.send("approve_issuer", inst.id, d.reg.issuerPlan(addr, true))));
     }
     guard(await d.store.updateInstitution(inst.id, { status: "approved", approved_at: new Date().toISOString(), approved_by: c.id }, ["pending", "suspended", "approved"]));
     await d.store.closeRequests(inst.id, "approved", c.id, undefined);

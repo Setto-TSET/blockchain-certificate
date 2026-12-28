@@ -53,6 +53,14 @@ describe("reconcileTxs", () => {
     await reconcileTxs(d);
     expect(log).toContainEqual(["updateInstitution", "r1", expect.objectContaining({ status: "approved" }), ["pending", "suspended"]]);
   });
+  it("approve_issuer not on chain after 15 min → tx failed, then the address without the right is given back", async () => {
+    const log: unknown[][] = [];
+    const { d } = setup([tx("approve_issuer", 16)], v(0), false, {
+      markTx: async (id, p) => { log.push(["markTx", id, p.status]); }, releaseInstWallet: async (...a) => { log.push(["release", ...a]); },
+    });
+    expect(await reconcileTxs(d)).toMatchObject({ failed: 1 });
+    expect(log).toEqual([["markTx", "t-approve_issuer", "failed"], ["release", "r1", tx("approve_issuer", 16).created_at]]);
+  });
   it("revoke_issuer seen on-chain → institution suspended", async () => {
     const { d, log } = setup([tx("revoke_issuer", 5)], v(0), false);
     await reconcileTxs(d);
