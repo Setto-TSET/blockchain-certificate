@@ -10,7 +10,7 @@ import { actorNames } from './audit'
 import { readAll } from './readAll'
 
 // /admin/logs (PROJECT_PLAN §12.14). Staff read each source table through RLS "staff read"; 0010 hides super_admin logins from platform_admin.
-export const LIMIT = 1000
+const LIMIT = 1000
 type TxStatus = Database['public']['Enums']['tx_status']
 type CertStatus = Database['public']['Enums']['cert_status']
 

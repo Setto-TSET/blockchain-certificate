@@ -29,6 +29,8 @@ const SOURCES = Object.keys(SOURCE_LABEL) as FileSource[]
 const KINDS = Object.keys(KIND_LABEL) as FileKind[]
 const link = 'inline-flex min-h-11 items-center font-medium underline'
 const keyOf = (f: LibraryFile) => `${f.source}:${f.id}`
+/** A source that gave as many as it can: the list, and its number, are not complete. */
+const isCut = (list: LibraryFile[]) => SOURCES.some((s) => list.filter((f) => f.source === s).length >= LIBRARY_LIMIT)
 
 /** File-type mark drawn in the world's line weight: a page with a fold, PDF or picture inside. */
 function KindMark({ kind }: { kind: FileKind }) {
@@ -87,7 +89,8 @@ export function FilesPage() {
     }
   }
   const restore = async (f: LibraryFile) => {
-    setBusy(f.id)
+    if (busy) return
+    setBusy(keyOf(f))
     const r = await manageLibraryFile(f.source, f.id, 'restore')
     touched.current = keyOf(f)
     if (r.ok) {
@@ -100,7 +103,7 @@ export function FilesPage() {
     if (!trashing) return
     setError(null)
     if (!(await ensure())) return setError('reauth_required')
-    setBusy(trashing.id)
+    setBusy(keyOf(trashing))
     const r = await manageLibraryFile(trashing.source, trashing.id, 'delete')
     touched.current = keyOf(trashing)
     if (!r.ok) { setBusy(null); void reread(); return setError(r.code) }
@@ -117,7 +120,7 @@ export function FilesPage() {
     const own = `${f.name} ${f.owner} ${f.institution ?? ''}`.toLocaleLowerCase('th')
     return words.every((w) => own.includes(w))
   })
-  const cut = SOURCES.some((s) => all.filter((f) => f.source === s).length >= LIBRARY_LIMIT)
+  const cut = isCut(all)
   const turn = (to: View) => { setView(to); focusHeading(document.activeElement) }
 
   const columns: Column<LibraryFile>[] = [
@@ -137,7 +140,7 @@ export function FilesPage() {
     { head: <span className="sr-only">การทำรายการ</span>, className: 'max-md:basis-full', cell: (f) => (
       <span className="flex flex-wrap gap-x-5 text-ink md:-my-2">
         <button type="button" onClick={() => void open(f)} aria-label={`เปิดไฟล์ ${f.name}`} className={link}>เปิดไฟล์</button>
-        {inTrash ? <button type="button" disabled={busy !== null} aria-busy={busy === f.id || undefined} onClick={() => void restore(f)} aria-label={`กู้คืน ${f.name}`} className={`${link} disabled:opacity-60`}>{busy === f.id ? 'กำลังกู้คืน…' : 'กู้คืน'}</button>
+        {inTrash ? <button type="button" aria-disabled={busy !== null || undefined} aria-busy={busy === keyOf(f) || undefined} onClick={() => void restore(f)} aria-label={`กู้คืน ${f.name}`} className={`${link} aria-disabled:opacity-60`}>{busy === keyOf(f) ? 'กำลังกู้คืน…' : 'กู้คืน'}</button>
           : f.deletable && <button type="button" onClick={() => { setTrashing(f); setError(null) }} aria-label={`ย้าย ${f.name} ไปถังขยะ`} className={link}>ย้ายไปถังขยะ</button>}
       </span>
     ) },
@@ -148,7 +151,7 @@ export function FilesPage() {
     <section className="flex flex-col gap-6">
       <PageHeader title={title} actions={inTrash
         ? <Button variant="secondary" onClick={() => turn('active')}>กลับไปคลังไฟล์</Button>
-        : <Button variant="secondary" onClick={() => turn('trash')}>ถังขยะ{trash.data && ` (${trash.data.length.toLocaleString('th-TH')})`}</Button>} />
+        : <Button variant="secondary" onClick={() => turn('trash')}>ถังขยะ{trash.data && ` (${isCut(trash.data) ? `${LIBRARY_LIMIT.toLocaleString('th-TH')}+` : trash.data.length.toLocaleString('th-TH')})`}</Button>} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
         <div className="col-span-2 md:col-span-1"><TextField label="ค้นหา" type="search" placeholder="ชื่อไฟล์ เจ้าของ หรือสถาบัน" value={text} onChange={(e) => setText(e.target.value)} /></div>
         <SelectField label="ชนิดไฟล์" value={kind} onChange={(e) => setKind(e.target.value as FileKind | '')}>

@@ -176,7 +176,7 @@ export function LogsPage() {
   const list = `${tab} ${range} ${flow} ${q}`
   const empty = q || (tab === 'wallet' && flow) ? (
     <EmptyState title="ไม่พบรายการที่ตรงกับเงื่อนไข" action={<Button variant="secondary" onClick={(e) => { setText(''); setFlow(''); focusHeading(e.currentTarget) }}>ล้างการค้นหา</Button>} />
-  ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" action={range !== 'all' ? <Button variant="secondary" onClick={() => setRange('all')}>ดูทั้งหมด</Button> : undefined} />
+  ) : <EmptyState title="ไม่มีรายการในช่วงเวลานี้" action={range !== 'all' ? <Button variant="secondary" onClick={(e) => { setRange('all'); focusHeading(e.currentTarget) }}>ดูทั้งหมด</Button> : undefined} />
 
   return (
     <section className="flex flex-col gap-6">
@@ -218,32 +218,34 @@ export function LogsPage() {
         ) : empty)}
         {tab === 'wallet' && wallet.data && (
           <>
-            {!wallet.data.source_ok && <p role="alert" className="rounded-lg border-2 border-field bg-paper p-4">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ) ยอดคงเหลือยังถูกต้อง ลองใหม่ภายหลัง</p>}
+            {!wallet.data.source_ok && <p role="alert" className="rounded-lg border-2 border-field bg-paper p-4">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ){wallet.data.balance_eth !== null && ' ยอดคงเหลือยังถูกต้อง'} ลองใหม่ภายหลัง</p>}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard tone="brand" label="ยอดคงเหลือ" value={wallet.data.balance_eth !== null ? eth(wallet.data.balance_eth, 4) : '—'} unit={wallet.data.balance_eth !== null ? 'ETH' : undefined} note="กระเป๋าระบบ (Sepolia)" />
-              <StatCard label="เหรียญเข้า" value={`+${eth(wallet.data.in_eth, 4)}`} unit="ETH" note="เติมจาก faucet หรือโอนเข้า ในช่วงที่เลือก" />
-              <StatCard label="เหรียญออก" value={`−${out[0]}`} unit={out[1]} note={`ค่าแก๊สรวม ${formatGasAmount(wallet.data.fees_eth)} — ค่าแก๊สบน Sepolia ตอนนี้ต่ำมาก ยอดคงเหลือจึงแทบไม่เปลี่ยน`} />
-              <StatCard tone="dark" label="จำนวนรายการ" value={wallet.data.entries.length} note={<a href={`${explorer}/address/${wallet.data.address}`} target="_blank" rel="noreferrer" className="-my-2 inline-flex min-h-11 items-center underline">ดูกระเป๋าบน Etherscan</a>} />
+              <StatCard label="เหรียญเข้า" value={wallet.data.source_ok ? `+${eth(wallet.data.in_eth, 4)}` : '—'} unit={wallet.data.source_ok ? 'ETH' : undefined} note="เติมจาก faucet หรือโอนเข้า ในช่วงที่เลือก" />
+              <StatCard label="เหรียญออก" value={wallet.data.source_ok ? `−${out[0]}` : '—'} unit={wallet.data.source_ok ? out[1] : undefined} note={wallet.data.source_ok && `ค่าแก๊สรวม ${formatGasAmount(wallet.data.fees_eth)} — ค่าแก๊สบน Sepolia ตอนนี้ต่ำมาก ยอดคงเหลือจึงแทบไม่เปลี่ยน`} />
+              <StatCard tone="dark" label="จำนวนรายการ" value={wallet.data.source_ok ? wallet.data.entries.length : '—'} note={<a href={`${explorer}/address/${wallet.data.address}`} target="_blank" rel="noreferrer" className="-my-2 inline-flex min-h-11 items-center underline">ดูกระเป๋าบน Etherscan</a>} />
             </div>
-            <FilterChips label="ทิศทาง" value={flow} onChange={setFlow} chips={[{ id: '', label: 'ทั้งหมด', count: null }, { id: 'in', label: 'เข้า', count: null }, { id: 'out', label: 'ออก', count: null }]} />
-            {view.wallet.length ? (
-              <Table key={list} head={['เวลา', 'รายการ', 'คู่ธุรกรรม', 'จำนวน (ETH)', 'ค่าแก๊ส', 'tx hash']} minWidth="56rem" lead="รายการ" rows={view.wallet.map((r) => [
-                <span className="whitespace-nowrap tabular">{when(r.at)}</span>,
-                <span className="inline-flex items-center gap-2">
-                  <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border border-field ${r.direction === 'in' ? 'bg-brand' : 'bg-paper'}`}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                      {r.direction === 'in' ? <path d="M12 5v14M6 13l6 6 6-6" /> : <path d="M12 19V5M6 11l6-6 6 6" />}
-                    </svg>
-                  </span>
-                  <span>{r.direction === 'in' ? 'เข้า' : 'ออก'} · {r.purpose ? PURPOSE[r.purpose] ?? r.purpose : 'ไม่ทราบ'}</span>
-                  {!r.ok && <Failed />}
-                </span>,
-                <span className="font-mono">{shortValue(r.counterparty, 8, 6)}</span>,
-                <span className="tabular font-medium">{r.direction === 'in' ? '+' : '−'}{eth(r.value_eth)}<Phone> ETH</Phone></span>,
-                <span className="tabular text-ink-soft"><Phone>ค่าแก๊ส </Phone>{r.direction === 'out' ? formatGasAmount(r.fee_eth) : '—'}</span>,
-                <a href={`${explorer}/tx/${r.hash}`} target="_blank" rel="noreferrer" className="-my-3 inline-flex min-h-11 items-center font-mono underline">{shortValue(r.hash, 10, 6)}</a>,
-              ])} />
-            ) : empty}
+            {wallet.data.source_ok && <>
+              <FilterChips label="ทิศทาง" value={flow} onChange={setFlow} chips={[{ id: '', label: 'ทั้งหมด', count: null }, { id: 'in', label: 'เข้า', count: null }, { id: 'out', label: 'ออก', count: null }]} />
+              {view.wallet.length ? (
+                <Table key={list} head={['เวลา', 'รายการ', 'คู่ธุรกรรม', 'จำนวน (ETH)', 'ค่าแก๊ส', 'tx hash']} minWidth="56rem" lead="รายการ" rows={view.wallet.map((r) => [
+                  <span className="whitespace-nowrap tabular">{when(r.at)}</span>,
+                  <span className="inline-flex items-center gap-2">
+                    <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border border-field ${r.direction === 'in' ? 'bg-brand' : 'bg-paper'}`}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        {r.direction === 'in' ? <path d="M12 5v14M6 13l6 6 6-6" /> : <path d="M12 19V5M6 11l6-6 6 6" />}
+                      </svg>
+                    </span>
+                    <span>{r.direction === 'in' ? 'เข้า' : 'ออก'} · {r.purpose ? PURPOSE[r.purpose] ?? r.purpose : 'ไม่ทราบ'}</span>
+                    {!r.ok && <Failed />}
+                  </span>,
+                  <span className="font-mono">{shortValue(r.counterparty, 8, 6)}</span>,
+                  <span className="tabular font-medium">{r.direction === 'in' ? '+' : '−'}{eth(r.value_eth)}<Phone> ETH</Phone></span>,
+                  <span className="tabular text-ink-soft"><Phone>ค่าแก๊ส </Phone>{r.direction === 'out' ? formatGasAmount(r.fee_eth) : '—'}</span>,
+                  <a href={`${explorer}/tx/${r.hash}`} target="_blank" rel="noreferrer" className="-my-3 inline-flex min-h-11 items-center font-mono underline">{shortValue(r.hash, 10, 6)}</a>,
+                ])} />
+              ) : empty}
+            </>}
           </>
         )}
         {tab === 'certificates' && certs.data && (view.certs.length ? (

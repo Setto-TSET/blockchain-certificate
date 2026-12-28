@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -212,4 +212,26 @@ describe('the focus after the question, with a native dialog', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await waitFor(() => expect(titled('คลังไฟล์')).toHaveFocus())
   })
+})
+
+it('a restore on its way keeps its button and its focus; when it fails, both stay', async () => {
+  let done!: () => void
+  vi.mocked(manageLibraryFile).mockImplementation(() => new Promise((r) => { done = () => r({ ok: false, code: 'network_error' }) }))
+  const user = userEvent.setup()
+  wrap('/admin/files?view=trash')
+  const button = await screen.findByRole('button', { name: 'กู้คืน เก่า.png' })
+  await user.click(button)
+  expect(button).not.toBeDisabled() // Chrome drops the focus of a button that becomes disabled
+  expect(button).toHaveAttribute('aria-disabled', 'true')
+  await user.click(button)
+  expect(manageLibraryFile).toHaveBeenCalledOnce()
+  await act(async () => done())
+  expect(button).not.toHaveAttribute('aria-disabled')
+  expect(button).toHaveFocus()
+})
+
+it('a trash that is cut does not give an exact number', async () => {
+  trash = Array.from({ length: LIBRARY_LIMIT }, (_, i) => ({ ...gone, id: `g${i}` }))
+  wrap()
+  expect(await screen.findByRole('button', { name: 'ถังขยะ (1,000+)' })).toBeInTheDocument()
 })
