@@ -67,10 +67,13 @@ export async function getSummary(since?: string): Promise<Summary> {
     return { newUsers: demoStaff.people().length, newInstitutions: 3, issued: certs.filter((c) => c.issued_at).length, revoked: certs.filter((c) => c.status === 'revoked').length,
       txConfirmed: txs.filter((t) => t.status === 'confirmed').length, txFailed: txs.filter((t) => t.status === 'failed').length, gasUsed: txs.reduce((a, t) => a + (t.gas_used ?? 0), 0) }
   }
-  const count = (table: 'profiles' | 'institutions', col = 'created_at') => {
-    let q = supabase.from(table).select('id', { count: 'exact', head: true })
-    if (since) q = q.gte(col, since)
-    return q
+  const accountCount = () => {
+    const q = supabase.from('profiles').select('id', { count: 'exact', head: true })
+    return since ? q.gte('created_at', since) : q
+  }
+  const institutionCount = () => {
+    const q = supabase.from('institutions').select('id', { count: 'exact', head: true }).eq('is_platform', false) // not the platform's own issuer (0021)
+    return since ? q.gte('created_at', since) : q
   }
   const certCount = (col: 'issued_at' | 'revoked_at') => {
     let q = supabase.from('certificates').select('id', { count: 'exact', head: true }).not(col, 'is', null)
@@ -82,7 +85,7 @@ export async function getSummary(since?: string): Promise<Summary> {
     return (since ? q.gte('created_at', since) : q).order('created_at').order('id').range(from, to)
   })
   const [newUsers, newInstitutions, issued, revoked, tx] = await Promise.all([
-    total(count('profiles')), total(count('institutions').eq('is_platform', false)), total(certCount('issued_at')), total(certCount('revoked_at')), txs,
+    total(accountCount()), total(institutionCount()), total(certCount('issued_at')), total(certCount('revoked_at')), txs,
   ])
   return {
     newUsers, newInstitutions, issued, revoked,
