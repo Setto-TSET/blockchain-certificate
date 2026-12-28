@@ -9,7 +9,7 @@ import { SkeletonRows } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
 import { thaiDate } from '../../lib/format'
 import { USER_ROLE_LABEL } from '../../lib/labels'
-import { focusHeading } from '../../lib/focus'
+import { useHeadingAfterPanel } from '../../lib/focus'
 import { notifyResult, notifySuccess } from '../../lib/notify'
 import { listStaff, managePlatformAdmin, type AdminUser } from '../../services/admin'
 import { useAuth } from '../auth/useAuth'
@@ -30,17 +30,18 @@ export function AdminsPage() {
   const [error, setError] = useState<string | null>(null)
   const q = useQuery({ queryKey: ['admin-staff'], queryFn: listStaff })
 
-  // The row that opened the question is gone with the person: the focus goes to the page heading. In an effect, so it comes after the
-  // dialog's own effect has closed it: until then the heading cannot take the focus.
-  const removed = useRef(false)
-  useEffect(() => { if (!removing && removed.current) { removed.current = false; focusHeading() } }, [removing])
-  const closeRemoved = () => { removed.current = true; setRemoving(null) }
+  const canRemove = (u: AdminUser) => u.role === 'platform_admin' && u.id !== profile?.id
+  // The row the question was opened from may go away, also after the question: the focus then goes to the page heading.
+  useHeadingAfterPanel(removing?.id ?? null, q.data?.filter(canRemove))
+  // A dialog that is locked does not stop Back: what fails after the page is left is told as a notice.
+  const live = useRef(false)
+  useEffect(() => { live.current = true; return () => { live.current = false } }, [])
   const gone = removing !== null && q.data !== undefined && !q.data.some((u) => u.id === removing.id && u.role === 'platform_admin')
   // Somebody else removed them, or only the reply was lost. The change may be what the screen now shows: not said to have failed.
   useEffect(() => {
     if (!gone || phase) return
     if (error) notifyResult({ ok: false, code: error }, '', `"${removing.name}"`)
-    closeRemoved()
+    setRemoving(null)
   }, [gone, phase]) // eslint-disable-line react-hooks/exhaustive-deps -- once, when the question stops fitting
 
   const run = async (action: 'add' | 'remove', mail: string) => {
@@ -55,6 +56,7 @@ export function AdminsPage() {
     const reread = () => qc.invalidateQueries({ queryKey: ['admin-staff'] })
     if (!r.ok) {
       void reread()
+      if (!live.current) notifyResult(r, '', `${action === 'add' ? 'เพิ่มเจ้าหน้าที่ระบบ' : 'ถอดเจ้าหน้าที่ระบบ'} "${action === 'add' ? mail : removing?.name}" ไม่สำเร็จ`)
       setPhase(null)
       return setError(r.code) // the panel stays, with what was typed
     }
@@ -68,14 +70,19 @@ export function AdminsPage() {
       setAdding(false)
     } else {
       notifySuccess('ถอดเจ้าหน้าที่ระบบแล้ว', removing?.name)
-      closeRemoved()
+      setRemoving(null)
     }
   }
-  const add = (e: FormEvent) => { e.preventDefault(); void run('add', email.trim()) }
+  const add = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!e.currentTarget.checkValidity()) return setError('invalid_email') // before the identity check: the field is type="email"
+    void run('add', email.trim())
+  }
 
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="เจ้าหน้าที่ระบบ" lead="เจ้าหน้าที่ระบบอนุมัติสถาบัน ดูแลผู้ใช้ และดูประวัติการทำรายการได้" actions={<Button onClick={() => { setError(null); setAdding(true) }}>เพิ่มเจ้าหน้าที่ระบบ</Button>} />
+      {q.isError && !q.isLoadingError && <LoadError onRetry={q.refetch} />}
       {q.isPending ? <SkeletonRows /> : q.isLoadingError ? <LoadError onRetry={q.refetch} /> : (
         <ul aria-label="เจ้าหน้าที่ระบบ" className="overflow-hidden rounded-lg bg-paper shadow-card">
           {q.data?.map((u) => (
@@ -87,7 +94,7 @@ export function AdminsPage() {
                 <span className="block">{USER_ROLE_LABEL[u.role]}<span className="max-sm:hidden"> · </span><span className="max-sm:block">ตั้งแต่ {thaiDate(u.created_at)}</span></span>
               </span>
               {u.id === profile?.id ? <span className="font-medium">คุณ</span>
-                : u.role === 'platform_admin' && <button type="button" onClick={() => { setError(null); setRemoving(u) }} aria-label={`ถอด ${u.name}`} className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium underline">ถอด</button>}
+                : canRemove(u) && <button type="button" onClick={() => { setError(null); setRemoving(u) }} aria-label={`ถอด ${u.name}`} className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium underline">ถอด</button>}
             </li>
           ))}
         </ul>

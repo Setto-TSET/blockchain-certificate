@@ -33,12 +33,12 @@ const status = (over: Partial<SystemStatus> = {}): SystemStatus => ({
 function wrap(el: ReactNode, at = '/') {
   const auth: AuthState = { session: { user: { id: 'me' } } as Session, profile: { id: 'me', role: 'super_admin' } as Profile, memberships: [], otpVerified: true, loading: false }
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  const { unmount } = render(
     <QueryClientProvider client={qc}>
       <AuthContext.Provider value={auth}><MemoryRouter initialEntries={[at]}>{el}</MemoryRouter></AuthContext.Provider>
     </QueryClientProvider>,
   )
-  return qc
+  return { qc, unmount }
 }
 
 /**
@@ -129,7 +129,7 @@ describe('/admin/admins', () => {
     let answer!: (ok: boolean) => void
     ensure.mockImplementation(() => new Promise<boolean>((r) => { answer = r }))
     const user = userEvent.setup()
-    const qc = wrap(<AdminsPage />)
+    const { qc } = wrap(<AdminsPage />)
     await user.click((await askRemove(user)).getByRole('button', { name: 'ถอดเจ้าหน้าที่ระบบ' }))
     vi.mocked(listStaff).mockResolvedValue([me, other])
     await act(() => qc.invalidateQueries({ queryKey: ['admin-staff'] }))
@@ -139,6 +139,70 @@ describe('/admin/admins', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(managePlatformAdmin).not.toHaveBeenCalled()
     expect(heading()).toHaveFocus()
+  })
+
+  it('a list that cannot be read again says so, and stays', async () => {
+    vi.mocked(managePlatformAdmin).mockImplementation(async () => { vi.mocked(listStaff).mockRejectedValue(new Error('offline')); return { ok: true, data: { user_id: 'n', role: 'platform_admin', invited: false } } })
+    const user = userEvent.setup()
+    wrap(<AdminsPage />)
+    await user.click(screen.getByRole('button', { name: 'เพิ่มเจ้าหน้าที่ระบบ' }))
+    await user.type(screen.getByRole('textbox', { name: 'อีเมล' }), 'new@x.th{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent(msgOf('network_error').title)
+    expect(within(screen.getByRole('list', { name: 'เจ้าหน้าที่ระบบ' })).getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getByRole('button', { name: 'ลองอีกครั้ง' })).toBeInTheDocument()
+  })
+
+  it('a mistyped address is answered at once: no identity check, nothing sent', async () => {
+    const user = userEvent.setup()
+    wrap(<AdminsPage />)
+    await user.click(screen.getByRole('button', { name: 'เพิ่มเจ้าหน้าที่ระบบ' }))
+    await user.type(screen.getByRole('textbox', { name: 'อีเมล' }), 'somchai{Enter}')
+    expect(await screen.findByText(msgOf('invalid_email').title)).toBeInTheDocument()
+    expect(ensure).not.toHaveBeenCalled()
+    expect(managePlatformAdmin).not.toHaveBeenCalled()
+  })
+
+  it('the focus goes to the heading when the row goes away after the question was closed', async () => {
+    vi.mocked(managePlatformAdmin).mockResolvedValue({ ok: false, code: 'network_error' })
+    const user = userEvent.setup()
+    const { qc } = wrap(<AdminsPage />)
+    const box = await askRemove(user)
+    await user.click(box.getByRole('button', { name: 'ถอดเจ้าหน้าที่ระบบ' }))
+    await box.findByRole('alert')
+    await user.click(box.getByRole('button', { name: 'ยกเลิก' }))
+    expect(screen.getByRole('button', { name: 'ถอด ศิรินทร์ บุญมา' })).toHaveFocus()
+    vi.mocked(listStaff).mockResolvedValue([me, other])
+    await act(() => qc.invalidateQueries({ queryKey: ['admin-staff'] }))
+    await waitFor(() => expect(heading()).toHaveFocus())
+  })
+
+  it.each([
+    ['a removal', 'ถอดเจ้าหน้าที่ระบบ "ศิรินทร์ บุญมา" ไม่สำเร็จ'],
+    ['an addition', 'เพิ่มเจ้าหน้าที่ระบบ "new@x.th" ไม่สำเร็จ'],
+  ])('%s that fails after the page is left is told as a notice', async (what, detail) => {
+    let answer!: () => void
+    vi.mocked(managePlatformAdmin).mockImplementation(() => new Promise((r) => { answer = () => r({ ok: false, code: 'network_error' }) }))
+    const user = userEvent.setup()
+    const { unmount } = wrap(<AdminsPage />)
+    if (what === 'a removal') await user.click((await askRemove(user)).getByRole('button', { name: 'ถอดเจ้าหน้าที่ระบบ' }))
+    else {
+      await user.click(screen.getByRole('button', { name: 'เพิ่มเจ้าหน้าที่ระบบ' }))
+      await user.type(screen.getByRole('textbox', { name: 'อีเมล' }), 'new@x.th{Enter}')
+    }
+    unmount()
+    await act(async () => answer())
+    expect(notifyResult).toHaveBeenCalledWith({ ok: false, code: 'network_error' }, '', detail)
+  })
+
+  it('an identity check that is refused keeps the question and sends nothing', async () => {
+    ensure.mockResolvedValue(false)
+    const user = userEvent.setup()
+    wrap(<AdminsPage />)
+    const box = await askRemove(user)
+    await user.click(box.getByRole('button', { name: 'ถอดเจ้าหน้าที่ระบบ' }))
+    expect(await box.findByText(msgOf('reauth_required').title)).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'ต้องการถอดเจ้าหน้าที่ระบบหรือไม่' })).toBeInTheDocument()
+    expect(managePlatformAdmin).not.toHaveBeenCalled()
   })
 
   it('names the e-mail address after an addition', async () => {

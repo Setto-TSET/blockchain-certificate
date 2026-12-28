@@ -55,8 +55,8 @@ export function SystemPage() {
             <summary className="min-h-12 cursor-pointer rounded-lg px-5 py-3 font-medium md:px-6">รายละเอียดทางเทคนิค</summary>
             <div className="flex flex-col gap-4 border-t border-rule p-5 md:p-6">
               <Facts rows={[
-                ['Contract', <span className="font-mono"><Outside href={`${explorer}/address/${s.contract_address}`}>{s.contract_address}</Outside></span>],
-                ['กระเป๋าระบบ', <span className="font-mono"><Outside href={`${explorer}/address/${s.wallet_address}`}>{s.wallet_address}</Outside></span>],
+                ['Contract', <span key="contract" className="font-mono"><Outside href={`${explorer}/address/${s.contract_address}`}>{s.contract_address}</Outside></span>],
+                ['กระเป๋าระบบ', <span key="wallet" className="font-mono"><Outside href={`${explorer}/address/${s.wallet_address}`}>{s.wallet_address}</Outside></span>],
                 ['เครือข่าย', 'Sepolia (ทดสอบ)'],
               ]} />
               <p className="text-ink-soft">การตั้งค่าอีเมล (SMTP) และจำนวนครั้งที่จำกัดต่อชั่วโมง ตั้งที่หน้า Authentication ของ Supabase Dashboard โดยตรง</p>
