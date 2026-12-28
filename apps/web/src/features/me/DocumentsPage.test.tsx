@@ -510,7 +510,7 @@ describe('adding files', () => {
     await act(() => router.navigate(-1))
     await leave()
     await user.click(await card(/ค่ายวิทย์/))
-    await user.click(within(screen.getByRole('dialog', { name: 'ค่ายวิทย์' })).getByRole('button', { name: 'ปิด' }))
+    await user.click(within(await screen.findByRole('dialog', { name: 'ค่ายวิทย์' })).getByRole('button', { name: 'ปิด' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByRole('button', { name: /ออกจากหน้านี้/ })).toBeNull()
     expect(router.state.location.search).toBe('')
