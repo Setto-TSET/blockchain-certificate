@@ -131,4 +131,9 @@ test('screenshots', async ({ page }) => {
   await visit(page, '/admin/users', '53-staff-users')
   await visit(page, '/admin/logs', '54-staff-logs')
   await visit(page, '/admin/files', '55-staff-files')
+
+  // ผู้ดูแลระบบสูงสุด
+  await asRole(page, 'ผู้ดูแลระบบสูงสุด', '/admin/login')
+  await visit(page, '/admin/admins', '56-super-admins')
+  await visit(page, '/admin/system', '57-super-system')
 })
