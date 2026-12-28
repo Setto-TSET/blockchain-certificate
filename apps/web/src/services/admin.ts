@@ -181,12 +181,20 @@ export async function listReviewQueue(): Promise<ReviewItem[]> {
 }
 export type AnchorOutcome = { certificate_id: string; status: string; tx_hash: string | null; cid: string | null; doc_hash: string }
 export type ReviewOutcome = { id: string; review_status: 'verified' | 'rejected'; anchor?: AnchorOutcome; anchor_error?: string }
+/** The API answers 200 with the state of the certificate, also while the chain has not taken it. `anchor` is left only when it has. */
+async function review(input: object): Promise<Result<ReviewOutcome>> {
+  const r = await callApi<ReviewOutcome>('review-file', input)
+  if (!r.ok || !r.data.anchor || !['pending', 'failed'].includes(r.data.anchor.status)) return r
+  const { anchor, ...rest } = r.data
+  return { ok: true, data: { ...rest, anchor_error: anchor.status === 'pending' ? 'chain_pending' : 'anchor_failed' } }
+}
 /** D-047: retry putting a verified file on chain. */
-export function anchorFile(id: string): Promise<Result<ReviewOutcome>> {
+export async function anchorFile(id: string): Promise<Result<ReviewOutcome>> {
   if (DEMO) return demoStaff.anchorFile(id)
-  return callApi('review-file', { action: 'anchor', id })
+  const r = await review({ action: 'anchor', id })
+  return r.ok && r.data.anchor_error ? { ok: false, code: r.data.anchor_error } : r
 }
 export function reviewFile(id: string, approve: boolean, note?: string): Promise<Result<ReviewOutcome>> {
   if (DEMO) return demoStaff.reviewFile(id, approve)
-  return callApi('review-file', note ? { action: 'decide', id, approve, note } : { action: 'decide', id, approve })
+  return review(note ? { action: 'decide', id, approve, note } : { action: 'decide', id, approve })
 }

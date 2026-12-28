@@ -53,19 +53,19 @@ export async function getInstitutionDashboard(instId: string): Promise<Instituti
   }
   const [inst, certs, recent, members] = await Promise.all([
     supabase.from('institutions').select('name, status').eq('id', instId).maybeSingle(),
-    supabase.from('certificates').select('status').eq('institution_id', instId).limit(10000),
+    readAll((from, to) => supabase.from('certificates').select('status', { count: 'exact' }).eq('institution_id', instId).order('created_at').order('id').range(from, to)),
     supabase.from('certificates').select('id, activity_name, metadata, student_email, status, issued_at, created_at')
       .eq('institution_id', instId).order('created_at', { ascending: false }).limit(5),
     supabase.from('institution_members').select('user_id, member_role, status, joined_at, profiles!institution_members_user_id_fkey(first_name, last_name, email)')
       .eq('institution_id', instId).order('joined_at', { ascending: false, nullsFirst: false }).limit(500),
   ])
-  for (const r of [inst, certs, recent, members]) if (r.error) throw r.error
+  for (const r of [inst, recent, members]) if (r.error) throw r.error
   if (!inst.data) throw new Error('institution not visible')
   const m = members.data ?? []
   return {
     name: inst.data.name,
     status: inst.data.status,
-    certs: countBy(certs.data ?? [], 'status', ZERO_CERTS),
+    certs: countBy(certs, 'status', ZERO_CERTS),
     recent: (recent.data ?? []).map(({ metadata, student_email, ...c }) => ({
       ...c,
       recipient_name: (metadata && typeof metadata === 'object' && !Array.isArray(metadata) && typeof metadata.recipient_name === 'string' ? metadata.recipient_name : null) ?? student_email,

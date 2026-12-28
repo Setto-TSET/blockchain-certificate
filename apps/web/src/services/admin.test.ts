@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { supabase } from '../lib/supabase'
-import { getUser, institutionCounts, listInstitutionsForAdmin, listUsers, type UserFilter } from './admin'
+import { anchorFile, getUser, institutionCounts, listInstitutionsForAdmin, listUsers, reviewFile, type UserFilter } from './admin'
+import { callApi } from './api'
 
 vi.mock('../lib/supabase', () => ({ supabase: { from: vi.fn() } }))
+vi.mock('./api', () => ({ callApi: vi.fn() }))
 
 type Answer = { data?: unknown; count?: number | null; error?: { code: string } | null }
 /** Every call of a query is written down; the query answers with the next of `answers`, the last one for ever. */
@@ -71,5 +73,22 @@ describe('listInstitutionsForAdmin', () => {
     const calls = db({})
     await listInstitutionsForAdmin()
     expect(calls).toContainEqual(['eq', 'is_platform', false])
+  })
+})
+
+describe('a document on its way to the blockchain', () => {
+  const said = (status: string) => vi.mocked(callApi).mockResolvedValue({ ok: true, data: { id: 'd1', review_status: 'verified', anchor: { certificate_id: 'c1', status, tx_hash: null, cid: null, doc_hash: 'h' } } })
+
+  // The API answers 200 with the state of the certificate, also while the chain has not taken it.
+  it.each([['pending', 'chain_pending'], ['failed', 'anchor_failed']])('%s is not recorded', async (status, code) => {
+    said(status)
+    expect(await anchorFile('d1')).toEqual({ ok: false, code })
+    expect(await reviewFile('d1', true)).toEqual({ ok: true, data: { id: 'd1', review_status: 'verified', anchor_error: code } })
+  })
+
+  it.each(['verified', 'unclaimed', 'revoked'])('%s is recorded', async (status) => {
+    said(status)
+    expect(await anchorFile('d1')).toMatchObject({ ok: true, data: { anchor: { status } } })
+    expect(await reviewFile('d1', true)).toMatchObject({ ok: true, data: { anchor: { status } } })
   })
 })
