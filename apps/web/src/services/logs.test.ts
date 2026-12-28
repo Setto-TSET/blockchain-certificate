@@ -34,3 +34,9 @@ describe('the numbers of the staff pages', () => {
     await expect(getSummary()).rejects.toThrow('count missing')
   })
 })
+
+it('the new institutions of the summary leave out the issuer of the platform itself', async () => {
+  const calls = db(() => 0)
+  await getSummary()
+  expect(calls).toContainEqual(['institutions', 'eq', 'is_platform', false])
+})

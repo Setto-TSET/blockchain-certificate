@@ -91,7 +91,7 @@ export const demoStaff = {
   async verifyQueue(): Promise<AdminUser[]> { await wait(); return people.filter((u) => memberStatus(u) === 'pending').sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? '')) },
   async stillWaiting(kind: 'inst' | 'member', id: string): Promise<boolean> {
     if (kind === 'inst') return (await demo.adminInstitutions('pending')).some((i) => i.id === id)
-    return people.some((u) => u.id === id && memberStatus(u) === 'pending')
+    return people.some((u) => u.id === id && !u.verified_at && !u.verification_rejected_at) // as services/admin.ts: also a suspended one
   },
   async manageUser(input: { action: 'delete'; user_id: string } | { action: 'verify'; user_id: string; approve: boolean }): Promise<Result<{ user_id: string }>> {
     await wait(700)

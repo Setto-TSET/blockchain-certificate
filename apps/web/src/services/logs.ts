@@ -82,7 +82,7 @@ export async function getSummary(since?: string): Promise<Summary> {
     return (since ? q.gte('created_at', since) : q).order('created_at').order('id').range(from, to)
   })
   const [newUsers, newInstitutions, issued, revoked, tx] = await Promise.all([
-    total(count('profiles')), total(count('institutions')), total(certCount('issued_at')), total(certCount('revoked_at')), txs,
+    total(count('profiles')), total(count('institutions').eq('is_platform', false)), total(certCount('issued_at')), total(certCount('revoked_at')), txs,
   ])
   return {
     newUsers, newInstitutions, issued, revoked,
