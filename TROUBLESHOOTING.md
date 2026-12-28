@@ -156,8 +156,8 @@
 
 ## Docker Desktop เปิดไม่ขึ้นบน Windows เพราะ socket ค้าง (2026-12-28)
 - อาการ: Docker Desktop ขึ้นกล่อง error ตอนเปิด `docker` ต่อไม่ได้; เกิดซ้ำบนเครื่องนี้ (9 พ.ย., 9 ธ.ค., 28 ธ.ค.)
-- สาเหตุ: ไฟล์ socket เก่าค้างใน `%LOCALAPPDATA%\Docker\run` และ `%LOCALAPPDATA%\docker-secrets-engine`
-- แก้: ปิด Docker Desktop, เปลี่ยนชื่อสองโฟลเดอร์นั้น (เช่นต่อท้าย `.stale-<วันที่>`) แล้วเปิดใหม่ **ห้ามกด "Reset to factory defaults"** เพราะล้างการตั้งค่าและอาจล้าง volume ด้วย; ถ้ากังวลให้คัดลอก `docker_data.vhdx` ไว้ก่อน
+- สาเหตุ: เปิด Docker จากเครื่องมือของแอป Claude desktop ซึ่ง Windows ให้เห็น `%LOCALAPPDATA%` เป็นสำเนาของแอปเอง (`%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local`) ในนั้นมี `docker-secrets-engine\engine.sock` เก่าค้างอยู่ Docker จึงลบและสร้าง socket ไม่ได้; `Docker\run` ที่มี socket ค้างก็ให้อาการเดียวกัน
+- แก้: ปิด Docker Desktop แล้วเปิดจาก Start menu หรือ Terminal ปกติ; ถ้ายังไม่ขึ้น เปลี่ยนชื่อ `%LOCALAPPDATA%\Docker\run` และ `%LOCALAPPDATA%\docker-secrets-engine` จาก Terminal ปกติ (เช่นต่อท้าย `.stale-<วันที่>`) แล้วเปิดใหม่ **ห้ามกด "Reset to factory defaults"** เพราะล้างการตั้งค่าและอาจล้าง volume ด้วย; ถ้ากังวลให้คัดลอก `docker_data.vhdx` ไว้ก่อน
 - เปิด Docker แล้ว container ของโปรเจกต์อื่นที่ตั้ง restart ไว้จะเปิดเองด้วย
 
 ## หน้าคำขอยืนยันสถานะบอกว่าบันทึกลงบล็อกเชนแล้ว แต่ใบยังไม่ขึ้นเชน (2026-12-28)
