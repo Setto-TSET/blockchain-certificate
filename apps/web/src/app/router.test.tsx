@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -40,6 +40,18 @@ function renderAt(path: string, role: Profile['role'], memberships: Membership[]
 }
 
 const issuerOf = (id: string): Membership => ({ institution_id: id, member_role: 'issuer', institution_name: 'มหาวิทยาลัยตัวอย่าง' })
+
+// The pages these tests open are loaded first: on a busy computer the first import of a lazy() page takes longer
+// than the 1000 ms that findBy and vi.waitFor wait, which should cover only the rendering.
+beforeAll(async () => {
+  await Promise.all([
+    import('../features/public/HomePage'), import('../features/public/LegalPage'),
+    import('../features/me/ProfilePage'), import('../features/me/DocumentsPage'),
+    import('../features/institution/TabbedPages'), import('../features/institution/CertificatesPage'),
+    import('../features/institution/IssuePage'), import('../features/institution/InstitutionDashboardPage'),
+    import('../features/institution/AuditPage'),
+  ])
+}, 60_000)
 
 describe('navigation rules', () => {
   it.each([
