@@ -26,7 +26,7 @@ const TEXT: [string, string][] = [
   ...['paper', 'surface', 'surface-sunk'].flatMap((bg) => ['ink', 'ink-soft', 'muted', 'seal', 'amber', 'void'].map((t): [string, string] => [t, bg])),
   ['ink', 'brand'], ['ink', 'picked'],
   ['on-primary', 'primary'], ['on-primary', 'primary-hover'], ['on-primary', 'seal'], ['on-void', 'void'],
-  ['on-dark', 'deep'], ['mint', 'deep'], ['deep', 'mint'],
+  ['on-dark', 'deep'], ['mint', 'deep'],
   ['album-1-ink', 'album-1'], ['album-2-ink', 'album-2'], ['album-3-ink', 'album-3'], ['album-4-ink', 'album-4'],
 ]
 

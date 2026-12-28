@@ -56,9 +56,9 @@ export const countText = (c: Count | null) => (c ? `${c.n.toLocaleString('th-TH'
 
 /** Everything that waits, longest first. The menu, ภาพรวม and the page itself share what was loaded.
  *  `held`: an answer that is on its way. The API saves it before it replies, so a list read in between has it no more; here it stays. */
-export function useRequests(enabled = true, held?: Req) {
+export function useRequests(held?: Req) {
   const qc = useQueryClient()
-  const often = { enabled, staleTime: EVERY, refetchInterval: EVERY, refetchOnWindowFocus: true }
+  const often = { staleTime: EVERY, refetchInterval: EVERY, refetchOnWindowFocus: true }
   const parts = {
     doc: useQuery({ ...docQuery, ...often }),
     inst: useQuery<Part>({ queryKey: keyFor('inst'), queryFn: async () => ({ reqs: (await listInstitutionsForAdmin('pending')).map((inst): Req => ({ kind: 'inst', inst })), full: false }), ...often }),

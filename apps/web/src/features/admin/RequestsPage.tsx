@@ -48,7 +48,7 @@ export function RequestsPage() {
   const [run, setRun] = useState<{ list: Req[]; n: number } | null>(null)
   const [end, setEnd] = useState<{ approve: boolean; end: BatchEnd } | null>(null)
   const sending = run !== null || sent?.busy === true
-  const q = useRequests(true, sent && (sent.busy || idOf(sent.req) === wanted) ? sent.req : undefined)
+  const q = useRequests(sent && (sent.busy || idOf(sent.req) === wanted) ? sent.req : undefined)
   const { profile } = useAuth()
   const { ensure, dialog } = useReauth()
   const wide = useWide()
@@ -155,7 +155,7 @@ export function RequestsPage() {
       setUnrecorded((u) => [...u, r])
       tellUnrecorded([{ req: r, code: res.data.unrecorded }])
     } else notifyResult(res, `${what} แล้ว${approve && r.kind === 'doc' ? ' และบันทึกลงบล็อกเชนแล้ว' : ''}`)
-    if (answered) setReasons(({ [id]: _, ...others }) => others)
+    if (answered) setReasons((all) => { const others = { ...all }; delete others[id]; return others })
     if (!still || !now.current) return null
     const next = now.current.shown[at] ?? now.current.shown[0]
     toDetail.current = next !== undefined

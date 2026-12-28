@@ -16,4 +16,4 @@ export function FilterChips<T extends string>({ label, value, chips, onChange, d
 }
 
 /** A number on mint, readable on every ground of both themes. */
-export const CountMark = ({ children }: { children: string }) => <span className="rounded-sm bg-mint px-2 leading-relaxed text-deep tabular">{children}</span>
+export const CountMark = ({ children }: { children: string }) => <span className="rounded-sm border border-deep bg-mint px-2 leading-relaxed text-deep tabular">{children}</span>
