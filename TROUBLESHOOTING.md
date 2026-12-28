@@ -153,3 +153,14 @@
 - อาการ: โค้ดใน `.then()` ของ `refetch()` ของ TanStack Query ทำงานก่อนที่จอจะมีข้อมูลใหม่
 - สาเหตุ: promise จบก่อนที่ React จะได้ข้อมูลและวาดใหม่
 - แก้: สิ่งที่ต้องทำหลังข้อมูลมาถึง ให้ทำใน effect (ตัวอย่าง `components/ui/LoadError.tsx`)
+
+## Docker Desktop เปิดไม่ขึ้นบน Windows เพราะ socket ค้าง (2026-12-28)
+- อาการ: Docker Desktop ขึ้นกล่อง error ตอนเปิด `docker` ต่อไม่ได้; เกิดซ้ำบนเครื่องนี้ (9 พ.ย., 9 ธ.ค., 28 ธ.ค.)
+- สาเหตุ: ไฟล์ socket เก่าค้างใน `%LOCALAPPDATA%\Docker\run` และ `%LOCALAPPDATA%\docker-secrets-engine`
+- แก้: ปิด Docker Desktop, เปลี่ยนชื่อสองโฟลเดอร์นั้น (เช่นต่อท้าย `.stale-<วันที่>`) แล้วเปิดใหม่ **ห้ามกด "Reset to factory defaults"** เพราะล้างการตั้งค่าและอาจล้าง volume ด้วย; ถ้ากังวลให้คัดลอก `docker_data.vhdx` ไว้ก่อน
+- เปิด Docker แล้ว container ของโปรเจกต์อื่นที่ตั้ง restart ไว้จะเปิดเองด้วย
+
+## หน้าคำขอยืนยันสถานะบอกว่าบันทึกลงบล็อกเชนแล้ว แต่ใบยังไม่ขึ้นเชน (2026-12-28)
+- อาการ: กด "ยืนยัน" หรือ "ลองอีกครั้ง" แล้วขึ้นว่าสำเร็จ แต่ใบเป็น `pending` ไม่มี `tx_hash` หน้าตรวจสอบหาไม่พบ; โหมดเดโมไม่แสดงอาการ
+- สาเหตุ: `review-file` ตอบ 200 พร้อม `anchor` แม้ `anchor.status` เป็น `pending` หรือ `failed` แต่เว็บดูแค่ว่ามี `anchor`
+- แก้: `services/admin.ts` อ่าน `anchor.status` แล้วถือว่ายังไม่บันทึก (`chain_pending` / `anchor_failed`); ใบที่ค้างให้ `reconcile-txs` ปิดธุรกรรมก่อน แล้วกด "ลองอีกครั้ง"
