@@ -484,7 +484,7 @@ describe('what is on the screen is what is so', () => {
 
   it.each([
     ['a success', { ok: true, data: { user_id: member().id, is_active: false } } as const, 'ระงับบัญชีแล้ว', 'ธนกร ศรีวัฒน์'],
-    ['a failure', { ok: false, code: 'network_error' } as const, msgOf('network_error').title, '"ธนกร ศรีวัฒน์" ไม่สำเร็จ'],
+    ['a failure', { ok: false, code: 'network_error' } as const, msgOf('network_error').title, 'ระงับบัญชี "ธนกร ศรีวัฒน์" ไม่สำเร็จ'],
   ])('%s that arrives after the panel was closed says whose it is', async (_, result, title, detail) => {
     people(member())
     const sent = held<Awaited<ReturnType<typeof setUserSuspended>>>()
@@ -503,7 +503,7 @@ describe('what is on the screen is what is so', () => {
 
   it.each([
     ['a success', { ok: true, data: { id: 'i1', status: 'suspended', tx_hash: '0x2' } } as const, 'ยกเลิกสถานะสถาบันแล้ว', 'โรงเรียนตัวอย่างวิทยา'],
-    ['a failure', { ok: false, code: 'network_error' } as const, msgOf('network_error').title, '"โรงเรียนตัวอย่างวิทยา" ไม่สำเร็จ'],
+    ['a failure', { ok: false, code: 'network_error' } as const, msgOf('network_error').title, 'ยกเลิกสถานะ "โรงเรียนตัวอย่างวิทยา" ไม่สำเร็จ'],
   ])('%s about an institution does too', async (_, result, title, detail) => {
     vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
     const sent = held<Awaited<ReturnType<typeof setInstitutionApproval>>>()
@@ -535,7 +535,8 @@ describe('what is on the screen is what is so', () => {
     await user.click(box.getByRole('button', { name: 'ยกเลิกสถานะ' }))
     expect(await box.findByText('ยกเลิกสถานะแล้ว')).toBeInTheDocument()
     expect(box.queryByText('ต้องการยกเลิกสถานะหรือไม่')).toBeNull()
-    expect(notices(msgOf(code).title)).toBeGreaterThan(0)
+    expect(told(msgOf(code).title, '"โรงเรียนตัวอย่างวิทยา"')).toBe(true)
+    expect(told(msgOf(code).title, '" ไม่สำเร็จ')).toBe(false)
   })
 
   it('after a failure from the API the account is read again', async () => {
@@ -606,5 +607,63 @@ describe('what is on the screen is what is so', () => {
     await user.click(await box.findByRole('button', { name: 'ระงับบัญชี' }))
     await user.click(box.getByRole('button', { name: 'ระงับบัญชี' }))
     expect(await box.findByRole('button', { name: 'คืนสถานะ' })).toBeInTheDocument()
+  })
+
+  it('a right that could not be given keeps its warning, its question and its button until it is given', async () => {
+    const stuck = inst({ wallet_address: null })
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([stuck])
+    vi.mocked(setInstitutionApproval)
+      .mockImplementationOnce(async () => {
+        vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()]) // the address was saved before the chain failed
+        return { ok: false, code: 'internal_error' }
+      })
+      .mockResolvedValue({ ok: true, data: { id: 'i1', status: 'approved', tx_hash: '0x3' } })
+    const user = userEvent.setup()
+    wrap('/admin/institutions?id=i1')
+    const box = await panel(stuck.name)
+    await user.click(box.getByRole('button', { name: 'ยืนยันสถานะ' }))
+    await user.click(box.getByRole('button', { name: 'ยืนยัน' }))
+    await waitFor(() => expect(listInstitutionsForAdmin).toHaveBeenCalledTimes(2))
+    await act(() => new Promise((r) => setTimeout(r, 20))) // the new read is on the screen
+    expect(box.getByText(/ยังไม่ได้รับสิทธิ์ออกเกียรติบัตรบนบล็อกเชน/)).toBeInTheDocument()
+    expect(box.getByRole('alert')).toBeInTheDocument()
+    await user.click(box.getByRole('button', { name: 'ยืนยัน' }))
+    expect(setInstitutionApproval).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(box.queryByText(/ยังไม่ได้รับสิทธิ์/)).toBeNull())
+    expect(box.queryByRole('button', { name: 'ยืนยันสถานะ' })).toBeNull()
+  })
+
+  it('a question about a request closes when somebody else has answered it', async () => {
+    const waiting = inst({ status: 'pending', approved_at: null, wallet_address: null })
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([waiting])
+    const user = userEvent.setup()
+    wrap('/admin/institutions?id=i1')
+    const box = await panel(waiting.name)
+    await user.click(box.getByRole('button', { name: 'ยืนยันสถานะ' }))
+    vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst({ status: 'suspended', approved_at: null, wallet_address: null })])
+    await act(() => client.invalidateQueries({ queryKey: ['admin-institutions'] }))
+    await waitFor(() => expect(box.queryByRole('heading', { level: 3 })).toBeNull())
+    expect(setInstitutionApproval).not.toHaveBeenCalled()
+  })
+
+  it('a success keeps what was read during the identity check, also when reading again fails', async () => {
+    people(member())
+    const check = held<boolean>()
+    ensure.mockReturnValueOnce(check.promise)
+    vi.mocked(setUserSuspended).mockImplementation(async () => {
+      vi.mocked(getUser).mockRejectedValue(new Error('network_error'))
+      return { ok: true, data: { user_id: member().id, is_active: false } }
+    })
+    const user = userEvent.setup()
+    wrap(`/admin/users?id=${member().id}`)
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ระงับบัญชี' }))
+    await user.click(box.getByRole('button', { name: 'ระงับบัญชี' }))
+    people(member({ university: 'ม.ใหม่' }))
+    await act(() => client.invalidateQueries({ queryKey: ['admin-users', 'one'] }))
+    expect(await box.findByText('ม.ใหม่')).toBeInTheDocument()
+    await act(async () => check.done(true))
+    expect(await box.findByRole('button', { name: 'คืนสถานะ' })).toBeInTheDocument()
+    expect(box.getByText('ม.ใหม่')).toBeInTheDocument()
   })
 })

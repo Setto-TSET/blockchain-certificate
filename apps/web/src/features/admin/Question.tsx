@@ -18,20 +18,20 @@ type Reason = { label: string; value: string; onChange: (v: string) => void; req
 /**
  * A question in the page or panel it is about, with no dialog on top. Its heading takes the focus. `onYes` answers with the code of what went
  * wrong; `still()` says whether the question is still on the screen. What went wrong is told here when the question can no longer show it,
- * with `failed` to say what it was about. `moot`: what it asks no longer fits, so it closes once nothing is being sent.
+ * with `subject` to say whom it was about. `moot`: what it asks no longer fits, so it closes once nothing is being sent.
  */
-export function Question({ title, children, yes, danger = false, doing, reason, failed, moot = false, onYes, onNo }: {
-  title: string; children?: ReactNode; yes: string; danger?: boolean; doing?: string; reason?: Reason; failed?: string; moot?: boolean; onYes: (still: () => boolean) => Promise<string | null>; onNo: () => void
+export function Question({ title, children, yes, danger = false, doing, reason, subject, moot = false, onYes, onNo }: {
+  title: string; children?: ReactNode; yes: string; danger?: boolean; doing?: string; reason?: Reason; subject?: string; moot?: boolean; onYes: (still: () => boolean) => Promise<string | null>; onNo: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const live = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => { live.current = true; heading.current?.focus(); return () => { live.current = false } }, [])
-  const tell = (code: string) => notifyResult({ ok: false, code }, '', failed)
+  const tell = (code: string, about = subject && `${yes} "${subject}" ไม่สำเร็จ`) => notifyResult({ ok: false, code }, '', about)
   useEffect(() => {
     if (!moot || busy) return
-    if (error) tell(error)
+    if (error) tell(error, subject && `"${subject}"`) // the change may be what the screen now shows: not said to have failed
     onNo()
   }, [moot, busy]) // eslint-disable-line react-hooks/exhaustive-deps -- once, when it stops fitting
   const submit = async (e: FormEvent) => {

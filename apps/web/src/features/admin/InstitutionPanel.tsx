@@ -21,10 +21,18 @@ export function InstitutionPanel({ inst, ensure }: { inst: AdminInstitution; ens
   const [sending, setSending] = useState(false)
   const counts = useQuery({ queryKey: ['admin-institutions', 'counts', inst.id], queryFn: () => institutionCounts(inst.id) })
   const site = siteOf(inst.website)
-  /** Confirmed in the database, but never on the blockchain: confirming again sets the address and gives the right there. */
-  const noRight = inst.status === 'approved' && inst.wallet_address === null
+  // The API saves the address before it gives the right, so after a failure an address says nothing: remembered here until one succeeds.
+  const [rightFailed, setRightFailed] = useState(false)
+  /** Confirmed in the database, but without the right on the blockchain: confirming again gives it there. */
+  const noRight = inst.status === 'approved' && (inst.wallet_address === null || rightFailed)
   const can = { approve: inst.status !== 'approved' || noRight, suspend: inst.status === 'approved' }
-  const about = { failed: `"${inst.name}" ไม่สำเร็จ`, moot: ask !== null && !can[ask], onNo: close }
+  // A question holds for the status it was asked about.
+  const [askedAt, setAskedAt] = useState(inst.status)
+  const openerNow = (k: 'approve' | 'suspend') => {
+    const o = opener(k)
+    return { ...o, onClick: () => { setAskedAt(inst.status); o.onClick() } }
+  }
+  const about = { subject: inst.name, moot: ask !== null && (inst.status !== askedAt || !can[ask]), onNo: close }
   /** After any answer of the API, also a failure: the reply may be all that was lost. */
   const reread = () => {
     void qc.invalidateQueries({ queryKey: ['admin-requests'] })
@@ -38,6 +46,7 @@ export function InstitutionPanel({ inst, ensure }: { inst: AdminInstitution; ens
     // A request is answered as on its own page, so an answer somebody gave in the meantime is not written over.
     const r = inst.status === 'pending' ? await answer({ kind: 'inst', inst }, approve, '') : await setInstitutionApproval(inst.id, approve, approve ? undefined : reason.trim())
     setSending(false)
+    if (approve && (r.ok || noRight)) setRightFailed(!r.ok)
     if (!r.ok && r.code !== 'already_reviewed') { void reread(); return r.code }
     if (r.ok) {
       notifySuccess(approve ? 'ยืนยันสถานะสถาบันแล้ว' : 'ยกเลิกสถานะสถาบันแล้ว', inst.name)
@@ -78,10 +87,10 @@ export function InstitutionPanel({ inst, ensure }: { inst: AdminInstitution; ens
         </Question>
       ) : (
         <div className="flex flex-col gap-3">
-          {(inst.status !== 'approved' || noRight) && <Button {...opener('approve')}>ยืนยันสถานะ</Button>}
+          {(inst.status !== 'approved' || noRight) && <Button {...openerNow('approve')}>ยืนยันสถานะ</Button>}
           {inst.status === 'pending' && <p>ถ้าต้องการปฏิเสธ <Link to={`/admin/requests?tab=inst&id=${inst.id}`} className="inline-flex min-h-11 items-center font-medium underline">เปิดคำขอของสถาบันนี้</Link></p>}
           {noRight && <hr className="my-1 border-rule" />}
-          {inst.status === 'approved' && <Button variant="secondary" className="border-void text-void" {...opener('suspend')}>ยกเลิกสถานะ</Button>}
+          {inst.status === 'approved' && <Button variant="secondary" className="border-void text-void" {...openerNow('suspend')}>ยกเลิกสถานะ</Button>}
         </div>
       )}
     </>

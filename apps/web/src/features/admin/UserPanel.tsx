@@ -45,7 +45,7 @@ function Account({ user, ensure, onDeleted }: { user: AdminUser; ensure: () => P
   const active = user.is_active
   const can: Record<Act, boolean> = { verify: canVerify, suspend: canTouch && active, restore: canTouch && !active, delete: canTouch }
   const toggle: Act = active ? 'suspend' : 'restore'
-  const about = { failed: `"${user.name}" ไม่สำเร็จ`, moot: ask !== null && !can[ask], onNo: close }
+  const about = { subject: user.name, moot: ask !== null && !can[ask], onNo: close }
   /** After any answer of the API, also a failure: the reply may be all that was lost. */
   const reread = (users: QueryKey = ['admin-users']) => {
     void qc.invalidateQueries({ queryKey: ['admin-requests'] })
@@ -62,7 +62,9 @@ function Account({ user, ensure, onDeleted }: { user: AdminUser; ensure: () => P
     // Closing here: the list only, so the panel does not turn into "not found" on its way out.
     if (act === 'delete' && still()) { onDeleted(); void reread(['admin-users', 'page']); return null }
     // What is now so goes in first: it stays on the screen if reading again fails.
-    if (act !== 'delete') qc.setQueryData<AdminUser>(['admin-users', 'one', user.id], { ...user, ...(act === 'verify' ? { verified_at: new Date().toISOString() } : { is_active: act === 'restore' }) })
+    // Onto what is in the cache now: the account may have been read again since the press.
+    const now = act === 'verify' ? { verified_at: new Date().toISOString() } : { is_active: act === 'restore' }
+    if (act !== 'delete') qc.setQueryData<AdminUser | null>(['admin-users', 'one', user.id], (old) => (old === null ? null : { ...(old ?? user), ...now }))
     // Awaited, so the question does not give way to buttons of the old state.
     await reread()
     setReason('')
