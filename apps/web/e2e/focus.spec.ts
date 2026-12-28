@@ -49,6 +49,11 @@ for (const size of [[375, 667], [1280, 500]] as const) {
     const { reached, covered } = await walk(page, 'Shift+Tab', 6)
     expect(covered).toEqual([])
     expect(reached.length).toBe(6) // two tick boxes, four filters
+    // The room for the bar is only for what comes after it: a button in the bar must not move the page.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const before = await page.evaluate(() => scrollY)
+    await page.getByRole('button', { name: 'ยกเลิก' }).focus()
+    expect(await page.evaluate(() => scrollY)).toBe(before)
   })
 }
 

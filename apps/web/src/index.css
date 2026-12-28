@@ -156,6 +156,9 @@ p, li { text-wrap: pretty; }
 :root:has([data-sticky-actions]) { scroll-padding-bottom: calc(var(--bar-h, 0px) + 6rem); }
 /* Nor behind the header that stays at the top, on the way back up (ZoneLayout). */
 :root:has([data-sticky-header]) { scroll-padding-top: 5rem; }
+/* Nor behind the bar with the count (DocumentsPage). Only while the focus is after that bar: a button in it must not move the page.
+   Not scroll-margin on the controls: Chromium 143 does not use it for the focus. */
+:root:has([data-picking-bar] ~ :not(dialog):focus-within) { scroll-padding-top: 19rem; }
 ::selection { background: var(--brand); color: var(--ink); }
 body { font-size: 1rem; }
 @media (min-width: 768px) { body { font-size: 1.125rem; } }
