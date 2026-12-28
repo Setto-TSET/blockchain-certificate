@@ -21,9 +21,11 @@ const live = file({ id: 'c1', source: 'ipfs', name: 'ค่ายวิทย์
 const gone = file({ id: 'f2', name: 'เก่า.png', kind: 'image', deleted_at: '2026-12-20T00:00:00Z', purge_at: '2027-01-19T00:00:00Z' })
 
 let active: LibraryFile[], trash: LibraryFile[]
+let client: QueryClient
 function wrap(at = '/admin/files') {
   const router = createMemoryRouter([{ path: '/admin/files', element: <><FilesPage /><Toaster /></> }], { initialEntries: [at] })
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>)
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>)
   return router
 }
 const rows = async () => within(await screen.findByRole('table')).getAllByRole('row').slice(1)
@@ -234,4 +236,54 @@ it('a trash that is cut does not give an exact number', async () => {
   trash = Array.from({ length: LIBRARY_LIMIT }, (_, i) => ({ ...gone, id: `g${i}` }))
   wrap()
   expect(await screen.findByRole('button', { name: 'ถังขยะ (1,000+)' })).toBeInTheDocument()
+})
+
+it.each([
+  ['moved to the trash', '/admin/files', 'ย้าย ผลงาน.pdf ไปถังขยะ'],
+  ['restored', '/admin/files?view=trash', 'กู้คืน เก่า.png'],
+])('a file that is %s: the requests are read again too', async (what, at, name) => {
+  vi.mocked(manageLibraryFile).mockResolvedValue({ ok: true, data: { id: 'x', action: 'x' } })
+  const user = userEvent.setup()
+  wrap(at)
+  client.setQueryData(['admin-requests', 'doc'], { reqs: [], full: false })
+  await user.click(await screen.findByRole('button', { name }))
+  if (what === 'moved to the trash') await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'ย้ายไปถังขยะ' }))
+  await waitFor(() => expect(client.getQueryState(['admin-requests', 'doc'])?.isInvalidated).toBe(true))
+})
+
+/** An identity check that answers when the test says so. */
+const slowCheck = () => {
+  let done!: (ok: boolean) => void
+  ensure.mockImplementationOnce(() => new Promise<boolean>((r) => { done = r }))
+  return (ok = true) => act(async () => done(ok))
+}
+
+it.each(['cancel', 'close'])('%s while the identity is being checked: nothing is sent, and the next question is not busy', async (how) => {
+  const check = slowCheck()
+  const user = userEvent.setup()
+  wrap()
+  await user.click(await screen.findByRole('button', { name: 'ย้าย ผลงาน.pdf ไปถังขยะ' }))
+  const dialog = screen.getByRole('dialog')
+  await user.click(within(dialog).getByRole('button', { name: 'ย้ายไปถังขยะ' }))
+  if (how === 'cancel') await user.click(within(dialog).getByRole('button', { name: 'ยกเลิก' }))
+  else await act(async () => { dialog.dispatchEvent(new Event('close')) }) // what Escape ends in
+  await user.click(screen.getByRole('button', { name: 'ย้าย ผลงาน.pdf ไปถังขยะ' }))
+  expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'ย้ายไปถังขยะ' })).toBeEnabled()
+  await check()
+  expect(manageLibraryFile).not.toHaveBeenCalled()
+})
+
+it('busy from the press on: a second press does not send twice', async () => {
+  vi.mocked(manageLibraryFile).mockResolvedValue({ ok: true, data: { id: 'x', action: 'x' } })
+  const check = slowCheck()
+  const user = userEvent.setup()
+  wrap()
+  await user.click(await screen.findByRole('button', { name: 'ย้าย ผลงาน.pdf ไปถังขยะ' }))
+  const button = within(screen.getByRole('dialog')).getByRole('button', { name: 'ย้ายไปถังขยะ' })
+  await user.click(button)
+  expect(button).toHaveAttribute('aria-busy', 'true')
+  await user.click(button)
+  await check()
+  expect(ensure).toHaveBeenCalledOnce()
+  expect(manageLibraryFile).toHaveBeenCalledOnce()
 })

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { supabase } from '../lib/supabase'
-import { getUser, institutionCounts, listUsers, type UserFilter } from './admin'
+import { getUser, institutionCounts, listInstitutionsForAdmin, listUsers, type UserFilter } from './admin'
 
 vi.mock('../lib/supabase', () => ({ supabase: { from: vi.fn() } }))
 
@@ -63,5 +63,13 @@ describe('getUser', () => {
     expect(await getUser('x')).toBeNull()
     db({ data: null, error: { code: '42501' } })
     await expect(getUser('u1')).rejects.toMatchObject({ code: '42501' })
+  })
+})
+
+describe('listInstitutionsForAdmin', () => {
+  it('leaves out the issuer of the platform itself', async () => {
+    const calls = db({})
+    await listInstitutionsForAdmin()
+    expect(calls).toContainEqual(['eq', 'is_platform', false])
   })
 })

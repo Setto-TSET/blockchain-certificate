@@ -61,6 +61,7 @@ export function InstitutionsPage() {
       <PageHeader title={TITLE} />
       <TextField label="ค้นหา" type="search" placeholder="ชื่อสถาบัน เว็บไซต์ หรืออีเมล" value={text} onChange={(e) => setText(e.target.value)} />
       <FilterChips label="กรองตามสถานะ" value={status} onChange={setStatus} chips={FILTERS.map((s) => ({ id: s, label: s === 'all' ? 'ทั้งหมด' : INST_STATUS_LABEL[s], count: q.data ? inStatus(s).length : null }))} />
+      {q.isRefetchError && <LoadError onRetry={q.refetch} />}
       {q.isPending ? <SkeletonRows />
         : q.isLoadingError ? <LoadError onRetry={q.refetch} />
           : shown.length === 0 ? (

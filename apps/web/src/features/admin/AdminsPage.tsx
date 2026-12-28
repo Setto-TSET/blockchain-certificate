@@ -36,6 +36,11 @@ export function AdminsPage() {
   // A dialog that is locked does not stop Back: what fails after the page is left is told as a notice.
   const live = useRef(false)
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
+  // `press` moves on when a question is closed: an identity check still running then sends nothing.
+  const press = useRef(0)
+  const closed = () => { press.current++; setPhase(null) }
+  const closeAdd = () => { closed(); setAdding(false) }
+  const closeRemove = () => { closed(); setRemoving(null) }
   const gone = removing !== null && q.data !== undefined && !q.data.some((u) => u.id === removing.id && u.role === 'platform_admin')
   // Somebody else removed them, or only the reply was lost. The change may be what the screen now shows: not said to have failed.
   useEffect(() => {
@@ -49,11 +54,17 @@ export function AdminsPage() {
     if (!mail) return setError('invalid_email')
     setError(null)
     setPhase('checking')
-    if (!(await ensure())) { setPhase(null); return setError('reauth_required') }
+    const mine = press.current
+    const ok = await ensure()
+    if (mine !== press.current || !live.current) return // closed, or the page left, while the identity was checked: that was the answer
+    if (!ok) { setPhase(null); return setError('reauth_required') }
     setPhase('sending')
     const r = await managePlatformAdmin(action, mail)
     // After any answer, also a failure: the reply may be all that was lost.
-    const reread = () => qc.invalidateQueries({ queryKey: ['admin-staff'] })
+    const reread = () => {
+      void qc.invalidateQueries({ queryKey: ['admin-requests'] }) // a member who is now staff waits no more
+      return qc.invalidateQueries({ queryKey: ['admin-staff'] })
+    }
     if (!r.ok) {
       void reread()
       if (!live.current) notifyResult(r, '', `${action === 'add' ? 'เพิ่มเจ้าหน้าที่ระบบ' : 'ถอดเจ้าหน้าที่ระบบ'} "${action === 'add' ? mail : removing?.name}" ไม่สำเร็จ`)
@@ -91,7 +102,7 @@ export function AdminsPage() {
               <span className="min-w-0 flex-1">
                 <span className="block wrap-anywhere font-medium">{u.name}</span>
                 <span className="block wrap-anywhere text-ink-soft">{u.email}</span>
-                <span className="block">{USER_ROLE_LABEL[u.role]}<span className="max-sm:hidden"> · </span><span className="max-sm:block">ตั้งแต่ {thaiDate(u.created_at)}</span></span>
+                <span className="block">{USER_ROLE_LABEL[u.role]}<span className="max-sm:hidden"> · </span><span className="max-sm:block">สมัครเมื่อ {thaiDate(u.created_at)}</span></span>
               </span>
               {u.id === profile?.id ? <span className="font-medium">คุณ</span>
                 : canRemove(u) && <button type="button" onClick={() => { setError(null); setRemoving(u) }} aria-label={`ถอด ${u.name}`} className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium underline">ถอด</button>}
@@ -100,20 +111,20 @@ export function AdminsPage() {
         </ul>
       )}
 
-      <Dialog side open={adding} locked={busy} title="เพิ่มเจ้าหน้าที่ระบบ" onClose={() => setAdding(false)}>
+      <Dialog side open={adding} locked={busy} title="เพิ่มเจ้าหน้าที่ระบบ" onClose={closeAdd}>
         <form noValidate onSubmit={add} className="flex flex-col gap-4">
-          <TextField label="อีเมล" type="email" autoComplete="off" value={email} readOnly={busy} onChange={(e) => setEmail(e.target.value)} hint="ถ้ายังไม่มีบัญชี ระบบจะส่งอีเมลให้ตั้งรหัสผ่าน" />
+          <TextField label="อีเมล" type="email" autoComplete="off" value={email} readOnly={phase !== null} onChange={(e) => setEmail(e.target.value)} hint="ถ้ายังไม่มีบัญชี ระบบจะส่งอีเมลให้ตั้งรหัสผ่าน" />
           <FormError code={error} />
-          <Button type="submit" loading={busy} className="self-start">เพิ่มเจ้าหน้าที่ระบบ</Button>
+          <Button type="submit" loading={phase !== null} className="self-start">เพิ่มเจ้าหน้าที่ระบบ</Button>
         </form>
       </Dialog>
-      <Dialog open={removing !== null} locked={busy} title="ต้องการถอดเจ้าหน้าที่ระบบหรือไม่" onClose={() => setRemoving(null)}>
+      <Dialog open={removing !== null} locked={busy} title="ต้องการถอดเจ้าหน้าที่ระบบหรือไม่" onClose={closeRemove}>
         <p><span className="block wrap-anywhere font-medium">{removing?.name}</span><span className="block wrap-anywhere">{removing?.email}</span></p>
         <p>บัญชียังใช้งานได้ตามปกติ บทบาทจะกลับเป็น "{USER_ROLE_LABEL.learner}" และเข้าหน้าเจ้าหน้าที่ระบบไม่ได้อีก</p>
         <FormError code={error} />
         <div className="flex flex-wrap gap-3">
-          <Button loading={busy} onClick={() => { if (removing) void run('remove', removing.email) }}>ถอดเจ้าหน้าที่ระบบ</Button>
-          <Button variant="secondary" disabled={busy} onClick={() => setRemoving(null)}>ยกเลิก</Button>
+          <Button loading={phase !== null} onClick={() => { if (removing) void run('remove', removing.email) }}>ถอดเจ้าหน้าที่ระบบ</Button>
+          <Button variant="secondary" disabled={busy} onClick={closeRemove}>ยกเลิก</Button>
         </div>
       </Dialog>
       {dialog}

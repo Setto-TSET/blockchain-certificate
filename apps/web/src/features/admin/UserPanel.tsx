@@ -7,7 +7,7 @@ import { LoadError } from '../../components/ui/LoadError'
 import { SkeletonPage } from '../../components/ui/Skeleton'
 import { thaiDate } from '../../lib/format'
 import { USER_ROLE_LABEL } from '../../lib/labels'
-import { lastSeen, memberStatus } from '../../lib/memberStatus'
+import { lastSeen } from '../../lib/memberStatus'
 import { notifyResult, notifySuccess } from '../../lib/notify'
 import { getUser, manageUser, setUserSuspended, shortId, type AdminUser } from '../../services/admin'
 import { useAuth } from '../auth/useAuth'
@@ -46,11 +46,12 @@ function Account({ user, ensure, onDeleted }: { user: AdminUser; ensure: () => P
   const active = user.is_active
   const can: Record<Act, boolean> = { verify: canVerify, suspend: canTouch && active, restore: canTouch && !active, delete: canTouch }
   const toggle: Act = active ? 'suspend' : 'restore'
-  // The question about confirming holds for the status it was asked about: waiting, or rejected.
-  const status = memberStatus(user)
-  const [askedAt, setAskedAt] = useState(status)
+  // The question about confirming holds for what it was asked about: never rejected, or rejected at that time.
+  // Not memberStatus: that says "suspended" whatever was answered.
+  const rejected = user.verification_rejected_at ?? null
+  const [askedAt, setAskedAt] = useState(rejected)
   const verify = opener('verify')
-  const about = { subject: user.name, moot: ask !== null && (!can[ask] || (ask === 'verify' && status !== askedAt)), onNo: close }
+  const about = { subject: user.name, moot: ask !== null && (!can[ask] || (ask === 'verify' && rejected !== askedAt)), onNo: close }
   /** After any answer of the API, also a failure: the reply may be all that was lost. */
   const reread = (users: QueryKey = ['admin-users']) => {
     void qc.invalidateQueries({ queryKey: ['admin-requests'] })
@@ -62,7 +63,7 @@ function Account({ user, ensure, onDeleted }: { user: AdminUser; ensure: () => P
     if (!still()) return null // the panel was closed while the identity was checked: that was the answer
     const r = act === 'suspend' || act === 'restore' ? await setUserSuspended(user.id, act === 'suspend', act === 'suspend' ? reason.trim() || undefined : undefined)
       // A request is answered as on its own page, so an answer somebody gave in the meantime is not written over.
-      : act === 'verify' && status === 'pending' ? await answer({ kind: 'member', user }, true, '')
+      : act === 'verify' && !rejected ? await answer({ kind: 'member', user }, true, '')
         : await manageUser(act === 'delete' ? { action: 'delete', user_id: user.id } : { action: 'verify', user_id: user.id, approve: true })
     if (!r.ok) {
       if (r.code !== 'already_reviewed') { void reread(); return r.code }
@@ -111,7 +112,7 @@ function Account({ user, ensure, onDeleted }: { user: AdminUser; ensure: () => P
         <Question key={ask} {...about} title="ต้องการคืนสถานะบัญชีหรือไม่" yes="คืนสถานะ" onYes={(still) => send('restore', still)}><p>บัญชีจะกลับมาเข้าสู่ระบบได้ตามปกติ</p></Question>
       ) : (
         <div className="flex flex-col gap-3">
-          {canVerify && <Button {...verify} onClick={() => { setAskedAt(status); verify.onClick() }}>ยืนยันสถานะ</Button>}
+          {canVerify && <Button {...verify} onClick={() => { setAskedAt(rejected); verify.onClick() }}>ยืนยันสถานะ</Button>}
           {canVerify && canTouch && <hr className="my-1 border-rule" />}
           {canTouch && <Button variant="secondary" {...opener(toggle)}>{active ? 'ระงับบัญชี' : 'คืนสถานะ'}</Button>}
           {canTouch && <Button variant="secondary" className="border-void text-void" {...opener('delete')}>ลบบัญชี</Button>}

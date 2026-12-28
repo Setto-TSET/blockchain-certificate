@@ -80,6 +80,7 @@ export function UsersPage() {
         </SelectField>
       </div>
 
+      {q.isRefetchError && <LoadError onRetry={q.refetch} />}
       {q.isPending ? <SkeletonRows />
         : q.isLoadingError ? <LoadError onRetry={q.refetch} />
           : q.data.total === 0 ? (!asked ? <SkeletonRows /> :

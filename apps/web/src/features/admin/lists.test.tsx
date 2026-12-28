@@ -253,7 +253,7 @@ describe('/admin/users (book figs 41–44)', () => {
     await waitFor(() => expect(box.queryByRole('button', { name: 'ยกเลิก' })).toBeNull())
     expect(listUsers).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('table', { hidden: true })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'ลองอีกครั้ง', hidden: true })).toBeNull()
+    expect(await screen.findByRole('button', { name: 'ลองอีกครั้ง', hidden: true })).toBeInTheDocument() // and it says so
   })
 
   it('an account that somebody else deleted: the panel says it is gone', async () => {
@@ -611,6 +611,31 @@ describe('what is on the screen is what is so', () => {
     expect(stillWaiting).toHaveBeenCalledWith('member', member().id)
     expect(manageUser).not.toHaveBeenCalled()
     expect(box.queryByRole('heading', { level: 3 })).toBeNull()
+  })
+
+  it('a suspended member nobody had checked: an answer given meanwhile is not written over', async () => {
+    people(member({ is_active: false }))
+    vi.mocked(stillWaiting).mockResolvedValue(false)
+    const user = userEvent.setup()
+    wrap('/admin/users')
+    await press(user, 'ธนกร ศรีวัฒน์')
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ยืนยันสถานะ' }))
+    await user.click(box.getByRole('button', { name: 'ยืนยัน' }))
+    expect(await box.findByText('รายการนี้ถูกตรวจไปแล้ว')).toBeInTheDocument()
+    expect(manageUser).not.toHaveBeenCalled()
+  })
+
+  it('a suspended member rejected while the question is open: the question closes', async () => {
+    people(member({ is_active: false }))
+    const user = userEvent.setup()
+    wrap('/admin/users')
+    await press(user, 'ธนกร ศรีวัฒน์')
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ยืนยันสถานะ' }))
+    people(member({ is_active: false, verification_rejected_at: '2026-12-25T00:00:00Z' }))
+    await act(() => client.invalidateQueries({ queryKey: ['admin-users'] }))
+    await waitFor(() => expect(box.queryByRole('heading', { level: 3 })).toBeNull())
   })
 
   it('a member who was rejected before can still be verified, as a new decision', async () => {

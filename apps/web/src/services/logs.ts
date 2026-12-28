@@ -7,6 +7,7 @@ import type { Result } from '../features/auth/session'
 import type { Range } from '../components/ui/RangeFilter'
 import { callApi } from './api'
 import { actorNames } from './audit'
+import { total } from './dashboard'
 import { readAll } from './readAll'
 
 // /admin/logs (PROJECT_PLAN §12.14). Staff read each source table through RLS "staff read"; 0010 hides super_admin logins from platform_admin.
@@ -80,10 +81,11 @@ export async function getSummary(since?: string): Promise<Summary> {
     const q = supabase.from('chain_txs').select('status, gas_used', { count: 'exact' })
     return (since ? q.gte('created_at', since) : q).order('created_at').order('id').range(from, to)
   })
-  const [u, i, iss, rev, tx] = await Promise.all([count('profiles'), count('institutions'), certCount('issued_at'), certCount('revoked_at'), txs])
-  for (const r of [u, i, iss, rev]) if (r.error) throw r.error
+  const [newUsers, newInstitutions, issued, revoked, tx] = await Promise.all([
+    total(count('profiles')), total(count('institutions')), total(certCount('issued_at')), total(certCount('revoked_at')), txs,
+  ])
   return {
-    newUsers: u.count ?? 0, newInstitutions: i.count ?? 0, issued: iss.count ?? 0, revoked: rev.count ?? 0,
+    newUsers, newInstitutions, issued, revoked,
     txConfirmed: tx.filter((t) => t.status === 'confirmed').length,
     txFailed: tx.filter((t) => t.status === 'failed').length,
     gasUsed: tx.reduce((a, t) => a + (t.gas_used ?? 0), 0),

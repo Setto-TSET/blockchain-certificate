@@ -109,7 +109,7 @@ export function monthBars(rows: { status: CertStatus; issued_at: string | null; 
 
 type Counted = PromiseLike<{ count: number | null; error: unknown }>
 /** The total of a query with `head: true`. No total is an error, not a zero. */
-async function total(q: Counted): Promise<number> {
+export async function total(q: Counted): Promise<number> {
   const { count, error } = await q
   if (error) throw error
   if (count === null) throw new Error('count missing')
@@ -129,7 +129,7 @@ export async function getStaffNumbers(now = new Date()): Promise<StaffNumbers> {
   const [members, online, institutions, issued] = await Promise.all([
     total(accounts().in('role', CHECKED_ROLES)),
     total(accounts().gte('last_seen_at', new Date(now.getTime() - ONLINE_WINDOW_MS).toISOString())),
-    total(supabase.from('institutions').select('id', { count: 'exact', head: true }).eq('status', 'approved')),
+    total(supabase.from('institutions').select('id', { count: 'exact', head: true }).eq('status', 'approved').eq('is_platform', false)), // not the platform's own issuer (0021)
     total(supabase.from('certificates').select('id', { count: 'exact', head: true }).in('status', ISSUED_STATUSES)),
   ])
   return { members, online, institutions, issued }

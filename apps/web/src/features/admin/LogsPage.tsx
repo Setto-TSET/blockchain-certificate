@@ -192,7 +192,7 @@ export function LogsPage() {
 
       <div className="flex flex-col gap-4">
         {active.isPending && <SkeletonRows />}
-        {active.isLoadingError && <LoadError code={active.error.message === 'forbidden' ? 'forbidden' : 'network_error'} onRetry={active.refetch} />}
+        {active.isError && <LoadError code={active.error.message === 'forbidden' ? 'forbidden' : 'network_error'} onRetry={active.refetch} />}
 
         {isSite(tab) && site.data && (view.site.length ? (
           <Table key={list} head={tab === 'all' ? ['เวลา', 'หมวด', 'ผู้เกี่ยวข้อง', 'รายการ', 'รายละเอียด', 'สถานะ'] : ['เวลา', 'ผู้เกี่ยวข้อง', 'รายการ', 'รายละเอียด', 'สถานะ']} minWidth="60rem" lead="รายการ" rows={view.site.map((r) => [

@@ -25,6 +25,8 @@ export async function listInstitutionsForAdmin(status?: InstStatus): Promise<Adm
   const rows = await readAll((from, to) => {
     const q = supabase.from('institutions')
       .select('id, name, address, contact_email, website, status, created_at, approved_at, logo_url, wallet_address, verification_requests(id, status, created_at)', { count: 'exact' })
+      // Not the platform's own issuer (0021): stopping it would show every document staff checked as revoked.
+      .eq('is_platform', false)
     return (status ? q.eq('status', status) : q).order('created_at').order('id').range(from, to)
   })
   return rows.map(({ verification_requests, ...i }) => {

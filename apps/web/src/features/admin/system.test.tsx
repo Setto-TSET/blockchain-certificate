@@ -205,6 +205,42 @@ describe('/admin/admins', () => {
     expect(managePlatformAdmin).not.toHaveBeenCalled()
   })
 
+  it.each(['a removal', 'an addition'])('after %s the requests are read again too', async (what) => {
+    vi.mocked(managePlatformAdmin).mockResolvedValue(removedOk)
+    const user = userEvent.setup()
+    const { qc } = wrap(<AdminsPage />)
+    qc.setQueryData(['admin-requests', 'member'], { reqs: [], full: false })
+    if (what === 'a removal') await user.click((await askRemove(user)).getByRole('button', { name: 'ถอดเจ้าหน้าที่ระบบ' }))
+    else {
+      await user.click(screen.getByRole('button', { name: 'เพิ่มเจ้าหน้าที่ระบบ' }))
+      await user.type(screen.getByRole('textbox', { name: 'อีเมล' }), 'new@x.th{Enter}')
+    }
+    await waitFor(() => expect(qc.getQueryState(['admin-requests', 'member'])?.isInvalidated).toBe(true))
+  })
+
+  it.each(['a removal', 'an addition'])('%s whose question is closed during the identity check is not sent', async (what) => {
+    let answer!: (ok: boolean) => void
+    ensure.mockImplementationOnce(() => new Promise<boolean>((r) => { answer = r }))
+    const user = userEvent.setup()
+    wrap(<AdminsPage />)
+    if (what === 'a removal') {
+      const box = await askRemove(user)
+      const yes = box.getByRole('button', { name: 'ถอดเจ้าหน้าที่ระบบ' })
+      await user.click(yes)
+      expect(yes).toHaveAttribute('aria-busy', 'true')
+      await user.click(box.getByRole('button', { name: 'ยกเลิก' }))
+      expect((await askRemove(user)).getByRole('button', { name: 'ถอดเจ้าหน้าที่ระบบ' })).toBeEnabled()
+    } else {
+      await user.click(screen.getByRole('button', { name: 'เพิ่มเจ้าหน้าที่ระบบ' }))
+      const box = within(screen.getByRole('dialog'))
+      await user.type(box.getByRole('textbox', { name: 'อีเมล' }), 'new@x.th{Enter}')
+      expect(box.getByRole('button', { name: /เพิ่มเจ้าหน้าที่ระบบ/ })).toHaveAttribute('aria-busy', 'true')
+      await user.click(box.getByRole('button', { name: 'ปิด' }))
+    }
+    await act(async () => answer(true))
+    expect(managePlatformAdmin).not.toHaveBeenCalled()
+  })
+
   it('names the e-mail address after an addition', async () => {
     vi.mocked(managePlatformAdmin).mockResolvedValue({ ok: true, data: { user_id: 'n', role: 'platform_admin', invited: true } })
     const user = userEvent.setup()

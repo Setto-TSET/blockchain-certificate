@@ -57,6 +57,11 @@ export function FilesPage() {
   const [trashing, setTrashing] = useState<LibraryFile | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The identity check before a file goes to the trash. `press` moves on when the question goes away: its check then sends nothing.
+  const [checking, setChecking] = useState(false)
+  const press = useRef(0)
+  useEffect(() => () => { press.current++ }, [])
+  const closeTrash = () => { press.current++; setChecking(false); setTrashing(null) }
 
   const active = useQuery({ queryKey: ['library', 'active'], queryFn: () => listLibrary('active'), enabled: view === 'active' })
   const trash = useQuery({ queryKey: ['library', 'trash'], queryFn: () => listLibrary('trash') }) // also for the number on its button
@@ -70,7 +75,10 @@ export function FilesPage() {
     touched.current = null
     focusHeading()
   }, [trashing, files.data])
-  const reread = () => qc.invalidateQueries({ queryKey: ['library'] })
+  const reread = () => {
+    void qc.invalidateQueries({ queryKey: ['admin-requests'] }) // a waiting document may have left the trash, or gone into it
+    return qc.invalidateQueries({ queryKey: ['library'] })
+  }
   /** What did not work names its file: several rows look alike. The list is read again, so that a file that is gone leaves it. */
   const failed = (f: LibraryFile, r: { ok: false; code: string }) => {
     notifyResult(r, '', `"${f.name}"`)
@@ -102,7 +110,12 @@ export function FilesPage() {
   const confirmTrash = async () => {
     if (!trashing) return
     setError(null)
-    if (!(await ensure())) return setError('reauth_required')
+    const mine = press.current
+    setChecking(true)
+    const ok = await ensure()
+    if (mine !== press.current) return // closed while the identity was checked: that was the answer
+    setChecking(false)
+    if (!ok) return setError('reauth_required')
     setBusy(keyOf(trashing))
     const r = await manageLibraryFile(trashing.source, trashing.id, 'delete')
     touched.current = keyOf(trashing)
@@ -162,6 +175,7 @@ export function FilesPage() {
         </SelectField>
       </div>
 
+      {files.isRefetchError && <LoadError code={files.error.message === 'forbidden' ? 'forbidden' : 'network_error'} onRetry={files.refetch} />}
       {files.isPending ? <SkeletonRows />
         : files.isLoadingError ? <LoadError code={files.error.message === 'forbidden' ? 'forbidden' : 'network_error'} onRetry={files.refetch} />
           : (
@@ -178,12 +192,12 @@ export function FilesPage() {
             </>
           )}
 
-      <Dialog open={trashing !== null} locked={busy !== null} title="ย้ายไฟล์ไปถังขยะ" onClose={() => setTrashing(null)}>
+      <Dialog open={trashing !== null} locked={busy !== null} title="ย้ายไฟล์ไปถังขยะ" onClose={closeTrash}>
         <p>"{trashing?.name}" จะหายจากแฟ้มสะสมผลงานและหน้าตรวจสอบทันที กู้คืนได้ภายใน 30 วัน หลังจากนั้นระบบจะลบถาวรและกู้คืนไม่ได้</p>
         <FormError code={error} />
         <div className="flex flex-wrap gap-3">
-          <Button loading={busy !== null} onClick={() => void confirmTrash()}>ย้ายไปถังขยะ</Button>
-          <Button variant="secondary" disabled={busy !== null} onClick={() => setTrashing(null)}>ยกเลิก</Button>
+          <Button loading={checking || busy !== null} onClick={() => void confirmTrash()}>ย้ายไปถังขยะ</Button>
+          <Button variant="secondary" disabled={busy !== null} onClick={closeTrash}>ยกเลิก</Button>
         </div>
       </Dialog>
       {dialog}
