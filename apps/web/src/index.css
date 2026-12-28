@@ -17,66 +17,66 @@
 /* Logo and large numerals only (DESIGN_SYSTEM §3): it has no Thai. */
 @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url("./assets/fonts/instrument-serif-latin-italic.woff2") format("woff2"); }
 
-/* DESIGN_SYSTEM.md §2: the only place colour values live (teal acts, lilac labels, blue is "verified": D-086). theme.test.ts checks every pair. */
+/* DESIGN_SYSTEM.md §2: the only place colour values live (the owner's five colours, teal acts and labels, blue is "verified": D-088). theme.test.ts checks every pair. */
 :root, [data-theme="light"] {
   color-scheme: light;
-  --surface: #F7F6FC;       /* page ground */
+  --surface: #EFF5F9;       /* page ground */
   --paper: #FFFFFF;         /* cards, tables, inputs */
-  --surface-sunk: #E9E6F6;
-  --ink: #0F2F2E;
-  --ink-soft: #4A5A63;      /* not on brand: 4.43:1 there */
-  --muted: #4A5A63;
-  --rule: #DAD6EC;          /* dividers */
-  --field: #6F6A93;         /* input and control borders */
-  --primary: #0E5A55;
-  --primary-hover: #0B3D3B;
+  --surface-sunk: #DEE9EE;
+  --ink: #003338;
+  --ink-soft: #4D585E;      /* not on brand: under 4.5:1 there */
+  --muted: #4D585E;
+  --rule: #D0DCE2;          /* dividers */
+  --field: #74747A;         /* input and control borders */
+  --primary: #018076;
+  --primary-hover: #004146;
   --on-primary: #FFFFFF;
-  --brand: #CFC4FF;         /* heading bands, selected tab */
-  --picked: #DFF5F1;        /* ticked rows */
-  --seal: #1A66A0;          /* verified */
+  --brand: #03BFB5;         /* heading bands, selected tab */
+  --picked: #D2F1EE;        /* ticked rows */
+  --seal: #1A5F9E;          /* verified */
   --amber: #8A5300;
   --void: #A3182C;
   --on-void: #FFFFFF;
-  --focus: #0F2F2E;
+  --focus: #003338;
   --focus-gap: #FFFFFF;
-  --shadow-soft: 0 1px 2px rgb(11 61 59 / 0.06), 0 8px 24px rgb(11 61 59 / 0.07);
+  --shadow-soft: 0 1px 2px rgb(0 65 70 / 0.07), 0 8px 24px rgb(0 65 70 / 0.08);
 }
 /* Screen only, so a page printed from the dark theme comes out light. */
 @media screen {
   [data-theme="dark"] {
     color-scheme: dark;
-    --surface: #0D1A1C;
-    --paper: #14282A;
-    --surface-sunk: #1E3437;
-    --ink: #F1F4F8;
-    --ink-soft: #AEBCC4;
-    --muted: #AEBCC4;
-    --rule: #2B4347;
-    --field: #8480AC;
-    --primary: #5EEAD4;
-    --primary-hover: #99F6E4;
-    --on-primary: #0B3D3B;
-    --brand: #4A3D8C;
-    --picked: #16504C;
+    --surface: #021B1E;
+    --paper: #06292D;
+    --surface-sunk: #0E383D;
+    --ink: #EFF5F9;
+    --ink-soft: #B2BCC1;
+    --muted: #B2BCC1;
+    --rule: #1D484E;
+    --field: #949398;
+    --primary: #03BFB5;
+    --primary-hover: #5ADAD3;
+    --on-primary: #002A2D;
+    --brand: #01706A;
+    --picked: #0B4A4E;
     --seal: #6FC3FF;
     --amber: #F5C669;
     --void: #FFA3A3;
     --on-void: #3D0710;
-    --focus: #F1F4F8;
-    --focus-gap: #0D1A1C;
+    --focus: #EFF5F9;
+    --focus-gap: #021B1E;
     --shadow-soft: 0 8px 24px rgb(0 0 0 / 0.28);
   }
 }
 /* The same in both themes. */
 :root {
-  --deep: #0B3D3B;          /* large dark areas: drawer, footer, cover band */
+  --deep: #004146;          /* large dark areas: drawer, footer, cover band */
   --on-dark: #FFFFFF;
-  --mint: #5EEAD4;          /* accent on deep */
-  --veil: rgb(4 26 25 / 0.55);
-  --album-1: #5EEAD4; --album-1-ink: #0F2F2E;
-  --album-2: #CFC4FF; --album-2-ink: #0F2F2E;
-  --album-3: #4A3D8C; --album-3-ink: #FFFFFF;
-  --album-4: #0E5A55; --album-4-ink: #FFFFFF;
+  --mint: #03BFB5;          /* accent on deep */
+  --veil: rgb(0 27 30 / 0.55);
+  --album-1: #03BFB5; --album-1-ink: #003338;
+  --album-2: #C3EDEA; --album-2-ink: #003338;
+  --album-3: #004146; --album-3-ink: #FFFFFF;
+  --album-4: #018076; --album-4-ink: #FFFFFF;
   --r-sm: 8px;
   --r-md: 12px;             /* inputs; buttons are capsules */
   --r-lg: 18px;             /* cards */

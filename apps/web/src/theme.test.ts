@@ -26,7 +26,7 @@ const TEXT: [string, string][] = [
   ...['paper', 'surface', 'surface-sunk'].flatMap((bg) => ['ink', 'ink-soft', 'muted', 'seal', 'amber', 'void'].map((t): [string, string] => [t, bg])),
   ['ink', 'brand'], ['ink', 'picked'],
   ['on-primary', 'primary'], ['on-primary', 'primary-hover'], ['on-primary', 'seal'], ['on-void', 'void'],
-  ['on-dark', 'deep'], ['mint', 'deep'],
+  ['on-dark', 'deep'], ['mint', 'deep'], ['deep', 'mint'],
   ['album-1-ink', 'album-1'], ['album-2-ink', 'album-2'], ['album-3-ink', 'album-3'], ['album-4-ink', 'album-4'],
 ]
 
@@ -43,6 +43,9 @@ describe.each(Object.keys(themes))('%s theme', (name) => {
   it.each([['seal', 'primary'], ['picked', 'brand']])('%s and %s are different colours', (a, b) => expect(t[a]).not.toBe(t[b]))
   it('the bar of the browser has the colour of the page', () => expect(script).toContain(t.surface))
 })
+// D-088: the colours the owner sent. Each is used as it is in at least one theme.
+it.each(['#004146', '#018076', '#03BFB5', '#949398', '#EFF5F9'])('the colour %s of the owner is in use', (hex) =>
+  expect(Object.values(themes).flatMap((t) => Object.values(t).map((v) => v.toUpperCase()))).toContain(hex))
 it('the bar of the browser starts in the light colour', () => expect(html).toContain(`name="theme-color" content="${light.surface}"`))
 
 describe('source rules', () => {
