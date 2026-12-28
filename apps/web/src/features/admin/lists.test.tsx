@@ -584,6 +584,48 @@ describe('what is on the screen is what is so', () => {
     await waitFor(() => expect(box.queryByRole('heading', { level: 3 })).toBeNull())
   })
 
+  it('rejected by somebody else while the question is open: the question closes, nothing is sent', async () => {
+    people(member())
+    const user = userEvent.setup()
+    wrap('/admin/users')
+    await press(user, 'ธนกร ศรีวัฒน์')
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ยืนยันสถานะ' }))
+    people(member({ verification_rejected_at: '2026-12-25T00:00:00Z' }))
+    await act(() => client.invalidateQueries({ queryKey: ['admin-users'] }))
+    await waitFor(() => expect(box.queryByRole('heading', { level: 3 })).toBeNull())
+    expect(manageUser).not.toHaveBeenCalled()
+  })
+
+  it('answered by somebody else and not read again yet: nothing is written over, the notice names the member', async () => {
+    people(member())
+    vi.mocked(stillWaiting).mockResolvedValue(false)
+    const user = userEvent.setup()
+    wrap('/admin/users')
+    await press(user, 'ธนกร ศรีวัฒน์')
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ยืนยันสถานะ' }))
+    await user.click(box.getByRole('button', { name: 'ยืนยัน' }))
+    expect(await box.findByText('รายการนี้ถูกตรวจไปแล้ว')).toBeInTheDocument()
+    expect(box.getByText('"ธนกร ศรีวัฒน์"')).toBeInTheDocument()
+    expect(stillWaiting).toHaveBeenCalledWith('member', member().id)
+    expect(manageUser).not.toHaveBeenCalled()
+    expect(box.queryByRole('heading', { level: 3 })).toBeNull()
+  })
+
+  it('a member who was rejected before can still be verified, as a new decision', async () => {
+    people(member({ verification_rejected_at: '2026-12-01T00:00:00Z' }))
+    vi.mocked(stillWaiting).mockResolvedValue(false) // nothing waits, so it is not asked
+    vi.mocked(manageUser).mockResolvedValue({ ok: true, data: { user_id: member().id } })
+    const user = userEvent.setup()
+    wrap('/admin/users')
+    await press(user, 'ธนกร ศรีวัฒน์')
+    const box = await panel('ธนกร ศรีวัฒน์')
+    await user.click(await box.findByRole('button', { name: 'ยืนยันสถานะ' }))
+    await user.click(box.getByRole('button', { name: 'ยืนยัน' }))
+    expect(manageUser).toHaveBeenCalledWith({ action: 'verify', user_id: member().id, approve: true })
+  })
+
   it('a failed read of the account keeps the row, and the question, on the screen', async () => {
     people(member())
     vi.mocked(getUser).mockRejectedValue(new Error('network_error'))
