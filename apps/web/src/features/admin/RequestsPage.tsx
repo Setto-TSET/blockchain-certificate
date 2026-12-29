@@ -248,7 +248,7 @@ export function RequestsPage() {
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]">
           <div className={`flex min-w-0 flex-col gap-4 ${hide}`}>
-            <ul aria-label="คำขอที่รอตรวจ" className={`${PANE} overflow-hidden`}>
+            <ul aria-label="คำขอที่รอตรวจ" className={`stagger ${PANE} overflow-hidden`}>
               {shown.slice(0, rows).map((r) => <li key={idOf(r)} className="border-t border-rule first:border-t-0">{picked
                 ? <PickRow req={r} own={isOwn(r)} checked={picked.has(idOf(r))} disabled={sending} onToggle={() => setPicked((was) => { const next = new Set(was); if (!next.delete(idOf(r))) next.add(idOf(r)); return next })} />
                 : (

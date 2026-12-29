@@ -39,6 +39,7 @@
   --on-void: #FFFFFF;
   --focus: #003338;
   --focus-gap: #FFFFFF;
+  --sweep: rgb(255 255 255 / 0.6); /* the light that crosses a skeleton */
   --shadow-soft: 0 1px 2px rgb(0 65 70 / 0.07), 0 8px 24px rgb(0 65 70 / 0.08);
 }
 /* Screen only, so a page printed from the dark theme comes out light. */
@@ -64,6 +65,7 @@
     --on-void: #3D0710;
     --focus: #EFF5F9;
     --focus-gap: #021B1E;
+    --sweep: rgb(255 255 255 / 0.1);
     --shadow-soft: 0 8px 24px rgb(0 0 0 / 0.28);
   }
 }
@@ -185,16 +187,16 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   from { opacity: 0; transform: translate3d(0, 10px, 0); filter: blur(4px); }
   to { opacity: 1; transform: none; filter: none; }
 }
-.animate-enter { animation: enter 380ms var(--ease-out) both; }
+.animate-enter { isolation: isolate; animation: enter 380ms var(--ease-out) backwards; } /* not `both`: a held transform stops the light of the skeletons from crossing the page as one */
 
-/* Card grids arrive as a list: capped stagger (6 steps, 240 ms total) so long lists never wait. */
-.stagger > * { animation: rise 420ms var(--ease-out) both; }
-.stagger > :nth-child(2) { animation-delay: 40ms; }
-.stagger > :nth-child(3) { animation-delay: 80ms; }
-.stagger > :nth-child(4) { animation-delay: 120ms; }
-.stagger > :nth-child(5) { animation-delay: 160ms; }
-.stagger > :nth-child(6) { animation-delay: 200ms; }
-.stagger > :nth-child(n + 7) { animation-delay: 240ms; }
+/* Lists, table rows and card grids arrive one after the other: capped stagger (6 steps, all there after 480 ms) so long lists never wait. */
+.stagger > * { animation: rise 300ms var(--ease-out) backwards; }
+.stagger > :nth-child(2) { animation-delay: 30ms; }
+.stagger > :nth-child(3) { animation-delay: 60ms; }
+.stagger > :nth-child(4) { animation-delay: 90ms; }
+.stagger > :nth-child(5) { animation-delay: 120ms; }
+.stagger > :nth-child(6) { animation-delay: 150ms; }
+.stagger > :nth-child(n + 7) { animation-delay: 180ms; }
 /* Account card grows out of the avatar it belongs to. */
 @keyframes popover-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
 .animate-popover { transform-origin: top right; animation: popover-in 220ms var(--ease-out) both; }
@@ -259,16 +261,55 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .animate-step { animation: step-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 /* Skeleton (web-quality #1): shown only when loading takes > 200 ms, so fast loads never flash it.
-   A soft light sweep; reduced motion keeps the flat block. */
+   One band of light crosses the whole page (`fixed`: every block shows its part of the same picture; iOS sweeps each block by itself).
+   Reduced motion keeps the flat block. */
 @keyframes skel-show { to { opacity: 1; } }
-@keyframes skel-sweep { from { transform: translate3d(-100%, 0, 0); } to { transform: translate3d(100%, 0, 0); } }
+@keyframes skel-sweep { from { background-position: -100vw 0; } to { background-position: 100vw 0; } }
 .skeleton { opacity: 0; animation: skel-show 160ms ease-out 200ms forwards; }
-.skel-block { position: relative; overflow: hidden; background: var(--surface-sunk); }
-.skel-block::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--paper) 55%, transparent), transparent);
-  animation: skel-sweep 1.4s ease-in-out infinite;
+.skel-block {
+  background: linear-gradient(100deg, transparent 30%, var(--sweep) 50%, transparent 70%) -100vw 0 / 100vw 100vh no-repeat fixed var(--surface-sunk);
+  animation: skel-sweep 1.6s ease-in-out infinite;
 }
+.skeleton.skel-block { animation: skel-show 160ms ease-out 200ms forwards, skel-sweep 1.6s ease-in-out infinite; }
+
+/* Loading sign of a page (D-092): the mark draws itself, the C with its two ends and then the tick, lets go and begins again.
+   `#boot` is in index.html and stands for the whole window: before the app has started, and while FullPageLoading waits. */
+#boot { display: none; position: fixed; inset: 0; place-items: center; pointer-events: none; }
+#root:empty + #boot { display: grid; }
+#root:has([data-page-loading]) + #boot { display: grid; }
+@keyframes mark-line { 0% { stroke-dashoffset: 1.1; opacity: 1; } 38%, 82% { stroke-dashoffset: 0; opacity: 1; } 96%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes mark-tick { 0%, 46% { stroke-dashoffset: 1.1; opacity: 1; } 62%, 82% { stroke-dashoffset: 0; opacity: 1; } 96%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes mark-start { 0% { opacity: 0; } 5%, 82% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes mark-end { 0%, 34% { opacity: 0; } 40%, 82% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes breathe { 50% { opacity: 0.4; } }
+.mark-draw path { stroke-dasharray: 1 1.2; animation: mark-line 1.8s ease-in-out infinite; }
+.mark-draw path:last-of-type { animation-name: mark-tick; }
+.mark-draw circle { animation: mark-start 1.8s linear infinite; }
+.mark-draw circle:last-of-type { animation-name: mark-end; }
+
+/* Work that takes a while (D-092): the blocks of a chain light up in turn (Chain.tsx), and a band of light crosses a progress bar
+   that may stand still for half a minute. `chain-broken`: something could not be loaded, the loose block drops once. */
+@keyframes chain-lit { 0%, 100% { opacity: 0; } 25%, 60% { opacity: 1; } }
+.chain-lit { fill: var(--mint); opacity: 0; animation: chain-lit 1.5s ease-in-out infinite; }
+.chain-lit:nth-of-type(2) { animation-delay: 200ms; }
+.chain-lit:nth-of-type(3) { animation-delay: 400ms; }
+@keyframes chain-drop { from { transform: none; } }
+.chain-loose { transform-box: fill-box; transform-origin: left center; transform: rotate(18deg); animation: chain-drop 400ms var(--ease-out) 150ms backwards; }
+@keyframes bar-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+[role="progressbar"][data-running]::after {
+  content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 25%, rgb(255 255 255 / 0.4), transparent 75%); /* white: mint would look like more work done */
+  animation: bar-sweep 1.6s ease-in-out infinite;
+}
+
+/* Done, failed, nothing here (D-092): the sign draws itself once, a sheet comes out of the empty folder, the bars of a chart grow. */
+@keyframes draw-in { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
+.draw-in path { stroke-dasharray: 1 1.2; animation: draw-in 320ms ease-out 80ms backwards; }
+@keyframes sheet-up { from { transform: translateY(16px); } to { transform: none; } }
+.sheet-up { animation: sheet-up 400ms var(--ease-out) 120ms backwards; }
+@keyframes bar-up { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes bar-across { from { transform: scaleX(0); } to { transform: none; } }
+.bar-up { transform-origin: bottom; animation: bar-up 400ms var(--ease-out) backwards; }
+.bar-across { transform-origin: left; animation: bar-across 400ms var(--ease-out) backwards; }
 
 /* Top loading bar (TopProgress): creeps to 90% while busy, completes and fades when done. */
 @keyframes top-progress-run { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
@@ -294,7 +335,13 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .spinner { animation-duration: 1.6s; }
   ::view-transition-group(nav-pill) { animation: none; }
   ::view-transition-group(*.tab-pill) { animation: none; }
-  .skel-block::after { animation: none; display: none; }
+  .skel-block { animation: none; background-image: none; }
+  .skeleton.skel-block { animation: skel-show 160ms ease-out 200ms forwards; }
+  .mark-draw { animation: breathe 1.8s ease-in-out infinite; }
+  .mark-draw * { animation: none !important; stroke-dasharray: none !important; }
+  .chain-loose, .draw-in path, .sheet-up, .bar-up, .bar-across { animation: none; }
+  .draw-in path { stroke-dasharray: none; }
+  [role="progressbar"][data-running]::after { animation: none; display: none; }
   .top-progress[data-phase="run"] { animation: none; transform: scaleX(1); opacity: 0.6; }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
@@ -309,7 +356,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .shadow-card { box-shadow: none; border: 1px solid var(--rule); }
   .on-dark { background: var(--paper) !important; color: var(--ink) !important; }
   .on-dark *, .on-dark a { color: var(--ink) !important; }
-  .animate-enter, .skeleton { animation: none !important; opacity: 1 !important; }
+  .animate-enter, .stagger > *, .skeleton { animation: none !important; opacity: 1 !important; }
   details > summary span { display: none; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 12px; word-break: break-all; }
 }

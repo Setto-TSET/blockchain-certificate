@@ -101,7 +101,7 @@ export function PublicPortfolioPage() {
             <h2 className="font-display text-2xl">เกียรติบัตร</h2>
             {certificates.length === 0 && <p className="text-ink-soft">ยังไม่มีเกียรติบัตรที่แสดงในแฟ้มนี้</p>}
             {certificates.length > 0 && (
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {certificates.map((c) => <li key={c.id}><CertCard c={c} /></li>)}
               </ul>
             )}
@@ -111,7 +111,7 @@ export function PublicPortfolioPage() {
             <h2 className="font-display text-2xl">ผลงาน</h2>
             {items.length === 0 && <p className="text-ink-soft">ยังไม่มีผลงานที่แสดงในแฟ้มนี้</p>}
             {items.length > 0 && (
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {items.map((i) => <li key={i.id}><ItemCard i={i} /></li>)}
               </ul>
             )}

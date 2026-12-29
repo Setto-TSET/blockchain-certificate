@@ -1,5 +1,7 @@
 import { useIsFetching, useIsMutating } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { useHandOver } from '../lib/motion'
+import { BrandMark } from './BrandMark'
 
 /**
  * Thin bar across the top of the window while something loads (page chunks, queries, saves). We never know how long
@@ -33,12 +35,14 @@ export function DelayedBar({ busy }: { busy: boolean }) {
   return phase === 'idle' ? null : <LoadingBar phase={phase} />
 }
 
-/** Suspense fallback for lazy pages: the top bar plus a quiet line for screen readers. */
-export function PageLoading({ className = '' }: { className?: string }) {
+/** A page that is being fetched, inside the frame of its zone: the top bar, and the mark drawing itself (D-092). A whole window has FullPageLoading. */
+export function PageLoading() {
+  const ref = useHandOver<HTMLDivElement>()
   return (
-    <>
+    <div ref={ref} className="grid min-h-[50dvh] place-items-center">
       <DelayedBar busy />
-      <p role="status" className={`sr-only ${className}`}>กำลังโหลด…</p>
-    </>
+      <p role="status" className="sr-only">กำลังโหลด…</p>
+      <div className="skeleton"><BrandMark className="mark-draw size-16" /></div>
+    </div>
   )
 }

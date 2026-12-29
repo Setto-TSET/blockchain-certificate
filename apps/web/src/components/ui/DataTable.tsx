@@ -91,7 +91,7 @@ export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, 
             <thead role="rowgroup" className="bg-surface max-md:sr-only">
               <tr role="row">{columns.map((c, j) => <th key={j} role="columnheader" scope="col" aria-sort={heads[j].dir} className={`${pad} font-medium ${c.className ?? ''}`}>{heads[j].head}</th>)}</tr>
             </thead>
-            <tbody role="rowgroup" className="max-md:block">
+            <tbody role="rowgroup" className="stagger max-md:block">
               {rows.map((r, i) => (
                 <tr key={rowKey(r, i)} role="row" {...mark(r, i)} className={`border-t border-rule data-picked:bg-picked max-md:py-3 max-md:first:border-t-0 ${rowLook} ${opening}`}>
                   {columns.map((c, j) => {
@@ -121,7 +121,7 @@ export function DataTable<T>({ caption, columns: given, rows: unsorted, rowKey, 
           <thead className="bg-surface">
             <tr>{columns.map((c, j) => <th key={j} scope="col" aria-sort={heads[j].dir} className={`${pad} font-medium ${c.className ?? ''}`}>{heads[j].head}</th>)}</tr>
           </thead>
-          <tbody>
+          <tbody className="stagger">
             {rows.map((r, i) => (
               <tr key={rowKey(r, i)} {...mark(r, i)} className={`border-t border-rule data-picked:bg-picked ${opening}`}>
                 {columns.map((c, j) => <td key={j} className={`${pad} align-top ${c.className ?? ''}`}>{c.cell(r)}</td>)}

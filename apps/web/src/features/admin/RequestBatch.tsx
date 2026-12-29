@@ -1,4 +1,5 @@
 import { Button } from '../../components/ui/Button'
+import { Chain } from '../../components/ui/Chain'
 import { msgOf } from '../../lib/messages'
 import { Question, useAsk } from './Question'
 import { idOf, KIND_LABEL, nameOf, type BatchEnd, type Req } from './requests'
@@ -58,7 +59,7 @@ export function RequestBatch({ chosen, doing, end, reason, onReason, onSend, onC
           {ask === 'approve' && heavy && <p>เอกสารและสิทธิ์ของสถาบันจะบันทึกลงบล็อกเชน เอกสารที่บันทึกแล้วย้อนกลับไม่ได้</p>}
           {ask === 'reject' && heavy && <p>ใช้เหตุผลเดียวกันทุกรายการ</p>}
         </Question>
-      ) : doing ? <p role="status" className="font-medium">{doing}</p> : ( // the panel went away with its question, and came back
+      ) : doing ? <p role="status" className="flex items-center gap-3 font-medium"><Chain /><span>{doing}</span></p> : ( // the panel went away with its question, and came back
         <div className="flex flex-wrap gap-3">
           <Button {...opener('approve')}>ยืนยันทั้งหมด</Button>
           <Button variant="secondary" {...opener('reject')}>ปฏิเสธทั้งหมด</Button>

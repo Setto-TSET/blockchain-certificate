@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { useContext, type ReactNode } from 'react'
+import { useCallback, useContext, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { KeepWords } from '../../components/ui/KeepWords'
 import { listInstitutions, searchPeople } from '../../services/public'
 import { TimeoutNotice } from '../auth/idle'
 import { AuthContext } from '../auth/useAuth'
 import { CardGrid, InstitutionCard, PersonCard } from './directory'
+import { HeroCertificate, wants3D } from './HeroCertificate'
 import { PAGE } from './PublicChrome'
 import { PublicShell } from './PublicShell'
 import { StatusLegend } from './StatusLegend'
@@ -41,15 +42,17 @@ export function HomePage() {
   const ppl = (people.data ?? []).filter((p) => p.slug !== me?.share_slug)
   const inst = institutions.data ?? []
   const visit = useVisit()
+  const [show3D, setShow3D] = useState(wants3D)
+  const no3D = useCallback(() => setShow3D(false), [])
 
   return (
     <PublicShell bleed>
       <TimeoutNotice />
-      <VerifyTool key={visit}>
+      <VerifyTool key={visit} art={show3D ? (state) => <HeroCertificate {...state} onFail={no3D} /> : undefined}>
         <div className={`${PAGE} flex flex-col gap-14 py-12`}>
           <StatusLegend />
           <Section id="how" title="ทำงานอย่างไร">
-            <ol className="grid grid-cols-1 gap-8 md:grid-cols-3">
+            <ol className="stagger grid grid-cols-1 gap-8 md:grid-cols-3">
               {STEPS.map((s, i) => (
                 <li key={s.title} className="flex gap-4 md:flex-col md:gap-2">
                   <span aria-hidden="true" className="font-serif text-5xl leading-none text-primary italic">{i + 1}</span>

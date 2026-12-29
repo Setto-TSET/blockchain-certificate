@@ -14,7 +14,7 @@ export function FormError({ code }: { code: string | null | undefined }) {
   const m = msgOf(code)
   return (
     <div ref={box} role="alert" className="animate-shake flex items-start gap-3 rounded-md border border-field bg-surface-sunk p-3">
-      <span aria-hidden="true" className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-field bg-paper text-void"><CrossIcon size={14} /></span>
+      <span aria-hidden="true" className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-field bg-paper text-void"><CrossIcon size={14} className="draw-in" /></span>
       <div className="min-w-0">
         <p className="font-semibold">{m.title}</p>
         <p>{m.detail}</p>

@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import themeScript from '../../../public/theme.js?raw'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
@@ -102,4 +103,23 @@ it('the second sign-in step shows the logo only even with a session', () => {
   expect(within(screen.getByRole('banner')).getAllByRole('link')).toHaveLength(1)
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+})
+
+it('a visitor switches the theme from the header, and the switch follows a change made elsewhere', async () => {
+  const user = userEvent.setup()
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {} })) // a device in dark mode
+  new Function(themeScript)()
+  renderHeader()
+  const dark = screen.getByRole('switch', { name: 'ธีมมืด' })
+  expect(dark).toBeChecked()
+  await user.click(dark)
+  expect(document.documentElement.dataset.theme).toBe('light')
+  expect(localStorage.getItem('certchain-theme')).toBe('light')
+  expect(dark).not.toBeChecked()
+  // Another tab, or the picker in the profile menu.
+  await act(async () => { window.dispatchEvent(new CustomEvent('certchain-theme', { detail: 'dark' })) })
+  expect(dark).toBeChecked()
+  localStorage.clear()
+  delete document.documentElement.dataset.theme
+  vi.unstubAllGlobals()
 })

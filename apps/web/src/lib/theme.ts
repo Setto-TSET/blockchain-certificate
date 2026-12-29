@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+
 export type Theme = 'light' | 'dark' | 'system'
 const KEY = 'certchain-theme'
 const valid = (v: unknown): Theme => (v === 'light' || v === 'dark' ? v : 'system')
@@ -15,4 +17,14 @@ export function setTheme(theme: Theme): void {
     blocked = null
   } catch { blocked = theme }
   window.dispatchEvent(new CustomEvent('certchain-theme', { detail: theme }))
+}
+
+function onPaint(changed: () => void) {
+  const watch = new MutationObserver(changed)
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  return () => watch.disconnect()
+}
+/** What is on screen now, whoever changed it: a button, the device or another tab. */
+export function useShownTheme(): 'light' | 'dark' {
+  return useSyncExternalStore(onPaint, () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'))
 }

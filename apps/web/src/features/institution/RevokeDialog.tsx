@@ -2,8 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { LeaveGuard } from '../../components/LeaveGuard'
 import { Button } from '../../components/ui/Button'
+import { Chain } from '../../components/ui/Chain'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialog'
 import { msgOf } from '../../lib/messages'
 import { revokeCertificate, type IssuedCert } from '../../services/certificates'
@@ -116,7 +118,12 @@ export function RevokeDialog({ instId, open, items, onClose, onDone }: {
         </div>
         <p className="font-medium text-void">เพิกถอนแล้วย้อนกลับไม่ได้ ใครตรวจสอบจะเห็นว่าถูกเพิกถอนพร้อมเหตุผล</p>
         <p className="text-ink-soft">ระบบจะบันทึกลงบล็อกเชนทีละใบ ใบละประมาณ 15–40 วินาที กรุณาอย่าปิดหน้านี้</p>
-        {running && <p aria-live="polite" className="font-medium">กำลังเพิกถอน {running.done}/{running.items.length}…</p>}
+        {running && (
+          <div className="flex flex-col gap-2">
+            <p aria-live="polite" className="flex items-center gap-3 font-medium"><Chain /><span>กำลังเพิกถอน {running.done}/{running.items.length}…</span></p>
+            <ProgressBar label="ความคืบหน้าการเพิกถอน" value={running.done} max={running.items.length} text={`${running.done} จาก ${running.items.length} ใบ`} running />
+          </div>
+        )}
         <FormError code={error} />
         <div className="flex flex-wrap gap-3">
           <Button variant="danger" loading={busy} onClick={() => void run()}>เพิกถอนเกียรติบัตร</Button>

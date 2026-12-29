@@ -191,7 +191,7 @@ export function DocumentsPage() {
       )}
 
       {loading ? <SkeletonCards framed aspect="aspect-[4/3]" gridClass={GRID} /> : (
-        <ul aria-label="เอกสารในแฟ้ม" className={GRID}>
+        <ul aria-label="เอกสารในแฟ้ม" className={`stagger ${GRID}`}>
           {!selecting && <li><AddTile up={up} onOpen={() => go({ add: '1' })} /></li>}
           {shown.map((d) => (
             <li key={docKey(d)}>

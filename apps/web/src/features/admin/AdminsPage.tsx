@@ -95,7 +95,7 @@ export function AdminsPage() {
       <PageHeader title="เจ้าหน้าที่ระบบ" lead="เจ้าหน้าที่ระบบอนุมัติสถาบัน ดูแลผู้ใช้ และดูประวัติการทำรายการได้" actions={<Button onClick={() => { setError(null); setAdding(true) }}>เพิ่มเจ้าหน้าที่ระบบ</Button>} />
       {q.isError && !q.isLoadingError && <LoadError onRetry={q.refetch} />}
       {q.isPending ? <SkeletonRows /> : q.isLoadingError ? <LoadError onRetry={q.refetch} /> : (
-        <ul aria-label="เจ้าหน้าที่ระบบ" className="overflow-hidden rounded-lg bg-paper shadow-card">
+        <ul aria-label="เจ้าหน้าที่ระบบ" className="stagger overflow-hidden rounded-lg bg-paper shadow-card">
           {q.data?.map((u) => (
             <li key={u.id} className="flex items-center gap-3 border-t border-rule p-4 first:border-t-0 sm:gap-4 sm:px-5">
               <Face user={u} className="size-13" />

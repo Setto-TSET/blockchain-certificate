@@ -25,7 +25,7 @@ export function Toaster() {
         <div key={t.id} {...(t.id > before ? { role: t.kind === 'error' ? 'alert' : 'status' } : { 'aria-live': 'off' })}
           className={`${t.id > before ? 'animate-toast ' : ''}flex items-start gap-3 rounded-md bg-paper p-3 shadow-card`}>
           <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-field ${t.kind === 'success' ? 'bg-brand text-ink' : 'bg-paper text-void'}`}>
-            {t.kind === 'success' ? <CheckIcon size={16} /> : <CrossIcon size={16} />}
+            {t.kind === 'success' ? <CheckIcon size={16} className={t.id > before ? 'draw-in' : ''} /> : <CrossIcon size={16} className={t.id > before ? 'draw-in' : ''} />}
           </span>
           <div className="flex-1">
             <p className="font-semibold">{t.title}</p>

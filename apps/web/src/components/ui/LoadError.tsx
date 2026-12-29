@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { focusHeading } from '../../lib/focus'
 import { Button } from './Button'
+import { BrokenChain } from './Chain'
 import { FormError } from './FormError'
 
 /** A part of a page that could not be loaded: what went wrong, and one button that tries only that part again. */
@@ -33,6 +34,7 @@ export function LoadError({ code = 'network_error', onRetry }: { code?: string; 
   }
   return (
     <div ref={box} className="flex flex-col items-start gap-3">
+      <BrokenChain className="text-ink-soft" />
       <FormError code={code} />
       {/* forbidden stays forbidden however often it is tried */}
       {code !== 'forbidden' && <Button type="button" variant="secondary" loading={busy} onClick={again}>ลองอีกครั้ง</Button>}

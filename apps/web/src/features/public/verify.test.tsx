@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { parseCode, verifyBatch, verifyCertificate, type VerifyResult } from '../../services/verify'
 import { previewOf } from './verify/preview'
 import { VerifyPage } from './VerifyPage'
+import { VerifyTool } from './VerifyTool'
 
 vi.mock('../../services/verify', async (orig) => ({
   ...(await orig<typeof import('../../services/verify')>()),
@@ -128,6 +129,19 @@ describe('/verify', () => {
     expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' }, { timeout: 8000 })).toBeInTheDocument()
   })
 
+  it('shows a chain being joined beside what it is doing, and takes it away with the answer', async () => {
+    let answer!: (r: Awaited<ReturnType<typeof verifyBatch>>) => void
+    vi.mocked(verifyBatch).mockReturnValue(new Promise((r) => { answer = r }))
+    const user = userEvent.setup()
+    renderAt('/verify')
+    await user.upload(screen.getByLabelText(FILE_LABEL), new File(['%PDF-1.7 x'], 'cert.pdf'))
+    const said = await screen.findByText('กำลังตรวจสอบกับบล็อกเชน…', undefined, { timeout: 8000 })
+    expect(said.closest('[role="status"]')!.querySelectorAll('.chain-lit')).toHaveLength(3)
+    answer({ ok: true, data: { hashes: [verified], ids: [] } })
+    expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' })).toBeInTheDocument()
+    expect(document.querySelector('.chain-lit')).toBeNull()
+  })
+
   it('refuses files that are neither PDF, image nor ZIP without calling the API', async () => {
     const user = userEvent.setup({ applyAccept: false })
     renderAt('/verify')
@@ -191,6 +205,24 @@ describe('/verify', () => {
     fireEvent.drop(screen.getByLabelText(FILE_LABEL), { dataTransfer: { files: [new File(['hello'], 'note.txt', { type: 'text/plain' })] } })
     expect(await screen.findByText('ไม่มีไฟล์ที่ตรวจสอบได้')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByLabelText(FILE_LABEL)).toHaveFocus())
+  })
+
+  it('a file dropped on the art beside the box is checked too, and the art hears about it', async () => {
+    let answer: (r: Awaited<ReturnType<typeof verifyBatch>>) => void = () => {}
+    vi.mocked(verifyBatch).mockImplementationOnce(() => new Promise((r) => { answer = r }))
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter><VerifyTool art={(s) => <p>{s.busy ? 'art busy' : s.takesFiles ? 'art waits for a file' : 'art rests'}</p>} /></MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'กรอกรหัสแทน' }))
+    expect(screen.getByText('art rests')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'เลือกไฟล์แทน' }))
+    fireEvent.drop(screen.getByText('art waits for a file'), { dataTransfer: { files: [new File(['%PDF-1.7 x'], 'cert.pdf', { type: 'application/pdf' })] } })
+    expect(await screen.findByText('art busy')).toBeInTheDocument()
+    await waitFor(() => expect(verifyBatch).toHaveBeenCalledOnce(), { timeout: 8000 })
+    act(() => answer({ ok: true, data: { hashes: [verified], ids: [] } }))
+    expect(await screen.findByRole('heading', { name: 'ตรวจสอบแล้ว' })).toBeInTheDocument()
   })
 
   it('"ตรวจสอบใบอื่น" after a code check returns to the file field', async () => {

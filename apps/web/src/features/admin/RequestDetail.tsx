@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
+import { Chain } from '../../components/ui/Chain'
 import { thaiDate } from '../../lib/format'
 import { USER_ROLE_LABEL } from '../../lib/labels'
 import { formatBytes } from '../me/skills'
@@ -62,7 +63,7 @@ export function RequestDetail({ req, own, reason, onReason, sending, onSend }: {
               reason={text.reason ? { label: text.reason, value: reason, onChange: onReason, required: true } : undefined}>
               {text.note && <p>{text.note}</p>}
             </Question>
-          ) : sending ? <p role="status" className="font-medium">กำลังบันทึก…</p> : ( // its question was closed on the way, and the request opened again
+          ) : sending ? <p role="status" className="flex items-center gap-3 font-medium"><Chain /><span>กำลังบันทึก…</span></p> : ( // its question was closed on the way, and the request opened again
             <div className="flex flex-wrap gap-3">
               <Button {...opener('approve')} aria-label={`ยืนยัน ${name}`}>ยืนยัน</Button>
               <Button variant="secondary" {...opener('reject')} aria-label={`ปฏิเสธ ${name}`}>ปฏิเสธ</Button>

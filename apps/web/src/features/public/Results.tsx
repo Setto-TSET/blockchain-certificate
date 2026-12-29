@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StatusSeal } from '../../components/StatusSeal'
 import { Button } from '../../components/ui/Button'
 import { KeepWords } from '../../components/ui/KeepWords'
+import { Placeholder } from '../../components/ui/Skeleton'
 import { thaiDate } from '../../lib/format'
 import { COPY_LEVEL, SEAL_STATUS, type CopyLevel, type SealStatus } from '../../lib/labels'
 import type { VerifyResult } from '../../services/verify'
@@ -147,7 +148,7 @@ function ResultBody({ v, title, actions }: { v: View; title?: ReactNode; actions
       {twoColumns && (
         <div className="flex min-w-0 flex-col gap-6 lg:order-first">
           {v.copy && <CopyPicture copy={v.copy} />}
-          {picture.pending && <div aria-busy="true" aria-label="กำลังโหลดภาพตัวอย่าง" className="skeleton"><div className="skel-block aspect-[842/595] w-full rounded-md" /></div>}
+          {picture.pending && <Placeholder label="กำลังโหลดภาพตัวอย่าง" className="skel-block aspect-[842/595] w-full rounded-md" />}
           {picture.src && (
             <figure className="flex flex-col gap-2">
               <img src={picture.src} alt={`ภาพตัวอย่างเกียรติบัตร ${v.result.certificate!.activity_name}`} className="w-full rounded-md border border-rule" />
@@ -244,12 +245,12 @@ export function Results({ shown: { views, skipped }, onAgain }: { shown: Shown; 
 /** Same frame as the answer while a /verify/:id link is checked. */
 export function ResultsLoading() {
   return (
-    <div aria-busy="true" aria-label="กำลังตรวจสอบ" className="skeleton grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
+    <Placeholder label="กำลังตรวจสอบ" className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
       <div aria-hidden="true" className="flex items-start gap-5 lg:order-last">
         <div className="skel-block size-26 shrink-0 rounded-full" />
         <div className="flex min-w-0 flex-1 flex-col gap-3"><div className="skel-block h-11 w-56 max-w-full rounded-sm" /><div className="skel-block h-5 w-72 max-w-full rounded-sm" /></div>
       </div>
       <div aria-hidden="true" className="skel-block aspect-[842/595] w-full rounded-md" />
-    </div>
+    </Placeholder>
   )
 }

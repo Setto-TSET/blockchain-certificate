@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ClockIcon } from '../../components/ui/Icons'
 import { LoadError } from '../../components/ui/LoadError'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { SkeletonBlock } from '../../components/ui/Skeleton'
 import { StatCard } from '../../components/ui/StatCard'
 import { USER_ROLE_LABEL } from '../../lib/labels'
 import { getMonthBars, getRoleCounts, getStaffNumbers, type MonthBar } from '../../services/dashboard'
@@ -48,13 +49,13 @@ const Card = ({ id, title, children }: { id: string; title: string; children: Re
  *  A part that failed stays so while it is read again (TanStack then says pending), so its button does not go away under a person. */
 function Part<T>({ of: q, height, children }: { of: { data: T | undefined; errorUpdateCount: number; refetch: () => Promise<unknown> }; height: string; children: (d: T) => ReactNode }) {
   if (q.data !== undefined) return children(q.data)
-  return q.errorUpdateCount > 0 ? <LoadError onRetry={q.refetch} /> : <div aria-busy="true" aria-label="กำลังโหลด" className={`skeleton skel-block w-full rounded-lg ${height}`} />
+  return q.errorUpdateCount > 0 ? <LoadError onRetry={q.refetch} /> : <SkeletonBlock className={height} />
 }
 
 /** How much waits, and for how long. The same lists as the request page, so an answer there counts here at once. */
 function Waiting() {
   const q = useRequests()
-  if (q.loading) return <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton skel-block h-48 w-full rounded-lg" />
+  if (q.loading) return <SkeletonBlock className="h-48" />
   const total = countText(q.count('all'))
   if (total === '0') return <p role="status" className="rounded-lg bg-paper p-5 font-medium shadow-card">ไม่มีคำขอที่รอการยืนยัน</p>
   return (
@@ -112,8 +113,8 @@ function MonthChart({ bars }: { bars: MonthBar[] }) {
       <div aria-hidden="true" className="flex h-48 items-end gap-1 border-b border-field sm:gap-2">
         {bars.map((b) => (
           <div key={b.month} className="flex h-full flex-1 items-end justify-center gap-0.5 sm:gap-1">
-            {b.issued > 0 && <span className="w-1/2 max-w-5 rounded-t-sm border border-field bg-brand" style={{ height: `${(b.issued / max) * 100}%` }} title={n(b.issued)} />}
-            {b.revoked > 0 && <span className="w-1/2 max-w-5 rounded-t-sm bg-ink" style={{ height: `${(b.revoked / max) * 100}%` }} title={n(b.revoked)} />}
+            {b.issued > 0 && <span className="bar-up w-1/2 max-w-5 rounded-t-sm border border-field bg-brand" style={{ height: `${(b.issued / max) * 100}%` }} title={n(b.issued)} />}
+            {b.revoked > 0 && <span className="bar-up w-1/2 max-w-5 rounded-t-sm bg-ink" style={{ height: `${(b.revoked / max) * 100}%` }} title={n(b.revoked)} />}
           </div>
         ))}
       </div>
@@ -141,7 +142,7 @@ function RoleBars({ rows }: { rows: Awaited<ReturnType<typeof getRoleCounts>> })
       {rows.map((r) => (
         <div key={r.role} className="flex flex-col gap-1.5">
           <div className="flex justify-between gap-4"><dt>{USER_ROLE_LABEL[r.role]}</dt><dd className="font-medium tabular">{n(r.count)}</dd></div>
-          {r.count > 0 && <span aria-hidden="true" className="h-2.5 min-w-1 rounded-full bg-primary" style={{ width: `${(r.count / max) * 100}%` }} />}
+          {r.count > 0 && <span aria-hidden="true" className="bar-across h-2.5 min-w-1 rounded-full bg-primary" style={{ width: `${(r.count / max) * 100}%` }} />}
         </div>
       ))}
     </dl>

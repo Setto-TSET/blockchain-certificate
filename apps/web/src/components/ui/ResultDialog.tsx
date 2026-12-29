@@ -1,6 +1,7 @@
 import { msgOf } from '../../lib/messages'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
+import { CheckIcon, CrossIcon } from './Icons'
 
 export type DialogResult = { ok: true; title: string; detail?: string } | { ok: false; code: string; detail?: string }
 
@@ -9,6 +10,11 @@ export function ResultDialog({ result, onClose, retry, closeLabel = 'ปิด' 
   const m = result && !result.ok ? msgOf(result.code) : null
   return (
     <Dialog open={result !== null} title={result?.ok ? result.title : (m?.title ?? '')} onClose={onClose}>
+      {result && (
+        <span aria-hidden="true" className={`grid size-14 place-items-center rounded-full border border-field ${result.ok ? 'bg-brand text-ink' : 'bg-paper text-void'}`}>
+          {result.ok ? <CheckIcon size={30} className="draw-in" /> : <CrossIcon size={30} className="draw-in" />}
+        </span>
+      )}
       {result?.ok ? result.detail && <p>{result.detail}</p> : m && (
         <>
           <p>{m.detail}</p>

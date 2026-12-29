@@ -68,7 +68,7 @@ export function MyInstitutionsPage() {
         )}
         {known && taken.size === 0 && <p>{staff ? 'คุณยังไม่ได้อยู่ในสถาบันใด' : 'คุณยังไม่ได้อยู่ในสถาบันใด ค้นหาสถาบันด้านล่างแล้วส่งคำขอเข้าร่วม'}</p>}
         {taken.size > 0 && (
-          <ul aria-label="สถาบันของฉัน" className={card}>
+          <ul aria-label="สถาบันของฉัน" className={`stagger ${card}`}>
             {mine.data?.map((i) => (
               <li key={i.id} className={row}>
                 <div className="min-w-0">
@@ -106,7 +106,7 @@ export function MyInstitutionsPage() {
           {found.isError && <FormError code="network_error" />}
           {others?.length === 0 && <EmptyState title={q.trim() ? `ไม่พบสถาบันอื่นที่ตรงกับ “${q.trim()}”` : 'ยังไม่มีสถาบันอื่นที่เข้าร่วมระบบ'} />}
           {others && others.length > 0 && (
-            <ul aria-label="ผลการค้นหาสถาบัน" className={card}>
+            <ul aria-label="ผลการค้นหาสถาบัน" className={`stagger ${card}`}>
               {others.map((i) => (
                 <li key={i.id} className={row}>
                   <div className="flex min-w-0 items-center gap-4">

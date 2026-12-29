@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
+import { Chain } from '../../components/ui/Chain'
 import { FormError } from '../../components/ui/FormError'
 import { notifyResult } from '../../lib/notify'
 
@@ -59,7 +60,7 @@ export function Question({ title, children, yes, danger = false, doing, reason, 
             className="rounded-md border border-field bg-paper px-4 py-2 text-base" />
         </label>
       )}
-      <p role="status" className="font-medium empty:hidden">{busy && doing}</p>
+      <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 font-medium empty:hidden">{busy && doing && <><Chain /><span>{doing}</span></>}</p>
       <FormError code={error} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant={danger ? 'danger' : 'primary'} loading={busy}>{yes}</Button>

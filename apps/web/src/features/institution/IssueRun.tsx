@@ -6,7 +6,9 @@ import { Link } from 'react-router-dom'
 import { LeaveDialog, LeaveGuard } from '../../components/LeaveGuard'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/FormError'
+import { Chain } from '../../components/ui/Chain'
 import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 import { downloadCsvText } from '../../lib/csv'
 import { msgOf } from '../../lib/messages'
 import { notifyResult } from '../../lib/notify'
@@ -20,10 +22,10 @@ const STATUS_LABEL: Record<RowStatus, string> = {
 }
 
 function StatusIcon({ s }: { s: RowStatus }) {
-  if (s === 'success') return <CheckIcon size={20} className="text-seal" />
-  if (s === 'failed') return <CrossIcon size={20} className="text-void" />
+  if (s === 'success') return <CheckIcon size={20} className="draw-in text-seal" />
+  if (s === 'failed') return <CrossIcon size={20} className="draw-in text-void" />
   if (s === 'pending' || s === 'unknown') return <ClockIcon size={20} className="text-amber" />
-  return <ClockIcon size={20} className={s === 'running' ? 'text-ink motion-safe:animate-pulse' : 'text-muted'} />
+  return s === 'running' ? <Chain /> : <ClockIcon size={20} className="text-muted" />
 }
 
 type Phase = 'running' | 'paused' | 'done'
@@ -129,7 +131,6 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
   // Not done for sure. Sending these again is safe: same key, so no second certificate.
   const again = list.filter((x) => x.o.status === 'failed' || x.o.status === 'unknown').map((x) => x.r)
   const resume = list.filter((x) => x.o.status === 'waiting' || x.o.status === 'unknown').map((x) => x.r)
-  const pct = rows.length ? Math.round((finished / rows.length) * 100) : 0
   const download = () => downloadCsvText(`ผลการออกเกียรติบัตร-${new Date().toISOString().slice(0, 10)}.csv`, resultCsv(rows, out))
 
   return (
@@ -146,10 +147,7 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
           ดำเนินการแล้ว <span className="tabular">{finished.toLocaleString('th-TH')}/{rows.length.toLocaleString('th-TH')}</span> ใบ
           {phase === 'done' && ' · เสร็จสิ้น'}
         </p>
-        <div role="progressbar" aria-label="ความคืบหน้าการออกเกียรติบัตร" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={finished}
-          aria-valuetext={`${finished} จาก ${rows.length} ใบ`} className="h-4 overflow-hidden rounded-full border border-field bg-paper">
-          <div className="h-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${pct}%` }} />
-        </div>
+        <ProgressBar label="ความคืบหน้าการออกเกียรติบัตร" value={finished} max={rows.length} text={`${finished} จาก ${rows.length} ใบ`} running={busy} className="h-4" />
         {busy && countdown > 0 && (
           <p aria-live="polite">ระบบให้ออกเกียรติบัตรได้ไม่เกิน 20 ใบต่อนาที จะทำต่อใน <span className="tabular">{countdown}</span> วินาที</p>
         )}

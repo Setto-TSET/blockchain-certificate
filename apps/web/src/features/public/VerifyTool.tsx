@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CaptchaWidget } from '../../components/Turnstile'
 import { Button } from '../../components/ui/Button'
+import { Chain } from '../../components/ui/Chain'
 import { FormError } from '../../components/ui/FormError'
 import { KeepWords } from '../../components/ui/KeepWords'
 import { TextField } from '../../components/ui/TextField'
@@ -24,9 +25,10 @@ const oneResult = (result: VerifyResult): Shown => ({ views: [{ name: null, resu
 
 /**
  * Check a certificate, on the home page, /verify and /verify/:id. The answer replaces the form and `children`
- * (the rest of the page). Files are read, hashed and compared in the browser; only hashes and ids go to the API (D-035).
+ * (the rest of the page). `art` fills the left half on a wide screen, with the heading over
+ * the file box on the right; a file dropped on it is checked too. Files are read, hashed and compared in the browser; only hashes and ids go to the API (D-035).
  */
-export function VerifyTool({ id, children }: { id?: string; children?: ReactNode }) {
+export function VerifyTool({ id, art, children }: { id?: string; art?: (state: { takesFiles: boolean; busy: boolean }) => ReactNode; children?: ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
   // A link whose id is not a certificate id opens the code form with that id filled in to fix (review #5).
@@ -169,22 +171,29 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
     setError(null)
   }
 
+  const takesFiles = mode === 'file' && !busy
+  const drop = {
+    onDragOver: (e: DragEvent) => { e.preventDefault(); if (takesFiles) setDragging(true) },
+    onDragLeave: () => setDragging(false),
+    onDrop: (e: DragEvent) => { e.preventDefault(); setDragging(false); if (mode === 'file') pick(Array.from(e.dataTransfer.files)) },
+  }
+
   return (
     <>
       <section aria-labelledby="verify-title" className="bg-brand">
-        <div className={`${PAGE} grid grid-cols-1 items-center gap-8 py-8 md:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12`}>
-          <div className="flex flex-col items-start gap-5">
+        <div className={`${PAGE} grid grid-cols-1 items-center gap-8 py-8 md:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12 ${art ? 'min-[85rem]:grid-cols-[minmax(0,1fr)_clamp(38rem,40vw,44rem)] min-[85rem]:gap-x-12 min-[85rem]:gap-y-6 min-[85rem]:py-10' : ''}`}>
+          <div className={`flex flex-col items-start gap-5 ${art ? 'min-[85rem]:col-start-2' : ''}`}>
             <h1 id="verify-title" className="text-[1.875rem] font-semibold md:text-[2.75rem]"><span className="block"><KeepWords>เกียรติบัตรใบนี้จริงหรือไม่</KeepWords></span>{' '}<span className="block">รู้ผลได้ที่นี่</span></h1>
-            <p className="max-w-[46ch] text-lg"><KeepWords>ระบบเทียบลายนิ้วมือไฟล์กับบันทึกบนบล็อกเชน ไม่ต้องมีบัญชี</KeepWords></p>
-            <Button variant="secondary" disabled={busy} onClick={switchMode}>{mode === 'file' ? 'กรอกรหัสแทน' : 'เลือกไฟล์แทน'}</Button>
+            <div className={`flex flex-col items-start gap-5 ${art ? 'min-[85rem]:w-full min-[85rem]:flex-row min-[85rem]:items-center min-[85rem]:justify-between min-[85rem]:gap-4' : ''}`}>
+              <p className="max-w-[46ch] text-lg"><KeepWords>ระบบเทียบลายนิ้วมือไฟล์กับบันทึกบนบล็อกเชน ไม่ต้องมีบัญชี</KeepWords></p>
+              <Button variant="secondary" disabled={busy} onClick={switchMode} className="shrink-0">{mode === 'file' ? 'กรอกรหัสแทน' : 'เลือกไฟล์แทน'}</Button>
+            </div>
           </div>
           <div
             ref={box}
-            onDragOver={(e) => { e.preventDefault(); if (mode === 'file' && !busy) setDragging(true) }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => { e.preventDefault(); setDragging(false); if (mode === 'file') pick(Array.from(e.dataTransfer.files)) }}
+            {...drop}
             data-dragging={dragging || undefined}
-            className="flex min-w-0 flex-col gap-4 rounded-lg border-2 border-dashed border-field bg-paper p-5 transition-colors duration-150 data-[dragging]:bg-surface-sunk md:p-8">
+            className={`flex min-w-0 flex-col gap-4 rounded-lg border-2 border-dashed border-field bg-paper p-5 transition-colors duration-150 data-[dragging]:bg-surface-sunk md:p-8 ${art ? 'min-[85rem]:col-start-2' : ''}`}>
             {mode === 'file' ? (
               <>
                 <label htmlFor="verify-file" className={`flex flex-col items-center gap-3 rounded-md text-center has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus ${busy ? 'cursor-progress' : 'cursor-pointer'}`}>
@@ -211,10 +220,17 @@ export function VerifyTool({ id, children }: { id?: string; children?: ReactNode
             )}
             {/* Only once someone starts: visitors who just open the home page do not load Cloudflare's script. */}
             {(job !== null || mode === 'code') && <CaptchaWidget key={widget} />}
-            {busy && <p role="status" className="flex items-center justify-center gap-2 text-center"><span aria-hidden="true" className="spinner" />{step}</p>}
+            {busy && (
+              <p role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center font-medium">
+                {step === CAPTCHA_WAIT ? <span aria-hidden="true" className="spinner" /> : <Chain />}
+                <span key={step} className="animate-veil">{step}</span>
+              </p>
+            )}
             <FormError code={error} />
             {error && job && !WRONG_INPUT.test(error) && <Button data-retry="" variant="secondary" onClick={() => void start(job)} className="self-center">ลองอีกครั้ง</Button>}
           </div>
+          {/* After the box, so the keyboard reaches the file field first. */}
+          {art && <div {...drop} className="relative hidden self-stretch min-[85rem]:col-start-1 min-[85rem]:row-span-2 min-[85rem]:row-start-1 min-[85rem]:block print:hidden">{art({ takesFiles, busy })}</div>}
         </div>
       </section>
       {children}

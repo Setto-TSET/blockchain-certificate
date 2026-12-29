@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button'
 import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
 import { LoadError } from '../../components/ui/LoadError'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { SkeletonBlock } from '../../components/ui/Skeleton'
 import { StatCard } from '../../components/ui/StatCard'
 import type { SystemStatus } from '../../services/logs'
 import { GasTopUp } from './GasTopUp'
@@ -47,7 +48,7 @@ export function SystemPage() {
       <PageHeader title="ตั้งค่าระบบ" lead={s && `ตรวจล่าสุด ${new Date(s.checked_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`}
         actions={<Button variant="secondary" onClick={() => void q.refetch()} loading={q.isFetching}>ตรวจอีกครั้ง</Button>} />
       {q.isError && <LoadError code={q.error.message === 'forbidden' ? 'forbidden' : 'network_error'} onRetry={q.refetch} />}
-      {!s ? q.isPending && <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton skel-block h-72 w-full rounded-lg" /> : (
+      {!s ? q.isPending && <SkeletonBlock className="h-72" /> : (
         <>
           <Tiles s={s} />
           <GasTopUp address={s.wallet_address} onSent={() => void q.refetch()} />

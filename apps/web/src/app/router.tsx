@@ -1,4 +1,4 @@
-import { PageLoading } from '../components/TopProgress'
+import { FullPageLoading } from '../components/FullPageLoading'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { PlaceholderPage } from '../components/PlaceholderPage'
@@ -94,28 +94,28 @@ function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => 
 }
 
 export const routes: RouteObject[] = [
-  { path: '/', element: <Suspense fallback={<PageLoading />}><HomePage /></Suspense> },
-  { path: '/privacy', element: <Suspense fallback={<PageLoading />}><PrivacyPage /></Suspense> },
-  { path: '/terms', element: <Suspense fallback={<PageLoading />}><TermsPage /></Suspense> },
-  { path: '/verify', element: <Suspense fallback={<PageLoading />}><VerifyPage /></Suspense> },
-  { path: '/verify/:id', element: <Suspense fallback={<PageLoading />}><VerifyPage /></Suspense> },
-  { path: '/p/:slug', element: <Suspense fallback={<PageLoading />}><PublicPortfolioPage /></Suspense> },
-  { path: '/s/:token', element: <Suspense fallback={<PageLoading />}><SharedFilePage /></Suspense> },
-  { path: '/search', element: <Suspense fallback={<PageLoading />}><SearchPage /></Suspense> },
-  { path: '/org/:id', element: <Suspense fallback={<PageLoading />}><PublicInstitutionPage /></Suspense> },
-  { path: '/register', element: <Suspense fallback={<PageLoading />}><RegisterPage /></Suspense> },
-  { path: '/join/:code', element: <Suspense fallback={<PageLoading />}><JoinPage /></Suspense> },
-  { path: '/login', element: <Suspense fallback={<PageLoading />}><LoginPage /></Suspense> },
-  { path: '/login/forgot', element: <Suspense fallback={<PageLoading />}><ForgotPasswordPage /></Suspense> },
-  { path: '/login/otp', element: <RequireSession><Suspense fallback={<PageLoading />}><LoginOtpPage /></Suspense></RequireSession> },
-  { path: '/admin/login', element: <Suspense fallback={<PageLoading />}><LoginPage variant="admin" /></Suspense> },
+  { path: '/', element: <Suspense fallback={<FullPageLoading />}><HomePage /></Suspense> },
+  { path: '/privacy', element: <Suspense fallback={<FullPageLoading />}><PrivacyPage /></Suspense> },
+  { path: '/terms', element: <Suspense fallback={<FullPageLoading />}><TermsPage /></Suspense> },
+  { path: '/verify', element: <Suspense fallback={<FullPageLoading />}><VerifyPage /></Suspense> },
+  { path: '/verify/:id', element: <Suspense fallback={<FullPageLoading />}><VerifyPage /></Suspense> },
+  { path: '/p/:slug', element: <Suspense fallback={<FullPageLoading />}><PublicPortfolioPage /></Suspense> },
+  { path: '/s/:token', element: <Suspense fallback={<FullPageLoading />}><SharedFilePage /></Suspense> },
+  { path: '/search', element: <Suspense fallback={<FullPageLoading />}><SearchPage /></Suspense> },
+  { path: '/org/:id', element: <Suspense fallback={<FullPageLoading />}><PublicInstitutionPage /></Suspense> },
+  { path: '/register', element: <Suspense fallback={<FullPageLoading />}><RegisterPage /></Suspense> },
+  { path: '/join/:code', element: <Suspense fallback={<FullPageLoading />}><JoinPage /></Suspense> },
+  { path: '/login', element: <Suspense fallback={<FullPageLoading />}><LoginPage /></Suspense> },
+  { path: '/login/forgot', element: <Suspense fallback={<FullPageLoading />}><ForgotPasswordPage /></Suspense> },
+  { path: '/login/otp', element: <RequireSession><Suspense fallback={<FullPageLoading />}><LoginOtpPage /></Suspense></RequireSession> },
+  { path: '/admin/login', element: <Suspense fallback={<FullPageLoading />}><LoginPage variant="admin" /></Suspense> },
   {
     path: '/me',
     element: <RequireRole roles={ME_ROLES}><ZoneLayout zone="me" /></RequireRole>,
     children: [...zoneChildren(ME_NAV, (_item, page) => page, ME_PAGES), OLD_UPLOAD],
   },
   // Must come before /institution/:instId, or "register" would be read as an institution id.
-  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><Suspense fallback={<PageLoading />}><RegisterInstitutionPage /></Suspense></RequireRole> },
+  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><Suspense fallback={<FullPageLoading />}><RegisterInstitutionPage /></Suspense></RequireRole> },
   {
     path: '/institution/:instId',
     element: (
@@ -144,7 +144,7 @@ export const routes: RouteObject[] = [
       item.platformRoles ? <RequireRole roles={item.platformRoles}>{page}</RequireRole> : page,
     ADMIN_PAGES), OLD_UPLOAD],
   },
-  { path: '/notifications', element: <RequireRole roles={[...ME_ROLES, ...STAFF]}><Suspense fallback={<PageLoading />}><NotificationsPage /></Suspense></RequireRole> },
+  { path: '/notifications', element: <RequireRole roles={[...ME_ROLES, ...STAFF]}><Suspense fallback={<FullPageLoading />}><NotificationsPage /></Suspense></RequireRole> },
   { path: '/403', element: <StatusPage code="403" /> },
   { path: '*', element: <StatusPage code="404" /> },
 ]

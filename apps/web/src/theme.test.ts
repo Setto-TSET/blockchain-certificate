@@ -39,6 +39,12 @@ describe.each(Object.keys(themes))('%s theme', (name) => {
     expect(ratio(t.field!, t[bg]!)).toBeGreaterThanOrEqual(3)
     expect(ratio(t.focus!, t[bg]!)).toBeGreaterThanOrEqual(3)
   })
+  // D-090: the seal on the ground of its own colour (bg-seal/12 and so on over a card). A drawing needs 3:1.
+  it.each(['seal', 'void', 'amber', 'muted'])('the %s seal is at least 3:1 on its own tint', (tone) => {
+    const part = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16)
+    const tint = '#' + [1, 3, 5].map((i) => Math.round(part(t[tone]!, i) * 0.12 + part(t.paper!, i) * 0.88).toString(16).padStart(2, '0')).join('')
+    expect(ratio(t[tone]!, tint)).toBeGreaterThanOrEqual(3)
+  })
   // D-086: one meaning, one colour. "Verified" was the colour of the main button, and a ticked row the colour of a heading band.
   it.each([['seal', 'primary'], ['picked', 'brand']])('%s and %s are different colours', (a, b) => expect(t[a]).not.toBe(t[b]))
   it('the bar of the browser has the colour of the page', () => expect(script).toContain(t.surface))

@@ -50,7 +50,7 @@ export function CardGrid({ loading, error, empty, count, children }: { loading: 
   if (loading) return <SkeletonCards gridClass={GRID} aspect="aspect-square" />
   if (error) return <LoadError />
   if (count === 0) return <div className="text-ink-soft">{empty}</div>
-  return <ul className={GRID}>{children}</ul>
+  return <ul className={`stagger ${GRID}`}>{children}</ul>
 }
 
 /** The logo on a neutral surface: a rotating colour read as a status (review #12). */

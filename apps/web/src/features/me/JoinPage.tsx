@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { FullPageLoading } from '../../components/FullPageLoading'
+import { Chain } from '../../components/ui/Chain'
 import { FormError } from '../../components/ui/FormError'
 import { MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { acceptInvitation } from '../../services/members'
@@ -26,7 +27,7 @@ export function JoinPage() {
   return (
     <PublicShell>
       <h1 className={H1}>เข้าร่วมสถาบัน</h1>
-      {q.isPending && <p role="status" className="text-lg">กำลังตรวจสอบรหัสเชิญ…</p>}
+      {q.isPending && <p role="status" className="flex items-center gap-3 text-lg"><Chain /><span>กำลังตรวจสอบรหัสเชิญ…</span></p>}
       {q.isError && <FormError code="network_error" />}
       {q.data && !q.data.ok && (
         <div className="flex flex-col gap-4">

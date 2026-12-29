@@ -2,9 +2,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { LeaveGuard } from '../../components/LeaveGuard'
 import { Button } from '../../components/ui/Button'
+import { Chain } from '../../components/ui/Chain'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { CheckIcon, CrossIcon } from '../../components/ui/Icons'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 import { msgOf } from '../../lib/messages'
 import { notifyResult, notifySuccess } from '../../lib/notify'
 import { ACCEPT, uploadPortfolioFile } from '../../services/portfolio'
@@ -186,13 +188,11 @@ function FileRow({ r, up }: { r: Row; up: Uploads }) {
         <p className="text-ink-soft wrap-anywhere">{r.file.name} · {formatBytes(r.file.size)}</p>
         {r.state === 'uploading' && (
           <>
-            <div role="progressbar" aria-label={`ความคืบหน้า ${r.file.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={r.pct} className="h-2 overflow-hidden rounded-full bg-surface-sunk">
-              <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${r.pct}%` }} />
-            </div>
-            <p className="tabular">{r.pct >= 100 ? 'กำลังตรวจไฟล์…' : `กำลังอัปโหลด ${r.pct}%`}</p>
+            <ProgressBar label={`ความคืบหน้า ${r.file.name}`} value={r.pct} running />
+            {r.pct >= 100 ? <p className="flex items-center gap-3"><Chain /><span>กำลังตรวจไฟล์…</span></p> : <p className="tabular">กำลังอัปโหลด {r.pct}%</p>}
           </>
         )}
-        {r.state === 'done' && <p className="flex items-center gap-1.5 font-medium text-seal"><CheckIcon size={18} />อัปโหลดแล้ว</p>}
+        {r.state === 'done' && <p className="flex items-center gap-1.5 font-medium text-seal"><CheckIcon size={18} className="draw-in" />อัปโหลดแล้ว</p>}
         {error && <p className="flex items-start gap-1.5 text-void"><CrossIcon size={18} className="mt-1 shrink-0" /><span>{error.title} {error.action ?? error.detail}</span></p>}
         {!up.running && r.state !== 'done' && (
           <button type="button" aria-label={`นำ ${r.title} ออก`} className="min-h-11 self-start underline"

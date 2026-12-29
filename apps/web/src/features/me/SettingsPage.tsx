@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { Placeholder } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
@@ -69,11 +70,11 @@ export function SettingsPage() {
 
   if (loading) {
     return (
-      <section className="flex flex-col gap-6" aria-busy="true" aria-label="กำลังโหลด">
+      <section className="flex flex-col gap-6">
         <PageHeader title="ตั้งค่า" />
-        <div className="skeleton flex flex-col gap-4">
+        <Placeholder className="flex flex-col gap-4">
           {[0, 1, 2].map((i) => <div key={i} aria-hidden="true" className="skel-block h-28 w-full rounded-lg" />)}
-        </div>
+        </Placeholder>
       </section>
     )
   }
