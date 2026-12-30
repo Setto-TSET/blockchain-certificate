@@ -33,7 +33,7 @@ const INST_ID = DEMO_INST_ID
 // so /verify can compare modified copies without IPFS (D-035). Other demo certificates have no original file.
 export const DEMO_CID = 'demo'
 export const DEMO_ORIGINAL_URL = '/demo/certificate.pdf'
-const DEMO_DOC_HASH = '1c3cb53600622577c200dbdec80cd05a7b8c582c6e1c71baa9e564d9daf9d277'
+const DEMO_DOC_HASH = '0f892808f16688ea8e98e5b0ff80042a7b67dc5c886d2abbd8ab799c5cb32112'
 const DEMO_ORIGINAL_ID = '00000000-0000-4000-8000-0000000000c1'
 const KEY = 'certchain-demo-role'
 const listeners = new Set<() => void>()

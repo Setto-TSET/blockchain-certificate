@@ -50,7 +50,7 @@ let docs: ReviewItem[] = DOCS.map(([title, owner_name, ago, mime_type, url], i) 
 /** This one passes but does not reach the blockchain on the first try, so that step can be seen. */
 const FAILS_FIRST = uid(2, 4)
 const anchored = (id: string): ReviewOutcome =>
-  ({ id, review_status: 'verified', anchor: { certificate_id: uid(3, 1), status: 'verified', tx_hash: '0xdemo', cid: 'demo', doc_hash: '1c3cb53600622577c200dbdec80cd05a' } })
+  ({ id, review_status: 'verified', anchor: { certificate_id: uid(3, 1), status: 'verified', tx_hash: '0xdemo', cid: 'demo', doc_hash: '0f892808f16688ea8e98e5b0ff80042a' } })
 
 const file = (n: number, over: Partial<LibraryFile>): LibraryFile => ({
   id: uid(4, n), source: 'storage', name: 'ผลงาน.pdf', kind: 'pdf', mime: 'application/pdf', size_bytes: 180_000 + n * 97_000, owner: 'กานต์ แก้วมณี', institution: null,
