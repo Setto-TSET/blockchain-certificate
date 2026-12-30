@@ -31,7 +31,7 @@
   --primary: #018076;
   --primary-hover: #004146;
   --on-primary: #FFFFFF;
-  --brand: #03BFB5;         /* heading bands, selected tab */
+  --brand: #03BFB5;         /* heading bands, the chosen item of the drawer */
   --picked: #D2F1EE;        /* ticked rows */
   --seal: #1A5F9E;          /* verified */
   --amber: #8A5300;
@@ -75,6 +75,7 @@
   --on-dark: #FFFFFF;
   --mint: #03BFB5;          /* accent on deep */
   --veil: rgb(0 27 30 / 0.55);
+  --shine: rgb(255 255 255 / 0.4); /* the light that runs along a bar at work; white, mint would look like more work done */
   --album-1: #03BFB5; --album-1-ink: #003338;
   --album-2: #C3EDEA; --album-2-ink: #003338;
   --album-3: #004146; --album-3-ink: #FFFFFF;
@@ -297,7 +298,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .chain-loose { transform-box: fill-box; transform-origin: left center; transform: rotate(18deg); animation: chain-drop 400ms var(--ease-out) 150ms backwards; }
 @keyframes bar-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 [role="progressbar"][data-running]::after {
-  content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 25%, rgb(255 255 255 / 0.4), transparent 75%); /* white: mint would look like more work done */
+  content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 25%, var(--shine), transparent 75%);
   animation: bar-sweep 1.6s ease-in-out infinite;
 }
 

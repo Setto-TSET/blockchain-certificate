@@ -61,7 +61,7 @@ function InviteDialog({ instId, open, onClose }: { instId: string; open: boolean
         <div className="flex flex-col gap-4">
           <p>ส่งรหัสหรือลิงก์เชิญนี้ให้คนที่ต้องการเชิญ ใช้ได้ถึง {thaiDate(made.expires_at)} ในบทบาท {MEMBER_ROLE_LABEL[made.member_role]}</p>
           <p className="rounded-md border border-field bg-brand px-4 py-3 text-center font-mono text-3xl tracking-[0.2em]">{made.code}</p>
-          <p className="break-all text-sm text-ink-soft">{made.link}</p>
+          <p className="break-all text-ink-soft">{made.link}</p>
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => void copy()}>คัดลอกลิงก์</Button>
             <Button variant="secondary" onClick={close}>ปิด</Button>
@@ -205,7 +205,7 @@ export function MembersPage() {
         <h2 id="invites" className="text-[1.625rem]">รหัสเชิญที่สร้างไว้</h2>
         {invitations.isPending && <SkeletonRows />}
         {invitations.isError && <FormError code="network_error" />}
-        {invitations.data?.length === 0 && <p className="text-ink-soft">ยังไม่มีรหัสเชิญ กด "สร้างรหัสเชิญ" ด้านบนเพื่อเริ่ม</p>}
+        {invitations.data?.length === 0 && <p className="text-ink-soft">ยังไม่มีรหัสเชิญ กด “สร้างรหัสเชิญ” ด้านบนเพื่อเริ่ม</p>}
         {invitations.data && invitations.data.length > 0 && (
           <ul className="flex flex-col">
             {invitations.data.map((i) => {
@@ -215,7 +215,7 @@ export function MembersPage() {
                 <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-rule py-3 last:border-b">
                   <span className="font-mono text-lg tracking-widest">{i.code}</span>
                   <span className="min-w-0 wrap-anywhere">{MEMBER_ROLE_LABEL[i.member_role]}{i.email ? ` · ${i.email}` : ''}</span>
-                  <span className="text-sm text-ink-soft">ใช้แล้ว {i.used_count}/{i.max_uses ?? '∞'} · {expired ? 'หมดอายุแล้ว' : usedUp ? 'ใช้ครบแล้ว' : `ใช้ได้ถึง ${thaiDate(i.expires_at)}`}</span>
+                  <span className="text-ink-soft">ใช้แล้ว {i.used_count}/{i.max_uses ?? '∞'} · {expired ? 'หมดอายุแล้ว' : usedUp ? 'ใช้ครบแล้ว' : `ใช้ได้ถึง ${thaiDate(i.expires_at)}`}</span>
                 </li>
               )
             })}

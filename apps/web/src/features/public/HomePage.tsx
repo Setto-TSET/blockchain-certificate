@@ -5,7 +5,7 @@ import { KeepWords } from '../../components/ui/KeepWords'
 import { listInstitutions, searchPeople } from '../../services/public'
 import { TimeoutNotice } from '../auth/idle'
 import { AuthContext } from '../auth/useAuth'
-import { CardGrid, InstitutionCard, PersonCard } from './directory'
+import { CardGrid, InstitutionRow, PersonCard } from './directory'
 import { HeroCertificate, wants3D } from './HeroCertificate'
 import { PAGE } from './PublicChrome'
 import { PublicShell } from './PublicShell'
@@ -51,11 +51,12 @@ export function HomePage() {
       <VerifyTool key={visit} art={show3D ? (state) => <HeroCertificate {...state} onFail={no3D} /> : undefined}>
         <div className={`${PAGE} flex flex-col gap-14 py-12`}>
           <StatusLegend />
-          <Section id="how" title="ทำงานอย่างไร">
-            <ol className="stagger grid grid-cols-1 gap-8 md:grid-cols-3">
+          <section aria-labelledby="how" className="grid gap-x-12 gap-y-6 border-y border-rule py-10 lg:grid-cols-[1fr_2fr]">
+            <h2 id="how" className="text-2xl font-semibold">ทำงานอย่างไร</h2>
+            <ol className="stagger flex flex-col gap-8">
               {STEPS.map((s, i) => (
-                <li key={s.title} className="flex gap-4 md:flex-col md:gap-2">
-                  <span aria-hidden="true" className="font-serif text-5xl leading-none text-primary italic">{i + 1}</span>
+                <li key={s.title} className="flex gap-6">
+                  <span aria-hidden="true" className="w-8 shrink-0 font-serif text-5xl leading-none text-primary italic">{i + 1}</span>
                   <div>
                     <h3 className="text-xl font-semibold"><KeepWords>{s.title}</KeepWords></h3>
                     <p className="text-ink-soft"><KeepWords>{s.body}</KeepWords></p>
@@ -63,19 +64,19 @@ export function HomePage() {
                 </li>
               ))}
             </ol>
-          </Section>
+          </section>
           {/* No public portfolio yet: a visitor sees nothing instead of an empty shelf (review #4); a member keeps the hint. */}
           {(me || people.isPending || people.isError || ppl.length > 0) && (
             <Section id="people" title="แฟ้มสะสมผลงานแนะนำ" more={ppl.length > PEOPLE && '/search?tab=people'}>
               <CardGrid loading={people.isPending} error={people.isError} count={ppl.length}
-                empty={<p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน ตั้งแฟ้มของคุณเป็น "เปิดให้ทุกคน" ได้ที่ <Link to="/me/profile" className="inline-flex min-h-11 items-center underline">ข้อมูลส่วนตัว</Link></p>}>
+                empty={<p>ยังไม่มีแฟ้มสะสมผลงานที่เปิดให้ทุกคน ตั้งแฟ้มของคุณเป็น “เปิดให้ทุกคน” ได้ที่ <Link to="/me/profile" className="inline-flex min-h-11 items-center underline">ข้อมูลส่วนตัว</Link></p>}>
                 {ppl.slice(0, PEOPLE).map((p) => <PersonCard key={p.slug} person={p} />)}
               </CardGrid>
             </Section>
           )}
           <Section id="orgs" title="สถาบันที่เข้าร่วม" more={inst.length > ORGS && '/search?tab=institutions'}>
-            <CardGrid loading={institutions.isPending} error={institutions.isError} count={inst.length} empty={<p>ยังไม่มีสถาบันที่เข้าร่วม</p>}>
-              {inst.slice(0, ORGS).map((i) => <InstitutionCard key={i.id} inst={i} />)}
+            <CardGrid rows loading={institutions.isPending} error={institutions.isError} count={inst.length} empty={<p>ยังไม่มีสถาบันที่เข้าร่วม</p>}>
+              {inst.slice(0, ORGS).map((i) => <InstitutionRow key={i.id} inst={i} />)}
             </CardGrid>
           </Section>
         </div>

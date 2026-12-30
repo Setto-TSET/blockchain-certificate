@@ -243,6 +243,6 @@ describe('สมาชิก: เกียรติบัตรของแต�
     const dialog = screen.getByRole('dialog', { name: 'เกียรติบัตรของ นายมานะ' })
     expect(within(dialog).getByText('8d3b0c1e-0000-4000-8000-000000000001')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'แชร์' }))
-    expect(await screen.findByRole('dialog', { name: 'แชร์เกียรติบัตร "ค่ายวิทย์"' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'แชร์เกียรติบัตร “ค่ายวิทย์”' })).toBeInTheDocument()
   })
 })

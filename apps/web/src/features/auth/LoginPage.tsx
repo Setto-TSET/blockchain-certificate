@@ -42,7 +42,7 @@ function RoleNav({ current }: { current: As | 'admin' }) {
         {ROLES.map((r) => (
           <li key={r.id} className="flex-auto">
             <Link ref={r.id === current ? currentLink : undefined} to={r.to} state={{ ...state, switched: true }} replace aria-current={r.id === current ? 'page' : undefined}
-              className="flex min-h-11 items-center justify-center rounded-full px-2 whitespace-nowrap transition-colors duration-150 hover:underline aria-[current=page]:bg-brand aria-[current=page]:font-semibold">{r.label}</Link>
+              className="flex min-h-11 items-center justify-center rounded-full px-2 whitespace-nowrap transition-colors duration-150 hover:underline aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-on-primary">{r.label}</Link>
           </li>
         ))}
       </ul>

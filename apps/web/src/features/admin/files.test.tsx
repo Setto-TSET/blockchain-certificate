@@ -115,7 +115,7 @@ describe('/admin/files', () => {
     await user.click(screen.getByRole('button', { name: 'เปิดไฟล์ ผลงาน.pdf' }))
     expect(tab.close).toHaveBeenCalledOnce()
     expect(await screen.findByText(msgOf('file_unavailable').title)).toBeInTheDocument()
-    expect(screen.getByText('"ผลงาน.pdf"')).toBeInTheDocument() // several rows look alike
+    expect(screen.getByText('“ผลงาน.pdf”')).toBeInTheDocument() // several rows look alike
     open.mockRestore()
   })
 
@@ -147,7 +147,7 @@ describe('a file that is gone leaves the list, and the focus is not lost', () =>
     wrap()
     await user.click(await screen.findByRole('button', { name: 'เปิดไฟล์ ผลงาน.pdf' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'เปิดไฟล์ ผลงาน.pdf' })).not.toBeInTheDocument())
-    expect(screen.getByText('"ผลงาน.pdf"')).toBeInTheDocument()
+    expect(screen.getByText('“ผลงาน.pdf”')).toBeInTheDocument()
     await waitFor(() => expect(titled('คลังไฟล์')).toHaveFocus())
     open.mockRestore()
   })
@@ -158,7 +158,7 @@ describe('a file that is gone leaves the list, and the focus is not lost', () =>
     wrap('/admin/files?view=trash')
     await user.click(await screen.findByRole('button', { name: 'กู้คืน เก่า.png' }))
     expect(await screen.findByText('ถังขยะว่างอยู่')).toBeInTheDocument()
-    expect(screen.getByText('"เก่า.png"')).toBeInTheDocument()
+    expect(screen.getByText('“เก่า.png”')).toBeInTheDocument()
     await waitFor(() => expect(titled('ถังขยะ')).toHaveFocus())
   })
 

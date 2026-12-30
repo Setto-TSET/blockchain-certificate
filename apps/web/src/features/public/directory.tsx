@@ -4,7 +4,7 @@ import { NavIcon } from '../../app/navIcons'
 import { DocMarkBadge } from '../../components/CertThumb'
 import { initialOf } from '../../components/ProfileCover'
 import { Img } from '../../components/ui/Img'
-import { SkeletonCards } from '../../components/ui/Skeleton'
+import { SkeletonCards, SkeletonRows } from '../../components/ui/Skeleton'
 import { coverOf } from '../../lib/cover'
 import { EDUCATION_LEVEL_LABEL } from '../../lib/labels'
 import { fullName, type PublicInstitution, type PublicPerson } from '../../services/public'
@@ -46,26 +46,27 @@ export function LoadError() {
   return <p role="alert" className="text-ink-soft">โหลดข้อมูลไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
 }
 
-export function CardGrid({ loading, error, empty, count, children }: { loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
-  if (loading) return <SkeletonCards gridClass={GRID} aspect="aspect-square" />
+/** `rows`: one panel of lines instead of cards. */
+export function CardGrid({ rows = false, loading, error, empty, count, children }: { rows?: boolean; loading: boolean; error: boolean; empty: ReactNode; count: number; children: ReactNode }) {
+  if (loading) return rows ? <SkeletonRows rows={3} /> : <SkeletonCards gridClass={GRID} aspect="aspect-square" />
   if (error) return <LoadError />
   if (count === 0) return <div className="text-ink-soft">{empty}</div>
-  return <ul className={`stagger ${GRID}`}>{children}</ul>
+  return <ul className={`stagger ${rows ? 'divide-y divide-rule overflow-hidden rounded-lg bg-paper shadow-card' : GRID}`}>{children}</ul>
 }
 
-/** The logo on a neutral surface: a rotating colour read as a status (review #12). */
-export function InstitutionCard({ inst }: { inst: PublicInstitution }) {
+/** One line of the list of institutions: the logo beside the name, so one without a logo leaves no empty tile. */
+export function InstitutionRow({ inst }: { inst: PublicInstitution }) {
   return (
     <li>
-      <Link to={`/org/${inst.id}`} className={CARD}>
-        <span className="grid aspect-square place-items-center overflow-hidden border-b border-rule bg-surface">
+      <Link to={`/org/${inst.id}`} className="flex items-center gap-4 p-4 transition-colors duration-150 hover:bg-surface focus-visible:-outline-offset-4 md:px-6">
+        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-md border border-rule bg-surface">
           {inst.logo_url
-            ? <Img src={inst.logo_url} alt="" width={240} height={240} className="size-full object-contain p-6" />
-            : <NavIcon zone="me" path="institutions" className="size-12" />}
+            ? <Img src={inst.logo_url} alt="" width={56} height={56} className="size-full object-contain p-1" />
+            : <NavIcon zone="me" path="institutions" className="size-7" />}
         </span>
-        <span className="flex flex-1 flex-col gap-1 p-4">
+        <span className="grid min-w-0 flex-1 gap-x-8 md:grid-cols-2 md:items-center">
           <span className="font-medium wrap-anywhere">{inst.name}</span>
-          {inst.address && <span className="line-clamp-1 text-ink-soft">{inst.address}</span>}
+          {inst.address && <span className="text-ink-soft wrap-anywhere">{inst.address}</span>}
         </span>
       </Link>
     </li>

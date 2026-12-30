@@ -8,7 +8,7 @@ const TONE = { grey: 'bg-paper text-ink', brand: 'bg-brand text-ink', dark: 'on-
 export function StatCard({ label, value, unit, note, tone = 'grey' }: { label: ReactNode; value: number | string; unit?: string; note?: ReactNode; tone?: keyof typeof TONE }) {
   const figure = typeof value === 'number' || unit !== undefined
   return (
-    <div className={`flex flex-col gap-1 rounded-lg p-6 shadow-card ${TONE[tone]}`}>
+    <div className={`flex flex-col gap-1 rounded-lg p-4 shadow-card sm:p-6 ${TONE[tone]}`}>
       <p className="font-medium">{label}</p>
       <p className={`text-[2.5rem] leading-tight tabular ${figure ? 'font-serif italic' : 'font-display'}`}>
         {typeof value === 'number' ? <CountUp value={value} /> : value}{unit && <> <span className="font-sans text-xl not-italic">{unit}</span></>}

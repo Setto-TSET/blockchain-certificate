@@ -17,7 +17,7 @@ test('documents: pass one, reject one, and the count follows', async ({ page }) 
   await expect(page.getByRole('button', { name: /^เอกสาร\s*6$/ })).toBeVisible()
   await page.getByRole('button', { name: 'ยืนยัน เกียรติบัตรอบรมปฐมพยาบาล' }).click()
   await page.getByRole('button', { name: 'ยืนยัน', exact: true }).click()
-  await expect(page.getByText('ยืนยัน "เกียรติบัตรอบรมปฐมพยาบาล" แล้ว และบันทึกลงบล็อกเชนแล้ว')).toBeVisible()
+  await expect(page.getByText('ยืนยัน “เกียรติบัตรอบรมปฐมพยาบาล” แล้ว และบันทึกลงบล็อกเชนแล้ว')).toBeVisible()
   // The next one opens by itself, with the focus on its name.
   await expect(page.getByRole('heading', { name: 'ผลสอบ TOEIC' })).toBeFocused()
 
@@ -52,7 +52,7 @@ test('several at once on a phone; a document the blockchain did not take stays u
   await page.keyboard.press('Escape')
   await expect(ask).toBeHidden()
   await strip.getByRole('button', { name: /ลองอีกครั้ง/ }).click()
-  await expect(page.getByText('บันทึก "รางวัลชนะเลิศแข่งขันหุ่นยนต์" ลงบล็อกเชนแล้ว')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('บันทึก “รางวัลชนะเลิศแข่งขันหุ่นยนต์” ลงบล็อกเชนแล้ว')).toBeVisible({ timeout: 15_000 })
   await expect(strip).toBeHidden({ timeout: 15_000 })
   await expect(queue(page)).toBeVisible()
 })

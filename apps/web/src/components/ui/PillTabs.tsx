@@ -35,9 +35,9 @@ export function PillTabs<K extends string>({ label, idPrefix, tabs, value, onCha
           <button key={t.key} ref={(el) => { refs.current[i] = el }} type="button" role="tab"
             id={`${idPrefix}-tab-${t.key}`} aria-controls={`${idPrefix}-panel-${t.key}`} aria-selected={on} tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.key)} onKeyDown={(e) => onKey(e, i)}
-            className={`${PILL} ${side ? 'lg:justify-start' : ''} ${on ? 'text-ink' : 'bg-paper text-ink hover:bg-surface'}`}>
-            {/* The lime fill is its own element so a View Transition can glide it to the next tab (D-066). */}
-            {on && <span data-pill aria-hidden="true" className="tab-pill absolute inset-0 -z-10 rounded-full bg-brand" style={{ viewTransitionName: `${idPrefix}-pill` }} />}
+            className={`${PILL} ${side ? 'lg:justify-start' : ''} ${on ? 'text-on-primary' : 'bg-paper text-ink hover:bg-surface'}`}>
+            {/* The fill is its own element so a View Transition can glide it to the next tab (D-066). */}
+            {on && <span data-pill aria-hidden="true" className="tab-pill absolute inset-0 -z-10 rounded-full bg-primary" style={{ viewTransitionName: `${idPrefix}-pill` }} />}
             {t.label}{t.count === null || t.count === undefined ? '' : ` (${t.count})`}
           </button>
         )

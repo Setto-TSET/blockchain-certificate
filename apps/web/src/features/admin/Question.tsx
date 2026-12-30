@@ -29,10 +29,10 @@ export function Question({ title, children, yes, danger = false, doing, reason, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => { live.current = true; heading.current?.focus(); return () => { live.current = false } }, [])
-  const tell = (code: string, about = subject && `${yes} "${subject}" ไม่สำเร็จ`) => notifyResult({ ok: false, code }, '', about)
+  const tell = (code: string, about = subject && `${yes} “${subject}” ไม่สำเร็จ`) => notifyResult({ ok: false, code }, '', about)
   useEffect(() => {
     if (!moot || busy) return
-    if (error) tell(error, subject && `"${subject}"`) // the change may be what the screen now shows: not said to have failed
+    if (error) tell(error, subject && `“${subject}”`) // the change may be what the screen now shows: not said to have failed
     onNo()
   }, [moot, busy]) // eslint-disable-line react-hooks/exhaustive-deps -- once, when it stops fitting
   const submit = async (e: FormEvent) => {

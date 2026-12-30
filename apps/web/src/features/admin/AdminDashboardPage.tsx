@@ -59,29 +59,31 @@ function Waiting() {
   const total = countText(q.count('all'))
   if (total === '0') return <p role="status" className="rounded-lg bg-paper p-5 font-medium shadow-card">ไม่มีคำขอที่รอการยืนยัน</p>
   return (
-    <section aria-labelledby="waiting" className="flex flex-col gap-4 rounded-lg bg-brand p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="waiting" className="text-2xl">{total ? `รอตรวจ ${total} รายการ` : 'รอตรวจ'}</h2>
-        {q.reqs.length > 0 && <Link to="/admin/requests" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">เริ่มตรวจ</Link>}
+    <section aria-labelledby="waiting" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4 rounded-lg bg-brand p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="waiting" className="text-2xl">{total ? `รอตรวจ ${total} รายการ` : 'รอตรวจ'}</h2>
+          {q.reqs.length > 0 && <Link to="/admin/requests" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">เริ่มตรวจ</Link>}
+        </div>
+        <ul className="-mx-2 grid divide-y divide-ink/25 border-t border-ink/25 sm:-mx-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {KINDS.map((k) => {
+            const count = countText(q.count(k))
+            const first = q.reqs.find((r) => r.kind === k) // the longest wait comes first
+            const days = first && daysSince(sinceOf(first))
+            // A number can be unknown with nothing failed (a full list that was just emptied): then no line.
+            const line = !count ? (q.missing.includes(k) ? 'โหลดไม่ได้' : null) : days === undefined ? 'ไม่มีรายการรอ' : days === 0 ? 'เข้ามาวันนี้' : `รอนานที่สุด ${n(days)} วัน`
+            return (
+              <li key={k}>
+                <Link to={`/admin/requests?tab=${k}`} className="flex h-full flex-col gap-1 px-2 py-4 underline-offset-4 hover:underline sm:px-5">
+                  <span className="flex items-baseline justify-between gap-3"><span className="font-medium">{KIND_LABEL[k]}</span>{count && <span className="font-serif text-4xl leading-tight italic tabular">{count}</span>}</span>
+                  {line && <span>{line}</span>}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-3">
-        {KINDS.map((k) => {
-          const count = countText(q.count(k))
-          const first = q.reqs.find((r) => r.kind === k) // the longest wait comes first
-          const days = first && daysSince(sinceOf(first))
-          // A number can be unknown with nothing failed (a full list that was just emptied): then no line.
-          const line = !count ? (q.missing.includes(k) ? 'โหลดไม่ได้' : null) : days === undefined ? 'ไม่มีรายการรอ' : days === 0 ? 'เข้ามาวันนี้' : `รอนานที่สุด ${n(days)} วัน`
-          return (
-            <li key={k}>
-              <Link to={`/admin/requests?tab=${k}`} className="flex h-full flex-col gap-1 rounded-md bg-paper p-4 transition-colors duration-150 hover:bg-surface">
-                <span className="flex items-baseline justify-between gap-3"><span className="font-medium">{KIND_LABEL[k]}</span>{count && <span className="font-serif text-4xl leading-tight italic tabular">{count}</span>}</span>
-                {line && <span className="text-ink-soft">{line}</span>}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-      {q.missing.length > 0 && <div className="rounded-md bg-paper p-4"><LoadError code={q.forbidden ? 'forbidden' : 'network_error'} onRetry={q.retry} /></div>}
+      {q.missing.length > 0 && <LoadError code={q.forbidden ? 'forbidden' : 'network_error'} onRetry={q.retry} />}
     </section>
   )
 }

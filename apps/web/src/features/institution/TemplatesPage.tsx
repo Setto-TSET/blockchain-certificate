@@ -78,9 +78,9 @@ function TemplatesForm({ inst }: { inst: Institution }) {
     <form onSubmit={(e) => void save(e)} className="flex flex-col gap-6">
       <div role="radiogroup" aria-label="แม่แบบเกียรติบัตร" className={GRID}>
         {CERT_TEMPLATES.map((t) => (
-          <div key={t} className="flex flex-col gap-3 rounded-lg bg-paper p-3 shadow-card">
+          <div key={t} className="flex flex-col gap-3">
             <button type="button" role="radio" aria-checked={value.template === t} onClick={() => set({ template: t })}
-              className="flex flex-col gap-2 rounded-md border border-rule bg-paper p-2 text-left transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-ink aria-checked:shadow-[0_0_0_2px_var(--color-brand)]">
+              className="flex flex-1 flex-col gap-2 rounded-lg border border-rule bg-paper p-3 text-left transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-primary aria-checked:shadow-[0_0_0_2px_var(--color-primary)]">
               <TemplateThumb t={t} />
               <span className="flex flex-wrap items-center gap-2 font-medium leading-snug">
                 {TEMPLATE_LABEL[t].title}
@@ -122,7 +122,7 @@ function TemplatesForm({ inst }: { inst: Institution }) {
             </p>
           )}
           <p className="leading-relaxed text-ink-soft">
-            แม่แบบที่เลือก: <span className="font-medium text-ink">{TEMPLATE_LABEL[value.template].title}</span> — กด "ดูตัวอย่าง" เพื่อดูพร้อมชื่อผู้ลงนามนี้
+            แม่แบบที่เลือก: <span className="font-medium text-ink">{TEMPLATE_LABEL[value.template].title}</span> — กด “ดูตัวอย่าง” เพื่อดูพร้อมชื่อผู้ลงนามนี้
           </p>
           <Button type="submit" loading={busy} className="w-fit">บันทึกค่าเริ่มต้น</Button>
           <SignatureField inst={inst} />

@@ -74,7 +74,7 @@ export function CertificatesPage() {
       {list.data && (inActivity.length === 0
         ? activity === null
           ? <EmptyState title="ยังไม่ได้ออกเกียรติบัตร" action={<Link to={`${base}/issue`} className={primaryLink}>ออกเกียรติบัตร</Link>}>เกียรติบัตรที่ออกแล้วจะรวมเป็นกลุ่มตามกิจกรรมที่หน้านี้</EmptyState>
-          : <EmptyState title="ไม่พบกิจกรรมนี้">อาจพิมพ์ลิงก์ไม่ครบ หรือคุณไม่มีสิทธิ์เห็นเกียรติบัตรของกิจกรรมนี้ กด "กิจกรรมทั้งหมด" เพื่อกลับไปเลือกใหม่</EmptyState>
+          : <EmptyState title="ไม่พบกิจกรรมนี้">อาจพิมพ์ลิงก์ไม่ครบ หรือคุณไม่มีสิทธิ์เห็นเกียรติบัตรของกิจกรรมนี้ กด “กิจกรรมทั้งหมด” เพื่อกลับไปเลือกใหม่</EmptyState>
         : (
           <>
             <div className="flex flex-wrap items-end gap-3">

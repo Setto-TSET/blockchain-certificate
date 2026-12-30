@@ -67,7 +67,7 @@ function Account({ user, ensure, onDeleted }: { user: AdminUser; ensure: () => P
         : await manageUser(act === 'delete' ? { action: 'delete', user_id: user.id } : { action: 'verify', user_id: user.id, approve: true })
     if (!r.ok) {
       if (r.code !== 'already_reviewed') { void reread(); return r.code }
-      notifyResult(r, '', `"${user.name}"`)
+      notifyResult(r, '', `“${user.name}”`)
       await reread()
       close()
       return null

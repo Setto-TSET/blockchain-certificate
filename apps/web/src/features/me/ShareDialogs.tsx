@@ -104,7 +104,7 @@ function LinkMaker({ linksKey, title, load, make }: {
 /** D-041: share one portfolio file with its own link (works even when the portfolio is private). */
 export function ItemShareDialog({ item, onClose }: { item: { id: string; title: string } | null; onClose: () => void }) {
   return (
-    <Dialog open={item !== null} title={`แชร์ "${item?.title ?? ''}"`} onClose={onClose}>
+    <Dialog open={item !== null} title={`แชร์ “${item?.title ?? ''}”`} onClose={onClose}>
       <p className="text-ink-soft">คนที่มีลิงก์เปิดดูไฟล์นี้ได้ชิ้นเดียว แม้แฟ้มสะสมผลงานจะตั้งเป็นเฉพาะฉัน ยกเลิกลิงก์ได้ทุกเมื่อ</p>
       {item && <LinkMaker key={item.id} linksKey={item.id} title={item.title} load={() => listShareLinks(item.id)} make={(days) => createShareLink(item.id, days)} />}
       <Button variant="secondary" onClick={onClose} className="self-start">ปิด</Button>
@@ -118,7 +118,7 @@ export function ItemShareDialog({ item, onClose }: { item: { id: string; title: 
  */
 export function CertShareDialog({ cert, owner = false, onClose }: { cert: { id: string; activity_name: string } | null; owner?: boolean; onClose: () => void }) {
   return (
-    <Dialog open={cert !== null} title={`แชร์เกียรติบัตร "${cert?.activity_name ?? ''}"`} onClose={onClose}>
+    <Dialog open={cert !== null} title={`แชร์เกียรติบัตร “${cert?.activity_name ?? ''}”`} onClose={onClose}>
       {cert && <CertShare key={cert.id} cert={cert} owner={owner} />}
       <Button variant="secondary" onClick={onClose} className="self-start">ปิด</Button>
     </Dialog>
@@ -220,7 +220,7 @@ export function FolderShareDialog({ open, profile, onClose, children }: {
       {children}
       {profile.visibility === 'private' ? (
         <>
-          <p>แฟ้มตั้งเป็น "เฉพาะฉัน" อยู่ ยังไม่มีใครเปิดได้ ต้องเปลี่ยนระดับก่อนจึงแชร์ได้</p>
+          <p>แฟ้มตั้งเป็น “เฉพาะฉัน” อยู่ ยังไม่มีใครเปิดได้ ต้องเปลี่ยนระดับก่อนจึงแชร์ได้</p>
           <Link to="../profile#privacy" relative="path" className="inline-flex min-h-12 items-center self-start rounded-full bg-primary px-6 font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover">เปลี่ยนว่าใครเห็นแฟ้มได้</Link>
         </>
       ) : (

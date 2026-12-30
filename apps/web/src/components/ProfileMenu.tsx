@@ -20,7 +20,7 @@ function IdleBar() {
         <span className={`font-display text-2xl tabular ${left < 60_000 ? 'text-void' : ''}`}>{mmss(left)}</span>
       </div>
       <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-sunk">
-        <div className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${left < 60_000 ? 'bg-void' : 'bg-primary'}`} style={{ width: `${(left / IDLE_MS) * 100}%` }} />
+        <div className={`h-full rounded-full transition-transform duration-1000 ease-linear ${left < 60_000 ? 'bg-void' : 'bg-primary'}`} style={{ transform: `translateX(-${100 - (left / IDLE_MS) * 100}%)` }} />
       </div>
       <p className="text-ink-soft">ถ้าไม่มีการใช้งานครบ 15 นาที ระบบจะออกจากระบบและกลับไปหน้าหลัก ขยับเมาส์ เลื่อนหน้า หรือกดแป้นพิมพ์เพื่อเริ่มนับใหม่</p>
     </div>

@@ -178,13 +178,13 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="ขั้นตอน" className="flex flex-col gap-3">
-        {/* Positivus step chips: done = ink, current = lime, ahead = outline. Reachable chips are buttons.
+        {/* Positivus step chips: current = filled like every chosen control, done = pale, ahead = outline. Reachable chips are buttons.
             In the sign-up popup (bare) they are small dots instead (D-064), the current one longer. */}
         <ol className={`flex items-center ${bare ? '' : 'gap-1.5'}`}>
           {steps.map((s, i) => {
             const label = `ขั้นที่ ${i + 1}: ${s.title}`
             if (bare) {
-              const dot = `block h-2.5 rounded-full border border-field transition-[width,background-color] duration-200 ease-out ${i === index ? 'w-8 bg-ink' : i < index ? 'w-2.5 bg-ink' : 'w-2.5 bg-paper'}`
+              const dot = `block h-2.5 rounded-full border border-field transition-colors duration-200 ease-out ${i === index ? 'w-8 bg-ink' : i < index ? 'w-2.5 bg-ink' : 'w-2.5 bg-paper'}`
               return (
                 <li key={s.id}>
                   {reachable(i) ? (
@@ -199,13 +199,13 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
                 </li>
               )
             }
-            const look = i === index ? 'bg-brand text-ink' : i < index ? 'bg-primary text-on-primary' : 'bg-paper text-ink-soft'
+            const look = i === index ? 'bg-primary text-on-primary' : i < index ? 'bg-picked text-ink' : 'bg-paper text-ink-soft'
             const chip = `inline-flex size-9 shrink-0 items-center sm:size-10 justify-center rounded-full border border-field font-medium tabular ${look}`
             return (
               <li key={s.id} className="flex items-center gap-1.5">
                 {i > 0 && <span aria-hidden="true" className={`h-px w-3 sm:w-5 ${i <= index ? 'bg-ink' : 'bg-muted'}`} />}
                 {reachable(i) ? (
-                  <button type="button" className={`${chip} transition-colors duration-150 hover:bg-brand hover:text-ink`} onClick={() => { if (!submitting) setIndex(i) }} aria-label={label}>{i + 1}</button>
+                  <button type="button" className={`${chip} transition-colors duration-150 hover:bg-surface`} onClick={() => { if (!submitting) setIndex(i) }} aria-label={label}>{i + 1}</button>
                 ) : (
                   <span className={chip} aria-current={i === index ? 'step' : undefined} aria-label={label}>{i + 1}</span>
                 )}

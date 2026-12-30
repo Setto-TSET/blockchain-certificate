@@ -30,7 +30,7 @@ export function ShareBox({ url, title }: { url: string; title: string }) {
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <label className="flex flex-col gap-1">
           <span className="font-medium">ลิงก์</span>
-          <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="min-h-12 w-full rounded-md border border-field bg-surface px-4 font-mono text-sm" />
+          <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="min-h-12 w-full rounded-md border border-field bg-surface px-4 font-mono" />
         </label>
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={() => void copy()}><CopyLabel copied={copied}>คัดลอกลิงก์</CopyLabel></Button>

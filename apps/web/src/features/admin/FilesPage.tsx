@@ -27,7 +27,7 @@ const SOURCE_LABEL: Record<FileSource, string> = { ipfs: 'IPFS', storage: 'ท�
 const KIND_LABEL: Record<FileKind, string> = { pdf: 'PDF', image: 'รูปภาพ', other: 'อื่น ๆ' }
 const SOURCES = Object.keys(SOURCE_LABEL) as FileSource[]
 const KINDS = Object.keys(KIND_LABEL) as FileKind[]
-const link = 'inline-flex min-h-11 items-center font-medium underline'
+const link = 'inline-flex min-h-11 items-center whitespace-nowrap font-medium underline'
 const keyOf = (f: LibraryFile) => `${f.source}:${f.id}`
 /** A source that gave as many as it can: the list, and its number, are not complete. */
 const isCut = (list: LibraryFile[]) => SOURCES.some((s) => list.filter((f) => f.source === s).length >= LIBRARY_LIMIT)
@@ -81,7 +81,7 @@ export function FilesPage() {
   }
   /** What did not work names its file: several rows look alike. The list is read again, so that a file that is gone leaves it. */
   const failed = (f: LibraryFile, r: { ok: false; code: string }) => {
-    notifyResult(r, '', `"${f.name}"`)
+    notifyResult(r, '', `“${f.name}”`)
     void reread()
   }
 
@@ -92,7 +92,7 @@ export function FilesPage() {
     if (r.ok && r.data.url && tab) { tab.opener = null; tab.location.href = r.data.url }
     else {
       tab?.close()
-      if (r.ok) notifyResult({ ok: false, code: 'internal_error' }, '', `"${f.name}"`)
+      if (r.ok) notifyResult({ ok: false, code: 'internal_error' }, '', `“${f.name}”`)
       else { touched.current = keyOf(f); failed(f, r) }
     }
   }
@@ -102,7 +102,7 @@ export function FilesPage() {
     const r = await manageLibraryFile(f.source, f.id, 'restore')
     touched.current = keyOf(f)
     if (r.ok) {
-      notifyResult(r, `กู้คืน "${f.name}" แล้ว`)
+      notifyResult(r, `กู้คืน “${f.name}” แล้ว`)
       await reread()
     } else failed(f, r)
     setBusy(null)
@@ -120,7 +120,7 @@ export function FilesPage() {
     const r = await manageLibraryFile(trashing.source, trashing.id, 'delete')
     touched.current = keyOf(trashing)
     if (!r.ok) { setBusy(null); void reread(); return setError(r.code) }
-    notifyResult(r, `ย้าย "${trashing.name}" ไปถังขยะแล้ว กู้คืนได้ภายใน 30 วัน`)
+    notifyResult(r, `ย้าย “${trashing.name}” ไปถังขยะแล้ว กู้คืนได้ภายใน 30 วัน`)
     await reread()
     setBusy(null)
     setTrashing(null)
@@ -193,7 +193,7 @@ export function FilesPage() {
           )}
 
       <Dialog open={trashing !== null} locked={busy !== null} title="ย้ายไฟล์ไปถังขยะ" onClose={closeTrash}>
-        <p>"{trashing?.name}" จะหายจากแฟ้มสะสมผลงานและหน้าตรวจสอบทันที กู้คืนได้ภายใน 30 วัน หลังจากนั้นระบบจะลบถาวรและกู้คืนไม่ได้</p>
+        <p>“{trashing?.name}” จะหายจากแฟ้มสะสมผลงานและหน้าตรวจสอบทันที กู้คืนได้ภายใน 30 วัน หลังจากนั้นระบบจะลบถาวรและกู้คืนไม่ได้</p>
         <FormError code={error} />
         <div className="flex flex-wrap gap-3">
           <Button loading={checking || busy !== null} onClick={() => void confirmTrash()}>ย้ายไปถังขยะ</Button>

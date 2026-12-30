@@ -121,7 +121,7 @@ describe('/admin/admins', () => {
     wrap(<AdminsPage />)
     await user.click((await askRemove(user)).getByRole('button', { name: 'ถอดเจ้าหน้าที่ระบบ' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(notifyResult).toHaveBeenCalledWith({ ok: false, code: 'network_error' }, '', '"ศิรินทร์ บุญมา"')
+    expect(notifyResult).toHaveBeenCalledWith({ ok: false, code: 'network_error' }, '', '“ศิรินทร์ บุญมา”')
     expect(heading()).toHaveFocus()
   })
 
@@ -177,8 +177,8 @@ describe('/admin/admins', () => {
   })
 
   it.each([
-    ['a removal', 'ถอดเจ้าหน้าที่ระบบ "ศิรินทร์ บุญมา" ไม่สำเร็จ'],
-    ['an addition', 'เพิ่มเจ้าหน้าที่ระบบ "new@x.th" ไม่สำเร็จ'],
+    ['a removal', 'ถอดเจ้าหน้าที่ระบบ “ศิรินทร์ บุญมา” ไม่สำเร็จ'],
+    ['an addition', 'เพิ่มเจ้าหน้าที่ระบบ “new@x.th” ไม่สำเร็จ'],
   ])('%s that fails after the page is left is told as a notice', async (what, detail) => {
     let answer!: () => void
     vi.mocked(managePlatformAdmin).mockImplementation(() => new Promise((r) => { answer = () => r({ ok: false, code: 'network_error' }) }))
@@ -267,7 +267,7 @@ describe('/admin/admins', () => {
     await user.click(await screen.findByRole('button', { name: 'ถอด ศิรินทร์ บุญมา' }))
     const box = within(screen.getByRole('dialog', { name: 'ต้องการถอดเจ้าหน้าที่ระบบหรือไม่' }))
     expect(box.getByText('siri@x.th')).toBeInTheDocument()
-    expect(box.getByText(/บทบาทจะกลับเป็น "ผู้ใช้ทั่วไป\/นักเรียน"/)).toBeInTheDocument()
+    expect(box.getByText(/บทบาทจะกลับเป็น “ผู้ใช้ทั่วไป\/นักเรียน”/)).toBeInTheDocument()
     expect(ensure).not.toHaveBeenCalled()
     await user.click(box.getByRole('button', { name: 'ถอดเจ้าหน้าที่ระบบ' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

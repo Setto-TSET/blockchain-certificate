@@ -63,7 +63,7 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
         <h2 id="gas-topup" className="text-xl">เติมค่าแก๊ส</h2>
         <p className="max-w-[70ch] text-ink-soft">ระบบใช้เหรียญทดสอบ Sepolia ETH ในกระเป๋านี้จ่ายค่าบันทึกเกียรติบัตรลงบล็อกเชน ไม่มีมูลค่าจริง แต่ละแหล่งแจกจำกัดต่อวัน ควรเติมไว้ก่อนวันสาธิต</p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md border border-field px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-surface px-4 py-2">
         <code className="min-w-0 break-all" aria-label="ที่อยู่กระเป๋าระบบ">{address}</code>
         <button type="button" onClick={copy} className="inline-flex min-h-11 items-center font-medium underline">คัดลอกที่อยู่กระเป๋า</button>
       </div>
@@ -71,10 +71,10 @@ export function GasTopUp({ address, onSent }: { address: string; onSent: () => v
       <div className="flex flex-col gap-2">
         <h3 className="text-lg">รับเหรียญทดสอบ</h3>
         <p className="text-ink-soft">คัดลอกที่อยู่ด้านบน แล้ววางในหน้าที่เปิดขึ้นมา</p>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="divide-y divide-rule border-y border-rule">
           {FAUCETS.map((f) => (
             <li key={f.name}>
-              <a href={f.url} target="_blank" rel="noreferrer noopener" className="flex h-full min-h-12 flex-col justify-center rounded-md border border-field px-4 py-2 transition-colors duration-150 hover:bg-surface">
+              <a href={f.url} target="_blank" rel="noreferrer noopener" className="flex min-h-12 flex-wrap items-center justify-between gap-x-6 px-2 py-2 transition-colors duration-150 hover:bg-surface">
                 <span className="font-medium underline">{f.name}</span>
                 <span className="text-ink-soft">{f.note}</span>
               </a>

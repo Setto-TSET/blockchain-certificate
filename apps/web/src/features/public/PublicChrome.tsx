@@ -25,7 +25,7 @@ const link = 'inline-flex min-h-11 items-center font-medium hover:underline aria
 /** For visitors. Signed in, the choice is in the profile menu, with "follow the device" as a third option. */
 function ThemeSwitch() {
   const dark = useShownTheme() === 'dark'
-  const slow = 'transition-all duration-500 ease-(--ease-out)'
+  const slow = 'transition-[translate,opacity,fill] duration-300 ease-(--ease-out)'
   return (
     <button type="button" role="switch" aria-checked={dark} aria-label="ธีมมืด" title="ธีมมืด" onClick={() => setTheme(dark ? 'light' : 'dark')}
       className="ml-auto grid min-h-11 shrink-0 place-items-center rounded-full">

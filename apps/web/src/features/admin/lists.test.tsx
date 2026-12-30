@@ -299,7 +299,7 @@ describe('/admin/institutions (book figs 37–40)', () => {
     const box = await panel('โรงเรียนตัวอย่างวิทยา')
     expect(await box.findByText('182')).toBeInTheDocument()
     await user.click(box.getByRole('button', { name: 'ยกเลิกสถานะ' }))
-    expect(box.getByText(/จะแสดงเป็น "ถูกเพิกถอน"/)).toBeInTheDocument()
+    expect(box.getByText(/จะแสดงเป็น “ถูกเพิกถอน”/)).toBeInTheDocument()
     await user.click(box.getByRole('button', { name: 'ยกเลิกสถานะ' }))
     expect(box.getByRole('alert')).toHaveTextContent('ยังไม่ได้กรอกเหตุผล')
     await user.type(box.getByLabelText('เหตุผล'), 'ออกเกียรติบัตรไม่ตรงความจริง')
@@ -484,7 +484,7 @@ describe('what is on the screen is what is so', () => {
 
   it.each([
     ['a success', { ok: true, data: { user_id: member().id, is_active: false } } as const, 'ระงับบัญชีแล้ว', 'ธนกร ศรีวัฒน์'],
-    ['a failure', { ok: false, code: 'network_error' } as const, msgOf('network_error').title, 'ระงับบัญชี "ธนกร ศรีวัฒน์" ไม่สำเร็จ'],
+    ['a failure', { ok: false, code: 'network_error' } as const, msgOf('network_error').title, 'ระงับบัญชี “ธนกร ศรีวัฒน์” ไม่สำเร็จ'],
   ])('%s that arrives after the panel was closed says whose it is', async (_, result, title, detail) => {
     people(member())
     const sent = held<Awaited<ReturnType<typeof setUserSuspended>>>()
@@ -503,7 +503,7 @@ describe('what is on the screen is what is so', () => {
 
   it.each([
     ['a success', { ok: true, data: { id: 'i1', status: 'suspended', tx_hash: '0x2' } } as const, 'ยกเลิกสถานะสถาบันแล้ว', 'โรงเรียนตัวอย่างวิทยา'],
-    ['a failure', { ok: false, code: 'network_error' } as const, msgOf('network_error').title, 'ยกเลิกสถานะ "โรงเรียนตัวอย่างวิทยา" ไม่สำเร็จ'],
+    ['a failure', { ok: false, code: 'network_error' } as const, msgOf('network_error').title, 'ยกเลิกสถานะ “โรงเรียนตัวอย่างวิทยา” ไม่สำเร็จ'],
   ])('%s about an institution does too', async (_, result, title, detail) => {
     vi.mocked(listInstitutionsForAdmin).mockResolvedValue([inst()])
     const sent = held<Awaited<ReturnType<typeof setInstitutionApproval>>>()
@@ -535,7 +535,7 @@ describe('what is on the screen is what is so', () => {
     await user.click(box.getByRole('button', { name: 'ยกเลิกสถานะ' }))
     expect(await box.findByText('ยกเลิกสถานะแล้ว')).toBeInTheDocument()
     expect(box.queryByText('ต้องการยกเลิกสถานะหรือไม่')).toBeNull()
-    expect(told(msgOf(code).title, '"โรงเรียนตัวอย่างวิทยา"')).toBe(true)
+    expect(told(msgOf(code).title, '“โรงเรียนตัวอย่างวิทยา”')).toBe(true)
     expect(told(msgOf(code).title, '" ไม่สำเร็จ')).toBe(false)
   })
 
@@ -607,7 +607,7 @@ describe('what is on the screen is what is so', () => {
     await user.click(await box.findByRole('button', { name: 'ยืนยันสถานะ' }))
     await user.click(box.getByRole('button', { name: 'ยืนยัน' }))
     expect(await box.findByText('รายการนี้ถูกตรวจไปแล้ว')).toBeInTheDocument()
-    expect(box.getByText('"ธนกร ศรีวัฒน์"')).toBeInTheDocument()
+    expect(box.getByText('“ธนกร ศรีวัฒน์”')).toBeInTheDocument()
     expect(stillWaiting).toHaveBeenCalledWith('member', member().id)
     expect(manageUser).not.toHaveBeenCalled()
     expect(box.queryByRole('heading', { level: 3 })).toBeNull()

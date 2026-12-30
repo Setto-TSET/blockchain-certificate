@@ -14,7 +14,7 @@ import { PAGE } from './PublicChrome'
 import { Results, ResultsLoading, type Shown } from './Results'
 import { sortViews, viewOf } from './verify/results'
 
-const CAPTCHA_WAIT = 'ติ๊กช่อง "ยืนยันว่าคุณเป็นมนุษย์" ด้านบนเพื่อเริ่มตรวจสอบ'
+const CAPTCHA_WAIT = 'ติ๊กช่อง “ยืนยันว่าคุณเป็นมนุษย์” ด้านบนเพื่อเริ่มตรวจสอบ'
 const CHECKING = 'กำลังตรวจสอบกับบล็อกเชน…'
 const FILE_LABEL = 'ไฟล์เกียรติบัตร (PDF, รูปภาพ หรือ ZIP ไม่เกิน 10 ไฟล์)'
 /** Problems of the chosen file or code itself: trying the same one again cannot help. */
@@ -51,7 +51,7 @@ export function VerifyTool({ id, art, children }: { id?: string; art?: (state: {
   // A widget whose script failed to load never gives a token: after a missing one, a retry mounts a new widget.
   const [widget, setWidget] = useState(0)
   const missed = useRef(false)
-  const retried = useRef(false) // the person pressed "ลองอีกครั้ง" on a link
+  const retried = useRef(false) // the person pressed “ลองอีกครั้ง” on a link
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => () => { run.current++ }, [])

@@ -45,7 +45,7 @@ export function AdminsPage() {
   // Somebody else removed them, or only the reply was lost. The change may be what the screen now shows: not said to have failed.
   useEffect(() => {
     if (!gone || phase) return
-    if (error) notifyResult({ ok: false, code: error }, '', `"${removing.name}"`)
+    if (error) notifyResult({ ok: false, code: error }, '', `“${removing.name}”`)
     setRemoving(null)
   }, [gone, phase]) // eslint-disable-line react-hooks/exhaustive-deps -- once, when the question stops fitting
 
@@ -67,7 +67,7 @@ export function AdminsPage() {
     }
     if (!r.ok) {
       void reread()
-      if (!live.current) notifyResult(r, '', `${action === 'add' ? 'เพิ่มเจ้าหน้าที่ระบบ' : 'ถอดเจ้าหน้าที่ระบบ'} "${action === 'add' ? mail : removing?.name}" ไม่สำเร็จ`)
+      if (!live.current) notifyResult(r, '', `${action === 'add' ? 'เพิ่มเจ้าหน้าที่ระบบ' : 'ถอดเจ้าหน้าที่ระบบ'} “${action === 'add' ? mail : removing?.name}” ไม่สำเร็จ`)
       setPhase(null)
       return setError(r.code) // the panel stays, with what was typed
     }
@@ -120,7 +120,7 @@ export function AdminsPage() {
       </Dialog>
       <Dialog open={removing !== null} locked={busy} title="ต้องการถอดเจ้าหน้าที่ระบบหรือไม่" onClose={closeRemove}>
         <p><span className="block wrap-anywhere font-medium">{removing?.name}</span><span className="block wrap-anywhere">{removing?.email}</span></p>
-        <p>บัญชียังใช้งานได้ตามปกติ บทบาทจะกลับเป็น "{USER_ROLE_LABEL.learner}" และเข้าหน้าเจ้าหน้าที่ระบบไม่ได้อีก</p>
+        <p>บัญชียังใช้งานได้ตามปกติ บทบาทจะกลับเป็น “{USER_ROLE_LABEL.learner}” และเข้าหน้าเจ้าหน้าที่ระบบไม่ได้อีก</p>
         <FormError code={error} />
         <div className="flex flex-wrap gap-3">
           <Button loading={phase !== null} onClick={() => { if (removing) void run('remove', removing.email) }}>ถอดเจ้าหน้าที่ระบบ</Button>

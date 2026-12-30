@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { listInstitutions, searchPeople } from '../../services/public'
 import { PillTabs } from '../../components/ui/PillTabs'
-import { CardGrid, InstitutionCard, PersonCard, SearchBox } from './directory'
+import { CardGrid, InstitutionRow, PersonCard, SearchBox } from './directory'
 import { H1 } from './PublicChrome'
 import { PublicShell } from './PublicShell'
 
@@ -48,15 +48,15 @@ export function SearchPage() {
         {loading ? (
           <>
             <p role="status" className="text-ink-soft">{q ? `กำลังค้นหา “${q}”…` : 'กำลังโหลดรายการ…'}</p>
-            <CardGrid loading error={false} count={0} empty={null}>{null}</CardGrid>
+            <CardGrid rows={tab === 'institutions'} loading error={false} count={0} empty={null}>{null}</CardGrid>
           </>
         ) : tab === 'people' ? (
           <CardGrid loading={false} error={people.isError} count={people.data?.length ?? 0} empty={<p>{noPeople}</p>}>
             {people.data?.map((p) => <PersonCard key={p.slug} person={p} />)}
           </CardGrid>
         ) : (
-          <CardGrid loading={false} error={institutions.isError} count={institutions.data?.length ?? 0} empty={<p>{noInstitutions}</p>}>
-            {institutions.data?.map((i) => <InstitutionCard key={i.id} inst={i} />)}
+          <CardGrid rows loading={false} error={institutions.isError} count={institutions.data?.length ?? 0} empty={<p>{noInstitutions}</p>}>
+            {institutions.data?.map((i) => <InstitutionRow key={i.id} inst={i} />)}
           </CardGrid>
         )}
       </section>

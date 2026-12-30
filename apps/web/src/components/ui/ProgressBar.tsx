@@ -3,7 +3,7 @@ export function ProgressBar({ label, value, max = 100, text, running = false, cl
   return (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={text} data-running={running ? '' : undefined}
       className={`relative overflow-hidden rounded-full bg-surface-sunk ${className}`}>
-      <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${max > 0 ? (value / max) * 100 : 0}%` }} />
+      <div className="h-full rounded-full bg-primary transition-transform duration-300 ease-out" style={{ transform: `translateX(-${100 - (max > 0 ? (value / max) * 100 : 0)}%)` }} />
     </div>
   )
 }

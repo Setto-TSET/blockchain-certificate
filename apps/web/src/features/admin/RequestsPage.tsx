@@ -29,7 +29,7 @@ const GONE = new Set(['already_reviewed', 'not_found'])
 
 /** The message of the code alone knows neither which document it is about nor that it passed. */
 const tellUnrecorded = (list: BatchEnd['unrecorded']) =>
-  notifyResult({ ok: false, code: list[0].code }, '', `${list.map((u) => `"${nameOf(u.req)}"`).join(', ')} ผ่านการตรวจสอบแล้ว แต่บันทึกลงบล็อกเชนไม่สำเร็จ`)
+  notifyResult({ ok: false, code: list[0].code }, '', `${list.map((u) => `“${nameOf(u.req)}”`).join(', ')} ผ่านการตรวจสอบแล้ว แต่บันทึกลงบล็อกเชนไม่สำเร็จ`)
 
 /** What came of several answers, when the panel with the summary is not on the screen. `rest`: some stay ticked, to be tried again. */
 const tellBatch = (approve: boolean, { done, failed, waiting, unrecorded }: BatchEnd, rest: boolean) => {
@@ -136,7 +136,7 @@ export function RequestsPage() {
 
   const send = async (r: Req, approve: boolean): Promise<string | null> => {
     const id = idOf(r)
-    const what = `${approve ? 'ยืนยัน' : 'ปฏิเสธ'} "${nameOf(r)}"`
+    const what = `${approve ? 'ยืนยัน' : 'ปฏิเสธ'} “${nameOf(r)}”`
     const isOpen = () => now.current?.open != null && idOf(now.current.open) === id
     const sure = r.kind === 'doc' || await ensure()
     if (!isOpen()) return null // closed while the code was asked for
@@ -206,7 +206,7 @@ export function RequestsPage() {
   const record = async (r: Req, button: HTMLElement) => {
     setRecording(idOf(r))
     const res = await anchorFile(idOf(r)).catch(() => ({ ok: false as const, code: 'network_error' }))
-    notifyResult(res, `บันทึก "${nameOf(r)}" ลงบล็อกเชนแล้ว`)
+    notifyResult(res, `บันทึก “${nameOf(r)}” ลงบล็อกเชนแล้ว`)
     if (!now.current) return
     setRecording(null)
     // These two say there is nothing left to record.

@@ -137,7 +137,7 @@ export function AddPanel({ up, open, onClose }: { up: Uploads; open: boolean; on
   return (
     <>
       <Dialog side open={open} locked={running} title="เพิ่มไฟล์" onClose={onClose}>
-        <p className="text-ink-soft">รับไฟล์ PDF, PNG และ JPG ไม่เกิน 4 MB ต่อไฟล์ รวมไม่เกิน 50 MB ต่อบัญชี ไฟล์จะขึ้น "รอตรวจสอบยืนยัน" จนกว่าเจ้าหน้าที่จะตรวจ</p>
+        <p className="text-ink-soft">รับไฟล์ PDF, PNG และ JPG ไม่เกิน 4 MB ต่อไฟล์ รวมไม่เกิน 50 MB ต่อบัญชี ไฟล์จะขึ้น “รอตรวจสอบยืนยัน” จนกว่าเจ้าหน้าที่จะตรวจ</p>
         {rows.length > 0 && (
           <ul aria-label="ไฟล์ที่เลือก" className="flex flex-col">
             {rows.map((r) => <FileRow key={r.key} r={r} up={up} />)}

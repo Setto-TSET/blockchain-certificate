@@ -27,7 +27,7 @@ export function ProfileCover({ name, image, tone = 'brand', fit = 'cover', label
   }
   return (
     <div aria-hidden="true" className={`relative flex h-full w-full flex-col justify-between overflow-hidden p-5 ${TONE[tone]}`}>
-      {label && <span className="relative w-fit rounded-sm border border-current px-2 text-sm font-medium">{label}</span>}
+      {label && <span className="relative w-fit rounded-sm border border-current px-2 font-medium">{label}</span>}
       {/* A logo slot (institution) shows a building, a person shows their initial, so the two kinds read apart at a glance. */}
       {fit === 'contain'
         ? <NavIcon zone="me" path="institutions" className="size-20" />
