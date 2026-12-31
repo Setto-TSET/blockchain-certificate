@@ -17,7 +17,7 @@ const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
 beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async () => missing())
   vi.stubGlobal('fetch', fetchMock)
-  vi.mocked(decode).mockReset().mockResolvedValue({ image: { data: new Uint8ClampedArray(4), width: 1, height: 1 }, text: null })
+  vi.mocked(decode).mockReset().mockResolvedValue({ image: { data: new Uint8ClampedArray(4), width: 1, height: 1 }, text: null, lines: [] })
 })
 afterEach(() => vi.unstubAllGlobals())
 

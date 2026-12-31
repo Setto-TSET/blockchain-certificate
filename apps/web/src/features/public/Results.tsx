@@ -94,7 +94,7 @@ function CopyPicture({ copy }: { copy: Outcome }) {
 }
 
 function CopyDetail({ copy, detailId }: { copy: Outcome; detailId?: string }) {
-  const badFields = copy.image?.regions.filter((r) => !r.ok).map((r) => r.name) ?? []
+  const badFields = [...new Set(copy.image?.regions.filter((r) => !r.ok).map((r) => r.name))]
   return (
     <div className="flex flex-col gap-4">
       <p id={detailId}>{COPY_LEVEL[copy.level as CopyLevel].detail}</p>

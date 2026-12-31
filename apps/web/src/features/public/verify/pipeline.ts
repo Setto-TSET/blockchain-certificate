@@ -1,12 +1,12 @@
 import type { Result } from '../../auth/session'
 import type { VerifyBatchResult, VerifyResult } from '../../../services/verify'
 import { sha256Hex } from './hash'
-import { affineFrom3, applyFit, compareImages, FINE_WIDTH, refine, toGray, WORK_WIDTH, type ImageCompare } from './image'
+import { affineFrom3, applyFit, compareImages, refine, toGray, WORK_WIDTH, type ImageCompare } from './image'
 import { intake, IntakeError, type Item, type Kind, type Skip } from './intake'
 import { fetchOriginal, type OriginalError } from './original'
 import { readQr, type QrHit } from './qr'
 import { decode, resize, warp, type Page, type Raster } from './raster'
-import { FIELDS } from './template'
+import { printedFields } from './template'
 import { compareText, idFromText, type TextCompare } from './text'
 import { chainAnswer, decide, type Level } from './verdict'
 
@@ -54,7 +54,23 @@ function align(original: Page, oq: QrHit | null, copy: Page, cq: QrHit | null, c
   }
 }
 
-type OriginalPage = { page: Page; qr: QrHit | null } | { error: OriginalError }
+type Read = { page: Page; qr: QrHit | null }
+type OriginalPage = Read | { error: OriginalError }
+
+/** Null when the copy cannot be lined up with the original. */
+export function compareCopy(original: Read, copy: Read, kind: Kind, certificate: Parameters<typeof printedFields>[1]): { image: ImageCompare; lined: Raster } | null {
+  const lined = align(original.page, original.qr, copy.page, copy.qr, kind)
+  if (!lined) return null
+  const a = toGray(original.page.image)
+  const b = toGray(lined)
+  const fit = refine(a, b)
+  const { width } = original.page.image
+  const image = compareImages(a, applyFit(b, fit), printedFields(original.page.lines, certificate), {
+    original: toGray(original.page.image, width),
+    copy: applyFit(toGray(lined, width), fit, width / WORK_WIDTH),
+  })
+  return { image, lined }
+}
 
 export async function checkFiles(files: File[], ask: Ask, onStep: (s: string) => void = () => {}): Promise<Result<Checked>> {
   let items: Item[]
@@ -116,18 +132,12 @@ export async function checkFiles(files: File[], ask: Ask, onStep: (s: string) =>
       outcomes.push({ ...base, level: 'no_compare', chain: byId, reason: o.error })
       continue
     }
-    const lined = align(o.page, o.qr, r.page, r.qr, r.it.kind)
-    if (!lined) {
+    const compared = compareCopy(o, { page: r.page, qr: r.qr }, r.it.kind, byId.certificate)
+    if (!compared) {
       outcomes.push({ ...base, level: 'no_compare', chain: byId, reason: 'not_aligned' })
       continue
     }
-    const a = toGray(o.page.image)
-    const b = toGray(lined)
-    const fit = refine(a, b)
-    const image = compareImages(a, applyFit(b, fit), FIELDS, {
-      original: toGray(o.page.image, FINE_WIDTH),
-      copy: applyFit(toGray(lined, FINE_WIDTH), fit, FINE_WIDTH / WORK_WIDTH),
-    })
+    const { image, lined } = compared
     const text = r.it.kind === 'pdf' && r.page.text && o.page.text ? compareText(o.page.text, r.page.text) : null
     const e = { byHash, byId, image, text }
     outcomes.push({
