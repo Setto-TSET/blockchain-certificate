@@ -179,3 +179,8 @@
 - อาการ: `focus.spec.ts` "Shift+Tab while selecting" ไม่ผ่านใน CI (Chromium 143 ของ Playwright) แต่ผ่านในเครื่อง (Chrome 147)
 - สาเหตุ: จาก trace หน้าไม่เลื่อนตาม `scroll-margin-top` เมื่อโฟกัสด้วยคีย์บอร์ดใน 143; `scroll-padding` ใช้ได้ทั้งสองรุ่น
 - แก้: ใช้ `scroll-padding-top` ที่ `:root` เฉพาะตอนโฟกัสอยู่หลังแถบ (`index.css`, `data-picking-bar`) ถ้าใส่ตลอด ปุ่มในแถบเองจะทำให้หน้ากระโดด
+
+## เทียบรูปเกียรติบัตรผ่านบน Windows แต่ใน CI (Linux) ได้ "ไม่ตรงกับต้นฉบับ" (2026-12-31)
+- อาการ: `verify-files.spec.ts` ไม่ผ่านเฉพาะไฟล์ที่ทำจากภาพนอกเบราว์เซอร์ (`scan-q30.jpg`, `signed.jpg`, `scanned.pdf`) ส่วน `verify-templates.spec.ts` ที่วาดทั้งต้นฉบับและสำเนาในเบราว์เซอร์เดียวกันผ่าน
+- สาเหตุที่คาด: `pdf.js` ใช้ระบบฟอนต์ของเครื่องวาดตัวอักษร แต่ละระบบวางและทำความหนาไม่เท่ากัน จำลองบน Windows ด้วย `--font-render-hinting` ไม่ได้ผล
+- แก้: `getDocument({ disableFontFace: true })` ใน `raster.ts` ให้วาดเป็นเส้นเหมือนกันทุกเครื่อง

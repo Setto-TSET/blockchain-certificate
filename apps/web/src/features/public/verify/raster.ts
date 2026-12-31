@@ -50,7 +50,9 @@ function loadPdfjs() {
 async function decodePdf(bytes: Uint8Array): Promise<Page> {
   const lib = await loadPdfjs()
   // A copy keeps the caller's bytes intact (pdf.js transfers the buffer to its worker). No XFA, no wasm decoders.
-  const task = lib.getDocument({ data: bytes.slice(), enableXfa: false, useWasm: false, stopAtErrors: false })
+  // Letters are drawn as shapes, not by the font engine of the device: that one moves and thickens them differently on
+  // Windows, Linux and phones, enough for a picture of a real certificate to look altered.
+  const task = lib.getDocument({ data: bytes.slice(), enableXfa: false, useWasm: false, disableFontFace: true, stopAtErrors: false })
   try {
     const doc = await task.promise
     const page = await doc.getPage(1)
