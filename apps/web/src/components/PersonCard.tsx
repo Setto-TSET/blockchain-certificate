@@ -42,7 +42,7 @@ export function PersonDialog({ person, onClose }: { person: Person | null; onClo
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {person.docs.map((d) => (
                   <li key={d.id} className="flex flex-col gap-1">
-                    <CertThumb cid={d.ipfs_cid} mime={d.mime_type} status={d.status} />
+                    <CertThumb id={d.ipfs_cid ? d.id : null} mime={d.mime_type} status={d.status} />
                     <span className="leading-snug">{d.activity_name}</span>
                   </li>
                 ))}

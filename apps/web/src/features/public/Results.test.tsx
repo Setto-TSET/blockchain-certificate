@@ -17,7 +17,7 @@ const expired: VerifyResult = {
   chain: { issued_at: '2025-01-01T00:00:00Z', revoked: false, doc_hash: 'ab'.repeat(32) },
   certificate: {
     activity_name: 'ค่าย', recipient_name: 'ธนกร ใจดี', institution: { name: 'วิทยาลัยตัวอย่าง', logo_url: null },
-    issued_by_name: null, issued_at: '2025-01-01T00:00:00Z', expires_at: '2026-01-01T00:00:00Z', ipfs_cid: null,
+    issued_by_name: null, issued_at: '2025-01-01T00:00:00Z', expires_at: '2026-01-01T00:00:00Z', original_ticket: null,
   },
 }
 const copy: Outcome = { name: 'forged.pdf', kind: 'pdf', level: 'mismatch', chain: expired, image: null, text: null, reason: null, preview: null }
@@ -120,26 +120,26 @@ describe('what a screen reader hears with the answer', () => {
 })
 
 describe('pictures', () => {
-  const named = (cid: string, recipient_name: string | null): VerifyResult =>
-    ({ ...expired, certificate: { ...expired.certificate!, ipfs_cid: cid, recipient_name } })
+  const named = (original_ticket: string, recipient_name: string | null): VerifyResult =>
+    ({ ...expired, certificate: { ...expired.certificate!, original_ticket, recipient_name } })
 
   it('never asks for the original when the owner hides the name', async () => {
     // Both rows are open and ask at the same moment, so the second call shows that the first had its chance.
-    show([{ ...forged, result: named('bafyhidden', null) }, { ...forged, result: named('bafyshown', 'ธนกร ใจดี') }])
+    show([{ ...forged, result: named('ticket-hidden', null) }, { ...forged, result: named('ticket-shown', 'ธนกร ใจดี') }])
     expect(await screen.findByRole('img', { name: 'ภาพตัวอย่างเกียรติบัตร ค่าย' })).toBeInTheDocument()
-    expect(vi.mocked(previewOf).mock.calls.map(([cid]) => cid)).toEqual(['bafyshown'])
+    expect(vi.mocked(previewOf).mock.calls.map(([ticket]) => ticket)).toEqual(['ticket-shown'])
   })
 
   it('a closed row does not mount its content', async () => {
     const user = userEvent.setup()
-    show([forged, { ...original, result: { ...named('bafyclosed', 'ธนกร ใจดี'), status: 'verified' } }])
+    show([forged, { ...original, result: { ...named('ticket-closed', 'ธนกร ใจดี'), status: 'verified' } }])
     const row = screen.getByRole('button', { name: /good\.pdf/ })
     const content = document.getElementById(row.getAttribute('aria-controls')!)!
     expect(row).toHaveAttribute('aria-expanded', 'false')
     expect(content).toBeEmptyDOMElement()
     await user.click(row)
     expect(content).toHaveTextContent('ธนกร ใจดี')
-    await waitFor(() => expect(previewOf).toHaveBeenCalledWith('bafyclosed', 'ab'.repeat(32)))
+    await waitFor(() => expect(previewOf).toHaveBeenCalledWith('ticket-closed', 'ab'.repeat(32)))
   })
 
   it('shows the checked copy with a mark on every part that differs', () => {

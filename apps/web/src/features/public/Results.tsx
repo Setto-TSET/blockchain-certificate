@@ -111,15 +111,15 @@ function CopyDetail({ copy, detailId }: { copy: Outcome; detailId?: string }) {
   )
 }
 
-/** The original with its codes blurred (D-081). Hidden name or no file on IPFS: there is no picture to ask for. */
+/** The original with its codes blurred (D-081). Hidden name or file in the trash: there is no picture to ask for. */
 function useOriginalPicture({ certificate: c, chain }: VerifyResult) {
-  const wanted = Boolean(c?.ipfs_cid && c.recipient_name && chain)
+  const wanted = Boolean(c?.original_ticket && c.recipient_name && chain)
   const q = useQuery({
-    queryKey: ['cert-preview', c?.ipfs_cid, chain?.doc_hash],
-    queryFn: async () => (await import('./verify/preview')).previewOf(c!.ipfs_cid!, chain!.doc_hash),
+    queryKey: ['cert-preview', chain?.doc_hash],
+    queryFn: async () => (await import('./verify/preview')).previewOf(c!.original_ticket!, chain!.doc_hash),
     enabled: wanted, retry: false, staleTime: Infinity,
   })
-  return { wanted, pending: wanted && q.isPending, src: q.data ?? null }
+  return { wanted, pending: wanted && q.isPending, src: (wanted && q.data) || null }
 }
 
 /** What the heading of a single answer is described with: the lines under it, then what a copy's level means. */

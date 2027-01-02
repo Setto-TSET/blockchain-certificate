@@ -4,7 +4,7 @@
 
 ## กติกากลาง
 - ทุก route รับ `POST` (นอกนั้นตอบ `405 method_not_allowed`) และ `OPTIONS` (preflight)
-- Header `Authorization: Bearer <access token ของ Supabase>` ยกเว้น `verify-certificate`, `public-portfolio` (สาธารณะ) และ cron (ใช้ `X-Cron-Secret`)
+- Header `Authorization: Bearer <access token ของ Supabase>` ยกเว้น `verify-certificate`, `original-file`, `public-portfolio` (สาธารณะ) และ cron (ใช้ `X-Cron-Secret`)
 - Body เป็น JSON แบบ strict: ฟิลด์เกินหรือผิดชนิด → `400 invalid_input`
 - Error ตอบเป็น `{ "error": "<code>" }` เท่านั้น ไม่ส่งข้อความดิบ; error ที่ไม่คาดคิด → `500 internal_error`
 - "reauth" = ต้องเพิ่งล็อกอินด้วยรหัสทางอีเมลภายใน **5 นาที** (ไม่งั้น `403 reauth_required`); ถ้ายังไม่ยืนยัน OTP → `403 otp_required`
@@ -25,6 +25,8 @@
 | `POST /api/retry-chain-tx` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 10/นาที/ผู้ใช้ |
 | `POST /api/revoke-certificate` | ผู้ออกใบรับรองนั้น (ที่ยังมีสิทธิ์ออก) หรือแอดมินสถาบัน | ใช่ | 20/นาที/ผู้ใช้ |
 | `POST /api/verify-certificate` | ใครก็ได้ (ต้องผ่าน Turnstile) | ไม่ | 30/นาที/IP |
+| `POST /api/original-file` | ใครก็ได้ที่มี `original_ticket` จาก `verify-certificate` | ไม่ | 60/นาที/IP |
+| `POST /api/certificate-file` | ผู้ที่อ่านเกียรติบัตรใบนั้นได้ตาม RLS: เจ้าของ ผู้ออก ผู้ดูแลสถาบัน เจ้าหน้าที่ระบบ | ไม่ | 120/นาที/ผู้ใช้ |
 | `POST /api/public-portfolio` | ใครก็ได้ (มีลิงก์ `/p/:slug`) | ไม่ | 60/นาที/IP |
 | `POST /api/login` | ใครก็ได้ (Turnstile ตรวจโดย Supabase Auth) | ไม่ | 30/นาที/IP + ผิดเกิน 5 ครั้ง/15 นาที ต่อ IP+อีเมล |
 | `POST /api/create-invitation` | ผู้ดูแลสถาบันนั้น (`is_inst_admin`) | ไม่ | — |
@@ -125,12 +127,22 @@ PDF ตัวอย่างของแม่แบบเกียรติบ�
   - JSON: `{ id: uuid, turnstile }` หรือ `{ cert_uid: "0x…64 hex", turnstile }`
   - JSON แบบชุด (D-035, ที่เว็บใช้): `{ doc_hashes: ["64 hex", …], ids: [uuid, …], turnstile }` — SHA-256 ที่เบราว์เซอร์คำนวณเอง + รหัสที่อ่านจาก QR ของไฟล์ที่ hash ไม่อยู่บนเชน; รวมกัน 1–20 รายการ นับเป็น 1 request (rate limit + Turnstile)
   - `multipart/form-data`: ฟิลด์ `file` (PDF ≤ 4 MB ขึ้นต้น `%PDF-`) และ `turnstile` — เก็บไว้ให้ client เก่า เว็บไม่ส่งไฟล์แล้ว
-- Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issued_at, revoked, doc_hash } | null, certificate: { activity_name, recipient_name, institution, issued_by_name, issued_at, expires_at, ipfs_cid } | null }` — CID มาจาก DB ไม่ใช่เชน (D-033); `chain.doc_hash` (64 hex) ให้เบราว์เซอร์ตรวจต้นฉบับที่ดึงจาก IPFS ก่อนใช้ **D-081:** ไม่ส่งรหัสเกียรติบัตร, certUid, tx hash, กระเป๋าสถาบัน และ contract; `ipfs_cid` ใช้วาดภาพตัวอย่างที่เบลอรหัสและเทียบสำเนา (D-035) เท่านั้น หน้าเว็บไม่แสดง และเป็น `null` เมื่อเจ้าของซ่อนชื่อผู้รับ (ยกเว้นคำตอบ `ids` ที่ใช้เทียบสำเนา)
+- Output `200`: `{ status: "verified" | "unverified" | "revoked" | "expired", chain: { issued_at, revoked, doc_hash } | null, certificate: { activity_name, recipient_name, institution, issued_by_name, issued_at, expires_at, original_ticket } | null }`; `chain.doc_hash` (64 hex) ให้เบราว์เซอร์ตรวจต้นฉบับที่ได้จาก `original-file` ก่อนใช้ **D-081:** ไม่ส่งรหัสเกียรติบัตร, certUid, tx hash, กระเป๋าสถาบัน, CID และ contract; `original_ticket` (D-098) ใช้ขอต้นฉบับมาวาดภาพตัวอย่างที่เบลอรหัสและเทียบสำเนา (D-035) เท่านั้น หน้าเว็บไม่แสดง และเป็น `null` เมื่อเจ้าของซ่อนชื่อผู้รับ (ยกเว้นคำตอบ `ids` ที่ใช้เทียบสำเนา) หรือไฟล์อยู่ในถังขยะ
   - แบบชุดตอบ `{ hashes: [<ผลข้างบน>…], ids: [<ผลข้างบน>…] }` เรียงตามลำดับที่ส่งมา
   - ทุกคำขอบันทึกลง `verification_events` (D-083): ใบที่ถูกตรวจ, `method` (`code`/`file`/`copy`), ผล, เวลา — ไม่เก็บ IP หรือรหัสที่กรอก
   - `unverified`: เชนไม่รู้จัก (`chain` และ `certificate` เป็น `null`)
   - `certificate` เป็น `null` ถ้า hash ใน DB ไม่ตรงกับเชน
 - Error: `400 invalid_input | file_invalid | captcha_failed`, `403 captcha_failed`, `429 rate_limited`, `500 internal_error` (อ่านเชน/DB ไม่ได้ — ไม่ใช่ `503 chain_pending`)
+
+## original-file / certificate-file (D-098)
+ไฟล์ของเกียรติบัตรมาจากสำเนาใน Supabase Storage (bucket `certificates`, private) ไม่ได้ดึงจาก gateway ของ IPFS
+- `original-file` (สาธารณะ): `{ doc_hash, ticket }` → `200` ไบต์ของไฟล์ (`application/octet-stream`, `no-store`)
+  - `ticket` = `<เวลาหมดอายุ>.<HMAC-SHA256>` ผูกกับ `doc_hash` ใบเดียว อายุ 30 นาที ออกให้ในคำตอบของ `verify-certificate` ซึ่งผ่าน Turnstile แล้ว
+  - ไม่ส่ง signed URL เพราะ path มีรหัสเกียรติบัตร ซึ่งคำตอบสาธารณะห้ามมี (D-081)
+  - เบราว์เซอร์ตรวจ SHA-256 เทียบกับเชนก่อนใช้ แล้วแสดงเฉพาะภาพที่เบลอรหัสกับคิวอาร์โค้ด
+  - Error: `403 ticket_invalid` (แก้ไข หมดอายุ หรือเป็นของไฟล์อื่น), `404 not_found` (ไม่มีไฟล์หรืออยู่ในถังขยะ)
+- `certificate-file` (ต้องเข้าสู่ระบบ): `{ id }` → `{ url }` signed URL อายุ 1 ชั่วโมง; อ่านแถวด้วยสิทธิ์ของผู้เรียก (RLS) จึงไม่มีรายการสิทธิ์ชุดที่สอง
+  - Error: `404 not_found` (ไม่มีสิทธิ์ ไม่มีไฟล์ หรืออยู่ในถังขยะ), `502 file_unavailable`
 
 ## public-portfolio
 ข้อมูลของหน้า `/p/:slug` (แฟ้มสะสมผลงานที่แชร์) — ใช้ service role เพราะ bucket `portfolio` เป็น private (D-027)
@@ -238,8 +250,8 @@ $$);
 
 ## คลังไฟล์และถังขยะ (D-039)
 - `admin-files` Input `{ view: 'active'|'trash', source?: 'ipfs'|'storage', kind?: 'pdf'|'image'|'other', q? }` → `{ files: [{ id, source, name, kind, mime, size_bytes, owner, institution, cert_status, created_at, deleted_at, purge_at, deletable }] }`; ไฟล์ IPFS = PDF ใบรับรอง (`certificates.ipfs_cid`), ไฟล์ storage = `portfolio_items` (staff อ่านผ่าน RLS ไม่ได้ จึงอ่านด้วย service role)
-- `manage-file` Input `{ source, id, action: 'delete'|'restore'|'open' }` → `delete` = ย้ายไปถังขยะ (ตั้ง `file_deleted_at` / `deleted_at`) **ลบ PDF ของใบรับรองที่ยังมีผลไม่ได้** (`409 file_in_use` — ได้เฉพาะ `revoked`/`failed`); `restore` = ล้างค่า; `open` = ลิงก์ gateway (IPFS) หรือ signed URL 300 วินาที (storage); audit `file.trash` / `file.restore`
-- ระหว่างอยู่ในถังขยะ: หน้า `/verify` ไม่แสดงลิงก์ IPFS, แฟ้มสาธารณะและแฟ้มของเจ้าของไม่แสดงไฟล์ (policy `own read` ใน 0011)
+- `manage-file` Input `{ source, id, action: 'delete'|'restore'|'open' }` → `delete` = ย้ายไปถังขยะ (ตั้ง `file_deleted_at` / `deleted_at`) **ลบ PDF ของใบรับรองที่ยังมีผลไม่ได้** (`409 file_in_use` — ได้เฉพาะ `revoked`/`failed`); `restore` = ล้างค่า; `open` = signed URL 300 วินาทีจาก bucket `certificates` หรือ `portfolio` (D-098); audit `file.trash` / `file.restore`
+- ระหว่างอยู่ในถังขยะ: หน้า `/verify` ไม่แสดงภาพตัวอย่าง, แฟ้มสาธารณะและแฟ้มของเจ้าของไม่แสดงไฟล์ (policy `own read` ใน 0011)
 - `cron/purge-trash` (`X-Cron-Secret`) → ไฟล์ที่อยู่ในถังขยะเกิน 30 วัน: IPFS = unpin ที่ Pinata แล้วตั้ง `file_purged_at`; storage = ลบ object + ลบแถว; ล้มเหลวรายไฟล์ไม่หยุดไฟล์อื่น และไม่ถูกตีว่าลบแล้ว (ลองใหม่รอบถัดไป) → audit `file.purge`
 - ⚠️ unpin ต้องใช้ Pinata key ที่มีสิทธิ์ **unpin** — key ปัจจุบันมีแค่ `pinFileToIPFS` (ทดสอบแล้วได้ `403 NO_SCOPES_FOUND`)
 

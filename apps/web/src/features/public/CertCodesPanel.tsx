@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { shortValue } from '../../lib/format'
+import { ipfsUrl } from '../../lib/ipfs'
 import type { CertCodes } from '../../services/shares'
 
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
-const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 
 function Row({ label, value, href }: { label: string; value: string | null; href?: string }) {
   if (!value) return null
@@ -32,7 +32,7 @@ export function CertCodesPanel({ id, codes: k }: { id: string; codes: CertCodes 
         <Row label="รายการเพิกถอนบนบล็อกเชน (tx hash)" value={k.tx_hash_revoke} href={`${explorer}/tx/${k.tx_hash_revoke}`} />
         <Row label="กระเป๋าดิจิทัลของสถาบัน (issuer)" value={k.issuer_wallet} href={`${explorer}/address/${k.issuer_wallet}`} />
         <Row label="โปรแกรมบนบล็อกเชน (contract)" value={k.contract_address} href={`${explorer}/address/${k.contract_address}`} />
-        <Row label="ที่จัดเก็บไฟล์แบบกระจาย (IPFS CID)" value={k.ipfs_cid} href={`${gateway}/${k.ipfs_cid}`} />
+        <Row label="ที่จัดเก็บไฟล์แบบกระจาย (IPFS CID)" value={k.ipfs_cid} href={k.ipfs_cid ? ipfsUrl(k.ipfs_cid) : undefined} />
       </dl>
     </details>
   )

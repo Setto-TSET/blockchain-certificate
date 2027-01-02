@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sha256Hex } from "./crypto";
 import { ApiError } from "./handler";
+import { ticketFor } from "./original";
 import { certUidOf, docHashOf, type Registry, type Verdict } from "./registry";
 import type { PublicCert, Store } from "./store";
 
@@ -10,16 +11,16 @@ export type VerifyQuery = { id: string } | { cert_uid: string } | { file: Uint8A
 export type VerifyResult = {
   status: VerifyStatus;
   // D-081: no codes here (tx hash, certificate id, certUid, issuer wallet, contract); they come with the owner's share link.
-  // doc_hash lets a client check an original it fetched from IPFS against the chain before using it.
+  // doc_hash lets a client check the original it fetched against the chain before using it.
   chain: { issued_at: string; revoked: boolean; doc_hash: string } | null;
-  // ipfs_cid is what the browser needs to draw the preview (codes blurred) and to compare a copy (D-035); never shown.
+  // original_ticket opens the original (original-file), to draw the preview with its codes blurred and to compare a copy (D-035).
   certificate: PublicFacts | null;
 };
-export type PublicFacts = Pick<PublicCert, "activity_name" | "recipient_name" | "institution" | "issued_by_name" | "issued_at" | "expires_at" | "ipfs_cid">;
+export type PublicFacts = Pick<PublicCert, "activity_name" | "recipient_name" | "institution" | "issued_by_name" | "issued_at" | "expires_at"> & { original_ticket: string | null };
 /** Built field by field (allow-list), so a new column cannot leak by accident. */
-const factsOf = (c: PublicCert): PublicFacts => ({
+const factsOf = (c: PublicCert, now: Date): PublicFacts => ({
   activity_name: c.activity_name, recipient_name: c.recipient_name, institution: c.institution, issued_by_name: c.issued_by_name,
-  issued_at: c.issued_at, expires_at: c.expires_at, ipfs_cid: c.ipfs_cid,
+  issued_at: c.issued_at, expires_at: c.expires_at, original_ticket: c.file_url && ticketFor(c.doc_hash, now),
 });
 export const MAX_VERIFY_FILE = 4 * 1024 * 1024; // Vercel request body limit is 4.5 MB
 export const MAX_VERIFY_BATCH = 20; // one request for every file in a ZIP (one Turnstile token, one rate-limit hit)
@@ -56,7 +57,7 @@ async function record(d: VerifyDeps, events: CheckEvent[]) {
 
 function publicAnswer({ result: r }: Looked): VerifyResult {
   // The preview would show the name an owner has hidden, so there is none for those.
-  return r.certificate && !r.certificate.recipient_name ? { ...r, certificate: { ...r.certificate, ipfs_cid: null } } : r;
+  return r.certificate && !r.certificate.recipient_name ? { ...r, certificate: { ...r.certificate, original_ticket: null } } : r;
 }
 
 async function lookup(q: VerifyQuery, d: VerifyDeps): Promise<Looked> {
@@ -90,7 +91,7 @@ async function lookup(q: VerifyQuery, d: VerifyDeps): Promise<Looked> {
       issued_at: new Date(Number(v.cert.issuedAt) * 1000).toISOString(), revoked: v.cert.revoked,
       doc_hash: v.cert.docHash.toLowerCase().replace(/^0x/, ""),
     },
-    certificate: certificate && factsOf(certificate),
+    certificate: certificate && factsOf(certificate, now),
   };
   return { result, certificate_id: certificate?.id ?? null };
 }

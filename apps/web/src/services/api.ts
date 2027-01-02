@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import type { Result } from '../features/auth/session'
 
 /** Signed-in routes that only read; every other one may have saved something, so cached pages must reload. */
-const READ_ONLY = new Set(['admin-files', 'record-export', 'system-status', 'wallet-history'])
+const READ_ONLY = new Set(['admin-files', 'certificate-file', 'record-export', 'system-status', 'wallet-history'])
 
 /** POST to an apps/api route with the current session token. Errors come back as message codes, never raw text. */
 export function callApi<T>(route: string, body: unknown): Promise<Result<T>> {
@@ -29,10 +29,17 @@ export async function callApiBlob(route: string, body: unknown): Promise<Result<
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
   if (!token) return { ok: false, code: 'unauthorized' }
+  return sendBlob(route, body, { authorization: `Bearer ${token}` })
+}
+
+/** The same without a session (original-file). */
+export const callPublicApiBlob = (route: string, body: unknown, signal?: AbortSignal) => sendBlob(route, body, {}, signal)
+
+async function sendBlob(route: string, body: unknown, headers: Record<string, string>, signal?: AbortSignal): Promise<Result<Blob>> {
   let res: Response
   try {
     res = await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api/${route}`, {
-      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body),
+      method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal,
     })
   } catch {
     return { ok: false, code: 'network_error' }

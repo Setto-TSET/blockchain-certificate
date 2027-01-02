@@ -10,7 +10,9 @@ export const MAX_VERIFY_BYTES = 4 * 1024 * 1024 // apps/api verify.ts MAX_VERIFY
 export type VerifyCertificate = {
   activity_name: string; recipient_name: string | null
   institution: { name: string; logo_url: string | null }; issued_by_name: string | null
-  issued_at: string | null; expires_at: string | null; ipfs_cid: string | null
+  issued_at: string | null; expires_at: string | null
+  /** Opens the original for half an hour (original-file); null when it may not be shown. */
+  original_ticket: string | null
 }
 export type VerifyResult = {
   status: SealStatus

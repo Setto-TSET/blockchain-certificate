@@ -214,24 +214,29 @@ describe('codeAreas (D-081)', () => {
 
 describe('fetchOriginal', () => {
   const body = new TextEncoder().encode('%PDF-original')
-  const res = (b: Uint8Array | null, status = 200) => Promise.resolve(new Response(b as BodyInit | null, { status }))
+  const res = (b: BodyInit | null, status = 200) => Promise.resolve(new Response(b, { status }))
 
-  it('accepts a gateway answer only when its hash matches the chain, trying the next gateway', async () => {
+  it('asks our API with the ticket of the check, and accepts only a file whose hash matches the chain', async () => {
     const { fetchOriginal } = await import('./original')
     const { sha256Hex } = await import('./hash')
     const hash = await sha256Hex(body)
     const fetchMock = vi.spyOn(globalThis, 'fetch')
 
-    fetchMock.mockImplementationOnce(() => res(null, 429)).mockImplementationOnce(() => res(body))
-    const ok = await fetchOriginal('bafyx', hash)
-    expect(ok.ok).toBe(true)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    fetchMock.mockImplementationOnce(() => res(body))
+    const o = await fetchOriginal('t1', hash)
+    expect(o.ok && Array.from(o.bytes)).toEqual(Array.from(body))
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(String(fetchMock.mock.calls[0]![0])).toMatch(/\/api\/original-file$/)
+    expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string)).toEqual({ doc_hash: hash, ticket: 't1' })
+
+    fetchMock.mockReset().mockImplementation(() => res('{"error":"ticket_invalid"}', 403))
+    expect(await fetchOriginal('t1', hash)).toEqual({ ok: false, code: 'original_unavailable' })
 
     fetchMock.mockReset().mockImplementation(() => res(new TextEncoder().encode('%PDF-tampered')))
-    expect(await fetchOriginal('bafyx', hash)).toEqual({ ok: false, code: 'original_mismatch' })
+    expect(await fetchOriginal('t1', hash)).toEqual({ ok: false, code: 'original_mismatch' })
 
     fetchMock.mockReset().mockImplementation(() => Promise.reject(new TypeError('offline')))
-    expect(await fetchOriginal('bafyx', hash)).toEqual({ ok: false, code: 'original_unavailable' })
+    expect(await fetchOriginal('t1', hash)).toEqual({ ok: false, code: 'original_unavailable' })
     fetchMock.mockRestore()
   })
 })

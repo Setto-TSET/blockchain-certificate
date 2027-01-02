@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
+import { certificateUrl } from '../../services/certificates'
 import { signedUrl, type PortfolioItem, type ReceivedCert } from '../../services/portfolio'
 import { canPick, docKey, docMark, docsOf, docStatus, docUrl, saveDoc, showDocs, type Doc } from './docs'
 
 vi.mock('../../services/portfolio', () => ({ signedUrl: vi.fn() }))
+vi.mock('../../services/certificates', () => ({ certificateUrl: vi.fn(async (id: string) => ({ ok: true, data: `https://signed/cert/${id}` })) }))
 
 const cert = (id: string, over: Partial<ReceivedCert> = {}) =>
   ({ id, activity_name: `ใบ ${id}`, status: 'verified', issued_at: '2026-10-01T00:00:00Z', institution_name: 'วิทยาลัยตัวอย่าง', ...over }) as ReceivedCert
@@ -55,9 +57,9 @@ it('says an upload is revoked when its on-chain certificate is, whatever its rev
 })
 
 describe('files', () => {
-  it('uses the IPFS copy when there is one, else asks for a new link each time', async () => {
+  it('asks for a new link each time: of the certificate once its file is stored, else of the upload', async () => {
     vi.mocked(signedUrl).mockResolvedValue({ ok: true, data: 'https://signed/x' })
-    expect(await docUrl({ kind: 'cert', cert: cert('a', { ipfs_cid: 'bafy' }) })).toEqual({ ok: true, data: expect.stringMatching(/\/bafy$/) })
+    expect(await docUrl({ kind: 'cert', cert: cert('a', { ipfs_cid: 'bafy' }) })).toEqual({ ok: true, data: 'https://signed/cert/a' })
     expect(signedUrl).not.toHaveBeenCalled()
     await docUrl({ kind: 'item', item: item('p') })
     await docUrl({ kind: 'item', item: item('p') })
@@ -66,7 +68,7 @@ describe('files', () => {
   it('uses the on-chain copy of a verified upload', async () => {
     vi.mocked(signedUrl).mockClear()
     const certificate = { id: 'c', status: 'verified', ipfs_cid: 'bafy' } as PortfolioItem['certificate']
-    expect(await docUrl({ kind: 'item', item: item('p', { certificate }) })).toEqual({ ok: true, data: expect.stringMatching(/\/bafy$/) })
+    expect(await docUrl({ kind: 'item', item: item('p', { certificate }) })).toEqual({ ok: true, data: 'https://signed/cert/c' })
     expect(signedUrl).not.toHaveBeenCalled()
   })
   it('saves under the title, with the extension of the file type', async () => {
@@ -84,6 +86,8 @@ describe('files', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })))
     expect(await saveDoc({ kind: 'cert', cert: cert('a', { ipfs_cid: 'bafy' }) })).toEqual({ ok: false, code: 'file_unavailable' })
     expect(await saveDoc({ kind: 'cert', cert: cert('a') })).toEqual({ ok: false, code: 'file_unavailable' })
+    vi.mocked(certificateUrl).mockResolvedValueOnce({ ok: false, code: 'not_found' })
+    expect(await saveDoc({ kind: 'cert', cert: cert('a', { ipfs_cid: 'bafy' }) })).toEqual({ ok: false, code: 'not_found' })
     vi.unstubAllGlobals()
   })
 })

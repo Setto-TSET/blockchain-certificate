@@ -307,18 +307,20 @@ sequenceDiagram
     participant B as เบราว์เซอร์ (/verify)
     participant A as API (Vercel)
     participant C as CertificateRegistry (Sepolia)
-    participant G as IPFS gateway
+    participant S as Supabase Storage
 
     V->>B: เลือกไฟล์ PDF / รูป / ZIP (ไม่เกิน 10 ไฟล์)
     B->>B: แตก ZIP, ตรวจชนิดด้วย magic bytes, SHA-256 ทุกไฟล์
     B->>B: อ่าน QR (jsQR) หรือรหัสที่พิมพ์ในใบ, render PDF (pdf.js)
     B->>A: POST { doc_hashes, ids, turnstile } ครั้งเดียว
     A->>C: verifyByHash(ทุก hash) + verify(ทุก id)
-    A-->>B: { hashes[], ids[] }
+    A-->>B: { hashes[], ids[] } พร้อมตั๋วขอต้นฉบับ
     alt hash อยู่บนเชน
         B-->>V: ไฟล์ต้นฉบับ — ตรา ✅ / ❌ / ⚠️ ตามเชน
     else hash ไม่อยู่ แต่ QR ชี้ใบที่มีจริง
-        B->>G: ดึงต้นฉบับด้วย ipfs_cid
+        B->>A: POST /api/original-file { doc_hash, ticket }
+        A->>S: อ่านไฟล์ต้นฉบับ
+        A-->>B: ไบต์ของไฟล์
         B->>B: SHA-256 ของต้นฉบับต้องตรงกับ chain.doc_hash ก่อนใช้เทียบ
         B->>B: เทียบข้อความ (PDF) + วางภาพให้ตรงด้วยมุม QR แล้วเทียบทั้งหน้าและทีละบรรทัดที่พิมพ์ไว้
         B-->>V: เนื้อหาตรงกับต้นฉบับ / ใกล้เคียงต้นฉบับ NN% / ⚠ ไม่ตรงกับต้นฉบับ พร้อมภาพเทียบ (ไม่มีตรา ✅)
