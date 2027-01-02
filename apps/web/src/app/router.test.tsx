@@ -233,5 +233,7 @@ describe('legal pages', () => {
     // every anchor lands on a section that exists on the page
     for (const href of targets) expect(document.getElementById(href.slice(1))).not.toBeNull()
     expect(screen.getAllByRole('link').some((a) => a.getAttribute('href') === other)).toBe(true)
+    // no blank left for the owner to fill in
+    expect(document.querySelector('main')?.textContent).not.toMatch(/\[[^\]]*\]/)
   })
 })
