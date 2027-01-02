@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "./crypto";
 import { certUidOf, docHashOf, type Registry, type Verdict } from "./registry";
 import type { PublicCert } from "./store";
+import { openOriginal } from "./original";
 import { fakeStore } from "./testing";
 import { MAX_VERIFY_FILE, MAX_VERIFY_BATCH, verifyBatch, verifyCertificate, verifySchema } from "./verify";
 
@@ -10,8 +11,9 @@ const HASH = "ab".repeat(32);
 const pub: PublicCert = {
   id: ID, cert_uid: certUidOf(ID), doc_hash: HASH, activity_name: "ค่าย", recipient_name: "สมหญิง",
   institution: { name: "โรงเรียน", logo_url: null }, issued_by_name: "ครู ก", issued_at: "2026-10-19T03:00:00Z",
-  expires_at: null, ipfs_cid: "bafy", tx_hash_issue: "0xtx", tx_hash_revoke: null,
+  expires_at: null, file_url: `inst/${ID}.pdf`, tx_hash_issue: "0xtx", tx_hash_revoke: null,
 };
+beforeAll(() => { vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "k".repeat(40)); });
 const onChain = (status: 0 | 1 | 2, docHash = docHashOf(HASH)): Verdict => ({
   status, cert: { docHash, studentIdHash: "0x" + "9".repeat(64), issuer: "0x" + "1".repeat(40), issuedAt: 1_760_000_000n, revoked: status === 2, revokedAt: 0n },
 });
@@ -75,12 +77,16 @@ describe("codes stay with the owner's share link (D-081)", () => {
     const batch = await verifyBatch({ doc_hashes: [HASH], ids: [ID] }, deps(onChain(2), { ...pub, tx_hash_revoke: "0xrev" }));
     const single = await Promise.all(queries.map((q) => verifyCertificate(q, deps(onChain(1)))));
     const all = JSON.stringify([batch, single]);
-    for (const code of [ID, certUidOf(ID), "0xtx", "0xrev", "0x" + "1".repeat(40), "contract"]) expect(all).not.toContain(code);
+    for (const code of [ID, certUidOf(ID), "0xtx", "0xrev", "0x" + "1".repeat(40), "contract", "inst/", "bafy"]) expect(all).not.toContain(code);
   });
-  it("gives the CID for the blurred preview, but not when the owner hides the name", async () => {
+  it("gives a ticket that opens the original for the blurred preview, but not when the owner hides the name or the file is in the trash", async () => {
     for (const q of queries) {
-      expect((await verifyCertificate(q, deps(onChain(1)))).certificate?.ipfs_cid).toBe("bafy");
-      expect((await verifyCertificate(q, deps(onChain(1), { ...pub, recipient_name: null }))).certificate?.ipfs_cid).toBeNull();
+      const d = deps(onChain(1));
+      const ticket = (await verifyCertificate(q, d)).certificate?.original_ticket;
+      const store = fakeStore({ publicCert: async () => pub, download: async () => new Uint8Array([1]) });
+      await expect(openOriginal({ doc_hash: HASH, ticket: ticket! }, { store, now: d.now })).resolves.toEqual(new Uint8Array([1]));
+      expect((await verifyCertificate(q, deps(onChain(1), { ...pub, recipient_name: null }))).certificate?.original_ticket).toBeNull();
+      expect((await verifyCertificate(q, deps(onChain(1), { ...pub, file_url: null }))).certificate?.original_ticket).toBeNull();
     }
   });
 });

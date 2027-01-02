@@ -11,8 +11,7 @@ const handle = withHandler(async (req) => {
   if (!parsed.success) throw new ApiError(400, "invalid_input");
   // Moving to trash needs a fresh identity check; opening and restoring do not.
   if (parsed.data.action === "delete") c = await requireUser(req, { reauth: true });
-  const gateway = process.env.VITE_IPFS_GATEWAY ?? "https://gateway.pinata.cloud/ipfs";
-  return json(await manageFile(c, parsed.data, { db: supabaseFilesDb(admin(), process.env.PINATA_JWT), gateway }));
+  return json(await manageFile(c, parsed.data, { db: supabaseFilesDb(admin(), process.env.PINATA_JWT) }));
 });
 
 export { handle as POST, handle as OPTIONS };

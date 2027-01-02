@@ -8,12 +8,11 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { ResultDialog, type DialogResult } from '../../components/ui/ResultDialog'
 import { CERT_STATUS_LABEL } from '../../lib/labels'
-import { retryCertificate, type IssuedCert } from '../../services/certificates'
+import { openLink } from '../../lib/openLink'
+import { certificateUrl, retryCertificate, type IssuedCert } from '../../services/certificates'
 import { getInstitution } from '../../services/institutions'
 import { useReauth } from '../auth/useReauth'
 import { CertShareDialog } from '../me/ShareDialogs'
-
-const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 
 /** One certificate beside the table. For the institution that issued it only: code and file never go on a public page (D-080, D-081). */
 export function CertPanel({ cert, instId, onClose }: { cert: IssuedCert | null; instId: string; onClose: () => void }) {
@@ -42,12 +41,17 @@ export function CertPanel({ cert, instId, onClose }: { cert: IssuedCert | null; 
     await qc.invalidateQueries({ queryKey: ['issued', instId] })
   }
 
+  const openFile = async (c: IssuedCert) => {
+    const r = await openLink(() => certificateUrl(c.id))
+    if (!r.ok) setResult(r)
+  }
+
   return (
     <>
       <Dialog side open={cert !== null} title={cert?.recipient_name || 'เกียรติบัตร'} onClose={onClose}>
         {cert && (
           <div className="flex flex-col gap-5">
-            <CertThumb cid={cert.ipfs_cid} mime={cert.mime_type} status={cert.status} />
+            <CertThumb id={cert.ipfs_cid ? cert.id : null} mime={cert.mime_type} status={cert.status} />
             <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[8rem_1fr]">
               {cert.student_email && <><dt className="font-medium">อีเมลผู้รับ</dt><dd className="wrap-anywhere">{cert.student_email}</dd></>}
               <dt className="font-medium">กิจกรรม</dt><dd>{cert.activity_name}</dd>
@@ -59,10 +63,7 @@ export function CertPanel({ cert, instId, onClose }: { cert: IssuedCert | null; 
             <CertTimeline cert={cert} />
             <div className="flex flex-wrap gap-2">
               {(cert.status === 'verified' || cert.status === 'unclaimed') && <Button onClick={() => { setSharing(cert); onClose() }}>แชร์</Button>}
-              {cert.ipfs_cid && (
-                <a href={`${gateway}/${cert.ipfs_cid}`} target="_blank" rel="noreferrer"
-                  className="inline-flex min-h-12 items-center rounded-full border border-field px-6 font-medium transition-colors duration-150 hover:bg-surface">เปิดไฟล์</a>
-              )}
+              {cert.ipfs_cid && <Button variant="secondary" onClick={() => void openFile(cert)}>เปิดไฟล์</Button>}
               {cert.status === 'failed' && <Button loading={busy} onClick={() => void retry(cert)}>ลองอีกครั้ง</Button>}
             </div>
           </div>

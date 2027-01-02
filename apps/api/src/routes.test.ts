@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 type Route = { POST: (r: Request) => Promise<Response> };
 const protectedRoutes: Record<string, () => Promise<Route>> = {
   "approve-institution": () => import("./routes/approve-institution"),
+  "certificate-file": () => import("./routes/certificate-file"),
   "issue-certificate": () => import("./routes/issue-certificate"),
   "preview-certificate": () => import("./routes/preview-certificate"),
   "institution-settings": () => import("./routes/institution-settings"),
@@ -29,7 +30,7 @@ const protectedRoutes: Record<string, () => Promise<Route>> = {
   "upload-image": () => import("./routes/upload-image"),
   "wallet-history": () => import("./routes/wallet-history"),
 };
-const publicRoutes = ["health", "login", "public-portfolio", "verify-certificate", "test-otp", "cron/reconcile-txs", "cron/purge-trash", "shared-file"];
+const publicRoutes = ["health", "login", "public-portfolio", "verify-certificate", "original-file", "test-otp", "cron/reconcile-txs", "cron/purge-trash", "shared-file"];
 
 const call = (route: Route, authorization?: string) =>
   route.POST(new Request("https://api.test/x", {

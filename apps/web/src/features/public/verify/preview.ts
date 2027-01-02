@@ -12,8 +12,8 @@ const WIDTH = 1200
  * The original as a picture with its QR code and printed code blurred (D-081). Fails closed: when the QR code is not
  * found, or can still be read afterwards, there is no preview at all.
  */
-export async function previewOf(cid: string, docHash: string): Promise<string | null> {
-  const o = await fetchOriginal(cid, docHash)
+export async function previewOf(ticket: string, docHash: string): Promise<string | null> {
+  const o = await fetchOriginal(ticket, docHash)
   if (!o.ok) return null
   const kind = sniff(o.bytes)
   if (!kind || kind === 'zip') return null

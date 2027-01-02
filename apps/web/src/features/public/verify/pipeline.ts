@@ -95,15 +95,15 @@ export async function checkFiles(files: File[], ask: Ask, onStep: (s: string) =>
 
   onStep('กำลังเทียบกับต้นฉบับ…')
   const originals = new Map<string, Promise<OriginalPage>>()
-  const original = (cid: string, docHash: string) => {
-    let p = originals.get(cid)
+  const original = (ticket: string, docHash: string) => {
+    let p = originals.get(docHash)
     if (!p) {
-      p = fetchOriginal(cid, docHash).then(async (o) => {
+      p = fetchOriginal(ticket, docHash).then(async (o) => {
         if (!o.ok) return { error: o.code }
         const page = await decode(o.bytes, 'pdf')
         return { page, qr: readQr(page.image) }
       })
-      originals.set(cid, p)
+      originals.set(docHash, p)
     }
     return p
   }
@@ -114,13 +114,13 @@ export async function checkFiles(files: File[], ask: Ask, onStep: (s: string) =>
     const byId = r.id ? (answer.data.ids[ids.indexOf(r.id)] ?? null) : null
     const base = { name: r.it.name, kind: r.it.kind, image: null, text: null, reason: null, preview: null }
     const exact = byHash && byHash.status !== 'unverified'
-    const cid = byId?.certificate?.ipfs_cid
-    if (exact || !byId || byId.status === 'unverified' || !r.page || !cid || !byId.chain) {
+    const ticket = byId?.certificate?.original_ticket
+    if (exact || !byId || byId.status === 'unverified' || !r.page || !ticket || !byId.chain) {
       const e = { byHash, byId, image: null, text: null }
       outcomes.push({ ...base, level: decide(e), chain: chainAnswer(e), reason: !exact && byId && byId.status !== 'unverified' ? 'original_unavailable' : null })
       continue
     }
-    const o = await original(cid, byId.chain.doc_hash)
+    const o = await original(ticket, byId.chain.doc_hash)
     if ('error' in o) {
       outcomes.push({ ...base, level: 'no_compare', chain: byId, reason: o.error })
       continue

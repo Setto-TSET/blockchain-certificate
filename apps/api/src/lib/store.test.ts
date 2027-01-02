@@ -113,7 +113,7 @@ describe("supabaseStore", () => {
   it("publicCert hides recipient_name when visibility is false and exposes no ids/emails", async () => {
     const row = {
       id: "c1", cert_uid: "0x1", doc_hash: "ab", activity_name: "A", visibility: false, metadata: { recipient_name: "สมหญิง" },
-      issued_at: null, expires_at: null, ipfs_cid: null, tx_hash_issue: null, tx_hash_revoke: null,
+      issued_at: null, expires_at: null, file_url: "i1/c1.pdf", file_deleted_at: null, tx_hash_issue: null, tx_hash_revoke: null,
       institutions: { name: "I", logo_url: null }, issuer: { first_name: "ครู", last_name: "ก" },
     };
     const seen: unknown[][] = [];
@@ -122,6 +122,9 @@ describe("supabaseStore", () => {
     expect(sel).not.toMatch(/student|email|owner/);
     expect(v?.recipient_name).toBeNull();
     expect(v?.issued_by_name).toBe("ครู ก");
+    expect(v?.file_url).toBe("i1/c1.pdf");
+    const trashed = supabaseStore(db({ data: { ...row, file_deleted_at: "2026-11-01T00:00:00Z" }, error: null }) as never);
+    expect((await trashed.publicCert({ cert_uid: "0x1" }))?.file_url).toBeNull(); // D-039
     expect(JSON.stringify(v)).not.toMatch(/student|email|owner|issued_by"/);
   });
 });

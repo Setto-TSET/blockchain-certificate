@@ -1,7 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
 import { Img } from './ui/Img'
-import type { CertStatus } from '../services/certificates'
-
-const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
+import { certificateUrl, type CertStatus } from '../services/certificates'
 
 /** Corner mark from the book (figs 20, 30): ✓ verified on chain, ? not found / waiting, ✕ revoked. */
 export type DocMark = 'ok' | 'unknown' | 'revoked'
@@ -49,13 +48,21 @@ export function PageGlyph() {
   )
 }
 
-/** Thumbnail tile: image files show themselves (from IPFS, or `src` when only a short-lived URL is known), everything else the drawn certificate; status mark in the corner. */
-export function CertThumb({ cid, src, mime, status, mark, className = '' }: { cid?: string | null; src?: string | null; mime?: string | null; status: CertStatus | null | undefined; mark?: DocMark; className?: string }) {
-  const url = src ?? (cid ? `${gateway}/${cid}` : null)
-  const image = url !== null && !!mime && mime.startsWith('image/')
+/** Thumbnail tile: the picture of certificate `id` when its stored file is an image, otherwise the drawn certificate; status mark in the corner. */
+export function CertThumb({ id, mime, status, mark, className = '' }: { id?: string | null; mime?: string | null; status: CertStatus | null | undefined; mark?: DocMark; className?: string }) {
+  const q = useQuery({
+    queryKey: ['cert-file', id],
+    queryFn: async () => {
+      const r = await certificateUrl(id!)
+      if (!r.ok) throw new Error(r.code)
+      return r.data
+    },
+    enabled: Boolean(id && mime?.startsWith('image/')),
+    retry: false, staleTime: 50 * 60_000, meta: { quiet: true }, // the link lasts an hour
+  })
   return (
     <div className={`relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-field bg-surface-sunk ${className}`}>
-      {image ? <Img src={url} alt="" width={400} height={300} className="size-full object-cover" /> : <CertGlyph />}
+      {q.data ? <Img src={q.data} alt="" width={400} height={300} className="size-full object-cover" /> : <CertGlyph />}
       <span className="absolute right-2 top-2"><DocMarkBadge mark={mark ?? markOf(status)} /></span>
     </div>
   )

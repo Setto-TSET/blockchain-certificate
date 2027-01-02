@@ -6,11 +6,11 @@ import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-do
 import { AuthContext, type AuthState } from '../auth/useAuth'
 import type { MemberRole } from '../auth/session'
 import { getInstitution } from '../../services/institutions'
-import { listAllIssued, retryCertificate, revokeCertificate, type IssuedCert } from '../../services/certificates'
+import { certificateUrl, listAllIssued, retryCertificate, revokeCertificate, type IssuedCert } from '../../services/certificates'
 import { CertificatesPage } from './CertificatesPage'
 import { msgOf } from '../../lib/messages'
 
-vi.mock('../../services/certificates', () => ({ listAllIssued: vi.fn(), retryCertificate: vi.fn(), revokeCertificate: vi.fn() }))
+vi.mock('../../services/certificates', () => ({ certificateUrl: vi.fn(), listAllIssued: vi.fn(), retryCertificate: vi.fn(), revokeCertificate: vi.fn() }))
 vi.mock('../../services/institutions', () => ({ getInstitution: vi.fn().mockResolvedValue({ id: 'i1', name: 'สถาบัน', status: 'approved' }) }))
 const ensure = vi.fn()
 vi.mock('../auth/useReauth', () => ({ useReauth: () => ({ ensure, dialog: null }) }))
@@ -166,8 +166,27 @@ describe('certificate panel', () => {
     renderAt('?activity=ค่ายวิทย์')
     await user.click(await screen.findByRole('button', { name: 'สมหญิง ใจดี' }))
     const panel = await screen.findByRole('dialog', { name: 'สมหญิง ใจดี' })
-    expect(within(panel).getByRole('link', { name: 'เปิดไฟล์' }).getAttribute('href')).toContain('/bafyfile')
+    const tab = { close: vi.fn(), location: { href: '' }, opener: {} }
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window)
+    vi.mocked(certificateUrl).mockResolvedValueOnce({ ok: true, data: 'https://signed/x' }).mockResolvedValueOnce({ ok: false, code: 'not_found' })
+    await user.click(within(panel).getByRole('button', { name: 'เปิดไฟล์' }))
+    expect(certificateUrl).toHaveBeenCalledWith('c1')
+    expect(tab.location.href).toBe('https://signed/x')
+    expect(tab.opener).toBeNull()
     expect(screen.getByRole('checkbox', { name: 'เลือก สมหญิง ใจดี' })).not.toBeChecked()
+    await user.click(within(panel).getByRole('button', { name: 'เปิดไฟล์' }))
+    expect(tab.close).toHaveBeenCalledOnce()
+    expect(await screen.findByText(msgOf('not_found').title)).toBeInTheDocument()
+    open.mockRestore()
+  })
+  it('a picture certificate is shown from a link of its own', async () => {
+    vi.mocked(listAllIssued).mockResolvedValue([cert({ ipfs_cid: 'bafyfile', mime_type: 'image/png' })])
+    vi.mocked(certificateUrl).mockResolvedValue({ ok: true, data: 'https://signed/pic.png' })
+    const user = userEvent.setup()
+    renderAt('?activity=ค่ายวิทย์')
+    await user.click(await screen.findByRole('button', { name: 'สมหญิง ใจดี' }))
+    const panel = await screen.findByRole('dialog', { name: 'สมหญิง ใจดี' })
+    await waitFor(() => expect(panel.querySelector('img')).toHaveAttribute('src', 'https://signed/pic.png'))
   })
   it('a revoked one has no share button', async () => {
     const user = userEvent.setup()

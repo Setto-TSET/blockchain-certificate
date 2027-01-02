@@ -59,6 +59,12 @@ export function previewCertificate(input: PreviewInput): Promise<Result<Blob>> {
   if (DEMO) return Promise.resolve({ ok: false, code: 'preview_failed' })
   return callApiBlob('preview-certificate', input)
 }
+/** Short-lived link to the stored file, for the people the certificate belongs to: its owner, its institution and platform staff. */
+export async function certificateUrl(id: string): Promise<Result<string>> {
+  if (DEMO) return demo.signedUrl()
+  const r = await callApi<{ url: string }>('certificate-file', { id })
+  return r.ok ? { ok: true, data: r.data.url } : r
+}
 export const retryCertificate = (certificate_id: string): Promise<Result<IssueResult>> =>
   DEMO ? demo.retryCertificate(certificate_id) : callApi('retry-chain-tx', { certificate_id })
 export const revokeCertificate = (certificate_id: string, reason: string): Promise<Result<{ id: string; status: 'revoked'; tx_hash: string | null }>> =>

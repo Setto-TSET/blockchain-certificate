@@ -1,8 +1,7 @@
 import { markOf, type DocMark } from '../../components/CertThumb'
 import type { Result } from '../auth/session'
+import { certificateUrl } from '../../services/certificates'
 import { signedUrl, type PortfolioItem, type ReceivedCert } from '../../services/portfolio'
-
-const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 
 /** One card of the folder: a certificate from an institution, or a file the person uploaded. */
 export type Doc = { kind: 'cert'; cert: ReceivedCert } | { kind: 'item'; item: PortfolioItem }
@@ -54,10 +53,10 @@ export function showDocs(docs: Doc[], { mark, q, sort }: { mark: '' | DocMark; q
     .sort((a, b) => (sort === 'name' ? docTitle(a).localeCompare(docTitle(b), 'th') : sort === 'oldest' ? time(a) - time(b) : time(b) - time(a)))
 }
 
-/** The IPFS copy where there is one (the exact bytes the verify page accepts), otherwise a new short-lived link to the owner's file. */
+/** A new short-lived link: to the file of the certificate where there is one (the exact bytes the verify page accepts), otherwise to the upload. */
 export function docUrl(d: Doc): Promise<Result<string>> {
-  const cid = d.kind === 'cert' ? d.cert.ipfs_cid : anchorOf(d)?.ipfs_cid
-  if (cid) return Promise.resolve({ ok: true, data: `${gateway}/${cid}` })
+  const cert = d.kind === 'cert' ? d.cert : anchorOf(d)
+  if (cert?.ipfs_cid) return certificateUrl(cert.id)
   return d.kind === 'item' ? signedUrl(d.item.file_url) : Promise.resolve({ ok: false, code: 'file_unavailable' })
 }
 

@@ -104,7 +104,7 @@
 | Backend / API | Node.js + TypeScript (`apps/api`) รันเป็น Vercel Functions — ตรวจ JWT ของ Supabase, เขียน DB ด้วย service role |
 | DB / Auth / Storage | Supabase (PostgreSQL + Auth + Storage), cron ด้วย pg_cron + pg_net |
 | Blockchain | Solidity ^0.8.20, Hardhat, ethers.js v6, เครือข่าย **Sepolia** (fallback: Polygon Amoy) |
-| IPFS | Pinata (pinFileToIPFS API) — gateway: `https://gateway.pinata.cloud/ipfs/<CID>` |
+| IPFS | Pinata (pinFileToIPFS API) — ใช้เก็บหลักฐานถาวร; เว็บเปิดไฟล์จากสำเนาใน Supabase Storage (D-098) |
 | Wallet | ระบบสร้าง wallet ให้ผู้ใช้ทุกคนอัตโนมัติ (custodial) แต่ **transaction ทั้งหมดถูกส่งโดย system wallet** (backend เป็นคนจ่าย gas) — ผู้ใช้ไม่ต้องมี MetaMask |
 | Hash | SHA-256 ของไฟล์ต้นฉบับ (คำนวณใน `apps/api`) |
 | Export | jsPDF + html2canvas สำหรับดาวน์โหลด PDF/PNG/JPG |
@@ -789,7 +789,7 @@ Input: `{ certificate_ids: string[], reason: string }` — รองรับห
 
 ### `verify-certificate` (GET/POST, public, ไม่ต้อง auth)
 Input: `?cert_uid=` หรือ `?id=` (uuid) หรือ multipart `file` (คำนวณ hash แล้วเรียก `verifyByHash`)
-Output: `{ status: 'verified'|'unverified'|'revoked'|'expired', chain: {...}, certificate: {activity_name, recipient_name (ถ้าเจ้าของอนุญาต), institution:{name,logo_url}, issued_by_name, issued_at, expires_at, ipfs_cid, tx_hash, contract_address} }`
+Output: `{ status: 'verified'|'unverified'|'revoked'|'expired', chain: {...}, certificate: {activity_name, recipient_name (ถ้าเจ้าของอนุญาต), institution:{name,logo_url}, issued_by_name, issued_at, expires_at, original_ticket} }` (ไม่ส่ง CID, tx hash และ contract: D-081, D-098)
 ตรวจ rate limit (`rate_limits` key `verify:<ip>`) และ Turnstile token เมื่อเรียกจากหน้าเว็บ; `expired` = chain บอก verified แต่ `expires_at < now()`
 **ต้องอ่านจาก chain เสมอ** ไม่ใช่จาก DB อย่างเดียว (จุดขายของโปรเจกต์)
 

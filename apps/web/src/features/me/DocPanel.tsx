@@ -11,7 +11,9 @@ import { FormError } from '../../components/ui/FormError'
 import { HashText } from '../../components/ui/HashText'
 import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
 import { thaiDate } from '../../lib/format'
+import { ipfsUrl } from '../../lib/ipfs'
 import { notifyResult } from '../../lib/notify'
+import { openLink } from '../../lib/openLink'
 import { deletePortfolioItem, setItemPublic, signedUrl, type PortfolioItem } from '../../services/portfolio'
 import { useAuth } from '../auth/useAuth'
 import { anchorOf, docDate, docKey, docMark, docSource, docStatus, docTitle, saveDoc, type Doc } from './docs'
@@ -19,7 +21,6 @@ import { DocPicture } from './Picture'
 import { CertLinksDialog, CertShareDialog, ItemShareDialog } from './ShareDialogs'
 import { formatBytes } from './skills'
 
-const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
 const explorer = import.meta.env.VITE_CHAIN_EXPLORER ?? 'https://sepolia.etherscan.io'
 const LOOK: Record<DocMark, { tone: string; Icon: typeof CheckIcon }> = {
   ok: { tone: 'text-seal', Icon: CheckIcon }, unknown: { tone: 'text-amber', Icon: ClockIcon }, revoked: { tone: 'text-void', Icon: CrossIcon },
@@ -88,12 +89,8 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
   }
   const view = async (i: PortfolioItem) => {
     setError(null)
-    // Open the tab at once so pop-up blockers allow it, then point it at a new signed link.
-    const tab = window.open('', '_blank')
-    if (tab) tab.opener = null
-    const r = await signedUrl(i.file_url)
-    if (r.ok && tab) tab.location.href = r.data
-    else { tab?.close(); fail(r.ok ? 'internal_error' : r.code) }
+    const r = await openLink(() => signedUrl(i.file_url))
+    if (!r.ok) fail(r.code)
   }
   const togglePublic = async (i: PortfolioItem) => {
     if (switching) return
@@ -189,4 +186,4 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
 }
 
 const CidLink = ({ cid }: { cid: string }) =>
-  <a href={`${gateway}/${cid}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center font-mono underline"><span className="truncate">{cid}</span></a>
+  <a href={ipfsUrl(cid)} target="_blank" rel="noreferrer" className="flex min-h-11 items-center font-mono underline"><span className="truncate">{cid}</span></a>

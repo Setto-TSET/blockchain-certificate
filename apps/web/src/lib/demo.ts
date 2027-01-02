@@ -31,7 +31,6 @@ export const DEMO_INST_ID = '00000000-0000-4000-8000-0000000000d1'
 const INST_ID = DEMO_INST_ID
 // The demo original (public/demo/certificate.pdf, made with apps/api scripts/render-sample.ts) of certificate c1,
 // so /verify can compare modified copies without IPFS (D-035). Other demo certificates have no original file.
-export const DEMO_CID = 'demo'
 export const DEMO_ORIGINAL_URL = '/demo/certificate.pdf'
 const DEMO_DOC_HASH = '1c3cb53600622577c200dbdec80cd05a7b8c582c6e1c71baa9e564d9daf9d277'
 const DEMO_ORIGINAL_ID = '00000000-0000-4000-8000-0000000000c1'
@@ -295,7 +294,7 @@ export const demo = {
       certificate: {
         activity_name: c.activity_name, recipient_name: c.recipient_name,
         institution: { name: institution.name, logo_url: null }, issued_by_name: 'สุดารัตน์ วงศ์ศรี',
-        issued_at: c.issued_at, expires_at: null, ipfs_cid: c.id === DEMO_ORIGINAL_ID ? DEMO_CID : null,
+        issued_at: c.issued_at, expires_at: null, original_ticket: c.id === DEMO_ORIGINAL_ID ? 'demo' : null,
       },
     })
   },

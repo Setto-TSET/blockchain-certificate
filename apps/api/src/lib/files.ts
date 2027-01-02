@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Caller } from "./auth";
 import { ApiError } from "./handler";
-import type { AuditEntry } from "./store";
+import { CERT_BUCKET, type AuditEntry } from "./store";
 
 // D-039 file library (/admin/files): certificate PDFs on IPFS + portfolio files in Supabase Storage.
 // Delete = move to trash for 30 days; restore any time before that; the purge cron then removes the file for good.
@@ -22,7 +22,7 @@ export const manageFileSchema = z.object({ source: z.enum(["ipfs", "storage"]), 
 
 export type CertFile = {
   id: string; activity_name: string; mime_type: string | null; status: string; created_at: string | null;
-  file_deleted_at: string | null; file_purged_at: string | null; ipfs_cid: string | null; owner: string; institution: string | null;
+  file_deleted_at: string | null; file_purged_at: string | null; ipfs_cid: string | null; file_url: string | null; owner: string; institution: string | null;
 };
 export type ItemFile = {
   id: string; title: string | null; mime_type: string | null; size_bytes: number; created_at: string | null;
@@ -41,7 +41,7 @@ export type FilesDb = {
   item(id: string): Promise<ItemFile | null>;
   setCertTrash(id: string, at: string | null, by: string | null): Promise<void>;
   setItemTrash(id: string, at: string | null, by: string | null): Promise<void>;
-  signedUrl(path: string): Promise<string>;
+  signedUrl(bucket: string, path: string): Promise<string>;
   expiredCerts(before: string): Promise<CertFile[]>;
   expiredItems(before: string): Promise<ItemFile[]>;
   unpin(cid: string): Promise<void>;
@@ -87,7 +87,7 @@ export async function listFiles(input: z.infer<typeof listSchema>, db: FilesDb):
 
 export async function manageFile(
   c: Caller, input: z.infer<typeof manageFileSchema>,
-  d: { db: FilesDb; gateway: string; now?: Date },
+  d: { db: FilesDb; now?: Date },
 ): Promise<{ id: string; action: string; url?: string }> {
   const now = d.now ?? new Date();
   const audit = (action: string, meta?: Record<string, unknown>) =>
@@ -96,7 +96,10 @@ export async function manageFile(
   if (input.source === "ipfs") {
     const f = await d.db.cert(input.id);
     if (!f || !f.ipfs_cid || f.file_purged_at) throw new ApiError(404, "not_found");
-    if (input.action === "open") return { id: f.id, action: "open", url: `${d.gateway.replace(/\/$/, "")}/${f.ipfs_cid}` };
+    if (input.action === "open") {
+      if (!f.file_url) throw new ApiError(404, "not_found");
+      return { id: f.id, action: "open", url: await d.db.signedUrl(CERT_BUCKET, f.file_url) };
+    }
     if (input.action === "delete") {
       if (!certDeletable(f.status)) throw new ApiError(409, "file_in_use");
       if (f.file_deleted_at) return { id: f.id, action: "delete" };
@@ -112,7 +115,7 @@ export async function manageFile(
 
   const f = await d.db.item(input.id);
   if (!f) throw new ApiError(404, "not_found");
-  if (input.action === "open") return { id: f.id, action: "open", url: await d.db.signedUrl(f.file_url) };
+  if (input.action === "open") return { id: f.id, action: "open", url: await d.db.signedUrl(PORTFOLIO_BUCKET, f.file_url) };
   if (input.action === "delete") {
     if (f.deleted_at) return { id: f.id, action: "delete" };
     await d.db.setItemTrash(f.id, now.toISOString(), c.id);
@@ -159,13 +162,13 @@ const fullName = (p: { first_name: string | null; last_name: string | null; emai
 
 export function supabaseFilesDb(db: SupabaseClient, pinataJwt: string | undefined, fetchFn: typeof fetch = fetch): FilesDb {
   const must = <T>(r: { data: T; error: unknown }): T => { if (r.error) throw new Error("files db error"); return r.data; };
-  type RawCert = { id: string; activity_name: string; mime_type: string | null; status: string; created_at: string | null; file_deleted_at: string | null; file_purged_at: string | null; ipfs_cid: string | null; student_email: string | null; metadata: { recipient_name?: string } | null; institutions: { name: string } | null; student: { first_name: string | null; last_name: string | null; email: string } | null };
+  type RawCert = { id: string; activity_name: string; mime_type: string | null; status: string; created_at: string | null; file_deleted_at: string | null; file_purged_at: string | null; ipfs_cid: string | null; file_url: string | null; student_email: string | null; metadata: { recipient_name?: string } | null; institutions: { name: string } | null; student: { first_name: string | null; last_name: string | null; email: string } | null };
   type RawItem = { id: string; title: string | null; mime_type: string | null; size_bytes: number; created_at: string | null; deleted_at: string | null; file_url: string; student: { first_name: string | null; last_name: string | null; email: string } | null };
-  const CERT: string = "id,activity_name,mime_type,status,created_at,file_deleted_at,file_purged_at,ipfs_cid,student_email,metadata,institutions(name),student:profiles!certificates_student_id_fkey(first_name,last_name,email)";
+  const CERT: string = "id,activity_name,mime_type,status,created_at,file_deleted_at,file_purged_at,ipfs_cid,file_url,student_email,metadata,institutions(name),student:profiles!certificates_student_id_fkey(first_name,last_name,email)";
   const ITEM: string = "id,title,mime_type,size_bytes,created_at,deleted_at,file_url,student:profiles!portfolio_items_student_id_fkey(first_name,last_name,email)";
   const toCert = (r: RawCert): CertFile => ({
     id: r.id, activity_name: r.activity_name, mime_type: r.mime_type, status: r.status, created_at: r.created_at,
-    file_deleted_at: r.file_deleted_at, file_purged_at: r.file_purged_at, ipfs_cid: r.ipfs_cid,
+    file_deleted_at: r.file_deleted_at, file_purged_at: r.file_purged_at, ipfs_cid: r.ipfs_cid, file_url: r.file_url,
     owner: fullName(r.student, r.metadata?.recipient_name ?? r.student_email), institution: r.institutions?.name ?? null,
   });
   const toItem = (r: RawItem): ItemFile => ({
@@ -201,8 +204,8 @@ export function supabaseFilesDb(db: SupabaseClient, pinataJwt: string | undefine
     },
     async setCertTrash(id, at, by) { must(await db.from("certificates").update({ file_deleted_at: at, file_deleted_by: by }).eq("id", id)); },
     async setItemTrash(id, at, by) { must(await db.from("portfolio_items").update({ deleted_at: at, deleted_by: by }).eq("id", id)); },
-    async signedUrl(path) {
-      const { data, error } = await db.storage.from(PORTFOLIO_BUCKET).createSignedUrl(path, 300);
+    async signedUrl(bucket, path) {
+      const { data, error } = await db.storage.from(bucket).createSignedUrl(path, 300);
       if (error || !data) throw new ApiError(502, "file_unavailable");
       return data.signedUrl;
     },

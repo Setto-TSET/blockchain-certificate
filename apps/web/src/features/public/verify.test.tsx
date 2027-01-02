@@ -27,7 +27,7 @@ const verified: VerifyResult = {
   certificate: {
     activity_name: 'ค่ายพัฒนาทักษะการเขียนโปรแกรม', recipient_name: 'ธนกร ใจดี',
     institution: { name: 'วิทยาลัยตัวอย่าง', logo_url: null }, issued_by_name: 'สุดารัตน์ วงศ์ศรี',
-    issued_at: '2026-10-01T00:00:00Z', expires_at: null, ipfs_cid: 'bafyexample',
+    issued_at: '2026-10-01T00:00:00Z', expires_at: null, original_ticket: 'ticket',
   },
 }
 

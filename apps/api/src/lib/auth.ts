@@ -86,7 +86,8 @@ export function requireRole(c: Caller, ...roles: UserRole[]): void {
 export type Authz = { canIssue(inst: string): Promise<boolean>; isInstAdmin(inst: string): Promise<boolean> };
 type RpcClient = Pick<SupabaseClient, "rpc">;
 
-function userClient(token: string): RpcClient {
+/** Reads and calls as the signed-in person: row level security applies. */
+export function userClient(token: string): SupabaseClient {
   return createClient(need("SUPABASE_URL"), need("SUPABASE_ANON_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { authorization: `Bearer ${token}` } },
