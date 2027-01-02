@@ -31,13 +31,15 @@ async function shot(page: Page, name: string, phone = false) {
   await page.locator('h1').first().waitFor()
   await expect(page.locator('.skeleton:visible')).toHaveCount(0, { timeout: 30_000 })
   await expect(page.getByLabel('กำลังโหลดภาพตัวอย่าง')).toHaveCount(0, { timeout: 30_000 })
+  // `swap` shows the system's Thai letters until ours are here.
+  await page.waitForFunction(() => document.fonts.check('16px "Noto Sans Thai"', 'ก') && document.fonts.status === 'loaded')
   await page.waitForTimeout(1200)
   // Headless fullPage capture leaves parts below the first screen unpainted, so grow the viewport to the page instead.
   const size = page.viewportSize()!
   const height = await page.evaluate(() => document.documentElement.scrollHeight)
   await page.setViewportSize({ width: size.width, height: Math.max(size.height, height) })
   await page.waitForTimeout(1000)
-  await page.screenshot({ path: join(OUT, `${name}${phone ? '-mobile' : ''}.jpg`), type: 'jpeg', quality: 80 })
+  await page.screenshot({ path: join(OUT, `${name}${phone ? '-mobile' : ''}.jpg`), type: 'jpeg', quality: 80, fullPage: true }) // the demo banner is on top of a page of 100vh, so a strip of the footer stays below
   await page.setViewportSize(size)
 }
 
