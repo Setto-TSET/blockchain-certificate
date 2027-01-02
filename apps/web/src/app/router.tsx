@@ -1,4 +1,4 @@
-import { PageLoading } from '../components/TopProgress'
+import { FullPageLoading } from '../components/FullPageLoading'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { PlaceholderPage } from '../components/PlaceholderPage'
@@ -23,24 +23,20 @@ const JoinPage = lazy(() => import('../features/me/JoinPage').then((m) => ({ def
 const DocumentsPage = lazy(() => import('../features/me/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
 const ProfilePage = lazy(() => import('../features/me/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const SettingsPage = lazy(() => import('../features/me/SettingsPage').then((m) => ({ default: m.SettingsPage })))
-const UploadPage = lazy(() => import('../features/me/UploadPage').then((m) => ({ default: m.UploadPage })))
 const MyInstitutionsPage = lazy(() => import('../features/institution/MyInstitutionsPage').then((m) => ({ default: m.MyInstitutionsPage })))
-import { ADMIN_NAV, INSTITUTION_NAV, ME_NAV, type NavItem } from './nav'
+import { ADMIN_NAV, INSTITUTION_NAV, ISSUERS, ME_NAV, type NavItem } from './nav'
 import { ZoneLayout } from './ZoneLayout'
+import { OldPath } from './OldPath'
 
 // Institution and staff screens load on demand: a verifier opening /verify from a QR never downloads them.
-const InstitutionInfoPage = lazy(() => import('../features/institution/InstitutionInfoPage').then((m) => ({ default: m.InstitutionInfoPage })))
-const TemplatesPage = lazy(() => import('../features/institution/TemplatesPage').then((m) => ({ default: m.TemplatesPage })))
+const InstitutionSettingsPage = lazy(() => import('../features/institution/TabbedPages').then((m) => ({ default: m.InstitutionSettingsPage })))
 const IssuePage = lazy(() => import('../features/institution/IssuePage').then((m) => ({ default: m.IssuePage })))
-const BatchIssuePage = lazy(() => import('../features/institution/BatchIssuePage').then((m) => ({ default: m.BatchIssuePage })))
-const IssuedPage = lazy(() => import('../features/institution/IssuedPage').then((m) => ({ default: m.IssuedPage })))
+const CertificatesPage = lazy(() => import('../features/institution/CertificatesPage').then((m) => ({ default: m.CertificatesPage })))
 const RegisterInstitutionPage = lazy(() => import('../features/institution/RegisterInstitutionPage').then((m) => ({ default: m.RegisterInstitutionPage })))
 const InstitutionsPage = lazy(() => import('../features/admin/InstitutionsPage').then((m) => ({ default: m.InstitutionsPage })))
 const RequestsPage = lazy(() => import('../features/admin/RequestsPage').then((m) => ({ default: m.RequestsPage })))
-const RevokePage = lazy(() => import('../features/institution/RevokePage').then((m) => ({ default: m.RevokePage })))
 const AuditPage = lazy(() => import('../features/institution/AuditPage').then((m) => ({ default: m.AuditPage })))
-const JoinRequestsPage = lazy(() => import('../features/institution/JoinRequestsPage').then((m) => ({ default: m.JoinRequestsPage })))
-const MembersPage = lazy(() => import('../features/institution/MembersPage').then((m) => ({ default: m.MembersPage })))
+const PeoplePage = lazy(() => import('../features/institution/TabbedPages').then((m) => ({ default: m.PeoplePage })))
 const InstitutionDashboardPage = lazy(() => import('../features/institution/InstitutionDashboardPage').then((m) => ({ default: m.InstitutionDashboardPage })))
 const AdminDashboardPage = lazy(() => import('../features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })))
 const AdminsPage = lazy(() => import('../features/admin/AdminsPage').then((m) => ({ default: m.AdminsPage })))
@@ -48,6 +44,7 @@ const FilesPage = lazy(() => import('../features/admin/FilesPage').then((m) => (
 const LogsPage = lazy(() => import('../features/admin/LogsPage').then((m) => ({ default: m.LogsPage })))
 const SystemPage = lazy(() => import('../features/admin/SystemPage').then((m) => ({ default: m.SystemPage })))
 const UsersPage = lazy(() => import('../features/admin/UsersPage').then((m) => ({ default: m.UsersPage })))
+const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
 const PrivacyPage = lazy(() => import('../features/public/LegalPage').then((m) => ({ default: m.PrivacyPage })))
 const TermsPage = lazy(() => import('../features/public/LegalPage').then((m) => ({ default: m.TermsPage })))
 
@@ -60,28 +57,21 @@ type Pages = Partial<Record<string, ReactNode>>
 const ME_PAGES: Pages = {
   dashboard: <Navigate to="/" replace />, // D-062: the public home page is a person's หน้าหลัก
   documents: <DocumentsPage />,
-  upload: <UploadPage />,
   profile: <ProfilePage />,
   institutions: <MyInstitutionsPage />,
   settings: <SettingsPage />,
 }
 const INSTITUTION_PAGES: Pages = {
   dashboard: <InstitutionDashboardPage />,
+  certificates: <CertificatesPage />, // D-085: the list, sharing and revoking
+  members: <PeoplePage />, // D-085: join requests are its second tab
   audit: <AuditPage />,
-  members: <MembersPage />,
-  requests: <JoinRequestsPage />, // D-051
-  jobs: <BatchIssuePage />, // D-053: CSV → one issue call per row from the browser, no server queue
-  templates: <TemplatesPage />, // D-054: 4 ready-made templates + institution defaults (0024)
-  info: <InstitutionInfoPage />,
-  issue: <IssuePage />,
-  issued: <IssuedPage />,
-  revoke: <RevokePage />, // D-042: book fig 22, several at once (one chain tx each)
+  info: <InstitutionSettingsPage />, // D-085: templates are its second tab
 }
 const ADMIN_PAGES: Pages = {
   dashboard: <AdminDashboardPage />,
   // Staff keep their own profile and files too (same pages as the learner zone, inside the staff shell).
   profile: <ProfilePage />,
-  upload: <UploadPage />,
   documents: <DocumentsPage />,
   settings: <SettingsPage />,
   users: <UsersPage />,
@@ -93,6 +83,9 @@ const ADMIN_PAGES: Pages = {
   institutions: <InstitutionsPage />,
 }
 
+/** The upload pages from before D-085: the zone's folder with the add panel open. */
+const OLD_UPLOAD: RouteObject = { path: 'upload', element: <Navigate to="../documents?add=1" relative="path" replace /> }
+
 function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => ReactNode, pages: Pages = {}): RouteObject[] {
   return [
     { index: true, element: <Navigate to="dashboard" replace /> },
@@ -101,28 +94,28 @@ function zoneChildren(nav: NavItem[], wrap: (item: NavItem, page: ReactNode) => 
 }
 
 export const routes: RouteObject[] = [
-  { path: '/', element: <Suspense fallback={<PageLoading />}><HomePage /></Suspense> },
-  { path: '/privacy', element: <Suspense fallback={<PageLoading />}><PrivacyPage /></Suspense> },
-  { path: '/terms', element: <Suspense fallback={<PageLoading />}><TermsPage /></Suspense> },
-  { path: '/verify', element: <Suspense fallback={<PageLoading />}><VerifyPage /></Suspense> },
-  { path: '/verify/:id', element: <Suspense fallback={<PageLoading />}><VerifyPage /></Suspense> },
-  { path: '/p/:slug', element: <Suspense fallback={<PageLoading />}><PublicPortfolioPage /></Suspense> },
-  { path: '/s/:token', element: <Suspense fallback={<PageLoading />}><SharedFilePage /></Suspense> },
-  { path: '/search', element: <Suspense fallback={<PageLoading />}><SearchPage /></Suspense> },
-  { path: '/org/:id', element: <Suspense fallback={<PageLoading />}><PublicInstitutionPage /></Suspense> },
-  { path: '/register', element: <Suspense fallback={<PageLoading />}><RegisterPage /></Suspense> },
-  { path: '/join/:code', element: <Suspense fallback={<PageLoading />}><JoinPage /></Suspense> },
-  { path: '/login', element: <Suspense fallback={<PageLoading />}><LoginPage /></Suspense> },
-  { path: '/login/forgot', element: <Suspense fallback={<PageLoading />}><ForgotPasswordPage /></Suspense> },
-  { path: '/login/otp', element: <RequireSession><Suspense fallback={<PageLoading />}><LoginOtpPage /></Suspense></RequireSession> },
-  { path: '/admin/login', element: <Suspense fallback={<PageLoading />}><LoginPage variant="admin" /></Suspense> },
+  { path: '/', element: <Suspense fallback={<FullPageLoading />}><HomePage /></Suspense> },
+  { path: '/privacy', element: <Suspense fallback={<FullPageLoading />}><PrivacyPage /></Suspense> },
+  { path: '/terms', element: <Suspense fallback={<FullPageLoading />}><TermsPage /></Suspense> },
+  { path: '/verify', element: <Suspense fallback={<FullPageLoading />}><VerifyPage /></Suspense> },
+  { path: '/verify/:id', element: <Suspense fallback={<FullPageLoading />}><VerifyPage /></Suspense> },
+  { path: '/p/:slug', element: <Suspense fallback={<FullPageLoading />}><PublicPortfolioPage /></Suspense> },
+  { path: '/s/:token', element: <Suspense fallback={<FullPageLoading />}><SharedFilePage /></Suspense> },
+  { path: '/search', element: <Suspense fallback={<FullPageLoading />}><SearchPage /></Suspense> },
+  { path: '/org/:id', element: <Suspense fallback={<FullPageLoading />}><PublicInstitutionPage /></Suspense> },
+  { path: '/register', element: <Suspense fallback={<FullPageLoading />}><RegisterPage /></Suspense> },
+  { path: '/join/:code', element: <Suspense fallback={<FullPageLoading />}><JoinPage /></Suspense> },
+  { path: '/login', element: <Suspense fallback={<FullPageLoading />}><LoginPage /></Suspense> },
+  { path: '/login/forgot', element: <Suspense fallback={<FullPageLoading />}><ForgotPasswordPage /></Suspense> },
+  { path: '/login/otp', element: <RequireSession><Suspense fallback={<FullPageLoading />}><LoginOtpPage /></Suspense></RequireSession> },
+  { path: '/admin/login', element: <Suspense fallback={<FullPageLoading />}><LoginPage variant="admin" /></Suspense> },
   {
     path: '/me',
     element: <RequireRole roles={ME_ROLES}><ZoneLayout zone="me" /></RequireRole>,
-    children: zoneChildren(ME_NAV, (_item, page) => page, ME_PAGES),
+    children: [...zoneChildren(ME_NAV, (_item, page) => page, ME_PAGES), OLD_UPLOAD],
   },
   // Must come before /institution/:instId, or "register" would be read as an institution id.
-  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><Suspense fallback={<PageLoading />}><RegisterInstitutionPage /></Suspense></RequireRole> },
+  { path: '/institution/register', element: <RequireRole roles={ME_ROLES}><Suspense fallback={<FullPageLoading />}><RegisterInstitutionPage /></Suspense></RequireRole> },
   {
     path: '/institution/:instId',
     element: (
@@ -130,17 +123,28 @@ export const routes: RouteObject[] = [
         <RequireMemberRole roles={ANY_MEMBER}><ZoneLayout zone="institution" /></RequireMemberRole>
       </RequireRole>
     ),
-    children: zoneChildren(INSTITUTION_NAV, (item, page) =>
-      item.memberRoles ? <RequireMemberRole roles={item.memberRoles}>{page}</RequireMemberRole> : page,
-    INSTITUTION_PAGES),
+    children: [
+      ...zoneChildren(INSTITUTION_NAV, (item, page) =>
+        item.memberRoles ? <RequireMemberRole roles={item.memberRoles}>{page}</RequireMemberRole> : page,
+      INSTITUTION_PAGES),
+      { path: 'certificates/issue', element: <RequireMemberRole roles={ISSUERS}><IssuePage /></RequireMemberRole> },
+      // Addresses from before D-085.
+      { path: 'issued', element: <OldPath to="certificates" keepQ /> },
+      { path: 'revoke', element: <OldPath to="certificates" keepQ /> },
+      { path: 'issue', element: <OldPath to="certificates/issue" /> },
+      { path: 'jobs', element: <OldPath to="certificates/issue" /> },
+      { path: 'requests', element: <OldPath to="members" tab="requests" keepQ /> },
+      { path: 'templates', element: <OldPath to="info" tab="templates" /> },
+    ],
   },
   {
     path: '/admin',
     element: <RequireRole roles={STAFF}><ZoneLayout zone="admin" /></RequireRole>,
-    children: zoneChildren(ADMIN_NAV, (item, page) =>
+    children: [...zoneChildren(ADMIN_NAV, (item, page) =>
       item.platformRoles ? <RequireRole roles={item.platformRoles}>{page}</RequireRole> : page,
-    ADMIN_PAGES),
+    ADMIN_PAGES), OLD_UPLOAD],
   },
+  { path: '/notifications', element: <RequireRole roles={[...ME_ROLES, ...STAFF]}><Suspense fallback={<FullPageLoading />}><NotificationsPage /></Suspense></RequireRole> },
   { path: '/403', element: <StatusPage code="403" /> },
   { path: '*', element: <StatusPage code="404" /> },
 ]

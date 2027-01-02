@@ -1,27 +1,38 @@
+import type { ReactNode } from 'react'
+import { useHandOver } from '../../lib/motion'
+
 /**
  * Loading placeholders shaped like the real cards (web-quality #1): same aspect, title and meta lines, same grid.
- * Invisible for the first 200 ms (.skeleton) so a fast load never flashes them.
+ * Invisible for the first 200 ms (.skeleton) so a fast load never flashes them. What replaces one fades in (useHandOver).
  */
+export function Placeholder({ label = 'กำลังโหลด', className, children }: { label?: string; className: string; children?: ReactNode }) {
+  const ref = useHandOver<HTMLDivElement>()
+  return <div ref={ref} aria-busy="true" aria-label={label} className={`skeleton ${className}`}>{children}</div>
+}
+
+/** One block of the height of what is coming. */
+export const SkeletonBlock = ({ className }: { className: string }) => <Placeholder className={`skel-block w-full rounded-lg ${className}`} />
+
 /** Rows of a table or list while it loads (same delay rule as the cards). */
 export function SkeletonRows({ rows = 5, label = 'กำลังโหลด' }: { rows?: number; label?: string }) {
   return (
-    <div aria-busy="true" aria-label={label} className="skeleton flex flex-col overflow-hidden rounded-lg bg-paper shadow-card">
+    <Placeholder label={label} className="flex flex-col overflow-hidden rounded-lg bg-paper shadow-card">
       <div aria-hidden="true" className="skel-block h-12 w-full rounded-none" />
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} aria-hidden="true" className="flex items-center gap-4 border-t border-ink p-4">
+        <div key={i} aria-hidden="true" className="flex items-center gap-4 border-t border-rule p-4">
           <div className="skel-block h-4 w-1/3 rounded-sm" />
           <div className="skel-block h-4 w-1/4 rounded-sm" />
           <div className="skel-block ml-auto h-4 w-16 rounded-sm" />
         </div>
       ))}
-    </div>
+    </Placeholder>
   )
 }
 
 /** A public profile (D-067): avatar (round) or logo (square) beside the name and chips, then the cards or the details block below. */
 export function SkeletonProfile({ logo = false }: { logo?: boolean }) {
   return (
-    <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton flex flex-col gap-10">
+    <Placeholder className="flex flex-col gap-10">
       <div aria-hidden="true" className="flex flex-col gap-5 md:flex-row md:items-center md:gap-8">
         <div className={`skel-block shrink-0 ${logo ? 'size-40 rounded-lg md:size-56' : 'size-28 rounded-full md:size-36'}`} />
         <div className="flex w-full flex-col gap-3">
@@ -41,32 +52,30 @@ export function SkeletonProfile({ logo = false }: { logo?: boolean }) {
             </div>
           </div>
         )}
-    </div>
+    </Placeholder>
   )
 }
 
-/** A dashboard (D-067): page title, then the four number tiles (or two chart panels) and a list, as the real page lays them out. */
-export function SkeletonDashboard({ charts = false }: { charts?: boolean }) {
+/** A dashboard (D-067): page title, then the four number tiles and a list, as the real page lays them out. */
+export function SkeletonDashboard() {
   return (
-    <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton flex flex-col gap-8">
+    <Placeholder className="flex flex-col gap-8">
       <div aria-hidden="true" className="flex flex-col gap-3">
         <div className="skel-block h-12 w-56 max-w-full rounded-sm" />
         <div className="skel-block h-5 w-80 max-w-full rounded-sm" />
       </div>
-      {charts
-        ? <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-2">{[0, 1].map((i) => <div key={i} className="skel-block h-64 w-full rounded-lg" />)}</div>
-        : <div aria-hidden="true" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skel-block h-36 w-full rounded-lg" />)}</div>}
+      <div aria-hidden="true" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skel-block h-36 w-full rounded-lg" />)}</div>
       <div aria-hidden="true" className="skel-block h-48 w-full rounded-lg" />
-    </div>
+    </Placeholder>
   )
 }
 
 /** A form page (D-067): title, then labelled fields — the inputs keep their real 48px height so nothing shifts. */
 export function SkeletonForm({ fields = 6 }: { fields?: number }) {
   return (
-    <div aria-busy="true" aria-label="กำลังโหลด" className="skeleton flex flex-col gap-6">
+    <Placeholder className="flex flex-col gap-6">
       <div aria-hidden="true" className="skel-block h-12 w-56 max-w-full rounded-sm" />
-      <div aria-hidden="true" className="grid grid-cols-1 gap-5 rounded-lg bg-surface p-6 shadow-card md:grid-cols-2 md:p-8">
+      <div aria-hidden="true" className="grid grid-cols-1 gap-5 rounded-lg bg-paper p-6 shadow-card md:grid-cols-2 md:p-8">
         {Array.from({ length: fields }, (_, i) => (
           <div key={i} className="flex flex-col gap-2">
             <div className="skel-block h-4 w-24 rounded-sm" />
@@ -74,28 +83,29 @@ export function SkeletonForm({ fields = 6 }: { fields?: number }) {
           </div>
         ))}
       </div>
-    </div>
+    </Placeholder>
   )
 }
 
 /** A whole page whose data has not arrived: title, one line, then a block — the page header does not jump in. */
 export function SkeletonPage({ label = 'กำลังโหลด' }: { label?: string }) {
   return (
-    <div aria-busy="true" aria-label={label} className="skeleton flex flex-col gap-4">
+    <Placeholder label={label} className="flex flex-col gap-4">
       <div aria-hidden="true" className="skel-block h-12 w-64 max-w-full rounded-sm" />
       <div aria-hidden="true" className="skel-block h-5 w-96 max-w-full rounded-sm" />
       <div aria-hidden="true" className="skel-block mt-2 h-64 w-full rounded-lg" />
-    </div>
+    </Placeholder>
   )
 }
 
 export function SkeletonCards({ count = 4, aspect = 'aspect-[4/5]', lines = 2, gridClass, framed = false }: {
   count?: number; aspect?: string; lines?: 1 | 2; gridClass: string; framed?: boolean
 }) {
+  const ref = useHandOver<HTMLUListElement>()
   return (
-    <ul aria-busy="true" aria-label="กำลังโหลด" className={`skeleton ${gridClass}`}>
+    <ul ref={ref} aria-busy="true" aria-label="กำลังโหลด" className={`skeleton ${gridClass}`}>
       {Array.from({ length: count }, (_, i) => (
-        <li key={i} aria-hidden="true" className={`flex flex-col gap-2 ${framed ? 'rounded-lg bg-surface p-3 shadow-card' : ''}`}>
+        <li key={i} aria-hidden="true" className={`flex flex-col gap-2 ${framed ? 'rounded-lg bg-paper p-3 shadow-card' : ''}`}>
           <div className={`skel-block ${aspect} w-full rounded-md`} />
           <div className="skel-block h-4 w-3/4 rounded-sm" />
           {lines === 2 && <div className="skel-block h-4 w-1/2 rounded-sm" />}

@@ -66,6 +66,8 @@
 - Input: `institution_id` (uuid), `approve` (boolean), `reason` (string ≤ 500, ไม่บังคับ; ใช้ตอนระงับ)
 - Output `200`: `{ id, status: "approved" | "suspended", wallet_address, tx_hash }` (`tx_hash` เป็น `null` ถ้าเชนอยู่ในสถานะที่ต้องการแล้ว จึงไม่ส่ง tx ซ้ำ)
 - ที่อยู่กระเป๋าของสถาบันสร้างครั้งแรกตอนอนุมัติ (custodial ตาม D-022; ไม่เก็บ private key)
+- ถ้าสถาบันเป็น `approved` อยู่แล้วแต่ยังไม่มีที่อยู่ และขั้นบล็อกเชนไม่สำเร็จ ระบบล้างที่อยู่ที่เพิ่งสร้าง (`releaseInstWallet`) หน้าเจ้าหน้าที่จึงยังบอกว่าไม่มีสิทธิ์และให้กดยืนยันใหม่; ถ้าธุรกรรมยังรออยู่จะเก็บไว้ให้ `reconcile-txs` ตัดสิน (D-089)
+- ผู้ออกของแพลตฟอร์มเอง (`is_platform`) ระงับไม่ได้ ตอบ `403 forbidden` เพราะเอกสารทุกใบที่เจ้าหน้าที่ยืนยันจะขึ้นว่าถูกเพิกถอน (D-089)
 - Error: `400 invalid_input`, `403 reauth_required | otp_required | forbidden`, `404 not_found` (ไม่มีสถาบัน), `409 chain_pending` (มี tx ค้าง หรือสถานะเปลี่ยนระหว่างทำ — ลองใหม่), `503 chain_pending`
 
 ## issue-certificate
@@ -156,7 +158,7 @@ PDF ตัวอย่างของแม่แบบเกียรติบ�
 - Output `200`: `{ confirmed, failed, waiting, staleCerts }`
 - กติกา:
   - เห็นผลบนเชน → `confirmed` และปรับสถานะใบ/สถาบันด้วย conditional update (ไม่ทับสถานะที่เปลี่ยนไปแล้ว; ไม่เขียน hash เป็น `null` ทับของเดิม)
-  - ยังไม่เห็นผลและค้าง > 15 นาที → `failed` (ใบที่ออกจะเป็น `failed` ให้กด "ลองใหม่"); ยังไม่ถึง 15 นาที → `waiting`
+  - ยังไม่เห็นผลและค้าง > 15 นาที → `failed` (ใบที่ออกจะเป็น `failed` ให้กด "ลองใหม่"; `approve_issuer` ของสถาบันที่ `approved` อยู่แล้วล้างที่อยู่ที่ไม่ได้สิทธิ์); ยังไม่ถึง 15 นาที → `waiting`
   - ใบ `pending` > 15 นาทีที่ไม่มี tx ค้าง (ตายก่อนส่ง) → `failed`
   - approve/revoke_issuer ที่ปิดจากเชนไม่รู้ผู้อนุมัติ จึงไม่เขียน `approved_by`
 - Error: `401 unauthorized` (ไม่มี/ผิด secret), `405 method_not_allowed`
@@ -228,7 +230,7 @@ $$);
 - `suspend-user` Input `{ user_id, suspend, reason? }` → ban ใน Supabase Auth (refresh token ใช้ต่อไม่ได้) + `profiles.is_active`; ห้ามระงับตัวเอง (`409 user_self_change`) และ `super_admin` (`403`); บัญชีเจ้าหน้าที่ระงับได้เฉพาะ `super_admin`; สถานะเดิมอยู่แล้ว = ไม่ทำอะไร → audit `user.suspend` / `user.unsuspend`
 - `manage-user` (D-042, เล่มรูปที่ 42–48; staff + reauth): `{ action: 'delete', user_id }` → ban + `profiles.deleted_at` + `is_active=false` (ลบแบบซ่อน แถวยังอยู่ให้เกียรติบัตร/audit อ้างอิง) กติกาเดียวกับ suspend; `{ action: 'verify', user_id, approve }` → `verified_at/verified_by` หรือ `verification_rejected_at` (ออกจากคิวคำขอ); บัญชีเจ้าหน้าที่ → `409 not_verifiable` → audit `user.delete` / `user.verify` / `user.verify_reject`
 - **ผู้ยืนยัน (D-045):** ทุกการยืนยันเขียน `verified_at`, `verified_by`, `verified_institution_id`, `verified_by_label` ("เจ้าหน้าที่ระบบ · ชื่อ" หรือชื่อสถาบัน); `manage-platform-admin add` ยืนยันบัญชีเจ้าหน้าที่ทันที (label "บัญชีเจ้าหน้าที่ระบบ"); `manage-member` เพิ่ม `action: 'verify'` (ผู้ดูแลสถาบัน, สมาชิกที่ active, ไม่ทับการยืนยันเดิม → `409 already_verified`) และ `approve` ยืนยันให้ด้วยถ้ายังไม่เคยยืนยัน
-- `manage-platform-admin` Input `{ action: 'add'|'remove', email }` → `add`: มีบัญชีแล้วเปลี่ยน role เป็น `platform_admin` (+ เปิด 2FA) ไม่มีบัญชีส่งอีเมลตั้งรหัสผ่านผ่าน Supabase Auth (`inviteUserByEmail`) แล้วตั้ง role; `remove`: ลดเป็น `learner`; ห้ามแตะ `super_admin` (`409 admin_is_super`) และตัวเอง → audit `platform_admin.add` / `platform_admin.remove`
+- `manage-platform-admin` Input `{ action: 'add'|'remove', email }` → `add`: มีบัญชีแล้วเปลี่ยน role เป็น `platform_admin` (+ เปิด 2FA) ไม่มีบัญชีส่งอีเมลตั้งรหัสผ่านผ่าน Supabase Auth (`inviteUserByEmail`) แล้วตั้ง role; `remove`: ลดเป็น `learner` รวมคนที่ถูกเชิญและยังไม่ยืนยันอีเมล (ล้างเครื่องหมายยืนยันที่ได้มาพร้อมสิทธิ์ด้วย, D-089); ห้ามแตะ `super_admin` (`409 admin_is_super`) และตัวเอง → audit `platform_admin.add` / `platform_admin.remove`
 
 ## system-status / record-export (D-037)
 - `system-status` → `{ contract_address, wallet_address, balance_eth, issues_left, block, chain: { ok, ms }, ipfs: { ok, ms }, checked_at }`; `issues_left` = ยอดคงเหลือ ÷ (ค่าแก๊สปัจจุบัน × 470,362 gas ต่อการออกใบ, D-033); IPFS เช็กแค่ว่า gateway ตอบ (ไม่ใช่ 5xx); ไม่คืน private key
@@ -277,5 +279,5 @@ $$);
 ## review-file (D-046)
 - staff (`platform_admin`, `super_admin`): `{ action: 'list' }` → `{ items[{ id, title, mime_type, size_bytes, created_at, owner_id, owner_name, owner_avatar, url (signed 10 นาที) }] }` คิวไฟล์ที่ผู้ใช้อัปโหลดเองและยังไม่ได้ตรวจ (เก่าก่อน, สูงสุด 100)
 - `{ action: 'decide', id, approve, note? }` → `review_status` = `verified|rejected` + `reviewed_by_label` ("เจ้าหน้าที่ระบบ · ชื่อ"); ปฏิเสธต้องมี `note` (`400 reject_reason_required`); ตรวจไฟล์ตัวเองไม่ได้ (`409 review_own_file`); ตัดสินซ้ำ → `409 already_reviewed` (compare-and-set บน `pending`) → audit `file.verify` / `file.reject`
-- เจ้าของเห็นผลในหน้า ตรวจสอบเอกสาร: รอตรวจสอบ (?) / ผ่านการตรวจสอบ (✓ + ผู้ตรวจ) / ไม่ผ่าน (✕ + เหตุผล)
+- เจ้าของเห็นผลในแฟ้มสะสมผลงาน: รอตรวจสอบยืนยัน / ผ่านการยืนยัน (+ ผู้ตรวจ) / ไม่ผ่านการตรวจสอบ (+ ผู้ตรวจและเหตุผล)
 

@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { FullPageLoading } from '../../components/FullPageLoading'
+import { Chain } from '../../components/ui/Chain'
 import { FormError } from '../../components/ui/FormError'
-import { SectionLabel } from '../../components/ui/SectionLabel'
 import { MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { acceptInvitation } from '../../services/members'
 import { useAuth } from '../auth/useAuth'
+import { H1 } from '../public/PublicChrome'
 import { PublicShell } from '../public/PublicShell'
 
 /** /join/:code (PROJECT_PLAN §8): accept an invitation; not signed in → sign in first, then come back here. */
@@ -25,8 +26,8 @@ export function JoinPage() {
 
   return (
     <PublicShell>
-      <SectionLabel as="h1" className="text-[2.25rem] md:text-[2.75rem]">เข้าร่วมสถาบัน</SectionLabel>
-      {q.isPending && <p role="status" className="text-lg">กำลังตรวจสอบรหัสเชิญ…</p>}
+      <h1 className={H1}>เข้าร่วมสถาบัน</h1>
+      {q.isPending && <p role="status" className="flex items-center gap-3 text-lg"><Chain /><span>กำลังตรวจสอบรหัสเชิญ…</span></p>}
       {q.isError && <FormError code="network_error" />}
       {q.data && !q.data.ok && (
         <div className="flex flex-col gap-4">
@@ -35,11 +36,11 @@ export function JoinPage() {
         </div>
       )}
       {q.data?.ok && (
-        <div className="flex max-w-2xl flex-col gap-4 rounded-lg bg-surface p-6 shadow-card md:p-8">
+        <div className="flex max-w-2xl flex-col gap-4 rounded-lg bg-paper p-6 shadow-card md:p-8">
           <p className="text-2xl font-medium">{q.data.data.already ? 'คุณเป็นสมาชิกของสถาบันนี้อยู่แล้ว' : 'เข้าร่วมสถาบันแล้ว'}</p>
           <p className="text-lg">{q.data.data.institution_name} · บทบาท {MEMBER_ROLE_LABEL[q.data.data.member_role]}</p>
           {/* Memberships load with the session; a full load picks up the new institution in the menu. */}
-          <a href={`/institution/${q.data.data.institution_id}/dashboard`} className="inline-flex min-h-12 items-center self-start rounded-md bg-ink px-6 font-medium text-on-dark">ไปที่สถาบัน</a>
+          <a href={`/institution/${q.data.data.institution_id}/dashboard`} className="inline-flex min-h-12 items-center self-start rounded-full bg-primary px-6 font-medium text-on-primary">ไปที่สถาบัน</a>
         </div>
       )}
     </PublicShell>

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { LoginPage } from './LoginPage'
 import { fetchAuthBundle, resendSignupOtp, sendLoginOtp, signInWithPassword, signOut } from './authService'
 import type { Profile } from './session'
@@ -17,14 +17,19 @@ vi.mock('./authService', () => ({
 
 const profile = (over: Partial<Profile> = {}) => ({ id: 'u1', role: 'learner', two_factor_enabled: false, is_active: true, ...over }) as Profile
 
-function renderLogin(variant: 'user' | 'admin' = 'user', entry = '/login?as=student') {
+function StaffLogin() {
+  const { state } = useLocation()
+  return <p>STAFF LOGIN {(state as { from?: string } | null)?.from}</p>
+}
+
+function renderLogin(variant: 'user' | 'admin' = 'user', entry: string | { pathname: string; state: unknown } = '/login?as=student') {
   render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/login" element={<LoginPage variant={variant} />} />
         <Route path="/login/otp" element={<p>OTP PAGE</p>} />
         <Route path="/" element={<p>ME HOME</p>} />
-        <Route path="/admin/login" element={<p>STAFF LOGIN</p>} />
+        <Route path="/admin/login" element={<StaffLogin />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -104,18 +109,50 @@ describe('LoginPage', () => {
     expect(resendSignupOtp).toHaveBeenCalledWith('a@b.co')
     expect(await screen.findByRole('button', { name: 'ยืนยันอีเมล' })).toBeInTheDocument()
   })
-  it('asks for the role first (book fig 11) and sends staff to their own page', async () => {
+  it('opens the form at once and marks the current role', async () => {
     const user = userEvent.setup()
     renderLogin('user', '/login')
-    expect(screen.queryByLabelText('อีเมล')).toBeNull()
-    await user.click(screen.getByRole('button', { name: /^สถาบัน/ }))
+    expect(screen.getByLabelText('อีเมล')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ผู้ใช้ทั่วไป' })).toHaveAttribute('aria-current', 'page')
+    await user.type(screen.getByLabelText('อีเมล'), 'a@b.co')
+    await user.click(screen.getByRole('link', { name: 'สถาบัน' }))
     expect(await screen.findByRole('heading', { name: 'เข้าสู่ระบบในฐานะสถาบัน' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'สถาบัน' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByLabelText('อีเมล')).toHaveValue('')
   })
-  it('opens the staff page from the picker', async () => {
+  it('gives the keyboard to the current role link after a switch, but not on a first load', async () => {
     const user = userEvent.setup()
     renderLogin('user', '/login')
-    await user.click(screen.getByRole('button', { name: /เจ้าหน้าที่/ }))
-    expect(await screen.findByText('STAFF LOGIN')).toBeInTheDocument()
+    expect(document.body).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'สถาบัน' }))
+    expect(screen.getByRole('link', { name: 'สถาบัน' })).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'ผู้ใช้ทั่วไป' }))
+    expect(screen.getByRole('link', { name: 'ผู้ใช้ทั่วไป' })).toHaveFocus()
+  })
+  it('keeps the focus on the role link between /login and /admin/login', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/admin/login" element={<LoginPage variant="admin" />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await user.click(screen.getByRole('link', { name: 'เจ้าหน้าที่' }))
+    expect(screen.getByRole('link', { name: 'เจ้าหน้าที่' })).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'สถาบัน' }))
+    expect(screen.getByRole('link', { name: 'สถาบัน' })).toHaveFocus()
+  })
+  it('keeps the page to return to when the role changes', async () => {
+    const user = userEvent.setup()
+    renderLogin('user', { pathname: '/login', state: { from: '/me/settings' } })
+    await user.click(screen.getByRole('link', { name: 'เจ้าหน้าที่' }))
+    expect(await screen.findByText('STAFF LOGIN /me/settings')).toBeInTheDocument()
+  })
+  it('the staff form has no sign-up link', () => {
+    renderLogin('admin')
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: 'ลงทะเบียน' })).not.toBeInTheDocument()
   })
   it('institution login refuses accounts outside any institution', async () => {
     vi.mocked(fetchAuthBundle).mockResolvedValue({ profile: profile(), memberships: [] })

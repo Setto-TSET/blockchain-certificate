@@ -32,6 +32,13 @@ describe('Wizard', () => {
     expect(screen.getByText('STEP TWO')).toBeInTheDocument()
   })
 
+  it('the action bar has the colour of the card around it', () => {
+    render(<Wizard steps={steps} initial={initial} />)
+    const bar = screen.getByRole('button', { name: 'ถัดไป' }).parentElement!
+    expect(bar).toHaveClass('bg-paper')
+    expect(bar).not.toHaveClass('bg-surface')
+  })
+
   it('shows progress as x/y', () => {
     render(<Wizard steps={steps} initial={initial} />)
     expect(screen.getByText('ขั้นที่ 1/3: ขั้นแรก')).toBeInTheDocument()
@@ -43,6 +50,15 @@ describe('Wizard', () => {
     await user.type(screen.getByLabelText('ชื่อ'), 'ก')
     await user.click(screen.getByRole('button', { name: 'ถัดไป' }))
     expect(screen.queryByRole('button', { name: 'ย้อนกลับ' })).not.toBeInTheDocument()
+  })
+
+  it.each(['ทำต่อจากเดิม', 'เริ่มใหม่'])('%s on a draft at the first step leaves the keyboard on the step heading', async (button) => {
+    sessionStorage.setItem('f', JSON.stringify({ index: 0, data: { name: 'ก' } }))
+    const user = userEvent.setup()
+    render(<Wizard steps={steps} initial={initial} storageKey="f" />)
+    await user.click(screen.getByRole('button', { name: button }))
+    expect(screen.getByRole('heading', { name: 'ขั้นแรก' })).toHaveFocus()
+    sessionStorage.removeItem('f')
   })
 
   it('autosaves without omitted keys and offers to restore', async () => {

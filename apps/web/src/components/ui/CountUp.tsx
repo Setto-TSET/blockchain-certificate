@@ -1,25 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
-import { animate } from 'animejs'
+import { useLayoutEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../../lib/motion'
 
-/** Number that counts up from 0 the first time it is seen (D-066). The final value is in the markup until then, and
- * always under reduced motion. Decorative: keep the real figure in screen-reader text where it matters. */
-export function CountUp({ to }: { to: number }) {
+const MS = 400
+const text = (n: number) => n.toLocaleString('th-TH')
+
+/** A count that runs up to its value, and on from there when a newer one arrives (D-092). React always holds the final number; only the drawing lags. */
+export function CountUp({ value }: { value: number }) {
   const ref = useRef<HTMLSpanElement>(null)
-  const [shown, setShown] = useState(to)
-  useEffect(() => {
-    setShown(to)
+  const shown = useRef(0)
+  useLayoutEffect(() => {
     const el = ref.current
-    if (!el || to <= 0 || prefersReducedMotion() || typeof IntersectionObserver !== 'function') return
-    const o = { v: 0 }
-    let run: { pause: () => void } | undefined
-    const io = new IntersectionObserver(([e]) => {
-      if (!e?.isIntersecting) return
-      io.disconnect()
-      run = animate(o, { v: to, duration: 900, ease: 'out(4)', onUpdate: () => setShown(Math.round(o.v)) })
-    })
-    io.observe(el)
-    return () => { io.disconnect(); run?.pause() }
-  }, [to])
-  return <span ref={ref} className="tabular">{shown}</span>
+    const from = shown.current
+    if (!el || from === value || prefersReducedMotion()) { shown.current = value; return }
+    const began = performance.now()
+    let frame = 0
+    const draw = (now: number) => {
+      const left = 1 - Math.min(1, (now - began) / MS)
+      shown.current = left === 0 ? value : Math.round(value - (value - from) * left ** 3)
+      el.textContent = text(shown.current)
+      if (left > 0) frame = requestAnimationFrame(draw)
+    }
+    draw(began)
+    return () => cancelAnimationFrame(frame)
+  }, [value])
+  return <span ref={ref}>{text(value)}</span>
 }

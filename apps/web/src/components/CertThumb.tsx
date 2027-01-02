@@ -12,10 +12,11 @@ export function markOf(status: CertStatus | null | undefined): DocMark {
 }
 const MARK_LABEL: Record<DocMark, string> = { ok: 'ผ่านการยืนยัน', unknown: 'ยังไม่พบข้อมูลบนบล็อกเชน', revoked: 'ถูกเพิกถอน' }
 
-export function DocMarkBadge({ mark, size = 'md' }: { mark: DocMark; size?: 'sm' | 'md' }) {
-  const cls = mark === 'ok' ? 'bg-seal text-on-dark' : mark === 'revoked' ? 'bg-void text-on-dark' : 'bg-ink text-on-dark'
+/** `label` replaces the usual words, for a place that can say more (who confirmed it). */
+export function DocMarkBadge({ mark, size = 'md', label = MARK_LABEL[mark] }: { mark: DocMark; size?: 'sm' | 'md'; label?: string }) {
+  const cls = mark === 'ok' ? 'bg-seal text-on-primary' : mark === 'revoked' ? 'bg-void text-on-void' : 'bg-primary text-on-primary'
   return (
-    <span role="img" aria-label={MARK_LABEL[mark]} title={MARK_LABEL[mark]} className={`grid ${size === 'sm' ? 'size-6' : 'size-8'} shrink-0 place-items-center rounded-full border-2 border-paper ${cls}`}>
+    <span role="img" aria-label={label} title={label} className={`grid ${size === 'sm' ? 'size-6' : 'size-8'} shrink-0 place-items-center rounded-full border-2 border-paper ${cls}`}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {mark === 'ok' && <path d="M5 12.5l4.5 4.5L19 7.5" />}
         {mark === 'revoked' && <path d="M6 6l12 12M18 6L6 18" />}
@@ -26,7 +27,7 @@ export function DocMarkBadge({ mark, size = 'md' }: { mark: DocMark; size?: 'sm'
 }
 
 /** A certificate drawn in the world's line weight, for files without an image preview (PDF). */
-function CertGlyph() {
+export function CertGlyph() {
   return (
     <svg viewBox="0 0 120 84" className="h-auto w-3/4 text-ink" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
       <rect x="4" y="4" width="112" height="70" rx="6" className="fill-paper" />
@@ -38,12 +39,22 @@ function CertGlyph() {
   )
 }
 
+/** Any other file without a picture: a plain page, so a report does not look like a certificate (D-095). */
+export function PageGlyph() {
+  return (
+    <svg viewBox="0 0 120 84" className="h-auto w-3/4 text-ink" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M36 4h34l16 16v56a4 4 0 0 1-4 4H36a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" className="fill-paper" />
+      <path d="M70 4v16h16M43 36h32M43 48h32M43 60h20" />
+    </svg>
+  )
+}
+
 /** Thumbnail tile: image files show themselves (from IPFS, or `src` when only a short-lived URL is known), everything else the drawn certificate; status mark in the corner. */
 export function CertThumb({ cid, src, mime, status, mark, className = '' }: { cid?: string | null; src?: string | null; mime?: string | null; status: CertStatus | null | undefined; mark?: DocMark; className?: string }) {
   const url = src ?? (cid ? `${gateway}/${cid}` : null)
   const image = url !== null && !!mime && mime.startsWith('image/')
   return (
-    <div className={`relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-ink bg-surface-sunk ${className}`}>
+    <div className={`relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-field bg-surface-sunk ${className}`}>
       {image ? <Img src={url} alt="" width={400} height={300} className="size-full object-cover" /> : <CertGlyph />}
       <span className="absolute right-2 top-2"><DocMarkBadge mark={mark ?? markOf(status)} /></span>
     </div>

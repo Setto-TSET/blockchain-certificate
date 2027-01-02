@@ -14,7 +14,7 @@ import { isPasswordAcceptable, normalizeEmail, passwordStrength } from './regist
 type Step = 'email' | 'code' | 'password'
 const STRENGTH_LABEL = ['ยังไม่ผ่านเกณฑ์', 'พอใช้', 'ดี', 'แข็งแรง'] as const
 
-/** /login/forgot (D-038): email → 6-digit recovery code → new password. Same popup as sign-in. */
+/** /login/forgot (D-038): email → 6-digit recovery code → new password. Same card as sign-in. */
 export function ForgotPasswordPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -75,7 +75,7 @@ export function ForgotPasswordPage() {
               resend={() => sendPasswordResetCode(mail)}
               onVerified={() => { setError(null); setStep('password') }}
             />
-            <button type="button" onClick={() => setStep('email')} className="self-start font-medium underline">ใช้อีเมลอื่น</button>
+            <button type="button" onClick={() => setStep('email')} className="inline-flex min-h-11 items-center self-start font-medium underline">ใช้อีเมลอื่น</button>
           </>
         )}
         {step === 'password' && (

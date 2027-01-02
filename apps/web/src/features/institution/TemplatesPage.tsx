@@ -16,8 +16,8 @@ import { TemplateThumb } from './templateLook'
 const GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4'
 
 /**
- * /institution/:id/templates (owner/admin): the 4 ready-made แม่แบบเกียรติบัตร with a real server preview, and the
- * institution's ค่าเริ่มต้น (template + ผู้ลงนาม) that pre-fill "ให้ระบบสร้างเกียรติบัตร" on the issue page.
+ * /institution/:id/info?tab=templates (owner/admin): the 4 ready-made แม่แบบเกียรติบัตร with a real server preview, and the
+ * institution's ค่าเริ่มต้น (template + ผู้ลงนาม) that pre-fill แม่แบบสำเร็จรูป on the issue page.
  */
 export function TemplatesPage() {
   const { instId = '' } = useParams()
@@ -25,7 +25,7 @@ export function TemplatesPage() {
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="แม่แบบเกียรติบัตร"
-        lead="เลือกแม่แบบเกียรติบัตรและผู้ลงนามที่ใช้ประจำ ระบบจะเลือกไว้ให้ทุกครั้งที่ออกเกียรติบัตรแบบให้ระบบสร้าง ผู้ออกเกียรติบัตรยังเปลี่ยนได้ทุกใบ" />
+        lead="เลือกแม่แบบเกียรติบัตรและผู้ลงนามที่ใช้ประจำ ระบบจะเลือกไว้ให้ทุกครั้งที่ออกเกียรติบัตรด้วยแม่แบบสำเร็จรูป ผู้ออกเกียรติบัตรยังเปลี่ยนได้ทุกใบ" />
       {q.isPending
         ? <SkeletonCards framed aspect="aspect-[842/595]" gridClass={GRID} />
         : q.isError || !q.data
@@ -78,13 +78,13 @@ function TemplatesForm({ inst }: { inst: Institution }) {
     <form onSubmit={(e) => void save(e)} className="flex flex-col gap-6">
       <div role="radiogroup" aria-label="แม่แบบเกียรติบัตร" className={GRID}>
         {CERT_TEMPLATES.map((t) => (
-          <div key={t} className="flex flex-col gap-3 rounded-lg bg-surface p-3 shadow-card">
+          <div key={t} className="flex flex-col gap-3">
             <button type="button" role="radio" aria-checked={value.template === t} onClick={() => set({ template: t })}
-              className="flex flex-col gap-2 rounded-md border border-rule bg-paper p-2 text-left transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-ink aria-checked:shadow-[0_0_0_2px_var(--color-brand)]">
+              className="flex flex-1 flex-col gap-2 rounded-lg border border-rule bg-paper p-3 text-left transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-primary aria-checked:shadow-[0_0_0_2px_var(--color-primary)]">
               <TemplateThumb t={t} />
               <span className="flex flex-wrap items-center gap-2 font-medium leading-snug">
                 {TEMPLATE_LABEL[t].title}
-                {saved === t && <span className="rounded-sm bg-ink px-2 text-on-dark">ค่าเริ่มต้น</span>}
+                {saved === t && <span className="rounded-sm bg-primary px-2 text-on-primary">ค่าเริ่มต้น</span>}
               </span>
               <span className="leading-relaxed text-ink-soft">{TEMPLATE_LABEL[t].desc}</span>
             </button>
@@ -98,7 +98,7 @@ function TemplatesForm({ inst }: { inst: Institution }) {
 
       <FormError code={previewErr} />
       {preview && (
-        <div className="flex flex-col gap-3 rounded-lg bg-surface p-4 shadow-card">
+        <div className="flex flex-col gap-3 rounded-lg bg-paper p-4 shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-medium">ตัวอย่างแบบ{TEMPLATE_LABEL[preview.t].title}</h2>
             <Button type="button" variant="secondary" onClick={() => setPreview(null)}>ปิดตัวอย่าง</Button>
@@ -108,7 +108,7 @@ function TemplatesForm({ inst }: { inst: Institution }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 rounded-lg bg-surface p-6 shadow-card lg:grid-cols-[1fr_minmax(0,22rem)]">
+      <div className="grid grid-cols-1 gap-6 rounded-lg bg-paper p-6 shadow-card lg:grid-cols-[1fr_minmax(0,22rem)]">
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-1 text-lg font-medium">ผู้ลงนาม</legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -122,7 +122,7 @@ function TemplatesForm({ inst }: { inst: Institution }) {
             </p>
           )}
           <p className="leading-relaxed text-ink-soft">
-            แม่แบบที่เลือก: <span className="font-medium text-ink">{TEMPLATE_LABEL[value.template].title}</span> — กด "ดูตัวอย่าง" เพื่อดูพร้อมชื่อผู้ลงนามนี้
+            แม่แบบที่เลือก: <span className="font-medium text-ink">{TEMPLATE_LABEL[value.template].title}</span> — กด “ดูตัวอย่าง” เพื่อดูพร้อมชื่อผู้ลงนามนี้
           </p>
           <Button type="submit" loading={busy} className="w-fit">บันทึกค่าเริ่มต้น</Button>
           <SignatureField inst={inst} />
@@ -131,7 +131,7 @@ function TemplatesForm({ inst }: { inst: Institution }) {
           <p>
             <span className="font-medium">โลโก้สถาบัน</span>{' '}
             {inst.logo_url ? 'แสดงบนเกียรติบัตรทุกแบบ' : 'ยังไม่ได้ตั้ง เกียรติบัตรจะไม่มีโลโก้'} ตั้งหรือเปลี่ยนโลโก้ได้ที่หน้า{' '}
-            <Link to="../info" relative="path" className="font-medium underline">ข้อมูลสถาบัน</Link>
+            <Link to="../info" relative="path" replace className="font-medium underline">ข้อมูลสถาบัน</Link>
           </p>
           <p className="text-ink-soft">ทุกแบบมีคิวอาร์โค้ดสำหรับตรวจสอบเกียรติบัตร</p>
           <p className="text-ink-soft">เวอร์ชันนี้ใช้แม่แบบสำเร็จรูป 4 แบบนี้เท่านั้น ยังออกแบบแม่แบบเองไม่ได้ เช่น อัปโหลดภาพพื้นหลังหรือลากวางตำแหน่งข้อความ</p>

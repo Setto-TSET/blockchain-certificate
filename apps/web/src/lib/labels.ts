@@ -24,7 +24,7 @@ export const SEAL_STATUS: Record<SealStatus, { label: string; detail: string }> 
 export type CopyLevel = 'content_match' | 'similar' | 'mismatch' | 'no_compare'
 export const COPY_LEVEL: Record<CopyLevel, { label: string; detail: string }> = {
   content_match: { label: 'เนื้อหาตรงกับต้นฉบับ', detail: 'ไฟล์นี้ไม่ใช่ไฟล์ต้นฉบับ แต่ข้อความและภาพตรงกับต้นฉบับที่บันทึกบนบล็อกเชน' },
-  similar: { label: 'ใกล้เคียงต้นฉบับ', detail: 'ไฟล์นี้ไม่ใช่ไฟล์ต้นฉบับ ภาพส่วนใหญ่ตรงกับต้นฉบับ จุดที่ต่างแสดงไว้ด้านล่าง โปรดเทียบไฟล์กับข้อมูลเกียรติบัตรด้านล่างอีกครั้ง' },
+  similar: { label: 'ใกล้เคียงต้นฉบับ', detail: 'ไฟล์นี้ไม่ใช่ไฟล์ต้นฉบับ ภาพส่วนใหญ่ตรงกับต้นฉบับ จุดที่ต่างแสดงไว้ในภาพ โปรดเทียบไฟล์กับข้อมูลเกียรติบัตรด้านล่างอีกครั้ง' },
   mismatch: { label: 'ไม่ตรงกับต้นฉบับ', detail: 'ไฟล์นี้อ้างถึงเกียรติบัตรที่มีอยู่จริง แต่เนื้อหาต่างจากต้นฉบับ อาจถูกแก้ไข ปลอมแปลง หรือมีรอยเขียนทับข้อมูลสำคัญ' },
   no_compare: { label: 'เทียบกับต้นฉบับไม่ได้', detail: 'ไฟล์นี้อ้างถึงเกียรติบัตรที่มีอยู่จริง แต่ระบบเทียบเนื้อหากับต้นฉบับไม่ได้ โปรดเทียบไฟล์กับข้อมูลเกียรติบัตรด้านล่าง หรือขอลิงก์แชร์จากเจ้าของ' },
 }
@@ -37,6 +37,9 @@ export const MEMBER_ROLE_LABEL: Record<MemberRole, string> = {
 }
 
 // GLOSSARY.md §2 + §7
+/** A certificate with one of these was issued. Not by `issued_at`: a retry writes it before it has worked, so a failed row has one too. */
+export const ISSUED_STATUSES: CertStatus[] = ['verified', 'unclaimed', 'revoked']
+
 export const CERT_STATUS_LABEL: Record<CertStatus, string> = {
   verified: 'ตรวจสอบแล้ว',
   revoked: 'ถูกเพิกถอน',
@@ -50,6 +53,10 @@ export const INST_STATUS_LABEL: Record<InstStatus, string> = {
   approved: 'ผ่านการยืนยัน',
   suspended: 'ยกเลิกสถานะแล้ว',
 }
+
+/** A suspended institution that was never approved was refused at review (GLOSSARY §7 "ไม่อนุมัติ", D-030). */
+export const wasRefused = (i: { status: InstStatus; approved_at: string | null }) => i.status === 'suspended' && !i.approved_at
+export const instStatusLabel = (i: { status: InstStatus; approved_at: string | null }) => (wasRefused(i) ? 'ไม่อนุมัติ' : INST_STATUS_LABEL[i.status])
 
 // GLOSSARY.md §7 (2026-10-18)
 export const VISIBILITY_LABEL: Record<'public' | 'link_only' | 'private', string> = {

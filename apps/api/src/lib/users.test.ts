@@ -4,11 +4,12 @@ import { managePlatformAdmin, supabaseUsersDb, manageUser, manageUserSchema, pla
 const caller = (role: "platform_admin" | "super_admin", id = "u-staff") => ({ id, email: "s@x.test", role, otp: true, token: "t", authAt: 0 });
 const U = "00000000-0000-4000-8000-000000000009";
 
-function db(users: UserRow[] = [], inviteId = "u-invited") {
+function db(users: UserRow[] = [], inviteId = "u-invited", unconfirmed = false) {
   const calls: unknown[][] = [];
   const d: UsersDb = {
     userById: async (id) => users.find((u) => u.id === id) ?? null,
-    userByEmail: async (e) => users.find((u) => u.email === e) ?? null,
+    userByEmail: async (e) => users.find((u) => u.email === e && !unconfirmed) ?? null,
+    invitedStaff: async (e) => users.find((u) => u.email === e && u.role === "platform_admin") ?? null,
     setActive: async (...a) => { calls.push(["active", ...a]); },
     setRole: async (...a) => { calls.push(["role", ...a]); },
     setBanned: async (...a) => { calls.push(["ban", ...a]); },
@@ -60,6 +61,20 @@ describe("managePlatformAdmin", () => {
     await expect(managePlatformAdmin(caller("super_admin"), { action: "add", email: "new@x.test" }, { db: n.d })).resolves.toMatchObject({ user_id: "u-invited", invited: true });
     expect(n.calls[0]).toEqual(["invite", "new@x.test"]);
   });
+  it("removes somebody who was invited and never confirmed, with the tick that came with the right", async () => {
+    const s = db([{ ...learner, role: "platform_admin" }], undefined, true);
+    await expect(managePlatformAdmin(caller("super_admin"), { action: "remove", email: "L@X.test" }, { db: s.d })).resolves.toMatchObject({ user_id: U, role: "learner" });
+    expect(s.calls).toEqual([
+      ["role", U, "learner"],
+      ["verify", U, { verified_at: null, verified_by: null, verified_institution_id: null, verified_by_label: null, verification_rejected_at: null }],
+      ["audit", "platform_admin.remove"],
+    ]);
+    await expect(managePlatformAdmin(caller("super_admin"), { action: "remove", email: "l@x.test" }, { db: db([learner], undefined, true).d })).rejects.toMatchObject({ code: "not_found" });
+  });
+  it("an unconfirmed account is never promoted without a new invitation", async () => {
+    const s = db([{ ...learner, role: "platform_admin" }], undefined, true);
+    await expect(managePlatformAdmin(caller("super_admin"), { action: "add", email: "l@x.test" }, { db: s.d })).resolves.toMatchObject({ user_id: "u-invited", invited: true });
+  });
   it("removes a platform_admin back to learner but never a super_admin or yourself", async () => {
     const s = db([{ ...learner, role: "platform_admin" }]);
     await expect(managePlatformAdmin(caller("super_admin"), { action: "remove", email: "l@x.test" }, { db: s.d })).resolves.toMatchObject({ role: "learner" });
@@ -94,6 +109,13 @@ describe("manageUser (book figs 42–48)", () => {
     ]);
     await expect(manageUser(caller("super_admin"), manageUserSchema.parse({ action: "verify", user_id: U, approve: true }), { db: db([{ ...learner, role: "platform_admin" }]).d })).rejects.toMatchObject({ code: "not_verifiable" });
   });
+});
+
+it("supabaseUsersDb.invitedStaff matches the exact address of a live platform_admin", async () => {
+  const seen: unknown[][] = [];
+  const q = { select: () => q, eq: (...a: unknown[]) => { seen.push(["eq", ...a]); return q; }, is: (...a: unknown[]) => { seen.push(["is", ...a]); return q; }, maybeSingle: async () => ({ data: null, error: null }) };
+  expect(await supabaseUsersDb({ from: () => q } as never, "http://x").invitedStaff("a_b@x.test")).toBeNull();
+  expect(seen).toEqual([["eq", "role", "platform_admin"], ["eq", "email", "a_b@x.test"], ["is", "deleted_at", null]]);
 });
 
 describe("supabaseUsersDb.userByEmail", () => {

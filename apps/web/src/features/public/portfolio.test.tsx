@@ -40,7 +40,6 @@ describe('/p/:slug', () => {
     expect(about.getByText('ผู้ใช้ทั่วไป/นักเรียน')).toBeInTheDocument()
     expect(about.getByText('วิทยาลัยตัวอย่าง')).toBeInTheDocument()
     expect(about.getByText('อุดมศึกษา')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'รายการเกียรติบัตร' })).not.toBeInTheDocument()
     // D-068: certificates, works and about sit in side tabs; certificates open first.
     expect(within(screen.getByRole('tabpanel', { name: /เกียรติบัตร/ })).getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveAttribute('href', '/verify/c1')
     await userEvent.setup().click(screen.getByRole('tab', { name: /ผลงาน/ }))
@@ -61,12 +60,12 @@ describe('/p/:slug', () => {
     expect(screen.getByText('ยังไม่มีผลงานที่แสดงในแฟ้มนี้')).toBeInTheDocument()
   })
 
-  it('three or more certificates scroll in a carousel', async () => {
+  it('lists every certificate at once', async () => {
     const certs = ['c1', 'c2', 'c3'].map((id) => ({ ...sample.certificates[0]!, id, activity_name: `กิจกรรม ${id}` }))
     vi.mocked(loadPublicPortfolio).mockResolvedValue({ ok: true, data: { ...sample, certificates: certs } })
     wrap(<PublicPortfolioPage />, '/p/abc123xyz0')
-    const carousel = await screen.findByRole('region', { name: 'รายการเกียรติบัตร' })
-    expect(within(carousel).getAllByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveLength(3)
+    const panel = await screen.findByRole('tabpanel', { name: /เกียรติบัตร/ })
+    expect(within(panel).getAllByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toHaveLength(3)
   })
 
   it('shows at most six skills and counts the rest', async () => {

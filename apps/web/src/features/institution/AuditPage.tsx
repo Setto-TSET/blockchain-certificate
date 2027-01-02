@@ -6,6 +6,7 @@ import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { RangeFilter, rangeSince, type Range } from '../../components/ui/RangeFilter'
 import { downloadCsv } from '../../lib/csv'
+import { csvTime, todayIso } from '../../lib/format'
 import { auditActionLabel } from '../../lib/labels'
 import { listInstitutionAudit, type AuditRow } from '../../services/audit'
 import { recordExport } from '../../services/logs'
@@ -23,8 +24,8 @@ export function AuditPage() {
 
   const exportCsv = (rows: AuditRow[]) => {
     void recordExport('institution_audit', rows.length, range, instId)
-    downloadCsv(`ประวัติการทำรายการ-${new Date().toISOString().slice(0, 10)}.csv`, rows, [
-      { header: 'เวลา', value: (r) => r.created_at }, // GLOSSARY §6: ISO in reports so rows sort
+    downloadCsv(`ประวัติการทำรายการ-${todayIso()}.csv`, rows, [
+      { header: 'เวลา', value: (r) => csvTime(r.created_at) },
       { header: 'ผู้ทำรายการ', value: (r) => r.actor_name },
       { header: 'การทำรายการ', value: (r) => auditActionLabel(r.action) },
       { header: 'รายการที่เกี่ยวข้อง', value: (r) => r.target_label },
@@ -51,12 +52,13 @@ export function AuditPage() {
   )
 }
 
-export function AuditTable({ rows }: { rows: AuditRow[] }) {
+/** `brief`: as the other tables of ประวัติการทำรายการและรายงาน, 50 rows at a time and two-line rows on a phone. */
+export function AuditTable({ rows, brief = false }: { rows: AuditRow[]; brief?: boolean }) {
   return (
-    <DataTable compact stack caption="ประวัติการทำรายการ" minWidth="40rem" rows={rows} rowKey={(r) => String(r.id)} columns={[
+    <DataTable compact stack={brief ? 'brief' : true} {...(brief ? { pageSize: 50, unit: 'รายการ' } : {})} caption="ประวัติการทำรายการ" minWidth="40rem" rows={rows} rowKey={(r) => String(r.id)} columns={[
       { head: 'เวลา', className: 'whitespace-nowrap tabular', cell: (r) => when(r.created_at) },
       { head: 'ผู้ทำรายการ', cell: (r) => r.actor_name },
-      { head: 'การทำรายการ', cell: (r) => auditActionLabel(r.action) },
+      { head: 'การทำรายการ', lead: true, cell: (r) => auditActionLabel(r.action) },
       { head: 'รายการที่เกี่ยวข้อง', className: 'text-ink-soft', cell: (r) => r.target_label },
     ]} />
   )

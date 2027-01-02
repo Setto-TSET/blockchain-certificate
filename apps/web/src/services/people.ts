@@ -13,7 +13,9 @@ export async function listInstitutionPeople(instId: string): Promise<Person[]> {
   if (DEMO) {
     return demoFixtures.people().filter((p) => p.membership?.member_role === 'member' || p.profile.role === 'learner').map((p) => ({
       user_id: p.profile.id, name: `${p.profile.first_name ?? ''} ${p.profile.last_name ?? ''}`.trim(), avatar_url: p.profile.avatar_url,
-      university: p.profile.university, verified: true, docs: [],
+      university: p.profile.university, verified: true,
+      docs: demoFixtures.issued().filter((c) => c.student_email === p.profile.email && c.status === 'verified')
+        .map((c) => ({ id: c.id, activity_name: c.activity_name, status: c.status, ipfs_cid: null, mime_type: 'application/pdf' })),
     }))
   }
   const { data, error } = await supabase.rpc('institution_people', { inst: instId })

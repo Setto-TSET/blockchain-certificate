@@ -121,6 +121,20 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('ปิดรับอีเมลแจ้งเตือนแล้ว')).toBeInTheDocument()
   })
 
+  it('a switch stays usable while it saves, so the keyboard keeps its place, and saves once', async () => {
+    let done = (_: { ok: true; data: undefined }) => {}
+    vi.mocked(setNotifyEmail).mockReturnValue(new Promise((r) => { done = r }))
+    renderPage()
+    const sw = screen.getByRole('switch', { name: 'รับอีเมลแจ้งเตือน' })
+    await userEvent.click(sw)
+    expect(sw).toHaveAttribute('aria-busy', 'true')
+    expect(sw).toBeEnabled() // a browser drops the focus of a disabled button
+    await userEvent.click(sw)
+    expect(setNotifyEmail).toHaveBeenCalledTimes(1)
+    done({ ok: true, data: undefined })
+    expect(await screen.findByText('ปิดรับอีเมลแจ้งเตือนแล้ว')).toBeInTheDocument()
+  })
+
   it('email toggle failure is reported, never silent', async () => {
     vi.mocked(setNotifyEmail).mockResolvedValue({ ok: false, code: 'network_error' })
     renderPage()
@@ -155,6 +169,8 @@ describe('SettingsPage', () => {
     renderPage()
     await userEvent.click(screen.getByRole('button', { name: 'ลบบัญชี' }))
     const dlg = screen.getByRole('dialog', { name: 'ต้องการลบบัญชีหรือไม่' })
+    expect(dlg).toHaveTextContent('การลบบัญชีย้อนกลับเองไม่ได้')
+    expect(dlg).toHaveTextContent('เกียรติบัตรที่บันทึกบนบล็อกเชนแล้วยังตรวจสอบได้ตามปกติ')
     const confirm = within(dlg).getByRole('button', { name: 'ลบบัญชี' })
     expect(confirm).toBeDisabled()
     await userEvent.type(within(dlg).getByLabelText('พิมพ์อีเมลของบัญชีนี้เพื่อยืนยัน'), 'someone@else.com')

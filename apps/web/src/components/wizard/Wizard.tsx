@@ -2,6 +2,7 @@ import { KeepWords } from '../ui/KeepWords'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../ui/Button'
 import { FormError } from '../ui/FormError'
+import { useWholeTextarea } from '../../lib/focus'
 
 export type WizardCtx<T> = {
   data: T
@@ -29,7 +30,7 @@ export type WizardStep<T> = {
 
 type Draft<T> = { index: number; data: Partial<T> }
 
-/** `bare`: no card chrome, for a wizard that already sits inside a popup or card (no nested cards). */
+/** `bare`: no card chrome, for a wizard that already sits inside a card (no nested cards). */
 type Props<T> = { steps: WizardStep<T>[]; initial: T; storageKey?: string; draftOmit?: (keyof T)[]; bare?: boolean }
 
 function readDraft<T>(key?: string): Draft<T> | null {
@@ -59,12 +60,20 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   const [pendingDraft, setPendingDraft] = useState<Draft<T> | null>(() => readDraft<T>(storageKey))
   const [saved, setSaved] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  useWholeTextarea()
   const step = steps[index]!
   const omitKey = draftOmit.join(',')
 
   useEffect(() => {
     headingRef.current?.focus()
-  }, [index])
+    // pendingDraft: answering the draft question removes the pressed button, also when the step stays 0.
+  }, [index, pendingDraft])
+
+  // A button loses the focus while it is disabled (and a step may open a dialog): give it back when the step refuses.
+  useEffect(() => {
+    if (!submitting && error && document.activeElement === document.body) bodyRef.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus()
+  }, [submitting, error])
 
   useEffect(() => {
     if (step.final) {
@@ -111,8 +120,9 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
     }
   }
 
+  // No leaving a step while it is being checked: its answer applies to the data as it was.
   const back = () => {
-    if (reachable(index - 1)) {
+    if (!submitting && reachable(index - 1)) {
       setIndex(index - 1)
       setError(null)
     }
@@ -120,8 +130,8 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
 
   if (pendingDraft) {
     return (
-      <section className="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card">
-        <h2 className="font-display text-xl">มีข้อมูลที่กรอกค้างไว้</h2>
+      <section className="flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-card">
+        <h2 ref={headingRef} tabIndex={-1} className="font-display text-xl">มีข้อมูลที่กรอกค้างไว้</h2>
         <p>ต้องการทำต่อจากเดิม หรือเริ่มกรอกใหม่</p>
         <div className="flex flex-wrap gap-3">
           <Button
@@ -151,13 +161,13 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   const showControls = !step.ownControls && !step.final
   // Keyed by step so each step fades in when it replaces the previous one (index.css .animate-step).
   const body = (
-    <div key={step.id} className="animate-step flex flex-col gap-4">
+    <div key={step.id} ref={bodyRef} className="animate-step flex flex-col gap-4">
       <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl"><KeepWords>{step.title}</KeepWords></h2>
       <p className="text-ink-soft"><KeepWords>{step.description}</KeepWords></p>
       {step.render(ctx)}
       <FormError code={error} />
       {showControls && (
-        <div className={`sticky bottom-0 flex flex-wrap gap-3 py-3 ${bare ? 'z-10 border-t border-ink/15 bg-paper [&>*]:flex-1' : 'bg-surface md:static'}`}>
+        <div data-sticky-actions className={`sticky bottom-[var(--bar-h,0px)] flex flex-wrap gap-3 py-3 ${bare ? 'z-10 border-t border-ink/15 bg-paper [&>*]:flex-1' : 'bg-paper md:static'}`}>
           {reachable(index - 1) && <Button type="button" variant="secondary" className="whitespace-nowrap" onClick={back}>ย้อนกลับ</Button>}
           <Button type="submit" loading={submitting}>{step.nextLabel ?? 'ถัดไป'}</Button>
         </div>
@@ -168,17 +178,17 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="ขั้นตอน" className="flex flex-col gap-3">
-        {/* Positivus step chips: done = ink, current = lime, ahead = outline. Reachable chips are buttons.
-            In the sign-up popup (bare) they are Carousel-style dots instead (Shoppe, D-064): current dot is longer. */}
+        {/* Positivus step chips: current = filled like every chosen control, done = pale, ahead = outline. Reachable chips are buttons.
+            In the sign-up popup (bare) they are small dots instead (D-064), the current one longer. */}
         <ol className={`flex items-center ${bare ? '' : 'gap-1.5'}`}>
           {steps.map((s, i) => {
             const label = `ขั้นที่ ${i + 1}: ${s.title}`
             if (bare) {
-              const dot = `block h-2.5 rounded-full border border-ink transition-[width,background-color] duration-200 ease-out ${i === index ? 'w-8 bg-ink' : i < index ? 'w-2.5 bg-ink' : 'w-2.5 bg-paper'}`
+              const dot = `block h-2.5 rounded-full border border-field transition-colors duration-200 ease-out ${i === index ? 'w-8 bg-ink' : i < index ? 'w-2.5 bg-ink' : 'w-2.5 bg-paper'}`
               return (
                 <li key={s.id}>
                   {reachable(i) ? (
-                    <button type="button" className="grid min-h-11 min-w-11 place-items-center" onClick={() => setIndex(i)} aria-label={label}>
+                    <button type="button" className="grid min-h-11 min-w-11 place-items-center" onClick={() => { if (!submitting) setIndex(i) }} aria-label={label}>
                       <span aria-hidden="true" className={dot} />
                     </button>
                   ) : (
@@ -189,13 +199,13 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
                 </li>
               )
             }
-            const look = i === index ? 'bg-brand text-ink' : i < index ? 'bg-ink text-on-dark' : 'bg-paper text-ink-soft'
-            const chip = `inline-flex size-9 shrink-0 items-center sm:size-10 justify-center rounded-full border border-ink font-medium tabular ${look}`
+            const look = i === index ? 'bg-primary text-on-primary' : i < index ? 'bg-picked text-ink' : 'bg-paper text-ink-soft'
+            const chip = `inline-flex size-9 shrink-0 items-center sm:size-10 justify-center rounded-full border border-field font-medium tabular ${look}`
             return (
               <li key={s.id} className="flex items-center gap-1.5">
                 {i > 0 && <span aria-hidden="true" className={`h-px w-3 sm:w-5 ${i <= index ? 'bg-ink' : 'bg-muted'}`} />}
                 {reachable(i) ? (
-                  <button type="button" className={`${chip} transition-colors duration-150 hover:bg-brand hover:text-ink`} onClick={() => setIndex(i)} aria-label={label}>{i + 1}</button>
+                  <button type="button" className={`${chip} transition-colors duration-150 hover:bg-surface`} onClick={() => { if (!submitting) setIndex(i) }} aria-label={label}>{i + 1}</button>
                 ) : (
                   <span className={chip} aria-current={i === index ? 'step' : undefined} aria-label={label}>{i + 1}</span>
                 )}
@@ -210,7 +220,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
       </nav>
       {showControls ? (
         <form
-          className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card'}
+          className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-card'}
           onSubmit={(e: FormEvent) => {
             e.preventDefault()
             void next()
@@ -219,7 +229,7 @@ export function Wizard<T extends object>({ steps, initial, storageKey, draftOmit
           {body}
         </form>
       ) : (
-        <div className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-card'}>{body}</div>
+        <div className={bare ? 'flex flex-col gap-4' : 'flex flex-col gap-4 rounded-lg bg-paper p-6 shadow-card'}>{body}</div>
       )}
     </div>
   )

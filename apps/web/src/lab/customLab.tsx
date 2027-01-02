@@ -59,7 +59,7 @@ function Lab() {
         upload={async (f) => { file.current = f; return { ok: true, data: { url: URL.createObjectURL(f) } } }} />
       <label className="flex flex-col gap-1">
         <span className="font-medium">รายชื่อผู้รับ (บรรทัดละ 1 คน)</span>
-        <textarea rows={4} value={names} onChange={(e) => setNames(e.target.value)} className="w-full rounded-md border border-ink bg-paper px-4 py-2 text-base leading-relaxed" />
+        <textarea rows={4} value={names} onChange={(e) => setNames(e.target.value)} className="w-full rounded-md border border-field bg-paper px-4 py-2 text-base leading-relaxed" />
       </label>
       <label className="flex items-center gap-3">
         <input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} className="size-5" />

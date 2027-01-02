@@ -13,6 +13,13 @@ describe('msgOf', () => {
   it('handles missing code', () => {
     expect(msgOf(undefined).detail).toContain('unknown')
   })
+  it('a partial revocation claims neither that the rest are still valid nor that the chain refused them', () => {
+    const m = msgOf('revoke_partial')
+    const text = `${m.detail} ${m.action}`
+    expect(text).not.toContain('ยังมีผลอยู่')
+    expect(text).not.toContain('บล็อกเชน')
+    expect(m.action).toContain('ตรวจสอบสถานะล่าสุด')
+  })
   it('never uses banned words (GLOSSARY.md)', () => {
     const banned = ['ใบรับรอง', 'OTP', 'hash', 'token', 'JWT', '2FA']
     for (const m of Object.values(MESSAGES)) {

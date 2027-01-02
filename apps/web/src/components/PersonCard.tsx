@@ -9,8 +9,8 @@ import type { Person } from '../services/people'
 export function PersonCard({ person, caption, onOpen }: { person: Pick<Person, 'name' | 'avatar_url' | 'verified'>; caption?: string; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} aria-label={`ดูข้อมูล ${person.name}`}
-      className="flex w-full flex-col overflow-hidden rounded-lg bg-surface text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
-      <span className="relative block aspect-square w-full overflow-hidden border-b border-ink">
+      className="flex w-full flex-col overflow-hidden rounded-lg bg-paper text-left shadow-card transition-transform duration-150 hover:-translate-y-0.5">
+      <span className="relative block aspect-square w-full overflow-hidden border-b border-rule">
         <ProfileCover name={person.name} image={person.avatar_url} />
         {person.verified && <span className="absolute right-2 top-2"><DocMarkBadge mark="ok" /></span>}
       </span>
@@ -29,7 +29,7 @@ export function PersonDialog({ person, onClose }: { person: Person | null; onClo
       {person && (
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-start gap-5">
-            <span className="block size-28 shrink-0 overflow-hidden rounded-lg border border-ink"><ProfileCover small name={person.name} image={person.avatar_url} /></span>
+            <span className="block size-28 shrink-0 overflow-hidden rounded-lg border border-field"><ProfileCover small name={person.name} image={person.avatar_url} /></span>
             <dl className="grid min-w-0 flex-1 gap-1">
               <dt className="font-medium">มหาวิทยาลัย</dt><dd>{person.university || '—'}</dd>
               <dt className="font-medium">สถานะการยืนยัน</dt>

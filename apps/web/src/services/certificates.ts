@@ -3,12 +3,15 @@ import { supabase } from '../lib/supabase'
 import type { Database } from '../types/database'
 import type { Result } from '../features/auth/session'
 import { callApi, callApiBlob, callApiForm } from './api'
+import { readAll } from './readAll'
 
 export type CertStatus = Database['public']['Enums']['cert_status']
 export type CertCategory = Database['public']['Enums']['cert_category']
 export type IssuedCert = {
   id: string; recipient_name: string; student_email: string | null; activity_name: string; status: CertStatus; issued_at: string | null; created_at: string | null
-  ipfs_cid?: string | null; mime_type?: string | null; revoke_reason?: string | null
+  ipfs_cid?: string | null; mime_type?: string | null; revoke_reason?: string | null; revoked_at?: string | null
+  /** Set only in the query cache: a revocation was sent and its outcome is not known yet. */
+  unconfirmed?: boolean
 }
 export type IssueInput = {
   institution_id: string; recipient_name: string; activity_name: string; description?: string
@@ -25,32 +28,21 @@ export type CertTemplate = (typeof CERT_TEMPLATES)[number]
 export type PreviewInput = { institution_id: string; template: CertTemplate; recipient_name?: string; activity_name?: string; signer_name?: string; signer_title?: string; custom?: CustomLayout }
 export type IssueResult = { id: string; cert_uid: string; status: CertStatus; tx_hash: string | null; cid: string | null }
 
-export const PAGE_SIZE = 20
+const ISSUED_FIELDS = 'id, student_email, activity_name, status, issued_at, created_at, metadata, ipfs_cid, mime_type, revoke_reason, revoked_at'
+function toIssued({ metadata, ...r }: Omit<IssuedCert, 'recipient_name'> & { metadata: unknown }): IssuedCert {
+  const name = (metadata as { recipient_name?: unknown } | null)?.recipient_name
+  return { ...r, recipient_name: typeof name === 'string' ? name : '' }
+}
 
-/** RLS decides the rows: institution admins see all of the institution's, issuers only their own (§8 `issued`). */
-export async function listIssued(
-  institutionId: string, page: number, opts: { q?: string; live?: boolean; size?: number } = {},
-): Promise<{ rows: IssuedCert[]; total: number }> {
-  const size = opts.size ?? PAGE_SIZE
-  if (DEMO) return demo.listIssued(page, size, opts)
-  const from = page * size
-  let query = supabase
-    .from('certificates')
-    .select('id, student_email, activity_name, status, issued_at, created_at, metadata, ipfs_cid, mime_type, revoke_reason', { count: 'exact' })
-    .eq('institution_id', institutionId)
-  // Search by activity or recipient (book figs 20, 22). PostgREST filter syntax: strip characters that would break it.
-  const q = (opts.q ?? '').replace(/[,()*%\\]/g, ' ').trim()
-  if (q) query = query.or(`activity_name.ilike.*${q}*,metadata->>recipient_name.ilike.*${q}*`)
-  if (opts.live) query = query.in('status', ['verified', 'unclaimed'])
-  const { data, error, count } = await query.order('created_at', { ascending: false }).range(from, from + size - 1)
-  if (error) throw error
-  return {
-    total: count ?? 0,
-    rows: data.map(({ metadata, ...r }) => ({
-      ...r,
-      recipient_name: typeof metadata === 'object' && metadata && !Array.isArray(metadata) && typeof metadata.recipient_name === 'string' ? metadata.recipient_name : '',
-    })),
-  }
+/**
+ * Every certificate of the institution this person may see (RLS: issuers only their own), newest first.
+ * ponytail: fine for a few thousand per institution; group in the database beyond that (spec §5.1).
+ */
+export async function listAllIssued(institutionId: string): Promise<IssuedCert[]> {
+  if (DEMO) return demo.listAllIssued()
+  const rows = await readAll((from, to) => supabase.from('certificates').select(ISSUED_FIELDS, { count: 'exact' }).eq('institution_id', institutionId)
+    .order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to))
+  return rows.map(toIssued).reverse()
 }
 
 /** Without a file the system renders the PDF; with one, the institution's own file is anchored as-is (book fig 19, D-042). */

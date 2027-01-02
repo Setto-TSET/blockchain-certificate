@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigationType } from 'react-router-dom'
 import { previewCertificate } from '../../services/certificates'
 import { getInstitution, saveTemplateDefaults } from '../../services/institutions'
 import { TemplatesPage } from './TemplatesPage'
+import { TemplateThumb } from './templateLook'
 
 vi.mock('../../services/certificates', () => ({
   previewCertificate: vi.fn(),
@@ -13,7 +14,9 @@ vi.mock('../../services/certificates', () => ({
 }))
 vi.mock('../../services/institutions', () => ({ getInstitution: vi.fn(), saveTemplateDefaults: vi.fn() }))
 
-const inst = { id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'pending' as const, logo_url: null }
+const inst = { id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'pending' as const, approved_at: null, logo_url: null }
+
+function Info() { return <p>หน้าข้อมูลสถาบัน {useNavigationType()}</p> }
 
 function renderPage() {
   render(
@@ -21,7 +24,7 @@ function renderPage() {
       <MemoryRouter initialEntries={['/institution/i1/templates']}>
         <Routes>
           <Route path="/institution/:instId/templates" element={<TemplatesPage />} />
-          <Route path="/institution/:instId/info" element={<p>หน้าข้อมูลสถาบัน</p>} />
+          <Route path="/institution/:instId/info" element={<Info />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -93,7 +96,7 @@ describe('TemplatesPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('แสดงตัวอย่างไม่สำเร็จ')
     expect(screen.getByText(/ยังไม่ได้ตั้ง เกียรติบัตรจะไม่มีโลโก้/)).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'ข้อมูลสถาบัน' }))
-    expect(await screen.findByText('หน้าข้อมูลสถาบัน')).toBeInTheDocument()
+    expect(await screen.findByText(/หน้าข้อมูลสถาบัน/)).toBeInTheDocument()
   })
 
   it('shows an error when the institution cannot be loaded', async () => {
@@ -117,4 +120,16 @@ describe('TemplatesPage', () => {
     expect(await screen.findByText(/จึงอัปโหลดลายเซ็นผู้ลงนามได้/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'เลือกรูปลายเซ็น' })).toBeNull()
   })
+  it('the link to the details tab replaces history', async () => {
+    vi.mocked(getInstitution).mockResolvedValue(inst)
+    renderPage()
+    await userEvent.setup().click(await screen.findByRole('link', { name: 'ข้อมูลสถาบัน' }))
+    expect(screen.getByText('หน้าข้อมูลสถาบัน REPLACE')).toBeInTheDocument()
+  })
+})
+
+it('the รางวัล thumbnail draws the gold frame the PDF prints, not the teal seal colour', () => {
+  const { container } = render(<TemplateThumb t="award" />)
+  expect(container.querySelector('.border-amber')).not.toBeNull()
+  expect(container.querySelector('.border-seal')).toBeNull()
 })

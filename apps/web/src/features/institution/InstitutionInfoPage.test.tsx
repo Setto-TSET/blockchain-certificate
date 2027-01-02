@@ -11,7 +11,7 @@ vi.mock('../../services/dashboard', () => ({
   getInstitutionDashboard: vi.fn(async () => ({ certs: { verified: 12, revoked: 2 }, members: { active: 5 } })),
 }))
 
-const inst = { id: 'i1', name: 'วิทยาลัยทดสอบ', address: 'เชียงใหม่', contact_email: 'a@b.th', website: null, facebook_url: null, description: null, status: 'approved' as const, logo_url: null }
+const inst = { id: 'i1', name: 'วิทยาลัยทดสอบ', address: 'เชียงใหม่', contact_email: 'a@b.th', website: null, facebook_url: null, description: null, status: 'approved' as const, logo_url: null, approved_at: '2026-10-01T00:00:00Z' }
 
 function renderPage() {
   render(
@@ -31,8 +31,15 @@ describe('InstitutionInfoPage (D-075)', () => {
     renderPage()
     expect(await screen.findByRole('heading', { level: 1, name: 'วิทยาลัยทดสอบ' })).toBeInTheDocument()
     expect(await screen.findByText('12')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'ดูหน้าที่ผู้อื่นเห็น' })).toHaveAttribute('href', '/org/i1')
+    expect(screen.getByRole('link', { name: 'ดูแบบที่ผู้อื่นเห็น' })).toHaveAttribute('href', '/org/i1')
     expect(screen.getByRole('tab', { name: 'ข้อมูลสถาบัน' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('an institution that was never approved reads ไม่อนุมัติ', async () => {
+    vi.mocked(getInstitution).mockResolvedValue({ ...inst, status: 'suspended', approved_at: null })
+    renderPage()
+    expect(await screen.findAllByText('ไม่อนุมัติ')).not.toHaveLength(0)
+    expect(screen.queryByText('ยกเลิกสถานะแล้ว')).toBeNull()
   })
 
   it('opens the contact tab when its link is wrong, then saves every tab at once', async () => {

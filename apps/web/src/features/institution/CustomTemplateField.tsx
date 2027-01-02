@@ -6,7 +6,7 @@ import type { Result } from '../auth/session'
 
 import { checkBackground, clamp, DEFAULT_LAYOUT, placeAt, type CustomLayout } from './customLayout'
 
-// D-073 prototype (not wired into งานออกเกียรติบัตรหลายใบ yet): แบบเกียรติบัตรของสถาบัน.
+// D-073: แบบเกียรติบัตรของสถาบัน.
 /**
  * Upload a blank design, then click (or use the arrow keys) to place ชื่อผู้รับ. The on-screen name is an approximation;
  * the exact file comes from the server renderer. `upload` is injected so this stays independent of the services layer.
@@ -70,7 +70,7 @@ export function CustomTemplateField({ value, onChange, sampleName, upload }: {
             <label className="flex flex-col gap-1">
               <span className="font-medium">สีตัวอักษร</span>
               <input type="color" value={value.name_color} onChange={(e) => set({ name_color: e.target.value })}
-                className="h-12 w-24 rounded-md border border-ink bg-paper" />
+                className="h-12 w-24 rounded-md border border-field bg-paper" />
             </label>
           </div>
         </>

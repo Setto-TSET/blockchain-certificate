@@ -91,12 +91,13 @@ export async function listJoinRequests(instId: string): Promise<JoinRequest[]> {
   }))
 }
 
-/** The signed-in user's own membership rows, keyed by institution: what the join button should say. */
-export async function myMembershipStatus(userId: string): Promise<Record<string, MemberStatus>> {
-  if (DEMO) return {}
-  const { data, error } = await supabase.from('institution_members').select('institution_id, status').eq('user_id', userId)
+/** The signed-in user's own requests that wait for an institution. No name: the institution was suspended since, so RLS hides it. */
+export type MyRequest = { institution_id: string; name: string | null }
+export async function listMyRequests(userId: string): Promise<MyRequest[]> {
+  if (DEMO) return []
+  const { data, error } = await supabase.from('institution_members').select('institution_id, institutions(name)').eq('user_id', userId).eq('status', 'pending')
   if (error) throw error
-  return Object.fromEntries(data.map((m) => [m.institution_id, m.status]))
+  return data.map((m) => ({ institution_id: m.institution_id, name: m.institutions?.name ?? null }))
 }
 
 export function requestJoin(institution_id: string, action: 'request' | 'cancel'): Promise<Result<{ institution_id: string; status: MemberStatus }>> {

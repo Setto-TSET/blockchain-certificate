@@ -1,6 +1,7 @@
-// Pure CSV logic for งานออกเกียรติบัตรหลายใบ (PROJECT_PLAN §8.2 batch row): parse, validate, serialise.
+// Pure CSV logic of ออกเกียรติบัตร (PROJECT_PLAN §8.2 batch row): parse, validate, serialise.
 // No React, no services — the page and the tests share it. Message codes live in lib/messages.ts.
 import { toCsv, type CsvColumn } from '../../lib/csv'
+import { todayIso } from '../../lib/format'
 import type { CertCategory, CertTemplate, CustomLayout, IssueInput } from '../../services/certificates'
 import { validEmail } from './validation'
 
@@ -53,7 +54,7 @@ export type BatchRow = {
   /** YYYY-MM-DD when recognised, otherwise the text as typed (flagged). Empty = no expiry. */
   expires_at: string
 }
-export type RowErrors = Partial<Record<BatchField | 'row', string>>
+export type RowErrors = Partial<Record<BatchField, string>>
 
 /**
  * RFC 4180 reader: quoted fields, "" inside quotes, commas/newlines inside quotes, CRLF/LF/CR, a leading BOM.
@@ -176,11 +177,6 @@ export function decodeBatch(bytes: ArrayBuffer): string | null {
   }
 }
 
-/** Local calendar date (the date input and the user's idea of "today"). */
-export function todayIso(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
-
 /** Same rules as the single-issue form (validation.ts) plus the API's lengths, category list and an expiry not in the past. */
 export function rowErrors(r: BatchRow, today: string = todayIso()): RowErrors {
   const e: RowErrors = {}
@@ -199,39 +195,11 @@ export function rowErrors(r: BatchRow, today: string = todayIso()): RowErrors {
   return e
 }
 
-const dupKey = (r: BatchRow) => `${r.student_email.trim().toLowerCase()}\u0000${r.activity_name.trim().toLowerCase().replace(/\s+/g, ' ')}`
-
-/** Same email + same activity again = the person would get the certificate twice. Maps each later row's id → the first row number. */
-export function duplicates(rows: BatchRow[]): Map<string, number> {
-  const first = new Map<string, number>()
-  const dup = new Map<string, number>()
-  for (const r of rows) {
-    if (!r.student_email.trim() || !r.activity_name.trim()) continue
-    const k = dupKey(r)
-    const seen = first.get(k)
-    if (seen === undefined) first.set(k, r.row)
-    else dup.set(r.id, seen)
-  }
-  return dup
-}
-
-/** Every row's problems, keyed by row id; rows without problems are left out. Duplicates go under `row`. */
-export function validateRows(rows: BatchRow[], today: string = todayIso()): Map<string, RowErrors> {
-  const dup = duplicates(rows)
-  const out = new Map<string, RowErrors>()
-  for (const r of rows) {
-    const e = rowErrors(r, today)
-    if (dup.has(r.id)) e.row = 'batch_duplicate'
-    if (Object.keys(e).length > 0) out.set(r.id, e)
-  }
-  return out
-}
-
 export type TemplateFields = { template: CertTemplate; signer_name: string; signer_title: string }
 
-/** The issue-certificate body for one row (system-generated PDF mode, D-050). Same trimming as IssuePage. */
-export function toIssueInput(r: BatchRow, institutionId: string, t: TemplateFields, custom?: CustomLayout | null): IssueInput {
-  const signer = t.signer_name.trim()
+/** The issue-certificate body for one row. `t` is null when the institution uploads its own file. */
+export function toIssueInput(r: BatchRow, institutionId: string, t: TemplateFields | null, custom?: CustomLayout | null): IssueInput {
+  const signer = t?.signer_name.trim()
   return {
     institution_id: institutionId,
     recipient_name: r.recipient_name.trim(),
@@ -241,9 +209,7 @@ export function toIssueInput(r: BatchRow, institutionId: string, t: TemplateFiel
     category: r.category as CertCategory,
     expires_at: r.expires_at ? `${r.expires_at}T23:59:59+07:00` : undefined,
     idempotency_key: r.id,
-    template: t.template,
-    signer_name: signer || undefined,
-    signer_title: signer ? t.signer_title.trim() || undefined : undefined,
+    ...(t ? { template: t.template, signer_name: signer || undefined, signer_title: signer ? t.signer_title.trim() || undefined : undefined } : {}),
     ...(custom ? { custom } : {}),
   }
 }
@@ -258,7 +224,7 @@ export function sampleCsv(): string {
   return toCsv(ex, BATCH_FIELDS.map((f): CsvColumn<S> => ({ header: f, value: (r) => r[f] })))
 }
 
-export type RowStatus = 'waiting' | 'running' | 'success' | 'pending' | 'failed'
+export type RowStatus = 'waiting' | 'running' | 'success' | 'pending' | 'failed' | 'unknown'
 export type RowOutcome = { status: RowStatus; code?: string; certId?: string }
 
 /** Result file (step ⑥): one line per row; status is a fixed English code so the file sorts/filters the same in any language. */

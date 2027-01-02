@@ -1,15 +1,14 @@
 import { NavIcon } from '../app/navIcons'
 import { Img } from './ui/Img'
-// D-040 home and detail covers: the uploaded photo, or a generated Positivus poster (big initial or building, lime/ink/grey fields).
-export type CoverTone = 'brand' | 'dark' | 'grey'
-const TONE: Record<CoverTone, string> = { brand: 'bg-brand text-ink', dark: 'bg-ink text-on-dark', grey: 'bg-surface text-ink' }
-export const toneAt = (i: number): CoverTone => (['brand', 'dark', 'grey'] as const)[i % 3]!
+// D-040 home and detail covers: the uploaded photo, or a generated Positivus poster (big initial or building).
+// Quiet by default: a list of twenty people must not be twenty bright tiles (D-095). `dark` is for a cover on a teal band.
+const TONE = { quiet: 'bg-surface-sunk text-ink', dark: 'bg-deep text-on-dark' } as const
 
 /** First letter worth showing: Thai leading vowels (เ แ โ ใ ไ) are skipped so "เกียรติ" shows ก. */
 export const initialOf = (name: string) => name.trim().replace(/^[เแโใไ]/, '').slice(0, 1) || '•'
 
-/** `small`: a thumbnail in a compact list row (D-077): tighter padding, a smaller mark, no label. */
-export function ProfileCover({ name, image, tone = 'brand', fit = 'cover', label, small = false }: { name: string; image?: string | null; tone?: CoverTone; fit?: 'cover' | 'contain'; label?: string; small?: boolean }) {
+/** `small`: a thumbnail in a compact list row (D-077): tighter padding, a smaller mark. */
+export function ProfileCover({ name, image, tone = 'quiet', fit = 'cover', small = false }: { name: string; image?: string | null; tone?: keyof typeof TONE; fit?: 'cover' | 'contain'; small?: boolean }) {
   if (image) {
     return (
       <span className={`block h-full w-full ${fit === 'contain' ? 'bg-paper' : 'bg-surface-sunk'}`}>
@@ -26,8 +25,7 @@ export function ProfileCover({ name, image, tone = 'brand', fit = 'cover', label
     )
   }
   return (
-    <div aria-hidden="true" className={`relative flex h-full w-full flex-col justify-between overflow-hidden p-5 ${TONE[tone]}`}>
-      {label && <span className="relative w-fit rounded-sm border border-current px-2 text-sm font-medium">{label}</span>}
+    <div aria-hidden="true" className={`relative flex h-full w-full overflow-hidden p-5 ${fit === 'contain' ? 'items-center justify-center' : ''} ${TONE[tone]}`}>
       {/* A logo slot (institution) shows a building, a person shows their initial, so the two kinds read apart at a glance. */}
       {fit === 'contain'
         ? <NavIcon zone="me" path="institutions" className="size-20" />

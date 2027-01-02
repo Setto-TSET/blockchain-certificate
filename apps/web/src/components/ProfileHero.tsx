@@ -5,7 +5,8 @@ import { Img } from './ui/Img'
 
 export type HeroStat = { label: string; value: ReactNode; icon: { zone: string; path: string } }
 
-const CHIP = 'max-w-full break-words rounded-full border border-ink px-4 py-1'
+/** Square and without a border, so a skill never looks like a tab or a button; the facts are plain text. */
+const TAG = 'max-w-full break-words rounded-sm bg-surface-sunk px-3 py-1'
 
 /** D-068 profile header shared by /me/profile and /p/:slug, so the owner sees what visitors see:
  * a dark cover band, the round photo over its edge, name + status, short facts, skills, actions and three counts.
@@ -18,9 +19,7 @@ export function ProfileHero({ name, avatarUrl, status, facts, skills, moreSkills
 }) {
   return (
     <header className="overflow-hidden rounded-lg bg-paper shadow-card">
-      <div aria-hidden="true" className="relative h-14 bg-ink md:h-20">
-        <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(var(--brand) 1.2px, transparent 1.6px)', backgroundSize: '18px 18px' }} />
-      </div>
+      <div aria-hidden="true" className="h-14 bg-deep md:h-20" />
       {/* Compact (audit 2026-12-18): photo sits beside the name at every width, and from lg the counts move to a right-hand
           column, so the tabs below start inside the first screen. */}
       <div className="flex flex-col gap-4 px-5 pb-5 md:px-8 lg:flex-row lg:gap-8">
@@ -42,14 +41,14 @@ export function ProfileHero({ name, avatarUrl, status, facts, skills, moreSkills
           {(facts.length > 0 || skills.length > 0) && (
             <div className="flex flex-col gap-2 md:pl-34">
               {facts.length > 0 && (
-                <ul aria-label="ข้อมูลโดยย่อ" className="flex flex-wrap gap-2">
-                  {facts.map((a, i) => <li key={i} className={`${CHIP} bg-brand`}>{a}</li>)}
+                <ul aria-label="ข้อมูลโดยย่อ" className="flex flex-wrap gap-x-2 text-ink-soft">
+                  {facts.map((a, i) => <li key={i} className="min-w-0 break-words">{i > 0 && <span aria-hidden="true">· </span>}{a}</li>)}
                 </ul>
               )}
               {skills.length > 0 && (
                 <ul aria-label="ทักษะ" className="flex flex-wrap gap-2">
-                  {skills.map((s, i) => <li key={i} className={`${CHIP} bg-paper`}>{s}</li>)}
-                  {moreSkills > 0 && <li className={`${CHIP} bg-surface`}>+{moreSkills}</li>}
+                  {skills.map((s, i) => <li key={i} className={TAG}>{s}</li>)}
+                  {moreSkills > 0 && <li className={TAG}>+{moreSkills}</li>}
                 </ul>
               )}
             </div>

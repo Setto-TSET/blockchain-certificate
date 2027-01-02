@@ -1,8 +1,10 @@
 import type { Session } from '@supabase/supabase-js'
+import { ISSUED_STATUSES } from './labels'
 import type { Membership, MemberRole, Profile, Result, UserRole } from '../features/auth/session'
 import type { CertStatus, IssuedCert, IssueInput, IssueResult } from '../services/certificates'
 import type { Institution, MyInstitution, RegisterInput, TemplateDefaults } from '../services/institutions'
 import type { PortfolioItem, ReceivedCert } from '../services/portfolio'
+import type { AppNotification } from '../services/notifications'
 import type { ProfilePatch } from '../services/profile'
 import type { AdminInstitution, ApprovalResult } from '../services/admin'
 import type { PublicPortfolio } from '../services/publicPortfolio'
@@ -16,12 +18,13 @@ import type { VerifyBatchResult, VerifyQuery, VerifyResult } from '../services/v
  */
 export const DEMO = import.meta.env.VITE_DEMO_MODE === 'true' && import.meta.env.VITE_VERCEL_ENV !== 'production'
 
-export type DemoRole = 'learner' | 'issuer' | 'institution_admin' | 'platform_admin'
+export type DemoRole = 'learner' | 'issuer' | 'institution_admin' | 'platform_admin' | 'super_admin'
 export const DEMO_ROLES: { role: DemoRole; label: string; hint: string }[] = [
   { role: 'learner', label: 'ผู้ใช้ทั่วไป/นักเรียน', hint: 'แฟ้มสะสมผลงาน เกียรติบัตรที่ได้รับ อัปโหลดผลงาน' },
   { role: 'issuer', label: 'ผู้มีสิทธิ์ออกเกียรติบัตร', hint: 'ครู/อาจารย์ที่ออกและเพิกถอนเกียรติบัตรได้' },
   { role: 'institution_admin', label: 'ผู้ดูแลสถาบัน', hint: 'ข้อมูลสถาบัน ออกเกียรติบัตร เกียรติบัตรที่ออกแล้ว' },
   { role: 'platform_admin', label: 'เจ้าหน้าที่ระบบ', hint: 'หน้าของเจ้าหน้าที่ระบบ' },
+  { role: 'super_admin', label: 'ผู้ดูแลระบบสูงสุด', hint: 'ทุกหน้า รวมค่าแก๊สและประวัติทุกหมวด' },
 ]
 
 export const DEMO_INST_ID = '00000000-0000-4000-8000-0000000000d1'
@@ -30,7 +33,7 @@ const INST_ID = DEMO_INST_ID
 // so /verify can compare modified copies without IPFS (D-035). Other demo certificates have no original file.
 export const DEMO_CID = 'demo'
 export const DEMO_ORIGINAL_URL = '/demo/certificate.pdf'
-const DEMO_DOC_HASH = '0f892808f16688ea8e98e5b0ff80042a7b67dc5c886d2abbd8ab799c5cb32112'
+const DEMO_DOC_HASH = '1c3cb53600622577c200dbdec80cd05a7b8c582c6e1c71baa9e564d9daf9d277'
 const DEMO_ORIGINAL_ID = '00000000-0000-4000-8000-0000000000c1'
 const KEY = 'certchain-demo-role'
 const listeners = new Set<() => void>()
@@ -63,7 +66,7 @@ const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
 
 const institution: Institution = {
   id: INST_ID, name: 'วิทยาลัยเทคโนโลยีตัวอย่าง', address: '99 ถนนพหลโยธิน แขวงสามเสนใน เขตพญาไท กรุงเทพฯ 10400',
-  contact_email: 'registrar@example.ac.th', website: 'https://www.example.ac.th', status: 'approved',
+  contact_email: 'registrar@example.ac.th', website: 'https://www.example.ac.th', status: 'approved', approved_at: '2026-10-01T00:00:00Z',
 }
 
 const profiles: Record<DemoRole, Profile> = {
@@ -71,10 +74,11 @@ const profiles: Record<DemoRole, Profile> = {
   issuer: profile('educator', 'สุดารัตน์', 'วงศ์ศรี', { position: 'อาจารย์ประจำสาขาวิทยาการคอมพิวเตอร์' }),
   institution_admin: profile('institution_admin', 'วิภาวดี', 'แสงทอง', {}),
   platform_admin: profile('platform_admin', 'ปกรณ์', 'ศรีสุข', {}),
+  super_admin: profile('super_admin', 'อรทัย', 'มั่นคง', {}),
 }
 function profile(role: UserRole, first: string, last: string, over: Partial<Profile>): Profile {
   return {
-    id: `00000000-0000-4000-8000-00000000000${['learner', 'educator', 'institution_admin', 'platform_admin'].indexOf(role) + 1}`,
+    id: `00000000-0000-4000-8000-00000000000${['learner', 'educator', 'institution_admin', 'platform_admin', 'super_admin'].indexOf(role) + 1}`,
     role, email: `${role}@example.ac.th`, first_name: first, last_name: last, avatar_url: null, address: null, bio: null, skills: [],
     university: null, education_level: null, position: null, visibility: 'link_only', share_slug: null, is_active: true,
     two_factor_enabled: false, ...over,
@@ -86,6 +90,7 @@ const memberships: Record<DemoRole, Membership[]> = {
   issuer: [{ institution_id: INST_ID, member_role: 'issuer', institution_name: institution.name }],
   institution_admin: [{ institution_id: INST_ID, member_role: 'owner', institution_name: institution.name }],
   platform_admin: [],
+  super_admin: [],
 }
 
 let issued: IssuedCert[] = [
@@ -93,9 +98,24 @@ let issued: IssuedCert[] = [
   cert('c2', 'ณัฐธิดา พรหมมา', 'nattida@example.com', 'อบรมการใช้ปัญญาประดิษฐ์เพื่อการศึกษา', 'unclaimed', 9),
   cert('c3', 'กิตติพงษ์ บุญมี', 'kittipong@example.com', 'การแข่งขันตอบปัญหาวิทยาศาสตร์ ระดับภาค', 'revoked', 30),
   cert('c4', 'ธนกร ใจดี', 'learner@example.ac.th', 'อบรมความปลอดภัยไซเบอร์เบื้องต้น', 'failed', 1),
+  ...['ปวีณา สุขสม', 'ภูมิพัฒน์ แก้วใส', 'ศิริพร ทองดี', 'อนุชา พึ่งธรรม', 'กมลชนก วงษ์ทอง', 'ธีรภัทร จันทร์เพ็ญ'].map((name, i) =>
+    cert(`d${i + 1}`, name, `student${i + 1}@example.com`, 'ค่ายพัฒนาทักษะการเขียนโปรแกรม รุ่นที่ 5', i === 4 ? 'unclaimed' : 'verified', 12)),
 ]
 function cert(id: string, name: string, email: string, activity: string, status: CertStatus, ago: number): IssuedCert {
-  return { id: `00000000-0000-4000-8000-0000000000${id}`, recipient_name: name, student_email: email, activity_name: activity, status, issued_at: status === 'failed' ? null : days(ago), created_at: days(ago) }
+  return { id: `00000000-0000-4000-8000-0000000000${id}`, recipient_name: name, student_email: email, activity_name: activity, status, issued_at: status === 'failed' ? null : days(ago), created_at: days(ago),
+    ...(status === 'revoked' ? { revoked_at: days(ago - 5), revoke_reason: 'ข้อมูลผู้รับไม่ถูกต้อง' } : {}) }
+}
+
+const note = (id: string, title: string, body: string, link: string, ago: number, is_read = false): AppNotification => ({ id, title, body, link, is_read, created_at: days(ago) })
+const notifications: Record<DemoRole, AppNotification[]> = {
+  learner: [
+    note('n1', 'ได้รับเกียรติบัตรใหม่', `${institution.name}: ค่ายพัฒนาทักษะการเขียนโปรแกรม รุ่นที่ 5`, '/me/documents', 12),
+    note('n2', 'คำขอเข้าร่วมสถาบันได้รับอนุมัติ', institution.name, '/me/institutions', 20, true),
+  ],
+  issuer: [],
+  institution_admin: [note('n3', 'มีคำขอเข้าร่วมสถาบันใหม่', institution.name, `/institution/${INST_ID}/requests`, 1)],
+  platform_admin: [note('n4', 'คำขออนุมัติสถาบันใหม่', 'ศูนย์ฝึกอบรมทักษะดิจิทัลตัวอย่าง', '/admin/requests', 1), note('n5', 'คำขออนุมัติสถาบันใหม่', 'โรงเรียนมัธยมตัวอย่างวิทยา', '/admin/requests', 2)],
+  super_admin: [],
 }
 
 let portfolio: PortfolioItem[] = [
@@ -105,7 +125,7 @@ let portfolio: PortfolioItem[] = [
 
 // Institutions waiting for staff (admin pages)
 let adminInstitutions: AdminInstitution[] = [
-  { ...institution, created_at: days(60), approved_at: days(58), request: null },
+  { ...institution, created_at: days(60), approved_at: days(58), request: null, wallet_address: '0xdemo' },
   {
     id: '00000000-0000-4000-8000-0000000000d2', name: 'โรงเรียนมัธยมตัวอย่างวิทยา', address: '12 ถนนมิตรภาพ ตำบลในเมือง อำเภอเมือง จังหวัดขอนแก่น 40000',
     contact_email: 'admin@school.example.ac.th', website: null, status: 'pending', created_at: days(2), approved_at: null,
@@ -115,6 +135,18 @@ let adminInstitutions: AdminInstitution[] = [
     id: '00000000-0000-4000-8000-0000000000d3', name: 'ศูนย์ฝึกอบรมทักษะดิจิทัลตัวอย่าง', address: '45 ถนนนิมมานเหมินท์ ตำบลสุเทพ อำเภอเมือง จังหวัดเชียงใหม่ 50200',
     contact_email: 'contact@training.example.com', website: 'https://training.example.com', status: 'pending', created_at: days(1), approved_at: null,
     request: { id: 'r3', created_at: days(1) },
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000d6', name: 'วิทยาลัยการอาชีพตัวอย่าง', address: '7 ถนนเพชรเกษม ตำบลหาดใหญ่ อำเภอหาดใหญ่ จังหวัดสงขลา 90110',
+    contact_email: 'info@college.example.ac.th', website: 'https://college.example.ac.th', status: 'approved', created_at: days(33), approved_at: days(31), request: null, wallet_address: null,
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000d7', name: 'ศูนย์ภาษาตัวอย่าง', address: '101 ถนนสีลม แขวงสีลม เขตบางรัก กรุงเทพฯ 10500',
+    contact_email: 'hello@language.example.com', website: 'https://language.example.com', status: 'suspended', created_at: days(90), approved_at: days(88), request: null, wallet_address: '0xdemo',
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000d8', name: 'ชมรมถ่ายภาพตัวอย่าง', address: '3 ถนนราชดำเนิน ตำบลในเมือง อำเภอเมือง จังหวัดนครราชสีมา 30000',
+    contact_email: 'club@photo.example.com', website: null, status: 'suspended', created_at: days(20), approved_at: null, request: null,
   },
 ]
 
@@ -138,7 +170,7 @@ function person(slug: string, first: string, last: string, level: PublicPerson['
   return {
     person: { slug, first_name: first, last_name: last, education_level: level, university: school, position, cert_count: certificates.length },
     portfolio: {
-      profile: { first_name: first, last_name: last, role: position ? 'educator' : 'learner', bio: null, skills, university: school, education_level: level, position,
+      profile: { first_name: first, last_name: last, role: position ? 'educator' : 'learner', bio: null, skills, university: school, education_level: level, position, verified: level !== null,
         email: position ? 'sudarat.w@example.ac.th' : null },
       certificates,
       items: works.map((title, i) => ({ id: `w${slug}${i}`, title, mime_type: 'application/pdf', size_bytes: 480_000, created_at: days(15 + i), url: '#' })),
@@ -161,7 +193,7 @@ export function demoAuth(role: DemoRole | null): { session: Session | null; prof
 export const demo = {
   async listMyInstitutions(): Promise<MyInstitution[]> {
     const role = demoRole()
-    return role ? memberships[role].map((m) => ({ id: m.institution_id, name: institution.name, status: institution.status, member_role: m.member_role as MemberRole })) : []
+    return role ? memberships[role].map((m) => ({ id: m.institution_id, name: institution.name, status: institution.status, approved_at: institution.approved_at, member_role: m.member_role as MemberRole })) : []
   },
   async getInstitution(id: string): Promise<Institution | null> {
     return id === INST_ID ? { ...institution } : null
@@ -195,14 +227,9 @@ export const demo = {
     await wait()
     return ok({ id: INST_ID, status: 'pending' })
   },
-  async listIssued(page: number, size: number, opts: { q?: string; live?: boolean } = {}): Promise<{ rows: IssuedCert[]; total: number }> {
-    const role = demoRole()
-    // Issuers see only their own (RLS in the real app); in the demo the issuer "issued" every other one.
-    const q = (opts.q ?? '').trim()
-    const rows = (role === 'issuer' ? issued.filter((_, i) => i % 2 === 0) : issued)
-      .filter((c) => !q || c.activity_name.includes(q) || c.recipient_name.includes(q))
-      .filter((c) => !opts.live || c.status === 'verified' || c.status === 'unclaimed')
-    return { rows: rows.slice(page * size, page * size + size), total: rows.length }
+  /** Issuers see only their own (RLS in the real app); in the demo the issuer "issued" every other one. */
+  async listAllIssued(): Promise<IssuedCert[]> {
+    return issued.filter((_, i) => demoRole() !== 'issuer' || i % 2 === 0).map((c) => ({ ...c }))
   },
   async issueCertificate(input: IssueInput): Promise<Result<IssueResult>> {
     await wait(1500)
@@ -218,8 +245,17 @@ export const demo = {
   },
   async revokeCertificate(id: string): Promise<Result<{ id: string; status: 'revoked'; tx_hash: string | null }>> {
     await wait(1000)
-    issued = issued.map((c) => (c.id === id ? { ...c, status: 'revoked' } : c))
+    issued = issued.map((c) => (c.id === id ? { ...c, status: 'revoked', revoked_at: now() } : c))
     return ok({ id, status: 'revoked', tx_hash: '0xdemo' })
+  },
+  async listNotifications(): Promise<AppNotification[]> {
+    const role = demoRole()
+    return role ? notifications[role].map((n) => ({ ...n })) : []
+  },
+  async markRead(id?: string): Promise<Result> {
+    const role = demoRole()
+    if (role) notifications[role] = notifications[role].map((n) => (!id || n.id === id ? { ...n, is_read: true } : n))
+    return ok(undefined)
   },
   async listPortfolio(): Promise<PortfolioItem[]> {
     return demoRole() === 'learner' ? portfolio.map((p) => ({ ...p })) : []
@@ -227,7 +263,7 @@ export const demo = {
   async listReceived(): Promise<ReceivedCert[]> {
     if (demoRole() !== 'learner') return []
     return issued.filter((c) => c.student_email === 'learner@example.ac.th' && c.status !== 'failed')
-      .map((c) => ({ id: c.id, activity_name: c.activity_name, status: c.status, issued_at: c.issued_at, institution_name: institution.name }))
+      .map((c) => ({ id: c.id, activity_name: c.activity_name, status: c.status, issued_at: c.issued_at, institution_name: institution.name, created_at: c.created_at, revoked_at: c.revoked_at, revoke_reason: c.revoke_reason }))
   },
   async uploadPortfolioFile(file: File, title: string, onProgress?: (pct: number) => void): Promise<Result<{ id: string; path: string }>> {
     for (const pct of [12, 30, 55, 78, 100]) { await wait(160); onProgress?.(pct) }
@@ -303,8 +339,19 @@ export const demo = {
   async setInstitutionApproval(id: string, approve: boolean): Promise<Result<ApprovalResult>> {
     await wait(1200)
     const status = approve ? 'approved' : 'suspended'
-    adminInstitutions = adminInstitutions.map((i) => (i.id === id ? { ...i, status, approved_at: approve ? now() : i.approved_at, request: null } : i))
+    adminInstitutions = adminInstitutions.map((i) => (i.id === id ? { ...i, status, approved_at: approve ? now() : i.approved_at, request: null, wallet_address: approve ? '0xdemo' : i.wallet_address } : i))
     return ok({ id, status, tx_hash: '0xdemo' })
+  },
+  async institutionCounts(id: string): Promise<{ certificates: number; members: number }> {
+    await wait(300)
+    return id === INST_ID ? { certificates: issued.filter((c) => ISSUED_STATUSES.includes(c.status)).length, members: Object.values(memberships).filter((m) => m.length > 0).length } : { certificates: 0, members: 0 }
+  },
+  async addShareSlug(slug: string): Promise<Result> {
+    await wait()
+    const role = demoRole()
+    if (role && !profiles[role].share_slug) profiles[role] = { ...profiles[role], share_slug: slug }
+    emit()
+    return ok(undefined)
   },
   async updateProfile(patch: ProfilePatch): Promise<Result> {
     await wait()

@@ -50,10 +50,8 @@ function flush(t: string | undefined): void {
   all.forEach((w) => w(t))
 }
 
-/** True when a submit would not have to wait: CAPTCHA off, no widget, or a token already in hand. */
-export function captchaReady(): boolean {
-  return !captchaSiteKey || !widget || token !== undefined
-}
+/** A solved token is waiting to be taken. */
+export const captchaReady = (): boolean => token !== undefined
 
 /** Resolves undefined when CAPTCHA is off (no site key) or no widget is mounted; Supabase then decides. */
 export function takeCaptcha(): Promise<string | undefined> {
@@ -81,13 +79,14 @@ export function takeCaptcha(): Promise<string | undefined> {
  * For a request that starts as the page opens (/verify/:id from a QR code): the widget mounts in the same
  * render and may remount (React StrictMode, route change), which hands waiters `undefined`. Keep waiting for a
  * widget and a real token until WAIT_MS passes, instead of sending the request with no token.
+ * `cancelled`: true once the page that asked is gone, so it does not take the token of the next page's widget.
  */
-export async function takeCaptchaWhenReady(): Promise<string | undefined> {
+export async function takeCaptchaWhenReady(cancelled: () => boolean = () => false): Promise<string | undefined> {
   if (!captchaSiteKey) return undefined
   const deadline = Date.now() + WAIT_MS
   while (Date.now() < deadline) {
     if (!widget) await waitForWidget(deadline - Date.now())
-    if (!widget) break
+    if (!widget || cancelled()) break
     const t = await takeCaptcha()
     if (t) return t
   }

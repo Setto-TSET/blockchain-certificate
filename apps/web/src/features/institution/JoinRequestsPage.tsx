@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { ProfileCover } from '../../components/ProfileCover'
 import { VerifiedStatus } from '../../components/VerifiedStatus'
 import { Button } from '../../components/ui/Button'
@@ -10,6 +10,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { SkeletonCards } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
 import { thaiDate } from '../../lib/format'
+import { useUrlState } from '../../lib/useUrlState'
 import { notifyResult } from '../../lib/notify'
 import { listJoinRequests, manageMember, type JoinRequest } from '../../services/members'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -20,16 +21,14 @@ const matches = (r: JoinRequest, q: string) => {
 }
 
 /**
- * /institution/:instId/requests (owner/admin, D-051): people who asked to join. Approving makes them members
+ * /institution/:instId/members?tab=requests (owner/admin, D-051): people who asked to join. Approving makes them members
  * (and vouches for them, D-045); until then they stay general users. Roles are set afterwards in สมาชิก.
  */
 export function JoinRequestsPage() {
   const { instId = '' } = useParams()
   const qc = useQueryClient()
   const list = useQuery({ queryKey: ['join-requests', instId], queryFn: () => listJoinRequests(instId) })
-  const [params, setParams] = useSearchParams()
-  const q = params.get('q') ?? ''
-  const setQ = (v: string) => setParams(v ? { q: v } : {}, { replace: true })
+  const [q, setQ] = useUrlState<string>('q', '')
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [rejecting, setRejecting] = useState<JoinRequest[] | null>(null)
@@ -62,7 +61,7 @@ export function JoinRequestsPage() {
   return (
     <section className="flex flex-col gap-6">
       <PageHeader title="คำขอเข้าร่วมสถาบัน"
-        lead={<>ผู้ใช้ที่ขอเข้าร่วมสถาบันนี้ ยืนยันแล้วจะเป็นสมาชิกของสถาบัน (และได้ติ๊กยืนยันโดยสถาบัน) แล้วกำหนดบทบาท เช่น ผู้มีสิทธิ์ออกเกียรติบัตร ได้ที่เมนู <Link to="../members" relative="path" className="underline">สมาชิก</Link></>} />
+        lead={<>ผู้ใช้ที่ขอเข้าร่วมสถาบันนี้ ยืนยันแล้วจะเป็นสมาชิกของสถาบัน (และได้ติ๊กยืนยันโดยสถาบัน) แล้วกำหนดบทบาท เช่น ผู้มีสิทธิ์ออกเกียรติบัตร ได้ที่เมนู <Link to="../members" relative="path" replace className="underline">สมาชิก</Link></>} />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-64">
@@ -84,8 +83,8 @@ export function JoinRequestsPage() {
       {shown.length > 0 && (
         <ul className="stagger grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
           {shown.map((r) => (
-            <li key={r.user_id} className="flex flex-col overflow-hidden rounded-lg bg-surface shadow-card">
-              <label className="relative block aspect-square w-full cursor-pointer overflow-hidden border-b border-ink">
+            <li key={r.user_id} className="flex flex-col overflow-hidden rounded-lg bg-paper shadow-card">
+              <label className="relative block aspect-square w-full cursor-pointer overflow-hidden border-b border-rule">
                 <ProfileCover name={r.name} image={r.avatar_url} />
                 <input type="checkbox" checked={picked.has(r.user_id)} onChange={() => toggle(r.user_id)} aria-label={`เลือก ${r.name}`}
                   className="absolute left-3 top-3 size-6 accent-ink" />

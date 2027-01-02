@@ -18,6 +18,8 @@ export type UsersDb = {
   userById(id: string): Promise<UserRow | null>;
   /** Exact (case-insensitive) match on a CONFIRMED, non-deleted account only; ambiguity = null. Never a pattern match. */
   userByEmail(email: string): Promise<UserRow | null>;
+  /** The platform_admin with this exact address, also one who was invited and has not confirmed it. Only for taking the right away. */
+  invitedStaff(email: string): Promise<UserRow | null>;
   setActive(id: string, active: boolean): Promise<void>;
   setRole(id: string, role: UserRole): Promise<void>;
   /** Supabase Auth ban, so existing refresh tokens stop working too. */
@@ -104,9 +106,13 @@ export async function managePlatformAdmin(c: Caller, input: z.infer<typeof platf
     await d.db.audit({ actor_id: c.id, action: "platform_admin.add", target_type: "user", target_id: u.id, meta: { invited } });
     return { user_id: u.id, role: "platform_admin" as const, invited };
   }
+  const unconfirmed = u ? null : await d.db.invitedStaff(email);
+  u ??= unconfirmed;
   if (!u || u.role !== "platform_admin") throw new ApiError(404, "not_found");
   if (u.id === c.id) throw new ApiError(409, "user_self_change");
   await d.db.setRole(u.id, "learner");
+  // Nobody has shown that the address is theirs (it may be mistyped): the tick that came with the right goes too.
+  if (unconfirmed) await d.db.setVerification(u.id, { verified_at: null, verified_by: null, verified_institution_id: null, verified_by_label: null, verification_rejected_at: null });
   await d.db.audit({ actor_id: c.id, action: "platform_admin.remove", target_type: "user", target_id: u.id });
   return { user_id: u.id, role: "learner" as const, invited: false };
 }
@@ -122,6 +128,9 @@ export function supabaseUsersDb(db: SupabaseClient, appUrl: string): UsersDb {
       const { data, error } = await db.rpc("confirmed_profile_id", { p_email: email });
       if (error) throw new Error("users db error");
       return typeof data === "string" ? ((must(await db.from("profiles").select(COLS).eq("id", data).maybeSingle()) as UserRow | null)) : null;
+    },
+    async invitedStaff(email) {
+      return must(await db.from("profiles").select(COLS).eq("role", "platform_admin").eq("email", email).is("deleted_at", null).maybeSingle()) as UserRow | null;
     },
     async markDeleted(id, at) { must(await db.from("profiles").update({ deleted_at: at, is_active: false }).eq("id", id)); },
     async setVerification(id, v) { must(await db.from("profiles").update(v).eq("id", id)); },

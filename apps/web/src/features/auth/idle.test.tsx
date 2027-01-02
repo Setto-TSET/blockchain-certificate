@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
+import { LeaveGuard } from '../../components/LeaveGuard'
 import { AuthContext, type AuthState } from './useAuth'
 import type { Profile } from './session'
 import { signOut } from './authService'
@@ -49,6 +50,20 @@ describe('idle sign-out', () => {
     await act(async () => { vi.advanceTimersByTime(IDLE_MS + 1000) })
     expect(signOut).toHaveBeenCalled()
     expect(screen.getByText('HOME')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'หมดเวลาการเชื่อมต่อ' })).toBeInTheDocument()
+  })
+
+  it.each([true, false])('is never held by the leave guard of a run (canLeave=%s)', async (canLeave) => {
+    const auth = { session: { access_token: token, user: { id: 'u1' } } as Session } as AuthState
+    const router = createMemoryRouter([
+      { path: '/run', element: <><IdleWatcher /><LeaveGuard canLeave={canLeave} /></> },
+      { path: '/', element: <><p>HOME</p><TimeoutNotice /></> },
+    ], { initialEntries: ['/run'] })
+    render(<AuthContext.Provider value={auth}><RouterProvider router={router} /></AuthContext.Provider>)
+    await act(async () => {}) // useBlocker registers in a second effect pass
+    await act(async () => { vi.advanceTimersByTime(IDLE_MS + 1000) })
+    expect(signOut).toHaveBeenCalled()
+    expect(router.state.location.pathname).toBe('/')
     expect(screen.getByRole('dialog', { name: 'หมดเวลาการเชื่อมต่อ' })).toBeInTheDocument()
   })
 

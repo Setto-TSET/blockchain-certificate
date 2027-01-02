@@ -8,7 +8,7 @@ import { OtpForm } from '../OtpForm'
 import { normalizeEmail, passwordStrength, toSignUpMeta, validateRegister, type RegisterData } from './validation'
 
 const STRENGTH_LABEL = ['ยังไม่ผ่านเกณฑ์', 'พอใช้', 'ดี', 'แข็งแรง'] as const
-const linkButton = 'inline-flex min-h-11 items-center rounded-md px-4 font-medium'
+const linkButton = 'inline-flex min-h-11 items-center rounded-full px-4 font-medium'
 
 /** One form, two field sets — book figs 7 (student) and 9 (institution). */
 function RegisterFields({ data, setData }: { data: RegisterData; setData: (p: Partial<RegisterData>) => void }) {
@@ -98,7 +98,7 @@ export const registerSteps: WizardStep<RegisterData>[] = [
           ? <p>เจ้าหน้าที่ระบบจะตรวจสอบสถาบันของคุณ เมื่อผ่านการยืนยันแล้วจึงอัปโหลดเกียรติบัตรได้ ระหว่างนี้แก้ไขข้อมูลสถาบันได้ที่เมนูสถาบันของฉัน</p>
           : <p>เริ่มเก็บเกียรติบัตรและผลงานในแฟ้มสะสมผลงานของคุณได้เลย</p>}
         <div className="flex flex-wrap gap-3">
-          <Link to={data.kind === 'institution' ? '/me/institutions' : '/me/dashboard'} className={`${linkButton} bg-ink text-on-dark`}>เรียบร้อย</Link>
+          <Link to={data.kind === 'institution' ? '/me/institutions' : '/me/dashboard'} className={`${linkButton} bg-primary text-on-primary`}>เรียบร้อย</Link>
         </div>
       </div>
     ),

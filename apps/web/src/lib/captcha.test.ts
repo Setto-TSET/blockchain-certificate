@@ -50,6 +50,21 @@ describe('captcha', () => {
     await expect(p).resolves.toBe('after-remount')
   })
 
+  it('a page that is gone does not take the first token of the next widget', async () => {
+    const c = await load('site')
+    c.attachCaptcha({ reset: vi.fn() })
+    let gone = false
+    const old = c.takeCaptchaWhenReady(() => gone)
+    await Promise.resolve()
+    gone = true
+    c.attachCaptcha(null)
+    await new Promise((r) => setTimeout(r, 0))
+    c.attachCaptcha({ reset: vi.fn() })
+    await expect(old).resolves.toBeUndefined()
+    c.offerCaptchaToken('fresh')
+    await expect(c.takeCaptcha()).resolves.toBe('fresh')
+  })
+
   it('takeCaptchaWhenReady does not wait when CAPTCHA is off', async () => {
     const c = await load(undefined)
     await expect(c.takeCaptchaWhenReady()).resolves.toBeUndefined()

@@ -19,10 +19,10 @@ const ID = '00000000-0000-4000-8000-0000000000c1'
 const ACTIVITY = 'ค่ายพัฒนาทักษะการเขียนโปรแกรม รุ่นที่ 5'
 const INST = 'วิทยาลัยเทคโนโลยีตัวอย่าง'
 
-function render(name: string, recipient: string, activity = ACTIVITY): string {
+function render(name: string, recipient: string, activity = ACTIVITY, date = '2026-10-16'): string {
   const dir = mkdtempSync(join(tmpdir(), 'verify-exp-'))
   const out = join(dir, `${name}.pdf`)
-  execFileSync('pnpm', ['-s', '-C', join(ROOT, 'apps/api'), 'exec', 'tsx', 'scripts/render-sample.ts', out, ID, recipient, activity, INST, '2026-10-16'])
+  execFileSync(process.execPath, ['--import', 'tsx', 'scripts/render-sample.ts', out, ID, recipient, activity, INST, date], { cwd: join(ROOT, 'apps/api') })
   return readFileSync(out).toString('base64')
 }
 
@@ -34,6 +34,7 @@ test('verify robustness', async ({ page }) => {
     'ชื่อผู้รับคนละคน': render('f1', 'สมชาย ปลอมแปลง'),
     'แก้สระ 1 ตัวในชื่อ (ใจดี→ใจดิ)': render('f2', 'ธนกร ใจดิ'),
     'แก้ชื่อกิจกรรม (รุ่นที่ 5→6)': render('f3', 'ธนกร ใจดี', 'ค่ายพัฒนาทักษะการเขียนโปรแกรม รุ่นที่ 6'),
+    'แก้วันที่ (16→18)': render('f4', 'ธนกร ใจดี', ACTIVITY, '2026-10-18'),
   }
   await page.goto('/verify')
 
@@ -116,10 +117,10 @@ test('verify robustness', async ({ page }) => {
       const ms = Math.round(performance.now() - t0)
       const o = r.ok ? r.data.outcomes[0] : null
       const fields = o?.image?.regions ?? []
-      const worstField = fields.reduce((m: { name: string; ssim: number } | null, x: { name: string; ssim: number }) => (!m || x.ssim < m.ssim ? x : m), null)
+      const worstField = fields.reduce((m: { name: string; diff: number } | null, x: { name: string; diff: number }) => (!m || x.diff > m.diff ? x : m), null)
       out.push({
         group: c.group, variant: c.variant, expected: c.expected, level: o?.level ?? (r.ok ? 'none' : r.code), ms,
-        score: o?.image?.score ?? null, field: worstField?.ssim ?? null, worst: worstField?.name ?? '',
+        score: o?.image?.score ?? null, field: worstField?.diff ?? null, worst: worstField?.name ?? '',
       })
     }
     return out
@@ -139,12 +140,12 @@ test('verify robustness', async ({ page }) => {
     `สร้างโดย \`apps/web/e2e/verify-experiment.spec.ts\` เมื่อ ${new Date().toISOString().slice(0, 10)} · เกียรติบัตรตัวอย่าง c1 (โหมดเดโม) · Chromium headless`,
     '',
     '- **คะแนนภาพ** = สัดส่วนช่องตาราง 16×12 ที่มีตัวพิมพ์ในต้นฉบับ และ SSIM ≥ 0.6 หลังวางให้ตรงกับต้นฉบับ',
-    '- **ฟิลด์ต่ำสุด** = SSIM ของฟิลด์สำคัญ (สถาบัน, ผู้รับ, กิจกรรม, วันที่, รหัส) ที่ต่ำที่สุด; ต่ำกว่า 0.6 = ไม่ตรงกับต้นฉบับ',
+    '- **ค่าต่างสูงสุด** = จุดที่ต่างจากต้นฉบับมากที่สุดในบรรทัดที่พิมพ์ไว้ (หัวใบถึงวันที่ และรหัส) เทียบกับความเข้มของตัวอักษรในบรรทัดนั้น; เกิน 0.9 = ไม่ตรงกับต้นฉบับ (D-094)',
     '- เกณฑ์ "ใกล้เคียงต้นฉบับ" = ทุกฟิลด์ผ่าน และคะแนนภาพ ≥ 0.80',
     '',
     `**สรุป:** ไฟล์แท้ได้ผลตามคาด ${genuine.filter(pass).length}/${genuine.length} · ใบปลอมถูกจับได้ ${forged.filter(pass).length}/${forged.length} (ใบปลอมที่ได้ "ใกล้เคียง" หรือดีกว่า = ${forged.filter((r) => ['original', 'content_match', 'similar'].includes(r.level)).length})`,
     '',
-    '| กลุ่ม | กรณี | คาดว่า | ผล | คะแนนภาพ | ฟิลด์ต่ำสุด | เวลา (ms) | ตรงตามคาด |',
+    '| กลุ่ม | กรณี | คาดว่า | ผล | คะแนนภาพ | ค่าต่างสูงสุด | เวลา (ms) | ตรงตามคาด |',
     '|---|---|---|---|---|---|---|---|',
     ...rows.map((r) => `| ${r.group} | ${r.variant} | ${LABEL[r.expected]} | ${LABEL[r.level] ?? r.level} | ${n(r.score)} | ${n(r.field)}${r.worst ? ` (${r.worst})` : ''} | ${r.ms} | ${pass(r) ? '✅' : '❌'} |`),
     '',

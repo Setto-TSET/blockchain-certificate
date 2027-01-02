@@ -1,22 +1,16 @@
 import { usePageTitle } from '../../lib/usePageTitle'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { SectionLabel } from '../../components/ui/SectionLabel'
+import { KeepWords } from '../../components/ui/KeepWords'
+import { H1 } from './PublicChrome'
 import { PublicShell } from './PublicShell'
 
-// The project owner fills these in before launch; <Fill> highlights them on the page so none is missed.
-const CONTROLLER = '[ชื่อผู้พัฒนา / มหาวิทยาลัย]'
-const CONTACT_EMAIL = '[อีเมลติดต่อ]'
-const CONTACT_ADDRESS = '[ที่อยู่สำหรับติดต่อ]'
+// No address of the owner is published (D-097): people answer the code e-mail, which comes from the owner's mailbox.
+const CONTROLLER = 'ผู้จัดทำปริญญานิพนธ์ CertChain'
 /** Effective and last-updated date of both documents. Bump CONSENT_VERSION (lib/consent.ts) with it. */
-const LEGAL_UPDATED = '28 พฤศจิกายน 2569'
-const PRIVACY_REVISED = '22 ธันวาคม 2569' // D-083: the check log
+const LEGAL_UPDATED = '2 มกราคม 2570'
 
 type Section = { id: string; title: string; body: ReactNode }
-
-function Fill({ children }: { children: ReactNode }) {
-  return <mark className="rounded-sm bg-brand px-1 text-ink">{children}</mark>
-}
 
 function Bullets({ children }: { children: ReactNode }) {
   return <ul className="flex list-disc flex-col gap-2 pl-6">{children}</ul>
@@ -25,27 +19,26 @@ function Bullets({ children }: { children: ReactNode }) {
 /** One labelled group inside a section (data categories, processors, rights). */
 function Item({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 border-l-2 border-ink pl-4">
+    <div className="flex flex-col gap-1 border-l-2 border-rule pl-4">
       <h3 className="text-lg font-semibold">{term}</h3>
       <div className="flex flex-col gap-2">{children}</div>
     </div>
   )
 }
 
-function LegalDocument({ title, intro, sections, other, revised = LEGAL_UPDATED }: {
+function LegalDocument({ title, intro, sections, other }: {
   title: string
   intro: ReactNode
   sections: Section[]
   other: { to: string; label: string }
-  revised?: string
 }) {
   usePageTitle(title)
   return (
     <PublicShell>
       <header className="flex max-w-[62ch] flex-col gap-4">
-        <SectionLabel as="h1" className="font-display text-4xl md:text-5xl">{title}</SectionLabel>
+        <h1 className={H1}><KeepWords>{title}</KeepWords></h1>
         <p className="text-lg">{intro}</p>
-        <p className="text-ink-soft">มีผลใช้บังคับตั้งแต่ {LEGAL_UPDATED} · ปรับปรุงล่าสุด {revised}</p>
+        <p className="text-ink-soft">ปรับปรุงล่าสุดและมีผลใช้บังคับตั้งแต่ {LEGAL_UPDATED}</p>
         <p>อ่านประกอบกับ <Link to={other.to} className="font-medium underline">{other.label}</Link></p>
       </header>
 
@@ -66,7 +59,7 @@ function LegalDocument({ title, intro, sections, other, revised = LEGAL_UPDATED 
               {s.body}
             </section>
           ))}
-          <p className="border-t border-ink pt-6">
+          <p className="border-t border-rule pt-6">
             ดูเพิ่มเติม: <Link to={other.to} className="font-medium underline">{other.label}</Link>
           </p>
         </article>
@@ -77,9 +70,9 @@ function LegalDocument({ title, intro, sections, other, revised = LEGAL_UPDATED 
 
 const contact = (
   <Bullets>
-    <li>ผู้ให้บริการ: <Fill>{CONTROLLER}</Fill></li>
-    <li>อีเมล: <Fill>{CONTACT_EMAIL}</Fill></li>
-    <li>ที่อยู่: <Fill>{CONTACT_ADDRESS}</Fill></li>
+    <li><strong>ผู้ให้บริการ</strong>: {CONTROLLER}</li>
+    <li><strong>ถ้าคุณมีบัญชี</strong>: ตอบกลับอีเมลรหัสยืนยันที่ CertChain ส่งถึงคุณ ข้อความจะถึงผู้ให้บริการโดยตรง (ไม่ต้องส่งรหัสยืนยันหรือรหัสผ่านมาด้วย)</li>
+    <li><strong>ถ้าคุณไม่มีบัญชีแต่มีชื่ออยู่ในเกียรติบัตร</strong>: ติดต่อสถาบันที่ออกเกียรติบัตร สถาบันเป็นผู้แก้ไขหรือเพิกถอนและส่งเรื่องต่อให้ผู้ให้บริการได้</li>
   </Bullets>
 )
 
@@ -92,7 +85,7 @@ const PRIVACY: Section[] = [
         <p>
           CertChain เป็นเว็บไซต์แฟ้มสะสมผลงานและระบบออกและตรวจสอบเกียรติบัตรด้วยบล็อกเชน
           พัฒนาขึ้นเป็นโครงงานปริญญานิพนธ์ ผู้ควบคุมข้อมูลส่วนบุคคลตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562
-          คือ <Fill>{CONTROLLER}</Fill> (ในนโยบายนี้เรียกว่า “ผู้ให้บริการ”)
+          คือ {CONTROLLER} (ในนโยบายนี้เรียกว่า “ผู้ให้บริการ”)
         </p>
         <p>
           สำหรับเกียรติบัตร สถาบันที่ออกเกียรติบัตรเป็นผู้ตัดสินใจว่าจะออกให้ใครและใส่ข้อมูลอะไร
@@ -108,7 +101,10 @@ const PRIVACY: Section[] = [
     title: 'ข้อมูลที่ระบบเก็บ',
     body: (
       <>
-        <p>ระบบเก็บเฉพาะข้อมูลที่ใช้ให้บริการจริง ดังนี้</p>
+        <p>
+          ระบบเก็บเฉพาะข้อมูลที่ใช้ให้บริการจริงตามรายการด้านล่าง ชื่อ อีเมล และรหัสผ่านจำเป็นต่อการสมัคร ถ้าไม่ให้จะสร้างบัญชีไม่ได้
+          ข้อมูลอื่นในแฟ้มสะสมผลงานเลือกไม่กรอกได้ ส่วนข้อมูลบนเกียรติบัตรมาจากสถาบันที่ออก
+        </p>
         <Item term="ข้อมูลบัญชี">
           <p>อีเมล รหัสผ่าน (เก็บแบบเข้ารหัสทางเดียว ไม่มีใครอ่านรหัสผ่านจริงได้) บทบาทในระบบ วันเวลาและรุ่นของเงื่อนไขที่คุณยอมรับตอนสมัคร การตั้งค่าการยืนยัน 2 ขั้นตอน และการตั้งค่ารับอีเมล</p>
         </Item>
@@ -173,8 +169,9 @@ const PRIVACY: Section[] = [
           <li><strong>เฉพาะฉัน</strong>: เห็นได้เฉพาะคุณ</li>
         </Bullets>
         <p>
-          ในแฟ้มที่แชร์ คุณเลือกได้รายช่องว่าจะแสดงชื่อ ที่อยู่ เบอร์โทรศัพท์ และการศึกษาหรือไม่
-          ที่อยู่และเบอร์โทรศัพท์ไม่แสดงจนกว่าคุณจะเลือกเปิดเอง และเลือกได้ว่าผลงานชิ้นใดแสดงในแฟ้มที่แชร์
+          ในแฟ้มที่แชร์ คุณเลือกได้รายช่องว่าจะแสดงชื่อ อีเมล ที่อยู่ เบอร์โทรศัพท์ และการศึกษาหรือไม่
+          อีเมล ที่อยู่ และเบอร์โทรศัพท์ไม่แสดงจนกว่าคุณจะเลือกเปิดเอง และเลือกได้ว่าผลงานชิ้นใดแสดงในแฟ้มที่แชร์
+          แต่<strong>เกียรติบัตรที่บันทึกบนบล็อกเชนแล้วแสดงในแฟ้มที่แชร์เสมอ</strong> รวมถึงใบที่มาจากผลงานที่คุณไม่ได้เลือกแสดง
         </p>
         <p>
           <strong>ลิงก์แชร์</strong>ผลงานรายชิ้นเปิดได้แม้แฟ้มเป็น “เฉพาะฉัน” ใครที่มีลิงก์ก็เปิดไฟล์นั้นได้จนกว่าลิงก์จะหมดอายุ (7 วัน 30 วัน หรือไม่หมดอายุตามที่คุณเลือก)
@@ -242,7 +239,6 @@ const PRIVACY: Section[] = [
           <li><strong>Cloudflare Turnstile</strong>: กันโปรแกรมอัตโนมัติในหน้าสมัคร เข้าสู่ระบบ ลืมรหัสผ่าน และตรวจสอบเกียรติบัตร (ประมวลผลหมายเลข IP และข้อมูลเบราว์เซอร์)</li>
           <li><strong>Google (Gmail)</strong>: ส่งอีเมลรหัสยืนยัน 6 หลักและอีเมลเกี่ยวกับบัญชี</li>
           <li><strong>Resend</strong>: ส่งอีเมลแจ้งเตือน เช่น ได้รับเกียรติบัตร</li>
-          <li><strong>Google Fonts</strong>: ให้บริการฟอนต์ของเว็บไซต์ (ได้รับหมายเลข IP ของเบราว์เซอร์)</li>
         </Bullets>
         <p>
           เซิร์ฟเวอร์ของผู้ให้บริการเหล่านี้อาจตั้งอยู่นอกประเทศไทย การส่งข้อมูลไปต่างประเทศทำเท่าที่จำเป็นต่อการให้บริการตามที่คุณขอ
@@ -261,7 +257,7 @@ const PRIVACY: Section[] = [
           <li><strong>การเข้าสู่ระบบ</strong>: โทเค็นการเข้าสู่ระบบ เพื่อให้คุณไม่ต้องเข้าสู่ระบบใหม่ทุกหน้า (ลบเมื่อออกจากระบบ)</li>
           <li><strong>ตัวจับเวลาไม่ใช้งาน</strong>: เวลาที่ใช้งานล่าสุด เพื่อออกจากระบบให้อัตโนมัติเมื่อไม่ใช้งาน 15 นาที</li>
           <li><strong>ฉบับร่างของฟอร์มสมัคร</strong>: ข้อมูลที่กรอกค้างไว้ในแท็บนั้น (<strong>ไม่เก็บรหัสผ่าน</strong>) หายเมื่อปิดแท็บ</li>
-          <li><strong>การตั้งค่าหน้าจอ</strong>: เช่น การย่อแถบเมนู และโหมดเดโม</li>
+          <li><strong>การตั้งค่าหน้าจอ</strong>: เช่น การย่อแถบเมนู ธีมที่เลือก และโหมดเดโม</li>
         </Bullets>
         <p>Cloudflare Turnstile อาจเก็บข้อมูลของตนเองในเบราว์เซอร์เพื่อแยกคนออกจากโปรแกรมอัตโนมัติ หากปิดการเก็บข้อมูลในเบราว์เซอร์ บางส่วนของระบบ เช่น การเข้าสู่ระบบ จะใช้งานไม่ได้</p>
       </>
@@ -294,6 +290,7 @@ const PRIVACY: Section[] = [
         <li>จำกัดการลองรหัสผ่านผิด และออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน 15 นาที</li>
         <li>ตรวจชนิดและเนื้อไฟล์ก่อนเก็บ และปฏิเสธ PDF ที่มีโค้ดทำงานอัตโนมัติ</li>
         <li>กุญแจของกระเป๋าดิจิทัลระบบเก็บเฉพาะฝั่งเซิร์ฟเวอร์ ไม่ส่งถึงเบราว์เซอร์</li>
+        <li>ถ้าข้อมูลส่วนบุคคลรั่วไหล ผู้ให้บริการจะแจ้งสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคลภายใน 72 ชั่วโมงนับแต่ทราบเหตุตามที่กฎหมายกำหนด และแจ้งคุณโดยเร็วถ้าเหตุนั้นมีความเสี่ยงสูงต่อคุณ</li>
       </Bullets>
     ),
   },
@@ -314,7 +311,7 @@ const PRIVACY: Section[] = [
         <p>
           วิธีใช้สิทธิ: แก้ไขข้อมูลและความเป็นส่วนตัวได้ที่หน้าข้อมูลส่วนตัว
           ส่งออกข้อมูลของคุณและลบบัญชีได้ที่หน้า <Link to="/me/settings" className="font-medium underline">ตั้งค่า</Link> (ต้องเข้าสู่ระบบ)
-          เรื่องอื่นหรือถ้าเข้าบัญชีไม่ได้ ติดต่อ <Fill>{CONTACT_EMAIL}</Fill> ผู้ให้บริการจะตอบภายใน 30 วัน
+          เรื่องอื่นหรือถ้าเข้าบัญชีไม่ได้ ติดต่อตาม<a href="#contact" className="font-medium underline">ช่องทางท้ายหน้านี้</a> ผู้ให้บริการจะตอบภายใน 30 วัน
           และอาจขอให้ยืนยันตัวตนก่อนดำเนินการ
         </p>
         <p>
@@ -361,7 +358,7 @@ const TERMS: Section[] = [
     title: 'การยอมรับเงื่อนไข',
     body: (
       <p>
-        เงื่อนไขนี้ใช้กับการใช้งาน CertChain ทั้งหมด ซึ่งให้บริการโดย <Fill>{CONTROLLER}</Fill> (“ผู้ให้บริการ”)
+        เงื่อนไขนี้ใช้กับการใช้งาน CertChain ทั้งหมด ซึ่งให้บริการโดย{CONTROLLER} (“ผู้ให้บริการ”)
         การสมัครบัญชีหรือใช้งานเว็บไซต์ถือว่าคุณยอมรับเงื่อนไขนี้และ{' '}
         <Link to="/privacy" className="font-medium underline">นโยบายความเป็นส่วนตัว</Link> ถ้าไม่ยอมรับ โปรดอย่าใช้งาน
       </p>
@@ -538,7 +535,7 @@ const TERMS: Section[] = [
 
 export function PrivacyPage() {
   return (
-    <LegalDocument revised={PRIVACY_REVISED}
+    <LegalDocument
       title="นโยบายความเป็นส่วนตัว"
       intro="นโยบายนี้อธิบายว่า CertChain เก็บข้อมูลอะไรของคุณ ใช้ทำอะไร ใครเห็นได้ ข้อมูลส่วนไหนลบไม่ได้เพราะอยู่บนบล็อกเชน และคุณใช้สิทธิของคุณได้อย่างไร"
       sections={PRIVACY}

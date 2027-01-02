@@ -10,29 +10,79 @@
   unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
 @font-face { font-family: "Noto Sans Thai"; font-style: normal; font-weight: 400 600; font-display: swap; src: url("./assets/fonts/noto-sans-thai-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("./assets/fonts/space-grotesk-latin-ext.woff2") format("woff2");
+@font-face { font-family: "Instrument Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("./assets/fonts/instrument-sans-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("./assets/fonts/space-grotesk-latin.woff2") format("woff2");
+@font-face { font-family: "Instrument Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("./assets/fonts/instrument-sans-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Logo and large numerals only (DESIGN_SYSTEM §3): it has no Thai. */
+@font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url("./assets/fonts/instrument-serif-latin-italic.woff2") format("woff2"); }
 
-/* DESIGN_SYSTEM.md §2 — the only place colour values live (Positivus world, D-037) */
+/* DESIGN_SYSTEM.md §2: the only place colour values live (the owner's five colours, teal acts and labels, blue is "verified": D-088). theme.test.ts checks every pair. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --surface: #EFF5F9;       /* page ground */
+  --paper: #FFFFFF;         /* cards, tables, inputs */
+  --surface-sunk: #DEE9EE;
+  --ink: #003338;
+  --ink-soft: #4D585E;      /* not on brand: under 4.5:1 there */
+  --muted: #4D585E;
+  --rule: #D0DCE2;          /* dividers */
+  --field: #74747A;         /* input and control borders */
+  --primary: #018076;
+  --primary-hover: #004146;
+  --on-primary: #FFFFFF;
+  --brand: #03BFB5;         /* heading bands, the chosen item of the drawer */
+  --picked: #D2F1EE;        /* ticked rows */
+  --seal: #1A5F9E;          /* verified */
+  --amber: #8A5300;
+  --void: #A3182C;
+  --on-void: #FFFFFF;
+  --focus: #003338;
+  --focus-gap: #FFFFFF;
+  --sweep: rgb(255 255 255 / 0.6); /* the light that crosses a skeleton */
+  --shadow-soft: 0 1px 2px rgb(0 65 70 / 0.07), 0 8px 24px rgb(0 65 70 / 0.08);
+}
+/* Screen only, so a page printed from the dark theme comes out light. */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #021B1E;
+    --paper: #06292D;
+    --surface-sunk: #0E383D;
+    --ink: #EFF5F9;
+    --ink-soft: #B2BCC1;
+    --muted: #B2BCC1;
+    --rule: #1D484E;
+    --field: #949398;
+    --primary: #03BFB5;
+    --primary-hover: #5ADAD3;
+    --on-primary: #002A2D;
+    --brand: #01706A;
+    --picked: #0B4A4E;
+    --seal: #6FC3FF;
+    --amber: #F5C669;
+    --void: #FFA3A3;
+    --on-void: #3D0710;
+    --focus: #EFF5F9;
+    --focus-gap: #021B1E;
+    --sweep: rgb(255 255 255 / 0.1);
+    --shadow-soft: 0 8px 24px rgb(0 0 0 / 0.28);
+  }
+}
+/* The same in both themes. */
 :root {
-  --paper: #FFFFFF;        /* page ground */
-  --surface: #F3F3F3;      /* Positivus Grey: cards, panels */
-  --surface-sunk: #E7E7E7; /* dropzones, zebra rows */
-  --ink: #191A23;          /* Positivus Dark: text, borders, block shadow, primary button */
-  --ink-soft: #3A3B45;
-  --muted: #6B6C76;        /* >= 4.5:1 on white and on Grey */
-  --rule: #191A23;         /* borders are ink in this world */
-  --brand: #B9FF66;        /* Positivus Green: heading labels, highlights, feature fields. Never text on white. */
+  --deep: #004146;          /* large dark areas: drawer, footer, cover band */
   --on-dark: #FFFFFF;
-  --seal: #1B6B3A;         /* verified only; deep green so it never reads as the brand lime */
-  --void: #8C1D2E;
-  --amber: #A66A15;
-  --focus: #191A23;
-  --r-sm: 7px;             /* labels, tags */
-  --r-md: 14px;            /* buttons, inputs */
-  --r-lg: clamp(24px, 3.2vw, 45px); /* cards */
+  --mint: #03BFB5;          /* accent on deep */
+  --veil: rgb(0 27 30 / 0.55);
+  --shine: rgb(255 255 255 / 0.4); /* the light that runs along a bar at work; white, mint would look like more work done */
+  --album-1: #03BFB5; --album-1-ink: #003338;
+  --album-2: #C3EDEA; --album-2-ink: #003338;
+  --album-3: #004146; --album-3-ink: #FFFFFF;
+  --album-4: #018076; --album-4-ink: #FFFFFF;
+  --r-sm: 8px;
+  --r-md: 12px;             /* inputs; buttons are capsules */
+  --r-lg: 18px;             /* cards */
 }
 
 @theme inline {
@@ -49,12 +99,23 @@
   --color-focus: var(--focus);
   --color-brand: var(--brand);
   --color-on-dark: var(--on-dark);
+  --color-field: var(--field);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-picked: var(--picked);
+  --color-on-void: var(--on-void);
+  --color-deep: var(--deep);
+  --color-mint: var(--mint);
+  --color-veil: var(--veil);
+  --shadow-card: 0 0 0 1px var(--rule), var(--shadow-soft);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
-  /* Space Grotesk has no Thai glyphs: Thai falls through to Noto Sans Thai per character */
-  --font-display: "Space Grotesk", "Noto Sans Thai", system-ui, sans-serif;
-  --font-sans: "Space Grotesk", "Noto Sans Thai", system-ui, sans-serif;
+  /* Instrument Sans has no Thai glyphs: Thai falls through to Noto Sans Thai per character */
+  --font-display: "Instrument Sans", "Noto Sans Thai", system-ui, sans-serif;
+  --font-sans: "Instrument Sans", "Noto Sans Thai", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   /* DESIGN_SYSTEM §7.1: Tailwind's text-* sizes carry their own line-height (sm 1.43, lg 1.56);
      Thai needs ≥ 1.65 for body sizes. xl and up are heading sizes: they follow --leading-heading. */
@@ -71,14 +132,12 @@
   /* DESIGN_SYSTEM §3: heading line-height (D-065). Noto Sans Thai ink reaches 1.02em above the baseline (tone mark on an
      upper vowel) and up to 0.44em below it (ฎู/ฏู), so 1.5 is the smallest pitch where two heading lines never touch. */
   --leading-heading: 1.5;
-  /* Positivus card: 1px ink border drawn as a ring + solid block shadow 5px down */
-  --shadow-card: 0 0 0 1px var(--ink), 0 5px 0 1px var(--ink);
-  --shadow-press: 0 0 0 1px var(--ink), 0 2px 0 1px var(--ink);
 }
 
 html {
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
+  accent-color: var(--primary); /* checkboxes and radios; blue by default */
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.65;
@@ -86,13 +145,23 @@ html {
   overflow-wrap: break-word;
   line-break: normal;
 }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus-gap); }
 :root { --demo-h: 0px; }
 @media (min-width: 768px) { :root:has([data-demo-banner]) { --demo-h: 3rem; } }
+/* The institution's phone menu (ZoneTabs): what sticks to the bottom stays above it, and so does a focused control. */
+@media (max-width: 767px) { :root:has([data-bottom-bar]) { --bar-h: calc(4rem + env(safe-area-inset-bottom)); scroll-padding-bottom: var(--bar-h); } }
 p, li { text-wrap: pretty; }
-.on-dark :focus-visible { outline-color: var(--brand); }
-/* Headings that receive focus programmatically (wizard steps, route changes) are not controls. */
-[tabindex="-1"]:focus { outline: none; }
+.on-dark :focus-visible { outline-color: var(--mint); box-shadow: 0 0 0 3px var(--deep); }
+/* Headings that receive focus programmatically (wizard steps, route changes) are not controls: no ring, neither outline
+   nor gap. A control with tabindex -1 (a tab that is not selected) keeps both. Outranks .on-dark :focus-visible above. */
+[tabindex="-1"]:not(a, button, input, select, textarea):focus { outline: none; box-shadow: none; }
+/* A field reached with the keyboard must not end up behind the buttons at the bottom (StickyActions). */
+:root:has([data-sticky-actions]) { scroll-padding-bottom: calc(var(--bar-h, 0px) + 6rem); }
+/* Nor behind the header that stays at the top, on the way back up (ZoneLayout). */
+:root:has([data-sticky-header]) { scroll-padding-top: 5rem; }
+/* Nor behind the bar with the count (DocumentsPage). Only while the focus is after that bar: a button in it must not move the page.
+   Not scroll-margin on the controls: Chromium 143 does not use it for the focus. */
+:root:has([data-picking-bar] ~ :not(dialog):focus-within) { scroll-padding-top: 19rem; }
 ::selection { background: var(--brand); color: var(--ink); }
 body { font-size: 1rem; }
 @media (min-width: 768px) { body { font-size: 1.125rem; } }
@@ -102,10 +171,10 @@ body { font-size: 1rem; }
   h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
 }
 a { text-underline-offset: 4px; }
-html { caret-color: var(--ink); scrollbar-color: var(--ink) var(--paper); }
+html { caret-color: var(--ink); scrollbar-color: var(--field) var(--surface); }
 ::-webkit-scrollbar { width: 12px; height: 12px; }
-::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--paper); border-radius: 999px; }
-::-webkit-scrollbar-track { background: var(--paper); }
+::-webkit-scrollbar-thumb { background: var(--field); border: 3px solid var(--surface); border-radius: 999px; }
+::-webkit-scrollbar-track { background: var(--surface); }
 .tabular, td, dd { font-variant-numeric: tabular-nums; }
 ::placeholder { color: var(--ink-soft); opacity: 1; }
 input { text-overflow: ellipsis; } /* a placeholder too long for a phone ends in … instead of half a letter */
@@ -119,25 +188,16 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   from { opacity: 0; transform: translate3d(0, 10px, 0); filter: blur(4px); }
   to { opacity: 1; transform: none; filter: none; }
 }
-.animate-enter { animation: enter 380ms var(--ease-out) both; }
+.animate-enter { isolation: isolate; animation: enter 380ms var(--ease-out) backwards; } /* not `both`: a held transform stops the light of the skeletons from crossing the page as one */
 
-/* Card grids arrive as a list: capped stagger (6 steps, 240 ms total) so long lists never wait. */
-.stagger > * { animation: rise 420ms var(--ease-out) both; }
-.stagger > :nth-child(2) { animation-delay: 40ms; }
-.stagger > :nth-child(3) { animation-delay: 80ms; }
-.stagger > :nth-child(4) { animation-delay: 120ms; }
-.stagger > :nth-child(5) { animation-delay: 160ms; }
-.stagger > :nth-child(6) { animation-delay: 200ms; }
-.stagger > :nth-child(n + 7) { animation-delay: 240ms; }
-/* Pointer tilt (D-066): composes with the hover lift, since Tailwind's translate-* uses the separate `translate` property.
-   The spotlight is a brand-tinted glow that follows the pointer; pointer-events none so links stay clickable. */
-.tilt { position: relative; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 300ms var(--ease-out), translate 150ms ease-out, box-shadow 150ms ease-out; }
-.tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--brand) 20%, transparent), transparent 65%);
-  transition: opacity 200ms ease-out; }
-@media (hover: hover) { .tilt:hover::after { opacity: 1; } }
-
+/* Lists, table rows and card grids arrive one after the other: capped stagger (6 steps, all there after 480 ms) so long lists never wait. */
+.stagger > * { animation: rise 300ms var(--ease-out) backwards; }
+.stagger > :nth-child(2) { animation-delay: 30ms; }
+.stagger > :nth-child(3) { animation-delay: 60ms; }
+.stagger > :nth-child(4) { animation-delay: 90ms; }
+.stagger > :nth-child(5) { animation-delay: 120ms; }
+.stagger > :nth-child(6) { animation-delay: 150ms; }
+.stagger > :nth-child(n + 7) { animation-delay: 180ms; }
 /* Account card grows out of the avatar it belongs to. */
 @keyframes popover-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
 .animate-popover { transform-origin: top right; animation: popover-in 220ms var(--ease-out) both; }
@@ -166,34 +226,14 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 @keyframes pulse-ok { from { box-shadow: 0 0 0 0 color-mix(in oklab, var(--seal) 55%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
 .pulse-ok { animation: pulse-ok 600ms var(--ease-out); }
 
-/* Sidebar: the lime "you are here" pill glides between menu items (View Transitions; the page itself uses .animate-enter). */
+/* Sidebar: the brand "you are here" pill glides between menu items (View Transitions; the page itself uses .animate-enter). */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-group(nav-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
 ::view-transition-old(nav-pill) { animation: none; opacity: 0; }
 ::view-transition-new(nav-pill) { animation: none; }
-/* PillTabs (D-066): the lime fill glides between tabs with the same curve as the sidebar pill. */
+/* PillTabs (D-066): the brand fill glides between tabs with the same curve as the sidebar pill. */
 .tab-pill { view-transition-class: tab-pill; }
 ::view-transition-group(*.tab-pill) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
-
-/* Home demo (D-072). 3D press: a chip stands on a 3px block shadow and the chosen one sits pressed into it;
-   segment slide: one lime block (.seal-mark) glides to the chosen chip; .seal-timer runs out before the next status. */
-.chip-press { box-shadow: 0 0 0 1px var(--ink), 0 3px 0 1px var(--ink); background: var(--paper);
-  transition: translate 180ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color 150ms ease-out; }
-@media (hover: hover) { .chip-press:hover:not([aria-pressed="true"]) { background: var(--surface); } }
-.chip-press:active { translate: 0 2px; box-shadow: 0 0 0 1px var(--ink), 0 1px 0 1px var(--ink); }
-.chip-press[aria-pressed="true"] { translate: 0 3px; box-shadow: 0 0 0 1px var(--ink); background: transparent; }
-.seal-mark { transition: transform 420ms var(--ease-out), width 420ms var(--ease-out); }
-@keyframes seal-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.seal-timer { opacity: 0.35; animation-name: seal-timer; animation-timing-function: linear; animation-fill-mode: forwards; }
-
-/* Text roll (D-072): on hover the label rolls up and an identical copy with an arrow rolls in from below. */
-.roll { display: inline-grid; justify-items: center; overflow: hidden; } /* the arrow copy is wider: keep the resting label centred */
-.roll > * { grid-area: 1 / 1; transition: transform 420ms var(--ease-out); }
-.roll > * + * { transform: translate3d(0, 110%, 0); }
-@media (hover: hover) {
-  :is(a, button):hover > .roll > :first-child { transform: translate3d(0, -110%, 0); }
-  :is(a, button):hover > .roll > * + * { transform: none; }
-}
 
 /* Menu button (D-072): the three bars fold into an X while the drawer is open. */
 .burger line { transform-box: view-box; transition: transform 300ms var(--ease-out), opacity 150ms ease-out; }
@@ -203,45 +243,74 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 [aria-expanded="true"] > .burger line:nth-child(2) { opacity: 0; }
 [aria-expanded="true"] > .burger line:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
-/* Sign-in / sign-up popup: compositor-only (transform + opacity) so it holds 60 fps; no backdrop blur. */
+/* Dialog: compositor-only (transform + opacity) so it holds 60 fps; no backdrop blur. */
 @keyframes pop-in { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.965); } to { opacity: 1; transform: none; } }
-@keyframes pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.98); } }
 @keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes veil-out { from { opacity: 1; } to { opacity: 0; } }
 .auth-pop[open] { animation: pop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; backface-visibility: hidden; }
 .auth-pop[open]::backdrop { animation: veil-in 280ms var(--ease-out) both; }
-.auth-pop[data-closing] { animation: pop-out 180ms cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
-.auth-pop[data-closing]::backdrop { animation: veil-out 180ms ease-in both; }
-/* Inside the popup: the form rises in a short stagger. */
 @keyframes rise { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
-.auth-pop[open] .auth-stagger > * { animation: rise 480ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.auth-pop[open] .auth-stagger > :nth-child(2) { animation-delay: 70ms; }
-.auth-pop[open] .auth-stagger > :nth-child(3) { animation-delay: 130ms; }
-.auth-pop[open] .auth-stagger > :nth-child(4) { animation-delay: 190ms; }
-.auth-pop[open] .auth-stagger > :nth-child(5) { animation-delay: 250ms; }
 
-/* Shoppe layout (D-064): inside the sign-in / sign-up popup only (.auth-card, not the shared Dialog which also has .auth-pop),
-   text fields and buttons are pills. Unlayered, so it wins over the Tailwind utilities on the shared TextField / Button.
-   OTP digit boxes (inputmode numeric) stay square; checkbox / radio are excluded. */
-.auth-card input:not([type="checkbox"]):not([type="radio"]):not([inputmode="numeric"]) { border-radius: 9999px; background: var(--surface); }
-.auth-card input + button { border-radius: 9999px; }
-.auth-card [data-button] { border-radius: 9999px; min-height: 3.5rem; }
+/* The side panel (Dialog `side`) slides in from the right instead of popping. */
+@keyframes panel-in { from { opacity: 0; transform: translate3d(32px, 0, 0); } to { opacity: 1; transform: none; } }
+.side-panel[open] { animation-name: panel-in; }
+
+/* Some status and soft colours are too weak on a ticked row: symbol and word still tell the status (DESIGN_SYSTEM §2). */
+[data-picked] :is(.text-seal, .text-amber, .text-void, .text-ink-soft, .text-muted), [data-picked] td::before { color: inherit; } /* ::before: the labels of a stacked row */
 
 /* Wizard: each new step fades and slides in (compositor-only). */
 @keyframes step-in { from { opacity: 0; transform: translate3d(14px, 0, 0); } to { opacity: 1; transform: none; } }
 .animate-step { animation: step-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 /* Skeleton (web-quality #1): shown only when loading takes > 200 ms, so fast loads never flash it.
-   A soft light sweep; reduced motion keeps the flat block. */
+   One band of light crosses the whole page (`fixed`: every block shows its part of the same picture; iOS sweeps each block by itself).
+   Reduced motion keeps the flat block. */
 @keyframes skel-show { to { opacity: 1; } }
-@keyframes skel-sweep { from { transform: translate3d(-100%, 0, 0); } to { transform: translate3d(100%, 0, 0); } }
+@keyframes skel-sweep { from { background-position: -100vw 0; } to { background-position: 100vw 0; } }
 .skeleton { opacity: 0; animation: skel-show 160ms ease-out 200ms forwards; }
-.skel-block { position: relative; overflow: hidden; background: var(--surface-sunk); }
-.skel-block::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
-  animation: skel-sweep 1.4s ease-in-out infinite;
+.skel-block {
+  background: linear-gradient(100deg, transparent 30%, var(--sweep) 50%, transparent 70%) -100vw 0 / 100vw 100vh no-repeat fixed var(--surface-sunk);
+  animation: skel-sweep 1.6s ease-in-out infinite;
 }
+.skeleton.skel-block { animation: skel-show 160ms ease-out 200ms forwards, skel-sweep 1.6s ease-in-out infinite; }
+
+/* Loading sign of a page (D-092): the mark draws itself, the C with its two ends and then the tick, lets go and begins again.
+   `#boot` is in index.html and stands for the whole window: before the app has started, and while FullPageLoading waits. */
+#boot { display: none; position: fixed; inset: 0; place-items: center; pointer-events: none; }
+#root:empty + #boot { display: grid; }
+#root:has([data-page-loading]) + #boot { display: grid; }
+@keyframes mark-line { 0% { stroke-dashoffset: 1.1; opacity: 1; } 38%, 82% { stroke-dashoffset: 0; opacity: 1; } 96%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes mark-tick { 0%, 46% { stroke-dashoffset: 1.1; opacity: 1; } 62%, 82% { stroke-dashoffset: 0; opacity: 1; } 96%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes mark-start { 0% { opacity: 0; } 5%, 82% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes mark-end { 0%, 34% { opacity: 0; } 40%, 82% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes breathe { 50% { opacity: 0.4; } }
+.mark-draw path { stroke-dasharray: 1 1.2; animation: mark-line 1.8s ease-in-out infinite; }
+.mark-draw path:last-of-type { animation-name: mark-tick; }
+.mark-draw circle { animation: mark-start 1.8s linear infinite; }
+.mark-draw circle:last-of-type { animation-name: mark-end; }
+
+/* Work that takes a while (D-092): the blocks of a chain light up in turn (Chain.tsx), and a band of light crosses a progress bar
+   that may stand still for half a minute. `chain-broken`: something could not be loaded, the loose block drops once. */
+@keyframes chain-lit { 0%, 100% { opacity: 0; } 25%, 60% { opacity: 1; } }
+.chain-lit { fill: var(--mint); opacity: 0; animation: chain-lit 1.5s ease-in-out infinite; }
+.chain-lit:nth-of-type(2) { animation-delay: 200ms; }
+.chain-lit:nth-of-type(3) { animation-delay: 400ms; }
+@keyframes chain-drop { from { transform: none; } }
+.chain-loose { transform-box: fill-box; transform-origin: left center; transform: rotate(18deg); animation: chain-drop 400ms var(--ease-out) 150ms backwards; }
+@keyframes bar-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+[role="progressbar"][data-running]::after {
+  content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 25%, var(--shine), transparent 75%);
+  animation: bar-sweep 1.6s ease-in-out infinite;
+}
+
+/* Done, failed, nothing here (D-092): the sign draws itself once, a sheet comes out of the empty folder, the bars of a chart grow. */
+@keyframes draw-in { from { stroke-dashoffset: 1.1; } to { stroke-dashoffset: 0; } }
+.draw-in path { stroke-dasharray: 1 1.2; animation: draw-in 320ms ease-out 80ms backwards; }
+@keyframes sheet-up { from { transform: translateY(16px); } to { transform: none; } }
+.sheet-up { animation: sheet-up 400ms var(--ease-out) 120ms backwards; }
+@keyframes bar-up { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes bar-across { from { transform: scaleX(0); } to { transform: none; } }
+.bar-up { transform-origin: bottom; animation: bar-up 400ms var(--ease-out) backwards; }
+.bar-across { transform-origin: left; animation: bar-across 400ms var(--ease-out) backwards; }
 
 /* Top loading bar (TopProgress): creeps to 90% while busy, completes and fades when done. */
 @keyframes top-progress-run { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
@@ -256,8 +325,8 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 @media (prefers-reduced-motion: reduce) {
   @keyframes enter { from { opacity: 0; } to { opacity: 1; } }
   @keyframes pop-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes pop-out { from { opacity: 1; } to { opacity: 0; } }
   @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes panel-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes step-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes popover-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes toast-in { from { opacity: 0; } to { opacity: 1; } }
@@ -267,16 +336,17 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   .spinner { animation-duration: 1.6s; }
   ::view-transition-group(nav-pill) { animation: none; }
   ::view-transition-group(*.tab-pill) { animation: none; }
-  .skel-block::after { animation: none; display: none; }
+  .skel-block { animation: none; background-image: none; }
+  .skeleton.skel-block { animation: skel-show 160ms ease-out 200ms forwards; }
+  .mark-draw { animation: breathe 1.8s ease-in-out infinite; }
+  .mark-draw * { animation: none !important; stroke-dasharray: none !important; }
+  .chain-loose, .draw-in path, .sheet-up, .bar-up, .bar-across { animation: none; }
+  .draw-in path { stroke-dasharray: none; }
+  [role="progressbar"][data-running]::after { animation: none; display: none; }
   .top-progress[data-phase="run"] { animation: none; transform: scaleX(1); opacity: 0.6; }
   *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; }
   :active { scale: none !important; }
-  .tilt { transform: none; }
-  .seal-timer { animation: none; }
-  .roll > * + * { display: none; }
-  .roll > :first-child { transform: none !important; }
   .ripple { display: none; }
-  .tilt::after { display: none; }
 }
 
 /* Print (DESIGN_SYSTEM §8): a verify result printed as evidence — no navigation, plain paper, technical details open
@@ -284,10 +354,10 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 @media print {
   @page { margin: 16mm; }
   html, body { background: var(--paper); color: var(--ink); }
-  .shadow-card { box-shadow: none; border: 1px solid var(--ink); }
+  .shadow-card { box-shadow: none; border: 1px solid var(--rule); }
   .on-dark { background: var(--paper) !important; color: var(--ink) !important; }
   .on-dark *, .on-dark a { color: var(--ink) !important; }
-  .animate-enter, .skeleton { animation: none !important; opacity: 1 !important; }
+  .animate-enter, .stagger > *, .skeleton { animation: none !important; opacity: 1 !important; }
   details > summary span { display: none; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 12px; word-break: break-all; }
 }

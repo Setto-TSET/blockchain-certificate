@@ -36,7 +36,7 @@ describe('RegisterPage', () => {
     expect(signUp).toHaveBeenCalledWith({
       email: 'thanakorn@example.com',
       password: 'secret123',
-      meta: { role: 'learner', first_name: 'ธนกร', last_name: 'ศรีวัฒน์', university: undefined, consent_version: 'v2' },
+      meta: { role: 'learner', first_name: 'ธนกร', last_name: 'ศรีวัฒน์', university: undefined, consent_version: 'v3' },
     })
     await verify(user)
     expect(verifySignupOtp).toHaveBeenCalledWith('thanakorn@example.com', '123456')
@@ -74,6 +74,24 @@ describe('RegisterPage', () => {
     await user.click(screen.getByRole('button', { name: 'ลงทะเบียน' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('รหัสผ่านทั้งสองช่องไม่ตรงกัน')
     expect(signUp).not.toHaveBeenCalled()
+  })
+
+  it('keeps the keyboard in the form after changing the kind of account: the step heading takes it, as on a first load', async () => {
+    const user = userEvent.setup()
+    renderAt('/register')
+    expect(screen.getByRole('heading', { name: 'กรอกข้อมูล' })).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'ลงทะเบียนสถาบัน' }))
+    expect(screen.getByLabelText('ชื่อสถาบัน')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'กรอกข้อมูล' })).toHaveFocus()
+  })
+
+  it('focuses the saved draft question after changing to a kind that has a draft', async () => {
+    sessionStorage.setItem('register-draft-institution', JSON.stringify({ index: 0, data: { institution_name: 'ก' } }))
+    const user = userEvent.setup()
+    renderAt('/register')
+    await user.click(screen.getByRole('link', { name: 'ลงทะเบียนสถาบัน' }))
+    expect(screen.getByRole('heading', { name: 'มีข้อมูลที่กรอกค้างไว้' })).toHaveFocus()
+    sessionStorage.removeItem('register-draft-institution')
   })
 
   it('never stores passwords in the draft', async () => {

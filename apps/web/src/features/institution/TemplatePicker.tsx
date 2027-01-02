@@ -9,7 +9,7 @@ import { TemplateThumb } from './templateLook'
 export type { TemplateChoice } from './templateChoice'
 
 /**
- * "ให้ระบบสร้างเกียรติบัตร" (D-050): pick a แม่แบบเกียรติบัตร, optional ผู้ลงนาม, and a watermarked preview from the API
+ * แม่แบบสำเร็จรูป (D-050): pick a แม่แบบเกียรติบัตร, optional ผู้ลงนาม, and a watermarked preview from the API
  * (same renderer as the real file, with the institution's name and logo).
  */
 export function TemplatePicker({ instId, value, onChange, recipient, activity }: {
@@ -35,11 +35,11 @@ export function TemplatePicker({ instId, value, onChange, recipient, activity }:
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-md bg-paper p-4">
+    <div className="flex flex-col gap-4">
       <div role="radiogroup" aria-label="แม่แบบเกียรติบัตร" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {CERT_TEMPLATES.map((t) => (
           <button key={t} type="button" role="radio" aria-checked={value.template === t} onClick={() => set({ template: t })}
-            className="flex flex-col gap-2 rounded-md border border-rule bg-surface p-2 text-left transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-ink aria-checked:shadow-[0_0_0_2px_var(--color-brand)]">
+            className="flex flex-col gap-2 rounded-md border border-rule bg-surface p-2 text-left transition-[border-color,box-shadow] duration-150 hover:border-ink aria-checked:border-primary aria-checked:shadow-[0_0_0_2px_var(--color-primary)]">
             <TemplateThumb t={t} />
             <span className="font-medium leading-snug">{TEMPLATE_LABEL[t].title}</span>
             <span className="leading-relaxed text-ink-soft">{TEMPLATE_LABEL[t].desc}</span>

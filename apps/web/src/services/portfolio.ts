@@ -16,7 +16,9 @@ export type PortfolioItem = {
   certificate?: AnchoredCert | null
 }
 export type AnchoredCert = { id: string; cert_uid: string; status: CertStatus; ipfs_cid: string | null; tx_hash_issue: string | null; doc_hash: string }
-export type ReceivedCert = { id: string; activity_name: string; status: CertStatus; issued_at: string | null; institution_name: string; ipfs_cid?: string | null; cert_uid?: string | null; mime_type?: string | null }
+export type ReceivedCert = { id: string; activity_name: string; status: CertStatus; issued_at: string | null; institution_name: string; ipfs_cid?: string | null; cert_uid?: string | null; mime_type?: string | null
+  created_at?: string | null; revoked_at?: string | null; revoke_reason?: string | null
+}
 
 export function uploadPortfolioFile(file: File, title: string, onProgress?: (pct: number) => void): Promise<Result<{ id: string; path: string }>> {
   if (DEMO) return demo.uploadPortfolioFile(file, title, onProgress)
@@ -44,7 +46,7 @@ export async function listReceived(userId: string): Promise<ReceivedCert[]> {
   if (DEMO) return demo.listReceived()
   const { data, error } = await supabase
     .from('certificates')
-    .select('id, activity_name, status, issued_at, ipfs_cid, cert_uid, mime_type, institutions(name)')
+    .select('id, activity_name, status, issued_at, ipfs_cid, cert_uid, mime_type, created_at, revoked_at, revoke_reason, institutions(name)')
     .eq('student_id', userId)
     .order('issued_at', { ascending: false })
   if (error) throw error

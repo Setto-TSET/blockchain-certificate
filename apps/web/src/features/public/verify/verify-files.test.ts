@@ -1,8 +1,8 @@
-import { codeAreas } from './template'
+import { codeAreas, FIELDS, printedFields } from './template'
 import { describe, expect, it, vi } from 'vitest'
 import { zipSync } from 'fflate'
 import type { VerifyResult } from '../../../services/verify'
-import { affineFrom3, bestShift, compareImages, shift, type Gray, type ImageCompare } from './image'
+import { affineFrom3, bestShift, blur, compareImages, shift, type Gray, type ImageCompare } from './image'
 import { intake, IntakeError, LIMITS, sniff } from './intake'
 import { compareText, idFromText, normalizeThai } from './text'
 import { decide } from './verdict'
@@ -63,11 +63,13 @@ describe('text', () => {
   })
 })
 
-// A synthetic "certificate": white page with dark bars where text would be.
-function page(w = 160, h = 120, bars: [number, number, number, number][] = [[20, 20, 120, 8], [30, 50, 100, 10], [20, 80, 80, 6]]): Gray {
+// A synthetic "certificate": lines of small dark blocks on white paper, about as big as the strokes of the template.
+const LINES: [number, number, number, number][] = [[40, 40, 240, 20], [60, 100, 200, 20], [40, 160, 160, 15]]
+const inked = (cx: number, cy: number) => (cx * 7 + cy * 13 + cx * cy * 5) % 11 < 5
+function page(lines = LINES, w = 320, h = 240): Gray {
   const px = new Float32Array(w * h).fill(255)
-  for (const [x0, y0, bw, bh] of bars)
-    for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) px[y * w + x] = (x * 7 + y * 3) % 2 ? 20 : 60
+  for (const [x0, y0, bw, bh] of lines)
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) if (inked(Math.floor(x / 4), Math.floor(y / 5))) px[(y0 + y) * w + x0 + x] = 20
   return { w, h, px }
 }
 const draw = (g: Gray, x0: number, y0: number, bw: number, bh: number, v = 0): Gray => {
@@ -75,7 +77,7 @@ const draw = (g: Gray, x0: number, y0: number, bw: number, bh: number, v = 0): G
   for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) px[y * g.w + x] = v
   return { ...g, px }
 }
-const NAME = { name: 'ผู้รับ', box: { x0: 30 / 160, y0: 50 / 120, x1: 130 / 160, y1: 60 / 120 } }
+const NAME = { name: 'ผู้รับ', box: { x0: 54 / 320, y0: 94 / 240, x1: 266 / 320, y1: 126 / 240 } }
 
 describe('image', () => {
   it('identical pages match everywhere', () => {
@@ -86,21 +88,21 @@ describe('image', () => {
   })
 
   it('a signature on blank paper is shown as a difference but does not lower the score', () => {
-    const signed = draw(page(), 100, 95, 40, 3)
+    const signed = draw(page(), 200, 190, 80, 6)
     const r = compareImages(page(), signed, [NAME])
     expect(r.score).toBe(1)
     expect(r.tiles.some((t) => t.differs && !t.content)).toBe(true)
   })
 
   it('a different name fails its field', () => {
-    const forged = draw(draw(page(), 30, 50, 100, 10, 255), 30, 52, 60, 6, 0)
+    const forged = draw(draw(page(), 60, 100, 200, 20, 255), 60, 104, 120, 12, 0)
     const r = compareImages(page(), forged, [NAME])
     expect(r.regions[0]!.ok).toBe(false)
     expect(r.score).toBeLessThan(1)
   })
 
   it('a one-letter change inside a field fails it, though the page score barely moves', () => {
-    const tweaked = draw(page(), 70, 51, 4, 4, 255) // a small white patch inside the name bar
+    const tweaked = draw(page(), 140, 100, 8, 10, 255) // two blocks of the name rubbed out
     const r = compareImages(page(), tweaked, [NAME])
     expect(r.regions[0]!.ok).toBe(false)
   })
@@ -108,6 +110,17 @@ describe('image', () => {
   it('a field shifted by a pixel or two as a whole still passes', () => {
     const r = compareImages(page(), shift(page(), { x: 2, y: -1 }), [NAME])
     expect(r.regions[0]!.ok).toBe(true)
+  })
+
+  it('a softer copy (shrunk, out of focus) passes; the same softness with a stroke missing does not', () => {
+    expect(compareImages(page(), blur(page(), 1), [NAME]).regions[0]!.ok).toBe(true)
+    expect(compareImages(page(), blur(draw(page(), 140, 100, 8, 10, 255), 1), [NAME]).regions[0]!.ok).toBe(false)
+  })
+
+  it('a field that is blank in the original fails once something is printed there, even at its edge', () => {
+    const blank = page([LINES[0]!])
+    expect(compareImages(blank, blank, [NAME]).regions[0]!.ok).toBe(true)
+    expect(compareImages(blank, page([LINES[0]!, [258, 96, 8, 10]]), [NAME]).regions[0]!.ok).toBe(false)
   })
 
   it('bestShift undoes a small offset', () => {
@@ -130,7 +143,7 @@ describe('image', () => {
 describe('decide', () => {
   const found: VerifyResult = { status: 'verified', chain: { issued_at: '', revoked: false, doc_hash: 'ab' }, certificate: null }
   const none: VerifyResult = { status: 'unverified', chain: null, certificate: null }
-  const img = (score: number, fieldsOk = true): ImageCompare => ({ score, tiles: [], regions: [{ name: 'ผู้รับ', ssim: fieldsOk ? 0.9 : 0.2, ok: fieldsOk }] })
+  const img = (score: number, fieldsOk = true): ImageCompare => ({ score, tiles: [], regions: [{ name: 'ผู้รับ', diff: fieldsOk ? 0.2 : 2, ok: fieldsOk }] })
 
   it('only a hash on chain is the original — whatever the pixels say', () => {
     expect(decide({ byHash: found, byId: null, image: null, text: null })).toBe('original')
@@ -150,6 +163,34 @@ describe('decide', () => {
   it('a copied QR on another certificate is a mismatch: a field differs, or the text differs', () => {
     expect(decide({ byHash: none, byId: found, image: img(0.95, false), text: null })).toBe('mismatch')
     expect(decide({ byHash: none, byId: found, image: img(0.99), text: { equal: false, missing: ['ธนกร ใจดี'] } })).toBe('mismatch')
+  })
+})
+
+describe('printedFields', () => {
+  const line = (text: string, y: number) => ({ text, box: { x0: 0.3, y0: y, x1: 0.8, y1: y + 0.04 } })
+  const cert = { recipient_name: 'ธนกร ใจดี', activity_name: 'ค่ายเขียนโปรแกรม', institution: { name: 'วิทยาลัยเทคโนโลยีตัวอย่าง' } }
+  // The "modern" template: the institution wraps onto two lines, and everything is somewhere else than on "classic".
+  const modern = [
+    line('วิทยาลัยเทคโนโลยีตั', 0.1), line('วอย่าง', 0.15), line('เกียรติบัตร', 0.14), line('ธนกร ใจดี', 0.27), line('ได้เข้าร่วม', 0.41),
+    line('ค่ายเขียนโปรแกรม', 0.46), line('ให้ไว้ ณ วันที่ 16 ตุลาคม 2569', 0.54), line('(รศ.ดร.สมหญิง ใจงาม)', 0.75), line('ตรวจสอบเกียรติบัตรนี้ได้ที่', 0.83),
+    line('https://x.test/verify/00000000-0000-4000-8000-0000000000c1', 0.86), line('รหัสเกียรติบัตร 00000000-0000-4000-8000-0000000000c1', 0.89),
+  ]
+
+  it('takes every line down to the date, and the code, from where this certificate prints them', () => {
+    const f = printedFields(modern, cert)
+    expect(f.map((r) => r.name)).toEqual([
+      'สถาบันผู้ออก', 'สถาบันผู้ออก', 'ข้อความบนเกียรติบัตร', 'ผู้รับ', 'ข้อความบนเกียรติบัตร', 'ชื่อกิจกรรม/หลักสูตร', 'วันที่ออก', 'รหัสเกียรติบัตร',
+    ])
+    expect(f[3]!.box).toEqual(modern[3]!.box)
+  })
+
+  it('still checks the name when its owner hides it', () => {
+    expect(printedFields(modern, { ...cert, recipient_name: null })[3]).toEqual({ name: 'ข้อความบนเกียรติบัตร', box: modern[3]!.box })
+  })
+
+  it('a design of the institution prints only the name: the usual places are checked as well', () => {
+    expect(printedFields([line('ธนกร ใจดี', 0.5)], cert)).toEqual([{ name: 'ผู้รับ', box: line('', 0.5).box }, ...FIELDS])
+    expect(printedFields([], null)).toEqual(FIELDS)
   })
 })
 

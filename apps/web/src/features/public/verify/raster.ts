@@ -6,7 +6,9 @@ import type { Kind } from './intake'
  * pages other than /verify never download it). Everything stays on the device.
  */
 export type Raster = { data: Uint8ClampedArray; width: number; height: number }
-export type Page = { image: Raster; text: string | null }
+/** A run of text of a PDF and where it is printed (fractions of the page). */
+export type TextLine = { text: string; box: Box }
+export type Page = { image: Raster; text: string | null; lines: TextLine[] }
 
 const MAX_SIDE = 2400 // enough for a QR code on a phone photo; bigger only costs time
 export const PDF_WIDTH = 1684 // 2× the template's 842 pt width
@@ -30,7 +32,7 @@ async function decodeImage(bytes: Uint8Array, kind: Exclude<Kind, 'pdf'>): Promi
   const { ctx } = canvas(w, h)
   ctx.drawImage(bmp, 0, 0, w, h)
   bmp.close()
-  return { image: ctx.getImageData(0, 0, w, h), text: null }
+  return { image: ctx.getImageData(0, 0, w, h), text: null, lines: [] }
 }
 
 // The legacy build carries polyfills: the modern one needs JS features (e.g. Map#getOrInsertComputed) that
@@ -48,9 +50,11 @@ function loadPdfjs() {
 async function decodePdf(bytes: Uint8Array): Promise<Page> {
   const lib = await loadPdfjs()
   // A copy keeps the caller's bytes intact (pdf.js transfers the buffer to its worker). No XFA, no wasm decoders.
-  const task = lib.getDocument({ data: bytes.slice(), enableXfa: false, useWasm: false, stopAtErrors: false })
-  const doc = await task.promise
+  // Letters are drawn as shapes, not by the font engine of the device: that one moves and thickens them differently on
+  // Windows, Linux and phones, enough for a picture of a real certificate to look altered.
+  const task = lib.getDocument({ data: bytes.slice(), enableXfa: false, useWasm: false, disableFontFace: true, stopAtErrors: false })
   try {
+    const doc = await task.promise
     const page = await doc.getPage(1)
     const base = page.getViewport({ scale: 1 })
     const viewport = page.getViewport({ scale: PDF_WIDTH / base.width })
@@ -58,7 +62,14 @@ async function decodePdf(bytes: Uint8Array): Promise<Page> {
     await page.render({ canvas: c, canvasContext: ctx, viewport }).promise
     const content = await page.getTextContent()
     const text = content.items.map((i) => ('str' in i ? i.str + (i.hasEOL ? '\n' : '') : '')).join('')
-    return { image: ctx.getImageData(0, 0, c.width, c.height), text }
+    const lines = content.items.flatMap((i): TextLine[] => {
+      if (!('str' in i) || !i.str.trim()) return []
+      const [, , cx, cy, x, y] = lib.Util.transform(viewport.transform, i.transform) as number[]
+      const size = Math.hypot(cx!, cy!)
+      // Room above the baseline for a vowel with a tone mark on it, and below it for ุ and ู.
+      return [{ text: i.str, box: { x0: (x! - 6) / c.width, y0: (y! - size * 1.05) / c.height, x1: (x! + i.width * viewport.scale + 6) / c.width, y1: (y! + size * 0.35) / c.height } }]
+    })
+    return { image: ctx.getImageData(0, 0, c.width, c.height), text, lines }
   } finally {
     await task.destroy()
   }

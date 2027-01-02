@@ -4,7 +4,7 @@ import { AuthCard } from '../AuthCard'
 import { registerSteps } from './registerSteps'
 import { emptyRegister, type RegisterKind } from './validation'
 
-/** Sign-up popup: /register (student, book fig 7) or /register?as=institution (fig 9). The draft survives closing the popup. */
+/** Sign-up: /register (student, book fig 7) or /register?as=institution (fig 9). The draft survives leaving the page. */
 export function RegisterPage() {
   const [params] = useSearchParams()
   const kind: RegisterKind = params.get('as') === 'institution' ? 'institution' : 'student'

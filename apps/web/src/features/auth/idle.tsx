@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
+import { IDLE_SIGN_OUT } from '../../components/LeaveGuard'
 import { signOut } from './authService'
 import { useAuth } from './useAuth'
 
@@ -79,7 +80,7 @@ export function IdleWatcher() {
       done = true
       try { sessionStorage.setItem(FLAG, '1'); localStorage.removeItem(k) } catch { /* ignore */ }
       // Leave the protected page first so the route guard does not bounce to /login, then end the session.
-      navigate('/', { replace: true })
+      navigate('/', { replace: true, state: IDLE_SIGN_OUT })
       void signOut()
     }, 1000)
     return () => {
@@ -113,7 +114,7 @@ export function IdleCountdown({ compact = false }: { compact?: boolean }) {
   const warn = left < 60_000
   return (
     <p className={`flex flex-col gap-0.5 px-2 ${compact ? 'items-center text-center' : ''}`} aria-live="off">
-      <span className={`font-display text-lg tabular ${warn ? 'text-brand' : 'text-on-dark/80'}`}>{mmss(left)}</span>
+      <span className={`font-display text-lg tabular ${warn ? 'text-mint' : 'text-on-dark/80'}`}>{mmss(left)}</span>
       {!compact && <span className="text-on-dark/60 leading-snug">ออกจากระบบอัตโนมัติเมื่อไม่ใช้งานครบ 15 นาที</span>}
     </p>
   )

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BATCH_MAX_BYTES, BATCH_MAX_ROWS, checkBatchFile, cleanField, decodeBatch, duplicates, normaliseDate, parseBatch, parseCsv,
-  resultCsv, rowErrors, sampleCsv, toIssueInput, validateRows, type BatchRow,
+  BATCH_MAX_BYTES, BATCH_MAX_ROWS, checkBatchFile, cleanField, decodeBatch, normaliseDate, parseBatch, parseCsv,
+  resultCsv, rowErrors, sampleCsv, toIssueInput, type BatchRow,
 } from './batchCsv'
 
 let n = 0
@@ -63,7 +63,7 @@ describe('parseBatch', () => {
   it('reads the sample file it offers for download', () => {
     const r = parseBatch(sampleCsv(), seq)
     expect(r.ok && r.rows.map((x) => x.category)).toEqual(['activity', 'award'])
-    expect(r.ok && validateRows(r.rows, TODAY).size).toBe(0)
+    expect(r.ok && r.rows.flatMap((x) => Object.keys(rowErrors(x, TODAY)))).toEqual([])
     expect(sampleCsv().startsWith('\uFEFF')).toBe(true)
   })
 
@@ -105,7 +105,7 @@ describe('normaliseDate / cleanField', () => {
   })
 })
 
-describe('rowErrors / duplicates', () => {
+describe('rowErrors', () => {
   it('passes a complete row', () => {
     expect(rowErrors(row(), TODAY)).toEqual({})
   })
@@ -121,17 +121,13 @@ describe('rowErrors / duplicates', () => {
     expect(rowErrors(row({ expires_at: '2026-11-27' }), TODAY)).toEqual({ expires_at: 'batch_date_past' })
     expect(rowErrors(row({ expires_at: TODAY }), TODAY)).toEqual({})
   })
-  it('flags later rows with the same email + activity (case and spacing ignored), pointing at the first', () => {
-    const rows = [row({ id: 'a', row: 1 }), row({ id: 'b', row: 2, student_email: 'S@X.th', activity_name: ' ค่ายวิทย์ ' }), row({ id: 'c', row: 3, activity_name: 'อื่น' })]
-    expect([...duplicates(rows)]).toEqual([['b', 1]])
-    const v = validateRows(rows, TODAY)
-    expect(v.get('b')).toEqual({ row: 'batch_duplicate' })
-    expect(v.has('a')).toBe(false)
-    expect(v.has('c')).toBe(false)
-  })
 })
 
 describe('toIssueInput', () => {
+  it('sends no template fields with an uploaded file', () => {
+    const body = toIssueInput(row(), 'i1', null)
+    for (const k of ['template', 'signer_name', 'signer_title', 'custom']) expect(body).not.toHaveProperty(k)
+  })
   it('builds the issue-certificate body with the row id as idempotency key', () => {
     const body = toIssueInput(row({ id: '11111111-1111-4111-8111-111111111111', recipient_name: ' ก ', expires_at: '2027-12-31', category: 'award', description: ' ' }), 'i1', { template: 'modern', signer_name: ' ดร.ก ', signer_title: '' })
     expect(body).toEqual({

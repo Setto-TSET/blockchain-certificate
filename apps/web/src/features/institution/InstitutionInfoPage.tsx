@@ -9,14 +9,14 @@ import { ImageUploadField } from '../../components/ui/ImageUploadField'
 import { PillTabs, type PillTab } from '../../components/ui/PillTabs'
 import { StickyActions } from '../../components/ui/StickyActions'
 import { TextField } from '../../components/ui/TextField'
-import { INST_STATUS_LABEL } from '../../lib/labels'
+import { instStatusLabel } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
 import { getInstitutionDashboard } from '../../services/dashboard'
 import { getInstitution, updateInstitutionContact, type Institution } from '../../services/institutions'
 import { validEmail, validFacebook, validWebsite } from './validation'
 import { SkeletonPage } from '../../components/ui/Skeleton'
 
-const fieldClass = 'min-h-12 rounded-md border border-ink bg-paper px-4 py-2 text-base'
+const fieldClass = 'min-h-12 rounded-md border border-field bg-paper px-4 py-2 text-base'
 type InfoTab = 'info' | 'contact' | 'status'
 
 /** /institution/:id/info — book fig 17 (layout D-075, as /me/profile D-068): header card + side tabs for the institution's
@@ -39,11 +39,11 @@ export function institutionStats(d: { certs: { verified: number; revoked: number
 }
 
 /** Verification status with the seal, as on the old page; shared by the header card and the status tab. */
-export function InstStatusLine({ status }: { status: Institution['status'] }) {
+export function InstStatusLine({ inst }: { inst: Pick<Institution, 'status' | 'approved_at'> }) {
   return (
     <span className="inline-flex items-center gap-2">
-      {status === 'approved' && <StatusSeal status="verified" size={28} stamp={false} />}
-      <span className="text-lg">{INST_STATUS_LABEL[status]}</span>
+      {inst.status === 'approved' && <StatusSeal status="verified" size={28} stamp={false} />}
+      <span className="text-lg">{instStatusLabel(inst)}</span>
     </span>
   )
 }
@@ -88,15 +88,15 @@ function InfoForm({ inst }: { inst: Institution }) {
 
   return (
     <section className="flex flex-col gap-6">
-      <ProfileHero logo name={inst.name} avatarUrl={inst.logo_url} status={<InstStatusLine status={inst.status} />}
+      <ProfileHero logo name={inst.name} avatarUrl={inst.logo_url} status={<InstStatusLine inst={inst} />}
         facts={[inst.address]} skills={[]}
-        actions={inst.status === 'approved' ? <Link to={`/org/${inst.id}`} className="inline-flex min-h-11 items-center rounded-md border border-ink px-4 font-medium transition-colors duration-150 hover:bg-brand">ดูหน้าที่ผู้อื่นเห็น</Link> : undefined}
+        actions={inst.status === 'approved' ? <Link to={`/org/${inst.id}`} className="inline-flex min-h-11 items-center rounded-full border border-field px-4 font-medium transition-colors duration-150 hover:bg-brand">ดูแบบที่ผู้อื่นเห็น</Link> : undefined}
         stats={institutionStats(dash.data)} />
 
       {/* noValidate: a field may sit in a hidden tab, where the browser could not show its message; save() checks instead. */}
       <form noValidate onSubmit={(e) => void save(e)} className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <PillTabs side label="ส่วนของข้อมูลสถาบัน" idPrefix="inst" tabs={tabs} value={tab} onChange={setTab} />
-        <div className="flex flex-col gap-6 rounded-lg bg-surface p-4 shadow-card sm:p-6">
+        <div className="flex flex-col gap-6 rounded-lg bg-paper p-4 shadow-card sm:p-6">
           <div {...panel('info')}>
             <h2 className="font-display text-xl">ข้อมูลสถาบัน</h2>
             <ImageUploadField target={{ kind: 'institution_logo', institution_id: inst.id }} current={inst.logo_url} name={inst.name}
@@ -123,7 +123,7 @@ function InfoForm({ inst }: { inst: Institution }) {
 
           <div {...panel('status')}>
             <h2 className="font-display text-xl">สถานะการยืนยัน</h2>
-            <InstStatusLine status={inst.status} />
+            <InstStatusLine inst={inst} />
             <p className="text-ink-soft">เจ้าหน้าที่ระบบเป็นผู้ยืนยันสถานะ สถาบันที่ยืนยันแล้วจึงออกเกียรติบัตรได้</p>
           </div>
 

@@ -77,7 +77,7 @@ export function SignatureField({ inst }: { inst: Institution }) {
     return (
       <div className="flex flex-col gap-1 border-t border-rule pt-4 leading-relaxed">
         <p className="font-medium">ลายเซ็นผู้ลงนาม</p>
-        <p className="text-ink-soft">กรอกชื่อผู้ลงนามแล้วกด "บันทึกค่าเริ่มต้น" ก่อน จึงอัปโหลดลายเซ็นผู้ลงนามได้</p>
+        <p className="text-ink-soft">กรอกชื่อผู้ลงนามแล้วกด “บันทึกค่าเริ่มต้น” ก่อน จึงอัปโหลดลายเซ็นผู้ลงนามได้</p>
       </div>
     )
   }
@@ -86,7 +86,7 @@ export function SignatureField({ inst }: { inst: Institution }) {
       <p className="font-medium">ลายเซ็นผู้ลงนาม</p>
       <p className="text-ink-soft">
         {hasSignature
-          ? <>บันทึกแล้ว พิมพ์เหนือเส้นผู้ลงนามเมื่อชื่อผู้ลงนามบนเกียรติบัตรเป็น <span className="font-medium text-ink">{signer}</span> กด "ดูตัวอย่าง" เพื่อดูบนเกียรติบัตร</>
+          ? <>บันทึกแล้ว พิมพ์เหนือเส้นผู้ลงนามเมื่อชื่อผู้ลงนามบนเกียรติบัตรเป็น <span className="font-medium text-ink">{signer}</span> กด “ดูตัวอย่าง” เพื่อดูบนเกียรติบัตร</>
           : <>ยังไม่ได้ตั้ง ถ่ายรูปลายเซ็นของ <span className="font-medium text-ink">{signer}</span> บนกระดาษสีขาว ระบบจะลบพื้นหลังให้เหลือเฉพาะเส้นลายเซ็น</>}
       </p>
       <input ref={input} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="เลือกรูปลายเซ็นผู้ลงนาม"

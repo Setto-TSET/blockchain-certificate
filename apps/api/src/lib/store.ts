@@ -15,7 +15,7 @@ export type NewCert = Omit<CertRow, "created_at" | "tx_hash_issue" | "tx_hash_re
   category: "activity" | "academic" | "training" | "skill" | "award" | "other"; mime_type: string; contract_address: string | null;
 };
 export type CertPatch = Partial<Pick<CertRow, "status" | "ipfs_cid" | "tx_hash_issue" | "tx_hash_revoke" | "revoke_reason">> & { issued_at?: string; revoked_at?: string };
-export type InstRow = { id: string; name: string; status: "pending" | "approved" | "suspended"; wallet_address: string | null; logo_url: string | null; approved_by?: string | null;
+export type InstRow = { id: string; name: string; status: "pending" | "approved" | "suspended"; wallet_address: string | null; is_platform?: boolean; logo_url: string | null; approved_by?: string | null;
   default_signer_name?: string | null; default_signature_path?: string | null };
 export type TxRow = { id: string; kind: TxKind; ref_id: string; tx_hash: string | null; nonce: number | null; created_at: string };
 export type PublicCert = {
@@ -36,6 +36,11 @@ export type Store = {
   institution(id: string): Promise<InstRow | null>;
   /** Sets wallet_address only if still null; returns the address now stored. */
   claimInstWallet(id: string, addr: string): Promise<string>;
+  /**
+   * Clears the address of an approved institution that did not get the right to issue. Does nothing while a transaction
+   * waits, or when one sent since `since` went through; an older one belongs to an earlier address or contract.
+   */
+  releaseInstWallet(id: string, since: string): Promise<void>;
   updateInstitution(id: string, patch: { status?: InstRow["status"]; approved_at?: string; approved_by?: string }, from?: InstRow["status"][]): Promise<boolean>;
   closeRequests(instId: string, status: "approved" | "suspended", reviewer: string, reason: string | undefined): Promise<void>;
   /**
@@ -120,13 +125,22 @@ export function supabaseStore(db: SupabaseClient = admin()): Store {
         tx_hash_issue: r.tx_hash_issue, tx_hash_revoke: r.tx_hash_revoke,
       };
     },
-    institution: (id) => one<InstRow>(db.from("institutions").select("id,name,status,wallet_address,logo_url,approved_by,default_signer_name,default_signature_path").eq("id", id).maybeSingle(), "institutions read"),
+    institution: (id) => one<InstRow>(db.from("institutions").select("id,name,status,wallet_address,is_platform,logo_url,approved_by,default_signer_name,default_signature_path").eq("id", id).maybeSingle(), "institutions read"),
     async claimInstWallet(id, addr) {
       const { error } = await db.from("institutions").update({ wallet_address: addr }).eq("id", id).is("wallet_address", null);
       if (error) fail("institutions update");
       const r = await one<{ wallet_address: string | null }>(db.from("institutions").select("wallet_address").eq("id", id).maybeSingle(), "institutions read");
       if (!r?.wallet_address) fail("institutions wallet");
       return r.wallet_address;
+    },
+    async releaseInstWallet(id, since) {
+      const kept = await many(
+        db.from("chain_txs").select("id").eq("ref_id", id).or(`status.eq.pending,and(status.eq.confirmed,created_at.gte.${since})`).limit(1),
+        "chain_txs read",
+      );
+      if (kept.length > 0) return;
+      const { error } = await db.from("institutions").update({ wallet_address: null }).eq("id", id).eq("status", "approved").eq("is_platform", false);
+      if (error) fail("institutions update");
     },
     async updateInstitution(id, patch, from) {
       let q = db.from("institutions").update(patch).eq("id", id);

@@ -20,6 +20,7 @@ function setup(inst: InstRow | null, approvedOnChain: boolean, o: { pendingTx?: 
       institution: async () => inst,
       claimInstWallet: async (_id, a) => { calls.push(["claim", a]); return claimed ?? a; },
       hasPendingTx: async () => pendingTx,
+      releaseInstWallet: async (...a) => { calls.push(["release", ...a]); },
       updateInstitution: async (...a) => { calls.push(["update", ...a]); return updateOk; },
       closeRequests: async (...a) => { calls.push(["close", ...a]); },
       vouchOwner: async (id, by) => { calls.push(["vouchOwner", id, by]); },
@@ -103,6 +104,41 @@ describe("setInstitutionApproval", () => {
       await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d)).rejects.toBe(err);
       expect(calls.filter((x) => x[0] === "update")).toHaveLength(0);
     }
+  });
+  // Staff read "approved with an address" as "may issue": an address without the right must not stay behind.
+  it("approved without an address: a failed chain step gives the new address back and keeps the first error", async () => {
+    const boom = new Error("boom");
+    const sending = setup({ ...pending, status: "approved" }, false);
+    sending.d.send = vi.fn(async () => { throw boom; });
+    const reading = setup({ ...pending, status: "approved" }, false);
+    reading.d.reg = { ...reading.d.reg, isApprovedIssuer: async () => { throw boom; } } as Registry;
+    const releasing = setup({ ...pending, status: "approved" }, false);
+    releasing.d.send = vi.fn(async () => { throw boom; });
+    releasing.d.store.releaseInstWallet = async (...a) => { releasing.calls.push(["release", ...a]); throw new Error("db down"); };
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const s of [sending, reading, releasing]) {
+      await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: true }, s.d)).rejects.toBe(boom);
+      const [, , since] = s.calls.find(([what, id]) => what === "release" && id === "i1") ?? [];
+      // A minute before the call, so that clocks that differ a little do not hide a transaction of somebody else.
+      expect(Date.now() - Date.parse(since as string)).toBeGreaterThanOrEqual(60_000);
+      expect(Date.now() - Date.parse(since as string)).toBeLessThan(70_000);
+    }
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
+  it("an address the institution already had is never given back", async () => {
+    const { d, calls } = setup({ ...pending, status: "approved", wallet_address: ADDR }, false);
+    d.send = vi.fn(async () => { throw new Error("boom"); });
+    await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: true }, d)).rejects.toThrow("boom");
+    expect(calls.some(([what]) => what === "release")).toBe(false);
+  });
+  it("the platform's own issuer cannot be suspended, but can be approved again", async () => {
+    const platform = { ...pending, status: "approved" as const, wallet_address: ADDR, is_platform: true };
+    const a = setup(platform, true);
+    await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: false }, a.d)).rejects.toMatchObject({ status: 403, code: "forbidden" });
+    expect(a.d.send).not.toHaveBeenCalled();
+    expect(a.calls).toEqual([]);
+    await expect(setInstitutionApproval(staff, { institution_id: "i1", approve: true }, setup({ ...platform, status: "suspended" }, false).d)).resolves.toMatchObject({ status: "approved" });
   });
   it("re-approving an approved institution already approved on-chain returns early with no tx and only the idempotent close", async () => {
     const { d, calls } = setup({ ...pending, status: "approved", wallet_address: ADDR, approved_by: "u-old" }, true);

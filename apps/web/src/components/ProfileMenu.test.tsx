@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
@@ -28,6 +28,18 @@ function renderMenu(otpSecondsAgo: number | null, extra: Partial<AuthState> = {}
 }
 
 describe('ProfileMenu', () => {
+  it('offers light, dark and the device theme', async () => {
+    const user = userEvent.setup()
+    renderMenu(10)
+    await user.click(screen.getByRole('button', { name: /^บัญชีของฉัน/ }))
+    const group = screen.getByRole('group', { name: 'ธีม' })
+    expect(within(group).getByRole('radio', { name: 'ตามเครื่อง' })).toBeChecked()
+    await user.click(within(group).getByRole('radio', { name: 'มืด' }))
+    expect(within(group).getByRole('radio', { name: 'มืด' })).toBeChecked()
+    expect(localStorage.getItem('certchain-theme')).toBe('dark')
+    localStorage.clear()
+  })
+
   it('opens a quick profile with verification, the idle sign-out countdown and links; Esc closes it', async () => {
     const user = userEvent.setup()
     renderMenu(60)
@@ -37,7 +49,8 @@ describe('ProfileMenu', () => {
     expect(screen.getByText('ม.ตัวอย่าง')).toBeInTheDocument()
     expect(screen.getByText('ออกจากระบบอัตโนมัติใน')).toBeInTheDocument()
     expect(screen.getByText(/^1[45]:[0-5]\d$/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'ดูหน้าที่ผู้อื่นเห็น' })).toHaveAttribute('href', '/p/abc123xyz0')
+    expect(screen.getByText('ใครเห็นแฟ้มได้')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ดูแบบที่ผู้อื่นเห็น' })).toHaveAttribute('href', '/p/abc123xyz0')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('region', { name: 'โปรไฟล์โดยย่อ' })).toBeNull()
   })
