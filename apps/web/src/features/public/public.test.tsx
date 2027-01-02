@@ -145,6 +145,13 @@ describe('institution page', () => {
     expect(screen.queryByText('javascript:alert(1)')).not.toBeInTheDocument()
   })
 
+  it('says once that it is an institution, without a tag on the logo box', async () => {
+    vi.mocked(getPublicInstitution).mockResolvedValue(inst({ logo_url: null }))
+    renderAt('/org/i1')
+    expect(await screen.findByRole('heading', { name: 'วิทยาลัยทดสอบ' })).toBeInTheDocument()
+    expect(screen.queryByText('สถาบัน')).not.toBeInTheDocument()
+  })
+
   it('unknown or unapproved institution says so and links to the list', async () => {
     vi.mocked(getPublicInstitution).mockResolvedValue(null)
     renderAt('/org/nope')
@@ -156,16 +163,16 @@ describe('institution page', () => {
 describe('search page', () => {
   it('opens on the people tab with counts for a query', async () => {
     renderAt('/search?q=ดีงาม')
-    const people = await screen.findByRole('tab', { name: 'บุคคล (1)' })
+    const people = await screen.findByRole('tab', { name: 'บุคคล 1' })
     expect(people).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: 'สถาบัน (1)' })).toHaveAttribute('aria-selected', 'false')
-    expect(screen.getByRole('tabpanel', { name: 'บุคคล (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'สถาบัน 1' })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('tabpanel', { name: 'บุคคล 1' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /เกียรติ ดีงาม/ })).toHaveAttribute('href', '/p/abc123xyz0')
   })
 
   it('switching tab keeps the query in the URL and shows institution tiles', async () => {
     renderAt('/search?q=ดีงาม')
-    await userEvent.click(await screen.findByRole('tab', { name: 'สถาบัน (1)' }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'สถาบัน 1' }))
     expect(screen.getByTestId('where')).toHaveTextContent('tab=institutions')
     expect(screen.getByTestId('where')).toHaveTextContent('q=%E0%B8%94%E0%B8%B5%E0%B8%87%E0%B8%B2%E0%B8%A1')
     expect(screen.getByRole('link', { name: /วิทยาลัยทดสอบ/ })).toHaveAttribute('href', '/org/i1')
@@ -174,10 +181,10 @@ describe('search page', () => {
 
   it('Back returns to the previous tab', async () => {
     renderAt('/search?q=ดีงาม')
-    await userEvent.click(await screen.findByRole('tab', { name: 'สถาบัน (1)' }))
-    await userEvent.click(screen.getByRole('tab', { name: 'สถาบัน (1)' }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'สถาบัน 1' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'สถาบัน 1' }))
     await userEvent.click(screen.getByRole('button', { name: 'test-back' }))
-    expect(await screen.findByRole('tab', { name: 'บุคคล (1)' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('tab', { name: 'บุคคล 1' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('a failed people query stays visible on the default tab', async () => {
@@ -195,7 +202,7 @@ describe('search page', () => {
   it('falls back to institutions when only institutions match', async () => {
     vi.mocked(searchPeople).mockResolvedValue([])
     renderAt('/search?q=วิทยาลัย')
-    expect(await screen.findByRole('tab', { name: 'สถาบัน (1)' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('tab', { name: 'สถาบัน 1' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('without a query: no counts, and the people tab invites a search', async () => {

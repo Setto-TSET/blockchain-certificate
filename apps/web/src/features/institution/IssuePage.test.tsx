@@ -319,7 +319,7 @@ it('an institution that is not approved cannot start', async () => {
 })
 
 it('starts from the institution defaults (แม่แบบเกียรติบัตร page)', async () => {
-  vi.mocked(getInstitution).mockResolvedValueOnce({ id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'approved', default_template: 'minimal', default_signer_name: 'ผอ.', default_signer_title: 'ผู้อำนวยการ' })
+  vi.mocked(getInstitution).mockResolvedValueOnce({ id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'approved', approved_at: null, default_template: 'minimal', default_signer_name: 'ผอ.', default_signer_title: 'ผู้อำนวยการ' })
   renderPage()
   expect(await screen.findByRole('radio', { name: /มินิมอล/ })).toHaveAttribute('aria-checked', 'true')
   expect(screen.getByLabelText('ชื่อผู้ลงนาม (ไม่บังคับ)')).toHaveValue('ผอ.')
@@ -646,10 +646,12 @@ describe('the review names who gets it', () => {
     await user.click(await screen.findByRole('radio', { name: 'อัปโหลดไฟล์ที่ทำเสร็จแล้ว' }))
     await user.upload(screen.getByLabelText('เลือกไฟล์เกียรติบัตร'), new File(['%PDF'], 'c.pdf', { type: 'application/pdf' }))
     fireEvent.change(screen.getByLabelText('วันหมดอายุ (ไม่บังคับ)'), { target: { value: '2027-03-31' } })
+    fireEvent.change(screen.getByLabelText('รายละเอียด (ไม่บังคับ)'), { target: { value: ' เข้าร่วมครบ 3 วัน ' } })
     await review(user, 'สมหญิง ใจดี')
     expect(summary('สถาบัน')).toHaveTextContent('สถาบัน')
     expect(summary('ผู้รับ')).toHaveTextContent('สมหญิง ใจดี · S@X.th')
     expect(summary('วันหมดอายุ')).toHaveTextContent(thaiDate('2027-03-31T23:59:59+07:00'))
+    expect(summary('รายละเอียด')).toHaveTextContent(/^เข้าร่วมครบ 3 วัน$/)
   })
 
   it('one number for the time when both ends round to the same minute, a range otherwise', async () => {
@@ -670,6 +672,7 @@ describe('the review names who gets it', () => {
     expect(list).toHaveTextContent('สมชาย ดีมาก b@x.th')
     expect(summary('เวลาโดยประมาณ')).toHaveTextContent(/^1–2 นาที$/)
     expect(screen.queryByText('วันหมดอายุ', { selector: 'dt' })).toBeNull()
+    expect(screen.queryByText('รายละเอียด', { selector: 'dt' })).toBeNull()
   })
 })
 
@@ -687,6 +690,42 @@ describe('what was typed or dropped is not lost in silence', () => {
     expect(screen.getByLabelText(label)).toHaveFocus()
     expect(screen.getByRole('heading', { name: 'เลือกผู้รับ' })).toBeInTheDocument()
     await user.clear(screen.getByLabelText(label))
+    await next(user)
+    expect(await screen.findByRole('heading', { name: 'ตรวจทานและออก' })).toBeInTheDocument()
+  })
+
+  it('a CSV with a bad row names it, adds nobody, and holds the step until it is fixed or dropped', async () => {
+    const user = userEvent.setup()
+    renderPage('?activity=x')
+    await toRecipients(user)
+    await user.click(await screen.findByLabelText('เลือก สมหญิง ใจดี'))
+    const bad = 'recipient_name,student_email\nแขกหนึ่ง,one@x.th\nแขกสอง,ไม่ใช่อีเมล\n,three@x.th\n'
+    await user.upload(screen.getByLabelText('เลือกไฟล์ CSV'), csvFile(bad))
+    const list = within(await screen.findByRole('list', { name: 'รายชื่อที่ต้องแก้ในไฟล์' }))
+    expect(list.getAllByRole('listitem').map((l) => l.textContent)).toEqual([
+      `ลำดับที่ 2: แขกสอง · ไม่ใช่อีเมล (${msgOf('invalid_email').title})`,
+      `ลำดับที่ 3: three@x.th (${msgOf('recipient_name_required').title})`,
+    ])
+    expect(screen.getByText(/เลือกแล้ว/)).toHaveTextContent('1/50')
+    await next(user)
+    expect(await screen.findByText(msgOf('csv_not_added').title)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'เลือกผู้รับ' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'ไม่ใช้ไฟล์นี้' }))
+    expect(document.getElementById('recipient-count')).toHaveFocus()
+    await next(user)
+    expect(await screen.findByRole('heading', { name: 'ตรวจทานและออก' })).toBeInTheDocument()
+  })
+
+  it('the corrected file takes the place of the refused one', async () => {
+    const user = userEvent.setup()
+    renderPage('?activity=x')
+    await toRecipients(user)
+    const input = screen.getByLabelText('เลือกไฟล์ CSV')
+    await user.upload(input, csvFile('recipient_name\nแขก\n'))
+    expect(await screen.findByText(msgOf('batch_missing_columns').title)).toBeInTheDocument()
+    await user.upload(input, csvFile('recipient_name,student_email\nแขก,guest@x.th\n'))
+    expect(await screen.findByText('guest@x.th')).toBeInTheDocument()
+    expect(screen.queryByText(msgOf('batch_missing_columns').title)).toBeNull()
     await next(user)
     expect(await screen.findByRole('heading', { name: 'ตรวจทานและออก' })).toBeInTheDocument()
   })

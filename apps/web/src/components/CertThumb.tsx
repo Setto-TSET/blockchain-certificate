@@ -39,6 +39,16 @@ export function CertGlyph() {
   )
 }
 
+/** Any other file without a picture: a plain page, so a report does not look like a certificate (D-095). */
+export function PageGlyph() {
+  return (
+    <svg viewBox="0 0 120 84" className="h-auto w-3/4 text-ink" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M36 4h34l16 16v56a4 4 0 0 1-4 4H36a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" className="fill-paper" />
+      <path d="M70 4v16h16M43 36h32M43 48h32M43 60h20" />
+    </svg>
+  )
+}
+
 /** Thumbnail tile: image files show themselves (from IPFS, or `src` when only a short-lived URL is known), everything else the drawn certificate; status mark in the corner. */
 export function CertThumb({ cid, src, mime, status, mark, className = '' }: { cid?: string | null; src?: string | null; mime?: string | null; status: CertStatus | null | undefined; mark?: DocMark; className?: string }) {
   const url = src ?? (cid ? `${gateway}/${cid}` : null)

@@ -1,6 +1,7 @@
 // Pure CSV logic of ออกเกียรติบัตร (PROJECT_PLAN §8.2 batch row): parse, validate, serialise.
 // No React, no services — the page and the tests share it. Message codes live in lib/messages.ts.
 import { toCsv, type CsvColumn } from '../../lib/csv'
+import { todayIso } from '../../lib/format'
 import type { CertCategory, CertTemplate, CustomLayout, IssueInput } from '../../services/certificates'
 import { validEmail } from './validation'
 
@@ -174,11 +175,6 @@ export function decodeBatch(bytes: ArrayBuffer): string | null {
   } catch {
     return null
   }
-}
-
-/** Local calendar date (the date input and the user's idea of "today"). */
-export function todayIso(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
 /** Same rules as the single-issue form (validation.ts) plus the API's lengths, category list and an expiry not in the past. */

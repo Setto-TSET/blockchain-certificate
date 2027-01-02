@@ -11,6 +11,8 @@ import { EmptyState } from './EmptyState'
 import { HashText, shortHash } from './HashText'
 import { ImageUploadField } from './ImageUploadField'
 import { LoadError } from './LoadError'
+import { StatCard } from './StatCard'
+import { StatusPill } from './StatusPill'
 import { SkeletonDashboard, SkeletonForm, SkeletonProfile } from './Skeleton'
 import { removeImage } from '../../services/images'
 
@@ -376,5 +378,19 @@ describe('DataTable selection cap', () => {
     await user.click(screen.getByRole('checkbox', { name: 'เลือกทั้งหมดที่แสดง' })) // more rows than the cap
     await user.click(screen.getByRole('checkbox', { name: 'ล้างที่เลือกทั้งหมด' }))
     expect(screen.getByRole('checkbox', { name: 'เลือก a' })).not.toBeChecked()
+  })
+})
+
+describe('emphasis goes to what needs someone (D-095)', () => {
+  it('puts a pill around a status that waits or is refused, and leaves the usual one as plain words', () => {
+    render(<><StatusPill mark="ok">ผ่านการยืนยัน</StatusPill><StatusPill mark="wait">รอ</StatusPill><StatusPill mark="bad">ถูกระงับ</StatusPill></>)
+    expect(screen.getByText('ผ่านการยืนยัน')).not.toHaveClass('border')
+    expect(screen.getByText('รอ')).toHaveClass('border')
+    expect(screen.getByText('ถูกระงับ')).toHaveClass('border', 'text-void')
+  })
+  it('colours a figure only when it is a failure to act on', () => {
+    render(<><StatCard label="ไม่สำเร็จ" value="2" unit="ใบ" alert /><StatCard label="มีผล" value="9" unit="ใบ" /></>)
+    expect(screen.getByText('2')).toHaveClass('text-void')
+    expect(screen.getByText('9')).not.toHaveClass('text-void')
   })
 })

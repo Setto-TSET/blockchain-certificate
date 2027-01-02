@@ -383,3 +383,17 @@ export function compareImages(original: Gray, copy: Gray, regions: Region[], fin
     }),
   }
 }
+
+type Pixels = { data: Uint8ClampedArray; width: number; height: number }
+
+/** The whole comparison of two pages of the same size: a second or two of sums, so the page runs it in a worker (compare.ts). */
+export function comparePages(original: Pixels, lined: Pixels, regions: Region[]): ImageCompare {
+  const a = toGray(original)
+  const b = toGray(lined)
+  const fit = refine(a, b)
+  const { width } = original
+  return compareImages(a, applyFit(b, fit), regions, {
+    original: toGray(original, width),
+    copy: applyFit(toGray(lined, width), fit, width / WORK_WIDTH),
+  })
+}

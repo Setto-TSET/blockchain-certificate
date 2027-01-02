@@ -13,6 +13,8 @@ export type IssueData = {
   picked: Recipient[]; extra: Extra[]
   /** Typed into "เพิ่มผู้รับ" but not added yet. */
   draft?: { name: string; email: string }
+  /** The CSV file that was refused: why, and which of its people must be corrected. Nobody from it is on the list. */
+  csv?: { code: string; bad: { row: number; who: string; code: string }[] }
   /** Idempotency key per email address, fixed when the person is first added. */
   keys: Record<string, string>
 }
@@ -43,6 +45,7 @@ export function checkActivity(d: IssueData): true | string {
 
 export function checkRecipients(d: IssueData): true | string {
   if (d.draft?.name.trim() || d.draft?.email.trim()) return 'recipient_not_added'
+  if (d.csv) return 'csv_not_added'
   const n = peopleCount(d)
   if (n === 0) return 'batch_no_recipients'
   // The name is printed for good and shown publicly, so an email never stands in for it.

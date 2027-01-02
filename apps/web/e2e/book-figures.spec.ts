@@ -65,7 +65,7 @@ async function draw(page: Page, marks: Mark[]) {
 
 async function fig(page: Page, n: number, marks: Mark[] = []) {
   await expect(page.locator('h1').first()).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.skeleton')).toHaveCount(0, { timeout: 20_000 })
+  await expect(page.locator('.skeleton:visible')).toHaveCount(0, { timeout: 20_000 })
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(700)
   if (marks.length > 0) await draw(page, marks)

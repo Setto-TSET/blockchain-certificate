@@ -14,7 +14,7 @@ vi.mock('../../services/certificates', () => ({
 }))
 vi.mock('../../services/institutions', () => ({ getInstitution: vi.fn(), saveTemplateDefaults: vi.fn() }))
 
-const inst = { id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'pending' as const, logo_url: null }
+const inst = { id: 'i1', name: 'สถาบัน', address: 'x', contact_email: null, website: null, status: 'pending' as const, approved_at: null, logo_url: null }
 
 function Info() { return <p>หน้าข้อมูลสถาบัน {useNavigationType()}</p> }
 

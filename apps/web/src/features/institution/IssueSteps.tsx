@@ -233,25 +233,30 @@ function withActivityColumn(text: string): string {
   return lines.map((l, i) => (i === 0 ? `${l},activity_name` : l.trim() ? `${l},-` : l)).join('\n')
 }
 
-/** People outside the institution (e.g. guest participants): name + email from a CSV, one certificate each. */
+/**
+ * People outside the institution (e.g. guest participants): name + email from a CSV, one certificate each. A file is
+ * taken whole or not at all, and a refused one holds the step: going on would issue without the people in it.
+ */
 function ExtraRecipients({ data, setData }: { data: IssueData; setData: (p: Partial<IssueData>) => void }) {
   const input = useRef<HTMLInputElement>(null)
-  const [error, setError] = useState<string | null>(null)
   const pick = async (f: File | undefined) => {
     if (!f) return
+    const refuse = (code: string) => setData({ csv: { code, bad: [] } })
     const okFile = checkBatchFile(f)
-    if (okFile !== true) return setError(okFile)
+    if (okFile !== true) return refuse(okFile)
     const text = decodeBatch(await f.arrayBuffer())
-    if (text === null) return setError('batch_file_encoding')
+    if (text === null) return refuse('batch_file_encoding')
     // Only name + email matter here (the activity comes from step ①): a file without an activity column is fine.
     let r = parseBatch(text)
     if (!r.ok && r.code === 'batch_missing_columns') r = parseBatch(withActivityColumn(text))
-    if (!r.ok) return setError(r.code)
-    const bad = r.rows.find((x) => { const e = rowErrors({ ...x, activity_name: 'x', category: 'activity', expires_at: '', description: '' }); return e.recipient_name || e.student_email })
-    if (bad) return setError('batch_rows_invalid')
-    setError(null)
+    if (!r.ok) return refuse(r.code)
+    const bad = r.rows.flatMap((x) => {
+      const e = rowErrors({ ...x, activity_name: 'x', category: 'activity', expires_at: '', description: '' })
+      return [e.recipient_name, e.student_email].flatMap((code) => (code ? [{ row: x.row, who: [x.recipient_name, x.student_email].filter(Boolean).join(' · '), code }] : []))
+    })
+    if (bad.length > 0) return setData({ csv: { code: 'batch_rows_invalid', bad } })
     const extra = [...data.extra, ...r.rows.map((x) => ({ id: x.id, recipient_name: x.recipient_name.trim(), student_email: x.student_email.trim() }))]
-    setData({ extra, keys: withKeys(data.keys, extra.map((x) => x.student_email)) })
+    setData({ extra, keys: withKeys(data.keys, extra.map((x) => x.student_email)), csv: undefined })
   }
   return (
     <div className="flex flex-col gap-2">
@@ -265,9 +270,19 @@ function ExtraRecipients({ data, setData }: { data: IssueData; setData: (p: Part
             <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" aria-label="เลือกไฟล์ CSV"
               onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} />
           </div>
-          <FormError code={error} />
         </div>
       </details>
+      {data.csv && (
+        <div className="flex flex-col gap-3">
+          <FormError code={data.csv.code} />
+          {data.csv.bad.length > 0 && (
+            <ul aria-label="รายชื่อที่ต้องแก้ในไฟล์" className="flex list-disc flex-col gap-1 pl-6">
+              {data.csv.bad.map((b) => <li key={`${b.row}-${b.code}`} className="wrap-anywhere">{`ลำดับที่ ${b.row}: ${b.who} (${msgOf(b.code).title})`}</li>)}
+            </ul>
+          )}
+          <Button type="button" variant="secondary" className="w-fit" onClick={() => { setData({ csv: undefined }); focusCount() }}>ไม่ใช้ไฟล์นี้</Button>
+        </div>
+      )}
       {data.extra.length > 0 && (
         <ul className="flex flex-col">
           {data.extra.map((x) => (
@@ -352,6 +367,7 @@ export function Review({ instId, data, setData, back, submitting }: {
     ['จำนวนเกียรติบัตร', `${n.toLocaleString('th-TH')} ใบ (1 คน 1 ใบ)`],
     ['ชื่อกิจกรรม', data.activity.activity_name.trim()],
     ['ประเภท', CATEGORY_LABEL[data.activity.category as CertCategory] ?? data.activity.category],
+    ...(data.activity.description.trim() ? [['รายละเอียด', data.activity.description.trim()] as [string, string]] : []),
     ['แบบเกียรติบัตร', data.design === 'file' ? data.file?.name ?? '' : custom ? 'แบบเกียรติบัตรของสถาบัน' : TEMPLATE_TITLE[data.tpl.template]],
     // An own design or file carries its own signature.
     ...(data.design === 'template' ? [['ผู้ลงนาม', signer ? [signer, data.tpl.signer_title.trim()].filter(Boolean).join(' · ') : 'ไม่ระบุ'] as [string, string]] : []),
@@ -365,7 +381,7 @@ export function Review({ instId, data, setData, back, submitting }: {
         {items.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-ink-soft">{k}</dt>
-            <dd {...(k === 'จำนวนเกียรติบัตร' ? { id: AMOUNT_ID, tabIndex: -1 } : {})} className="break-words font-medium">{v}</dd>
+            <dd {...(k === 'จำนวนเกียรติบัตร' ? { id: AMOUNT_ID, tabIndex: -1 } : {})} className="whitespace-pre-line break-words font-medium">{v}</dd>
           </div>
         ))}
       </dl>

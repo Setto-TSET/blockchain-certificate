@@ -6,7 +6,7 @@ import type { AdminInstitution, AdminUser } from '../../services/admin'
 export function Face({ user, inst, className = 'size-11' }: { user?: Pick<AdminUser, 'name' | 'avatar_url'>; inst?: Pick<AdminInstitution, 'name' | 'logo_url'>; className?: string }) {
   return (
     <span className={`block shrink-0 overflow-hidden rounded-md border border-rule ${className}`}>
-      {inst ? <ProfileCover small name={inst.name} image={inst.logo_url} fit="contain" tone="dark" /> : user && <ProfileCover small name={user.name} image={user.avatar_url} />}
+      {inst ? <ProfileCover small name={inst.name} image={inst.logo_url} fit="contain" /> : user && <ProfileCover small name={user.name} image={user.avatar_url} />}
     </span>
   )
 }

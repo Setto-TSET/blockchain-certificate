@@ -7,6 +7,7 @@ import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Placeholder } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
+import { todayIso } from '../../lib/format'
 import { MEMBER_ROLE_LABEL, USER_ROLE_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
 import { deleteMyAccount, downloadJson, exportMyData, setNotifyEmail, setTwoFactor } from '../../services/account'
@@ -51,8 +52,6 @@ function forcedReason(profile: Profile, memberships: Membership[]): string {
     ? `คุณเป็น${MEMBER_ROLE_LABEL[m.member_role]}${m.institution_name ? `ของ ${m.institution_name}` : ''} ซึ่งออกเกียรติบัตรได้ จึงต้องใช้การยืนยัน 2 ขั้นตอนเสมอ`
     : ''
 }
-
-const today = () => new Date().toISOString().slice(0, 10)
 
 /** /me/settings (PROJECT_PLAN §8): 2FA, email notices, sign out everywhere, export my data, delete account. */
 export function SettingsPage() {
@@ -114,7 +113,7 @@ export function SettingsPage() {
     setBusy('export')
     const r = notifyResult(await exportMyData(profile.id), 'ดาวน์โหลดข้อมูลของฉันแล้ว')
     setBusy(null)
-    if (r.ok) downloadJson(`certchain-my-data-${today()}.json`, r.data)
+    if (r.ok) downloadJson(`certchain-my-data-${todayIso()}.json`, r.data)
   }
 
   const signOutAll = async () => {

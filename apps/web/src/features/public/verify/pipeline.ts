@@ -1,7 +1,8 @@
 import type { Result } from '../../auth/session'
 import type { VerifyBatchResult, VerifyResult } from '../../../services/verify'
 import { sha256Hex } from './hash'
-import { affineFrom3, applyFit, compareImages, refine, toGray, WORK_WIDTH, type ImageCompare } from './image'
+import { compareInBackground } from './compare'
+import { affineFrom3, type ImageCompare } from './image'
 import { intake, IntakeError, type Item, type Kind, type Skip } from './intake'
 import { fetchOriginal, type OriginalError } from './original'
 import { readQr, type QrHit } from './qr'
@@ -58,18 +59,10 @@ type Read = { page: Page; qr: QrHit | null }
 type OriginalPage = Read | { error: OriginalError }
 
 /** Null when the copy cannot be lined up with the original. */
-export function compareCopy(original: Read, copy: Read, kind: Kind, certificate: Parameters<typeof printedFields>[1]): { image: ImageCompare; lined: Raster } | null {
+export async function compareCopy(original: Read, copy: Read, kind: Kind, certificate: Parameters<typeof printedFields>[1]): Promise<{ image: ImageCompare; lined: Raster } | null> {
   const lined = align(original.page, original.qr, copy.page, copy.qr, kind)
   if (!lined) return null
-  const a = toGray(original.page.image)
-  const b = toGray(lined)
-  const fit = refine(a, b)
-  const { width } = original.page.image
-  const image = compareImages(a, applyFit(b, fit), printedFields(original.page.lines, certificate), {
-    original: toGray(original.page.image, width),
-    copy: applyFit(toGray(lined, width), fit, width / WORK_WIDTH),
-  })
-  return { image, lined }
+  return { image: await compareInBackground(original.page.image, lined, printedFields(original.page.lines, certificate)), lined }
 }
 
 export async function checkFiles(files: File[], ask: Ask, onStep: (s: string) => void = () => {}): Promise<Result<Checked>> {
@@ -132,7 +125,7 @@ export async function checkFiles(files: File[], ask: Ask, onStep: (s: string) =>
       outcomes.push({ ...base, level: 'no_compare', chain: byId, reason: o.error })
       continue
     }
-    const compared = compareCopy(o, { page: r.page, qr: r.qr }, r.it.kind, byId.certificate)
+    const compared = await compareCopy(o, { page: r.page, qr: r.qr }, r.it.kind, byId.certificate)
     if (!compared) {
       outcomes.push({ ...base, level: 'no_compare', chain: byId, reason: 'not_aligned' })
       continue

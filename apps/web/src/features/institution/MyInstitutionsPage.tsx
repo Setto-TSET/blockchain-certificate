@@ -9,7 +9,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { SkeletonRows } from '../../components/ui/Skeleton'
 import { TextField } from '../../components/ui/TextField'
 import { focusHeading } from '../../lib/focus'
-import { INST_STATUS_LABEL, MEMBER_ROLE_LABEL } from '../../lib/labels'
+import { instStatusLabel, MEMBER_ROLE_LABEL } from '../../lib/labels'
 import { notifyResult } from '../../lib/notify'
 import { listMyInstitutions } from '../../services/institutions'
 import { listMyRequests, requestJoin } from '../../services/members'
@@ -73,7 +73,7 @@ export function MyInstitutionsPage() {
               <li key={i.id} className={row}>
                 <div className="min-w-0">
                   <p className="font-semibold wrap-anywhere">{i.name}</p>
-                  <p className="text-ink-soft">{MEMBER_ROLE_LABEL[i.member_role]} · {INST_STATUS_LABEL[i.status]}</p>
+                  <p className="text-ink-soft">{MEMBER_ROLE_LABEL[i.member_role]} · {instStatusLabel(i)}</p>
                 </div>
                 <Link to={`/institution/${i.id}/dashboard`} className="inline-flex min-h-11 shrink-0 items-center self-start font-medium underline sm:self-auto">เปิดสถาบัน</Link>
               </li>

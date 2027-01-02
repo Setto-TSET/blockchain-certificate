@@ -63,3 +63,11 @@ describe('source rules', () => {
   it('a component never writes a colour value of its own', () => expect(bad(/\[#[0-9a-f]{3,8}\]/i)).toEqual([]))
   it('no solid block shadows', () => expect(bad(/shadow-\[[^\]]*var\(--ink\)/)).toEqual([]))
 })
+
+it('draws every line icon with one stroke (D-095)', () => {
+  // DocMarkBadge is a small seal, not an icon.
+  const odd = Object.entries(sources).flatMap(([file, text]) => [...text.matchAll(/viewBox="0 0 24 24"[^>]*strokeWidth="([^"]+)"/g)]
+    .filter((m) => m[1] !== '2' && !file.endsWith('/CertThumb.tsx')).map((m) => `${file} ${m[1]}`))
+  expect(odd).toEqual([])
+  expect(sources['./components/ui/Icons.tsx']).toContain('strokeWidth: 2,')
+})

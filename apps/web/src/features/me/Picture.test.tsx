@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { firstPage } from '../../lib/firstPage'
-import { Picture } from './Picture'
+import type { Doc } from './docs'
+import { DocPicture, Picture } from './Picture'
 
 vi.mock('../../lib/firstPage', () => ({ firstPage: vi.fn() }))
 
@@ -51,4 +52,12 @@ it('keeps the drawing for a PDF that cannot be drawn, and asks for nothing when 
   act(() => come())
   expect(source).not.toHaveBeenCalled()
   expect(unknown.querySelector('svg')).not.toBeNull()
+})
+
+it('draws a certificate for a certificate, and a plain page for an uploaded file', () => {
+  const draw = (doc: Doc) => render(<QueryClientProvider client={new QueryClient()}><DocPicture doc={doc} /></QueryClientProvider>).container.querySelector('svg circle')
+  const cert: Doc = { kind: 'cert', cert: { id: 'c', activity_name: 'ค่ายวิทย์', status: 'verified', issued_at: null, institution_name: 'วิทยาลัยทดสอบ' } }
+  const item: Doc = { kind: 'item', item: { id: 'i', title: 'รายงานโครงงาน', file_url: 'a', mime_type: null, size_bytes: 1, is_public: true, created_at: null } }
+  expect(draw(cert)).not.toBeNull() // the seal of the certificate
+  expect(draw(item)).toBeNull()
 })

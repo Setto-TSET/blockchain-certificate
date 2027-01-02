@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { downloadCsv } from '../../lib/csv'
+import { csvTime, todayIso } from '../../lib/format'
 import { listAllAudit } from '../../services/audit'
 import { getWalletHistory, listSiteLog } from '../../services/logs'
 import { LogsPage } from './LogsPage'
@@ -72,7 +73,10 @@ describe('LogsPage (D-082)', () => {
     await user.type(screen.getByRole('searchbox', { name: 'ค้นหาในตาราง' }), 'ธนกร')
     expect(screen.getByText('หน้า 1 จาก 2 · 60 รายการ')).toBeInTheDocument() // another list starts at its first page
     await user.click(screen.getByRole('button', { name: 'ส่งออก CSV' }))
-    expect(vi.mocked(downloadCsv).mock.calls[0]![1]).toHaveLength(60)
+    const [name, rows, columns] = vi.mocked(downloadCsv).mock.calls[0]!
+    expect(rows).toHaveLength(60)
+    expect(name).toBe(`all-7d-${todayIso()}.csv`)
+    expect(columns[0]!.value({ ...one, at: '2026-12-22T05:00:00Z' })).toBe(csvTime('2026-12-22T05:00:00Z'))
   })
 
   it('a search that finds nothing can be cleared', async () => {

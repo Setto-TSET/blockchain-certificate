@@ -54,6 +54,10 @@ export const INST_STATUS_LABEL: Record<InstStatus, string> = {
   suspended: 'ยกเลิกสถานะแล้ว',
 }
 
+/** A suspended institution that was never approved was refused at review (GLOSSARY §7 "ไม่อนุมัติ", D-030). */
+export const wasRefused = (i: { status: InstStatus; approved_at: string | null }) => i.status === 'suspended' && !i.approved_at
+export const instStatusLabel = (i: { status: InstStatus; approved_at: string | null }) => (wasRefused(i) ? 'ไม่อนุมัติ' : INST_STATUS_LABEL[i.status])
+
 // GLOSSARY.md §7 (2026-10-18)
 export const VISIBILITY_LABEL: Record<'public' | 'link_only' | 'private', string> = {
   public: 'เปิดให้ทุกคน',

@@ -1,7 +1,7 @@
 // Drawn icons in one stroke weight (craft floor: no emoji or unicode glyphs as icons). Decorative: always aria-hidden.
 // `className="draw-in"` on the check and the cross makes them draw themselves once (index.css).
 type P = { size?: number; className?: string }
-const base = (size: number) => ({ width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true })
+const base = (size: number) => ({ width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true })
 
 export const CheckIcon = ({ size = 20, className }: P) => <svg {...base(size)} className={className}><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" /></svg>
 export const CrossIcon = ({ size = 20, className }: P) => <svg {...base(size)} className={className}><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" pathLength="1" /></svg>

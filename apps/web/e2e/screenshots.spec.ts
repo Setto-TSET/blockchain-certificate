@@ -29,7 +29,7 @@ async function shot(page: Page, name: string, phone = false) {
   // Let entrance motion and lazy chunks settle so the picture is the page at rest.
   await page.waitForLoadState('load')
   await page.locator('h1').first().waitFor()
-  await expect(page.locator('.skeleton')).toHaveCount(0, { timeout: 30_000 })
+  await expect(page.locator('.skeleton:visible')).toHaveCount(0, { timeout: 30_000 })
   await expect(page.getByLabel('กำลังโหลดภาพตัวอย่าง')).toHaveCount(0, { timeout: 30_000 })
   await page.waitForTimeout(1200)
   // Headless fullPage capture leaves parts below the first screen unpainted, so grow the viewport to the page instead.

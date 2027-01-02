@@ -107,7 +107,7 @@ describe('สถาบันของฉัน: ขอเข้าร่วม�
   const inst = (id: string, name: string) => ({ id, name, address: '', contact_email: null, website: null, logo_url: null, approved_at: null })
 
   it('one card for mine and what waits; the search leaves both out and sends a request', async () => {
-    vi.mocked(listMyInstitutions).mockResolvedValue([{ id: 'c', name: 'โรงเรียนสาธิต', status: 'approved', member_role: 'member' }])
+    vi.mocked(listMyInstitutions).mockResolvedValue([{ id: 'c', name: 'โรงเรียนสาธิต', status: 'approved', approved_at: '2026-10-01T00:00:00Z', member_role: 'member' }])
     vi.mocked(listMyRequests).mockResolvedValue([{ institution_id: 'b', name: 'วิทยาลัยเทคนิค' }])
     vi.mocked(listInstitutions).mockResolvedValue([inst('a', 'มหาวิทยาลัยตัวอย่าง'), inst('b', 'วิทยาลัยเทคนิค'), inst('c', 'โรงเรียนสาธิต')])
     vi.mocked(requestJoin).mockResolvedValue({ ok: true, data: { institution_id: 'a', status: 'pending' } })
@@ -124,6 +124,17 @@ describe('สถาบันของฉัน: ขอเข้าร่วม�
     expect(requestJoin).toHaveBeenCalledWith('a', 'request')
     expect(await mine.findByText('มหาวิทยาลัยตัวอย่าง')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it('a refused institution reads ไม่อนุมัติ, one that lost its status ยกเลิกสถานะแล้ว', async () => {
+    vi.mocked(listMyInstitutions).mockResolvedValue([
+      { id: 'a', name: 'ก', status: 'suspended', approved_at: null, member_role: 'owner' },
+      { id: 'b', name: 'ข', status: 'suspended', approved_at: '2026-10-01T00:00:00Z', member_role: 'owner' },
+    ])
+    renderAt('/me/institutions', '/me/institutions', <MyInstitutionsPage />)
+    const rows = within(await screen.findByRole('list', { name: 'สถาบันของฉัน' })).getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('ไม่อนุมัติ')
+    expect(rows[1]).toHaveTextContent('ยกเลิกสถานะแล้ว')
   })
 
   it('a request to an institution whose name cannot be read can still be cancelled', async () => {
@@ -147,7 +158,7 @@ describe('สถาบันของฉัน: ขอเข้าร่วม�
   })
 
   it('cancelling a request the institution already answered brings the lists up to date', async () => {
-    vi.mocked(listMyInstitutions).mockResolvedValueOnce([]).mockResolvedValue([{ id: 'b', name: 'วิทยาลัยเทคนิค', status: 'approved', member_role: 'member' }])
+    vi.mocked(listMyInstitutions).mockResolvedValueOnce([]).mockResolvedValue([{ id: 'b', name: 'วิทยาลัยเทคนิค', status: 'approved', approved_at: '2026-10-01T00:00:00Z', member_role: 'member' }])
     vi.mocked(listMyRequests).mockResolvedValueOnce([{ institution_id: 'b', name: 'วิทยาลัยเทคนิค' }]).mockResolvedValue([])
     vi.mocked(listInstitutions).mockResolvedValue([])
     vi.mocked(requestJoin).mockResolvedValue({ ok: false, code: 'member_not_pending' })

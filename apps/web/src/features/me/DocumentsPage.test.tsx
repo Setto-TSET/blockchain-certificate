@@ -10,7 +10,7 @@ import { deletePortfolioItem, listPortfolio, listReceived, setItemPublic, upload
 import { msgOf } from '../../lib/messages'
 import { dismissToast, subscribeToasts } from '../../lib/notify'
 import { addShareSlug, updateProfile } from '../../services/profile'
-import { createBundleShare } from '../../services/shares'
+import { createBundleShare, listCertShareLinks, listShareLinks, revokeShareLink, type ShareLink } from '../../services/shares'
 import type { Profile } from '../auth/session'
 import { AuthContext, type AuthState } from '../auth/useAuth'
 import { DocumentsPage } from './DocumentsPage'
@@ -221,6 +221,42 @@ describe('open document', () => {
     expect(panel.getByRole('button', { name: 'ดาวน์โหลด' })).toBeInTheDocument()
     expect(panel.getByRole('link', { name: 'ตรวจสอบเกียรติบัตร' })).toBeInTheDocument()
     expect(panel.queryByRole('button', { name: 'แชร์' })).toBeNull()
+  })
+
+  const link = (id: string) => ({ id, url: `https://app/s/${id}`, expires_at: null, revoked_at: null, view_count: 0, created_at: '2026-12-01T00:00:00Z', last_viewed_at: null }) as ShareLink
+
+  it('the links made before a certificate was revoked can still be cancelled, and no new one made', async () => {
+    vi.mocked(listReceived).mockResolvedValue([cert('c3', 'ค่ายเก่า', { status: 'revoked', ipfs_cid: 'bafy' })])
+    vi.mocked(listCertShareLinks).mockResolvedValueOnce([link('l1')]).mockResolvedValue([])
+    vi.mocked(revokeShareLink).mockResolvedValue({ ok: true, data: { id: 'l1' } })
+    const user = show('/me/documents?doc=cert-c3')
+    await user.click(await screen.findByRole('button', { name: 'ลิงก์ที่สร้างไว้' }))
+    const box = within(await screen.findByRole('dialog', { name: 'ลิงก์ที่สร้างไว้ “ค่ายเก่า”' }))
+    await user.click(await box.findByRole('button', { name: 'ยกเลิกลิงก์' }))
+    expect(revokeShareLink).toHaveBeenCalledWith('l1')
+    expect(await box.findByText('ไม่มีลิงก์แชร์ของเอกสารนี้')).toBeInTheDocument()
+    expect(box.queryByRole('button', { name: 'สร้างลิงก์แชร์' })).toBeNull()
+  })
+
+  it('a list of links that cannot be read says so, never that there are none', async () => {
+    vi.mocked(listReceived).mockResolvedValue([cert('c3', 'ค่ายเก่า', { status: 'revoked' })])
+    vi.mocked(listCertShareLinks).mockRejectedValueOnce(new Error('down'))
+    const user = show('/me/documents?doc=cert-c3')
+    await user.click(await screen.findByRole('button', { name: 'ลิงก์ที่สร้างไว้' }))
+    const box = within(await screen.findByRole('dialog', { name: 'ลิงก์ที่สร้างไว้ “ค่ายเก่า”' }))
+    expect(await box.findByRole('alert')).toHaveTextContent(msgOf('network_error').title)
+    expect(box.queryByText('ไม่มีลิงก์แชร์ของเอกสารนี้')).toBeNull()
+  })
+
+  it.each(['verified', 'revoked'] as const)('an upload whose certificate is %s lists the links of the file and of the certificate', async (status) => {
+    vi.mocked(listPortfolio).mockResolvedValue([item('p1', 'โครงงาน', { review_status: 'verified', certificate: { ...onChain, status } })])
+    vi.mocked(listShareLinks).mockResolvedValueOnce([link('file')])
+    vi.mocked(listCertShareLinks).mockResolvedValueOnce([link('cert')])
+    const user = show('/me/documents?doc=item-p1')
+    await user.click(await screen.findByRole('button', { name: 'แชร์' }))
+    expect(await screen.findAllByRole('button', { name: 'ยกเลิกลิงก์' })).toHaveLength(2)
+    expect(listShareLinks).toHaveBeenCalledWith('p1')
+    expect(listCertShareLinks).toHaveBeenCalledWith('c9')
   })
 
   it('a verified upload offers the file that can be checked, and its technical details', async () => {

@@ -7,6 +7,7 @@ import { SearchForm } from '../../components/ui/SearchForm'
 import { FormError } from '../../components/ui/FormError'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
+import { wasRefused } from '../../lib/labels'
 import { getInstitutionDashboard } from '../../services/dashboard'
 import { useAuth } from '../auth/useAuth'
 import { SkeletonDashboard, SkeletonRows } from '../../components/ui/Skeleton'
@@ -40,18 +41,20 @@ export function InstitutionDashboardPage() {
 
       {d.status !== 'approved' && (
         <div role="status" className="rounded-lg border-2 border-dashed border-amber bg-paper p-5">
-          <p className="font-medium">{d.status === 'pending' ? 'สถาบันนี้รอการยืนยันสถานะ' : 'สถาบันนี้ถูกยกเลิกสถานะ'}</p>
-          <p className="text-ink-soft">{d.status === 'pending' ? 'ยังออกเกียรติบัตรไม่ได้จนกว่าเจ้าหน้าที่ระบบจะยืนยันสถานะ' : 'ออกเกียรติบัตรไม่ได้ในระหว่างนี้ ติดต่อเจ้าหน้าที่ระบบเพื่อสอบถามเหตุผล'}</p>
+          <p className="font-medium">{d.status === 'pending' ? 'สถาบันนี้รอการยืนยันสถานะ' : wasRefused(d) ? 'เจ้าหน้าที่ระบบไม่อนุมัติสถาบันนี้' : 'สถาบันนี้ถูกยกเลิกสถานะ'}</p>
+          <p className="text-ink-soft">{d.status === 'pending' ? 'ยังออกเกียรติบัตรไม่ได้จนกว่าเจ้าหน้าที่ระบบจะยืนยันสถานะ' : wasRefused(d) ? 'ออกเกียรติบัตรไม่ได้ เหตุผลอยู่ในอีเมลที่ระบบส่งถึงผู้ดูแลสถาบัน' : 'ออกเกียรติบัตรไม่ได้ในระหว่างนี้ ติดต่อเจ้าหน้าที่ระบบเพื่อสอบถามเหตุผล'}</p>
         </div>
       )}
 
       {/* Counts first: a failed upload is the thing staff must act on (D-061 R4). */}
-      <section aria-label="สรุปเกียรติบัตร" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-        <StatCard tone="brand" label="เกียรติบัตรที่มีผล" value={d.certs.verified} note={canIssue && !isAdmin ? 'เฉพาะใบที่คุณออก' : undefined} />
+      {role === 'member' ? (
+        <p className="rounded-lg bg-paper p-5 shadow-card">สมาชิกทั่วไปไม่เห็นจำนวนเกียรติบัตรของสถาบัน เกียรติบัตรที่คุณได้รับอยู่ใน<Link to="/me/documents" className="font-medium underline">แฟ้มสะสมผลงาน</Link></p>
+      ) : <section aria-label="สรุปเกียรติบัตร" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <StatCard label="เกียรติบัตรที่มีผล" value={d.certs.verified} note={canIssue && !isAdmin ? 'เฉพาะใบที่คุณออก' : undefined} />
         <StatCard label="ถูกเพิกถอน" value={d.certs.revoked} />
         <StatCard label="กำลังบันทึกลงบล็อกเชน" value={d.certs.pending} />
-        <StatCard tone="dark" label="บันทึกไม่สำเร็จ" value={d.certs.failed} note={d.certs.failed > 0 && canIssue ? <Link to="../certificates?status=failed" relative="path" className="underline">ดูใบที่บันทึกไม่สำเร็จ</Link> : undefined} />
-      </section>
+        <StatCard alert={d.certs.failed > 0} label="บันทึกไม่สำเร็จ" value={d.certs.failed} note={d.certs.failed > 0 && canIssue ? <Link to="../certificates?status=failed" relative="path" className="underline">ดูใบที่บันทึกไม่สำเร็จ</Link> : undefined} />
+      </section>}
 
       {canIssue && (
         <section aria-labelledby="inst-people" className="flex flex-col gap-4">

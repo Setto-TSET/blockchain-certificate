@@ -66,7 +66,7 @@ const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
 
 const institution: Institution = {
   id: INST_ID, name: 'วิทยาลัยเทคโนโลยีตัวอย่าง', address: '99 ถนนพหลโยธิน แขวงสามเสนใน เขตพญาไท กรุงเทพฯ 10400',
-  contact_email: 'registrar@example.ac.th', website: 'https://www.example.ac.th', status: 'approved',
+  contact_email: 'registrar@example.ac.th', website: 'https://www.example.ac.th', status: 'approved', approved_at: '2026-10-01T00:00:00Z',
 }
 
 const profiles: Record<DemoRole, Profile> = {
@@ -193,7 +193,7 @@ export function demoAuth(role: DemoRole | null): { session: Session | null; prof
 export const demo = {
   async listMyInstitutions(): Promise<MyInstitution[]> {
     const role = demoRole()
-    return role ? memberships[role].map((m) => ({ id: m.institution_id, name: institution.name, status: institution.status, member_role: m.member_role as MemberRole })) : []
+    return role ? memberships[role].map((m) => ({ id: m.institution_id, name: institution.name, status: institution.status, approved_at: institution.approved_at, member_role: m.member_role as MemberRole })) : []
   },
   async getInstitution(id: string): Promise<Institution | null> {
     return id === INST_ID ? { ...institution } : null

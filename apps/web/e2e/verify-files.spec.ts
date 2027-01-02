@@ -38,6 +38,13 @@ for (const [file, level] of [
   })
 }
 
+test('a picture is compared in a worker, so the page does not freeze', async ({ page }) => {
+  const worker = page.waitForEvent('worker', { predicate: (w) => w.url().includes('compare.worker'), timeout: 30_000 })
+  await check(page, 'scan-q30.jpg')
+  await worker
+  await expect(result(page)).toHaveText(/^ใกล้เคียงต้นฉบับ \d+%$/, { timeout: 30_000 })
+})
+
 test('a ZIP is checked file by file, the most worrying first', async ({ page }) => {
   await check(page, 'bundle.zip')
   await expect(result(page)).toHaveText('ผลการตรวจสอบ 3 ไฟล์', { timeout: 30_000 })

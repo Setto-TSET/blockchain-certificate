@@ -12,7 +12,7 @@ import { StatCard } from '../../components/ui/StatCard'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { downloadCsv, type CsvColumn } from '../../lib/csv'
 import { focusHeading } from '../../lib/focus'
-import { shortValue } from '../../lib/format'
+import { csvTime, shortValue, todayIso } from '../../lib/format'
 import { auditActionLabel, CERT_STATUS_LABEL } from '../../lib/labels'
 import { listAllAudit } from '../../services/audit'
 import { getSummary, getWalletHistory, listCertLog, listChainTxs, listLogins, listSiteLog, recordExport, type ExportCategory, type SiteLogRow, type SiteLogSource } from '../../services/logs'
@@ -131,35 +131,35 @@ export function LogsPage() {
   const exportable = isSite(tab) ? view.site.length > 0 : tab === 'summary' ? Boolean(summary.data)
     : ({ audit: view.audit, logins: view.logins, chain: view.chain, wallet: view.wallet, certificates: view.certs }[tab]?.length ?? 0) > 0
   const exportCsv = <T,>(category: ExportCategory, rows: T[], columns: CsvColumn<T>[]) => {
-    downloadCsv(`${category}-${range}-${new Date().toISOString().slice(0, 10)}.csv`, rows, columns)
+    downloadCsv(`${category}-${range}-${todayIso()}.csv`, rows, columns)
     void recordExport(category, rows.length, range)
   }
   const doExport = () => {
     if (isSite(tab)) exportCsv(tab, view.site, [
-      { header: 'เวลา', value: (r) => r.at }, { header: 'หมวด', value: (r) => SOURCE_LABEL[r.source] ?? r.source }, { header: 'ผู้เกี่ยวข้อง', value: siteWho },
+      { header: 'เวลา', value: (r) => csvTime(r.at) }, { header: 'หมวด', value: (r) => SOURCE_LABEL[r.source] ?? r.source }, { header: 'ผู้เกี่ยวข้อง', value: siteWho },
       { header: 'รายการ', value: siteAction }, { header: 'รายละเอียด', value: siteDetail }, { header: 'สถานะ', value: siteStatus },
     ])
     if (tab === 'audit') exportCsv('audit', view.audit, [
-      { header: 'เวลา', value: (r) => r.created_at }, { header: 'ผู้ทำรายการ', value: (r) => r.actor_name },
+      { header: 'เวลา', value: (r) => csvTime(r.created_at) }, { header: 'ผู้ทำรายการ', value: (r) => r.actor_name },
       { header: 'การทำรายการ', value: (r) => auditActionLabel(r.action) }, { header: 'รายการที่เกี่ยวข้อง', value: (r) => r.target_label },
     ])
     if (tab === 'logins') exportCsv('logins', view.logins, [
-      { header: 'เวลา', value: (r) => r.created_at }, { header: 'อีเมล', value: (r) => r.email },
+      { header: 'เวลา', value: (r) => csvTime(r.created_at) }, { header: 'อีเมล', value: (r) => r.email },
       { header: 'ผล', value: (r) => (r.success ? 'สำเร็จ' : 'ไม่สำเร็จ') }, { header: 'IP', value: (r) => r.ip }, { header: 'อุปกรณ์', value: (r) => r.user_agent },
     ])
     if (tab === 'chain') exportCsv('chain', view.chain, [
-      { header: 'เวลา', value: (r) => r.created_at }, { header: 'ประเภท', value: (r) => TX_KIND[r.kind] ?? r.kind },
+      { header: 'เวลา', value: (r) => csvTime(r.created_at) }, { header: 'ประเภท', value: (r) => TX_KIND[r.kind] ?? r.kind },
       { header: 'tx hash', value: (r) => r.tx_hash }, { header: 'สถานะ', value: (r) => TX_STATUS[r.status] },
       { header: 'gas', value: (r) => r.gas_used }, { header: 'จำนวนครั้งที่ลอง', value: (r) => r.attempts },
     ])
     if (tab === 'wallet') exportCsv('wallet', view.wallet, [
-      { header: 'เวลา', value: (r) => r.at }, { header: 'ทิศทาง', value: (r) => (r.direction === 'in' ? 'เข้า' : 'ออก') },
+      { header: 'เวลา', value: (r) => csvTime(r.at) }, { header: 'ทิศทาง', value: (r) => (r.direction === 'in' ? 'เข้า' : 'ออก') },
       { header: 'รายการ', value: (r) => (r.purpose ? PURPOSE[r.purpose] ?? r.purpose : 'ไม่ทราบ') }, { header: 'คู่ธุรกรรม', value: (r) => r.counterparty },
       { header: 'จำนวน (ETH)', value: (r) => r.value_eth }, { header: 'ค่าแก๊ส (ETH)', value: (r) => r.fee_eth },
       { header: 'สำเร็จ', value: (r) => (r.ok ? 'ใช่' : 'ไม่') }, { header: 'tx hash', value: (r) => r.hash },
     ])
     if (tab === 'certificates') exportCsv('certificates', view.certs, [
-      { header: 'เวลา', value: (r) => r.created_at }, { header: 'สถาบัน', value: (r) => r.institution },
+      { header: 'เวลา', value: (r) => csvTime(r.created_at) }, { header: 'สถาบัน', value: (r) => r.institution },
       { header: 'ผู้ออกเกียรติบัตร', value: (r) => r.issuer }, { header: 'ชื่อกิจกรรม/หลักสูตร', value: (r) => r.activity_name },
       { header: 'สถานะ', value: (r) => CERT_STATUS_LABEL[r.status] },
     ])
@@ -220,10 +220,10 @@ export function LogsPage() {
           <>
             {!wallet.data.source_ok && <p role="alert" className="rounded-lg border-2 border-field bg-paper p-4">ดึงประวัติจากบล็อกเชนไม่ได้ในตอนนี้ (บริการ explorer ไม่ตอบ){wallet.data.balance_eth !== null && ' ยอดคงเหลือยังถูกต้อง'} ลองใหม่ภายหลัง</p>}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard tone="brand" label="ยอดคงเหลือ" value={wallet.data.balance_eth !== null ? eth(wallet.data.balance_eth, 4) : '—'} unit={wallet.data.balance_eth !== null ? 'ETH' : undefined} note="กระเป๋าระบบ (Sepolia)" />
+              <StatCard label="ยอดคงเหลือ" value={wallet.data.balance_eth !== null ? eth(wallet.data.balance_eth, 4) : '—'} unit={wallet.data.balance_eth !== null ? 'ETH' : undefined} note="กระเป๋าระบบ (Sepolia)" />
               <StatCard label="เหรียญเข้า" value={wallet.data.source_ok ? `+${eth(wallet.data.in_eth, 4)}` : '—'} unit={wallet.data.source_ok ? 'ETH' : undefined} note="เติมจาก faucet หรือโอนเข้า ในช่วงที่เลือก" />
               <StatCard label="เหรียญออก" value={wallet.data.source_ok ? `−${out[0]}` : '—'} unit={wallet.data.source_ok ? out[1] : undefined} note={wallet.data.source_ok && `ค่าแก๊สรวม ${formatGasAmount(wallet.data.fees_eth)} — ค่าแก๊สบน Sepolia ตอนนี้ต่ำมาก ยอดคงเหลือจึงแทบไม่เปลี่ยน`} />
-              <StatCard tone="dark" label="จำนวนรายการ" value={wallet.data.source_ok ? wallet.data.entries.length : '—'} note={<a href={`${explorer}/address/${wallet.data.address}`} target="_blank" rel="noreferrer" className="-my-2 inline-flex min-h-11 items-center underline">ดูกระเป๋าบน Etherscan</a>} />
+              <StatCard label="จำนวนรายการ" value={wallet.data.source_ok ? wallet.data.entries.length : '—'} note={<a href={`${explorer}/address/${wallet.data.address}`} target="_blank" rel="noreferrer" className="-my-2 inline-flex min-h-11 items-center underline">ดูกระเป๋าบน Etherscan</a>} />
             </div>
             {wallet.data.source_ok && <>
               <FilterChips label="ทิศทาง" value={flow} onChange={setFlow} chips={[{ id: '', label: 'ทั้งหมด', count: null }, { id: 'in', label: 'เข้า', count: null }, { id: 'out', label: 'ออก', count: null }]} />
@@ -232,7 +232,7 @@ export function LogsPage() {
                   <span className="whitespace-nowrap tabular">{when(r.at)}</span>,
                   <span className="inline-flex items-center gap-2">
                     <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full border border-field ${r.direction === 'in' ? 'bg-brand' : 'bg-paper'}`}>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         {r.direction === 'in' ? <path d="M12 5v14M6 13l6 6 6-6" /> : <path d="M12 19V5M6 11l6-6 6 6" />}
                       </svg>
                     </span>
@@ -255,10 +255,10 @@ export function LogsPage() {
         ) : empty)}
         {tab === 'summary' && summary.data && (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard tone="brand" label="ผู้ใช้ใหม่" value={summary.data.newUsers} />
+            <StatCard label="ผู้ใช้ใหม่" value={summary.data.newUsers} />
             <StatCard label="สถาบันใหม่" value={summary.data.newInstitutions} />
             <StatCard label="เกียรติบัตรที่ออก" value={summary.data.issued} note={`เพิกถอน ${summary.data.revoked.toLocaleString('th-TH')} ใบ`} />
-            <StatCard tone="dark" label="ธุรกรรมบล็อกเชน" value={summary.data.txConfirmed} note={`ไม่สำเร็จ ${summary.data.txFailed} · gas รวม ${summary.data.gasUsed.toLocaleString('th-TH')}`} />
+            <StatCard label="ธุรกรรมบล็อกเชน" value={summary.data.txConfirmed} note={`ไม่สำเร็จ ${summary.data.txFailed} · gas รวม ${summary.data.gasUsed.toLocaleString('th-TH')}`} />
           </div>
         )}
       </div>

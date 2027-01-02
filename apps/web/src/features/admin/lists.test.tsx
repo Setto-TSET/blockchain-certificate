@@ -12,7 +12,7 @@ import { getUser, institutionCounts, listInstitutionsForAdmin, listUsers, manage
 import { AuthContext, type AuthState } from '../auth/useAuth'
 import type { Profile } from '../auth/session'
 import { InstitutionsPage } from './InstitutionsPage'
-import { adminStatusLabel } from './status'
+import { instStatusLabel } from '../../lib/labels'
 import { UsersPage } from './UsersPage'
 
 vi.mock('../../services/admin', async (orig) => ({
@@ -83,8 +83,8 @@ describe('where an account stands', () => {
     expect(lastSeen('2026-12-10T11:00:00Z', now)).toContain('2569')
   })
   it('an institution that was refused at the start is not one whose status was taken away', () => {
-    expect(adminStatusLabel({ status: 'suspended', approved_at: null })).toBe('ไม่อนุมัติ')
-    expect(adminStatusLabel({ status: 'suspended', approved_at: '2026-10-01T00:00:00Z' })).toBe('ยกเลิกสถานะแล้ว')
+    expect(instStatusLabel({ status: 'suspended', approved_at: null })).toBe('ไม่อนุมัติ')
+    expect(instStatusLabel({ status: 'suspended', approved_at: '2026-10-01T00:00:00Z' })).toBe('ยกเลิกสถานะแล้ว')
   })
 })
 

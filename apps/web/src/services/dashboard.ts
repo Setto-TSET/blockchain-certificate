@@ -30,6 +30,8 @@ export type RecentMember = { user_id: string; name: string; member_role: MemberR
 export type InstitutionDashboard = {
   name: string
   status: InstStatus
+  approved_at: string | null
+  /** An issuer is given their own, a plain member only what they received (0001 RLS): never the institution's for them. */
   certs: CertCounts
   recent: RecentCert[]
   /** Admins see every member; issuers and members only themselves (0001 RLS), so the card is admin-only. */
@@ -42,7 +44,7 @@ export async function getInstitutionDashboard(instId: string): Promise<Instituti
     const certs = demoFixtures.issued()
     const members = demoFixtures.people().filter((p) => p.membership)
     return {
-      name: inst.name, status: inst.status,
+      name: inst.name, status: inst.status, approved_at: inst.approved_at,
       certs: countBy(certs, 'status', ZERO_CERTS),
       recent: certs.slice(0, 5).map((c) => ({ id: c.id, activity_name: c.activity_name, recipient_name: c.recipient_name, status: c.status, issued_at: c.issued_at, created_at: c.created_at })),
       members: {
@@ -52,7 +54,7 @@ export async function getInstitutionDashboard(instId: string): Promise<Instituti
     }
   }
   const [inst, certs, recent, members] = await Promise.all([
-    supabase.from('institutions').select('name, status').eq('id', instId).maybeSingle(),
+    supabase.from('institutions').select('name, status, approved_at').eq('id', instId).maybeSingle(),
     readAll((from, to) => supabase.from('certificates').select('status', { count: 'exact' }).eq('institution_id', instId).order('created_at').order('id').range(from, to)),
     supabase.from('certificates').select('id, activity_name, metadata, student_email, status, issued_at, created_at')
       .eq('institution_id', instId).order('created_at', { ascending: false }).limit(5),
@@ -65,6 +67,7 @@ export async function getInstitutionDashboard(instId: string): Promise<Instituti
   return {
     name: inst.data.name,
     status: inst.data.status,
+    approved_at: inst.data.approved_at,
     certs: countBy(certs, 'status', ZERO_CERTS),
     recent: (recent.data ?? []).map(({ metadata, student_email, ...c }) => ({
       ...c,

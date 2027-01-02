@@ -23,7 +23,7 @@ export async function listInstitutions(query = ''): Promise<PublicInstitution[]>
 export async function getPublicInstitution(id: string): Promise<PublicInstitution | null> {
   if (DEMO) return demo.getPublicInstitution(id)
   const { data, error } = await supabase.from('institutions').select(INST_COLUMNS).eq('id', id).eq('status', 'approved').maybeSingle()
-  if (error) throw error
+  if (error && error.code !== '22P02') throw error // 22P02: what is in the address is not an id
   return data
 }
 

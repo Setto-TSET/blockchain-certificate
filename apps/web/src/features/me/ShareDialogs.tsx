@@ -32,9 +32,13 @@ function linkState(l: ShareLink): { label: string; live: boolean } {
   return { label: l.expires_at ? `ใช้ได้ถึง ${thaiDate(l.expires_at)}` : 'ไม่หมดอายุ', live: true }
 }
 
-/** Make, show and revoke the /s/<token> links of one document. */
+/** Links of a file and of the certificate made from it: both open the same document, so both must be there to cancel. */
+const linksOf = async (itemId?: string, certId?: string) =>
+  (await Promise.all([itemId ? listShareLinks(itemId) : [], certId ? listCertShareLinks(certId) : []])).flat()
+
+/** Make, show and revoke the /s/<token> links of one document. Without `make`, only the last two. */
 function LinkMaker({ linksKey, title, load, make }: {
-  linksKey: string; title: string; load: () => Promise<ShareLink[]>; make: (days: 7 | 30 | null) => ReturnType<typeof createShareLink>
+  linksKey: string; title: string; load: () => Promise<ShareLink[]>; make?: (days: 7 | 30 | null) => ReturnType<typeof createShareLink>
 }) {
   const qc = useQueryClient()
   const [days, setDays] = useState<7 | 30 | null>(7)
@@ -44,6 +48,7 @@ function LinkMaker({ linksKey, title, load, make }: {
   const links = useQuery({ queryKey: ['share-links', linksKey], queryFn: load })
 
   const create = async () => {
+    if (!make) return
     setBusy(true)
     setError(null)
     const r = await make(days)
@@ -65,13 +70,15 @@ function LinkMaker({ linksKey, title, load, make }: {
     <>
       {made ? (
         <ShareBox url={made} title={title} />
-      ) : (
+      ) : make && (
         <div className="flex flex-wrap items-end gap-3">
           <ExpirySelect days={days} onChange={setDays} />
           <Button loading={busy} onClick={() => void create()}>สร้างลิงก์แชร์</Button>
         </div>
       )}
-      <FormError code={error} />
+      <FormError code={error ?? (links.isError ? 'network_error' : null)} />
+      {!make && links.isPending && <p role="status">กำลังโหลด…</p>}
+      {!make && links.data?.length === 0 && <p>ไม่มีลิงก์แชร์ของเอกสารนี้</p>}
 
       {links.data && links.data.length > 0 && (
         <div className="flex flex-col gap-2">
@@ -102,21 +109,24 @@ function LinkMaker({ linksKey, title, load, make }: {
 }
 
 /** D-041: share one portfolio file with its own link (works even when the portfolio is private). */
-export function ItemShareDialog({ item, onClose }: { item: { id: string; title: string } | null; onClose: () => void }) {
+export function ItemShareDialog({ item, onClose }: { item: { id: string; title: string; cert_id?: string } | null; onClose: () => void }) {
   return (
     <Dialog open={item !== null} title={`แชร์ “${item?.title ?? ''}”`} onClose={onClose}>
       <p className="text-ink-soft">คนที่มีลิงก์เปิดดูไฟล์นี้ได้ชิ้นเดียว แม้แฟ้มสะสมผลงานจะตั้งเป็นเฉพาะฉัน ยกเลิกลิงก์ได้ทุกเมื่อ</p>
-      {item && <LinkMaker key={item.id} linksKey={item.id} title={item.title} load={() => listShareLinks(item.id)} make={(days) => createShareLink(item.id, days)} />}
+      {item && <LinkMaker key={item.id} linksKey={item.id} title={item.title} load={() => linksOf(item.id, item.cert_id)} make={(days) => createShareLink(item.id, days)} />}
       <Button variant="secondary" onClick={onClose} className="self-start">ปิด</Button>
     </Dialog>
   )
 }
 
+/** `item_id`: the uploaded file this certificate was made from. */
+type SharedCert = { id: string; activity_name: string; item_id?: string }
+
 /**
  * Share a certificate. The verify link shows the result only. The original file goes out only through a link the
  * owner makes, which can expire and be revoked (D-080); institution staff (no `owner`) get the verify link alone.
  */
-export function CertShareDialog({ cert, owner = false, onClose }: { cert: { id: string; activity_name: string } | null; owner?: boolean; onClose: () => void }) {
+export function CertShareDialog({ cert, owner = false, onClose }: { cert: SharedCert | null; owner?: boolean; onClose: () => void }) {
   return (
     <Dialog open={cert !== null} title={`แชร์เกียรติบัตร “${cert?.activity_name ?? ''}”`} onClose={onClose}>
       {cert && <CertShare key={cert.id} cert={cert} owner={owner} />}
@@ -125,7 +135,18 @@ export function CertShareDialog({ cert, owner = false, onClose }: { cert: { id: 
   )
 }
 
-function CertShare({ cert, owner }: { cert: { id: string; activity_name: string }; owner: boolean }) {
+/** A revoked certificate is not shared any more, but the links made before still open the file until they are cancelled. */
+export function CertLinksDialog({ cert, onClose }: { cert: SharedCert | null; onClose: () => void }) {
+  return (
+    <Dialog open={cert !== null} title={`ลิงก์ที่สร้างไว้ “${cert?.activity_name ?? ''}”`} onClose={onClose}>
+      <p className="text-ink-soft">เกียรติบัตรนี้ถูกเพิกถอนแล้ว จึงสร้างลิงก์ใหม่ไม่ได้ ลิงก์เดิมยังเปิดดูและดาวน์โหลดไฟล์ได้จนกว่าจะหมดอายุหรือถูกยกเลิก</p>
+      {cert && <LinkMaker key={cert.id} linksKey={cert.id} title={cert.activity_name} load={() => linksOf(undefined, cert.id)} />}
+      <Button variant="secondary" onClick={onClose} className="self-start">ปิด</Button>
+    </Dialog>
+  )
+}
+
+function CertShare({ cert, owner }: { cert: SharedCert; owner: boolean }) {
   const [withFile, setWithFile] = useState(owner)
   return (
     <>
@@ -141,7 +162,7 @@ function CertShare({ cert, owner }: { cert: { id: string; activity_name: string 
         </fieldset>
       )}
       {withFile ? (
-        <LinkMaker linksKey={cert.id} title={cert.activity_name} load={() => listCertShareLinks(cert.id)} make={(days) => createBundleShare([], [cert.id], days)} />
+        <LinkMaker linksKey={cert.id} title={cert.activity_name} load={() => linksOf(cert.item_id, cert.id)} make={(days) => createBundleShare([], [cert.id], days)} />
       ) : (
         <>
           <p className="text-ink-soft">คนที่เปิดลิงก์หรือสแกนคิวอาร์โค้ดจะเห็นผลการตรวจสอบจากบล็อกเชน แต่ดาวน์โหลดไฟล์ไม่ได้ ไม่ต้องมีบัญชี</p>

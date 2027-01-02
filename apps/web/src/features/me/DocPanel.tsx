@@ -16,7 +16,7 @@ import { deletePortfolioItem, setItemPublic, signedUrl, type PortfolioItem } fro
 import { useAuth } from '../auth/useAuth'
 import { anchorOf, docDate, docKey, docMark, docSource, docStatus, docTitle, saveDoc, type Doc } from './docs'
 import { DocPicture } from './Picture'
-import { CertShareDialog, ItemShareDialog } from './ShareDialogs'
+import { CertLinksDialog, CertShareDialog, ItemShareDialog } from './ShareDialogs'
 import { formatBytes } from './skills'
 
 const gateway = import.meta.env.VITE_IPFS_GATEWAY ?? 'https://gateway.pinata.cloud/ipfs'
@@ -72,6 +72,7 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
   const stays = anchor !== null && profile?.visibility !== 'private'
   const staysId = useId()
   const canShare = item !== null || cert?.status === 'verified'
+  const revoked = cert?.status === 'revoked'
   const canSave = anchor ? Boolean(anchor.ipfs_cid) : Boolean(cert?.ipfs_cid)
   // Once the person has left, this panel is gone: only a toast can still reach them.
   const fail = (code: string) => (live.current ? setError(code) : void notifyResult({ ok: false, code }, ''))
@@ -147,6 +148,7 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {canShare && <Button onClick={() => setSharing(true)}>แชร์</Button>}
+        {revoked && <Button variant="secondary" onClick={() => setSharing(true)}>ลิงก์ที่สร้างไว้</Button>}
         {canSave && <Button variant="secondary" loading={saving} onClick={() => void save()}>{anchor ? 'ดาวน์โหลดไฟล์ที่ตรวจสอบได้' : 'ดาวน์โหลด'}</Button>}
         {item && <Button variant="secondary" onClick={() => void view(item)}>เปิดดู</Button>}
         {item && <Button variant="secondary" onClick={() => setAsking(true)}>ลบ</Button>}
@@ -171,8 +173,9 @@ function Body({ doc, onDeleted }: { doc: Doc; onDeleted: () => void }) {
         </Fold>
       )}
 
-      <CertShareDialog owner cert={sharing && !(item && !anchor) ? { id: anchor?.id ?? cert!.id, activity_name: docTitle(doc) } : null} onClose={() => setSharing(false)} />
-      <ItemShareDialog item={sharing && item && !anchor ? { id: item.id, title: item.title } : null} onClose={() => setSharing(false)} />
+      <CertShareDialog owner cert={sharing && !revoked && !(item && !anchor) ? { id: anchor?.id ?? cert!.id, activity_name: docTitle(doc), item_id: item?.id } : null} onClose={() => setSharing(false)} />
+      <CertLinksDialog cert={sharing && revoked ? { id: cert.id, activity_name: docTitle(doc) } : null} onClose={() => setSharing(false)} />
+      <ItemShareDialog item={sharing && item && !anchor ? { id: item.id, title: item.title, cert_id: item.certificate?.id } : null} onClose={() => setSharing(false)} />
       <Dialog open={asking} title="ลบผลงาน" locked={deleting} onClose={() => setAsking(false)}>
         <p>ลบ <strong className="wrap-anywhere">{docTitle(doc)}</strong> แล้วจะกู้คืนไม่ได้</p>
         {anchor && <p>เกียรติบัตรที่บันทึกบนบล็อกเชนแล้วจะยังอยู่ในแฟ้มและตรวจสอบได้</p>}

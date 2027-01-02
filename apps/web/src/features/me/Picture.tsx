@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { CertGlyph } from '../../components/CertThumb'
+import { CertGlyph, PageGlyph } from '../../components/CertThumb'
 import { Img } from '../../components/ui/Img'
 import { coverOf } from '../../lib/cover'
 import { firstPage } from '../../lib/firstPage'
@@ -22,8 +22,8 @@ function useNear(box: RefObject<HTMLElement | null>) {
 /** The document itself: an image as it is, a PDF as its first page. Loaded only near the screen, because each file is up to 4 MB.
  *  Until then, and when it cannot be shown, a drawing on the document's own colour, or `failed` where a person has to know.
  *  `linkLife`: how long the link of `source` lasts. */
-export function Picture({ id, title, mime, source, className = '', failed, linkLife = 50 * 60_000 }: {
-  id: string; title: string; mime: string | null; source: () => Promise<Result<string | Blob>>; className?: string; failed?: ReactNode; linkLife?: number
+export function Picture({ id, title, mime, source, className = '', failed, linkLife = 50 * 60_000, certificate = false }: {
+  id: string; title: string; mime: string | null; source: () => Promise<Result<string | Blob>>; className?: string; failed?: ReactNode; linkLife?: number; certificate?: boolean
 }) {
   const box = useRef<HTMLSpanElement>(null)
   const near = useNear(box)
@@ -46,10 +46,10 @@ export function Picture({ id, title, mime, source, className = '', failed, linkL
     <span ref={box} className={`grid aspect-[4/3] w-full place-items-center overflow-hidden ${className}`} style={{ background: `var(--album-${coverOf(title)})` }}>
       {q.data && q.data !== broken
         ? <Img src={q.data} alt="" onError={() => setBroken(q.data)} className="size-full bg-surface-sunk object-contain" />
-        : (q.isError || q.data) && failed ? failed : <CertGlyph />}
+        : (q.isError || q.data) && failed ? failed : certificate ? <CertGlyph /> : <PageGlyph />}
     </span>
   )
 }
 
 export const DocPicture = ({ doc, className }: { doc: Doc; className?: string }) =>
-  <Picture key={docKey(doc)} id={docKey(doc)} title={docTitle(doc)} mime={docMime(doc)} source={() => docUrl(doc)} className={className} />
+  <Picture key={docKey(doc)} id={docKey(doc)} title={docTitle(doc)} mime={docMime(doc)} source={() => docUrl(doc)} certificate={doc.kind === 'cert'} className={className} />

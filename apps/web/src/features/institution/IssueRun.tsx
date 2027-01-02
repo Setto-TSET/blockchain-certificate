@@ -10,6 +10,7 @@ import { Chain } from '../../components/ui/Chain'
 import { CheckIcon, ClockIcon, CrossIcon } from '../../components/ui/Icons'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { downloadCsvText } from '../../lib/csv'
+import { todayIso } from '../../lib/format'
 import { msgOf } from '../../lib/messages'
 import { notifyResult } from '../../lib/notify'
 import { activityKey } from './albums'
@@ -131,7 +132,7 @@ export function IssueRun({ instId, data, ensure, onAgain }: { instId: string; da
   // Not done for sure. Sending these again is safe: same key, so no second certificate.
   const again = list.filter((x) => x.o.status === 'failed' || x.o.status === 'unknown').map((x) => x.r)
   const resume = list.filter((x) => x.o.status === 'waiting' || x.o.status === 'unknown').map((x) => x.r)
-  const download = () => downloadCsvText(`ผลการออกเกียรติบัตร-${new Date().toISOString().slice(0, 10)}.csv`, resultCsv(rows, out))
+  const download = () => downloadCsvText(`ผลการออกเกียรติบัตร-${todayIso()}.csv`, resultCsv(rows, out))
 
   return (
     <div className="flex flex-col gap-5 rounded-lg bg-paper p-6 shadow-card">

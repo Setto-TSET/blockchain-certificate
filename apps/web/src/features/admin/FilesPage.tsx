@@ -36,7 +36,7 @@ const isCut = (list: LibraryFile[]) => SOURCES.some((s) => list.filter((f) => f.
 function KindMark({ kind }: { kind: FileKind }) {
   return (
     <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-md border border-field ${kind === 'pdf' ? 'bg-brand' : kind === 'image' ? 'bg-surface' : 'bg-paper'}`}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {kind === 'image'
           ? <><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M20.5 16l-5-5-8 8.5" /></>
           : <><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5" />{kind === 'pdf' && <path d="M8.5 13h7M8.5 16.5h5" />}</>}

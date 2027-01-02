@@ -32,7 +32,7 @@ for (const template of ['classic', 'modern', 'minimal', 'award']) {
       const certificate = { recipient_name: 'ธนกร ใจดี', activity_name: 'ค่ายพัฒนาทักษะการเขียนโปรแกรม รุ่นที่ 5', institution: { name: 'วิทยาลัยเทคโนโลยีตัวอย่าง' } }
       const out: Record<string, string[]> = {}
       for (const [name, file] of Object.entries(files)) {
-        const image = compareCopy(original, await picture(file), 'jpeg', certificate)!.image
+        const image = (await compareCopy(original, await picture(file), 'jpeg', certificate))!.image
         out[name] = image.regions.filter((r: { ok: boolean }) => !r.ok).map((r: { name: string }) => r.name)
       }
       return out
